@@ -15,6 +15,7 @@ export const optionalSubjects = {
   PROG: 'Programació', FOMA: 'Fonaments Matemàtics', PSC: 'Psicologia',
   AMFI: 'Ampliació Física', AMBI: 'Ampliació Biologia',
   ALEM: 'Segona llengua estrangera: Alemany', ROB: 'Robòtica',
+  COAU: 'Comunicació Audiovisual', CRLI: 'Creació literària',
 };
 const subjects = {
   IA1: 'Llengua Estrangera I: Anglès', MP1: 'Matemàtiques Aplicades CS I', ECO: 'Economia',
