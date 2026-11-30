@@ -91,6 +91,21 @@ input[type="file"]::file-selector-button {
 .balance-overview .stat:nth-child(3) { --card-accent: var(--warn); }
 .balance-overview .stat:nth-child(4) { --card-accent: #aabffc; }
 .balance-overview .stat strong { font-size: clamp(1rem, 2vw, 1.4rem); }
+.failure-distribution .stat {
+  background: color-mix(in srgb, var(--count-tone) 17%, var(--field));
+  border-color: color-mix(in srgb, var(--count-tone) 65%, var(--field));
+}
+.failure-distribution .stat:hover,
+.failure-distribution .stat[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--count-tone) 28%, var(--field));
+  border-color: var(--count-tone);
+}
+.failure-distribution .stat strong { color: var(--count-tone); }
+.failure-distribution .stat:nth-child(1) { --count-tone: #8aeba4; }
+.failure-distribution .stat:nth-child(2) { --count-tone: #ffc2a0; }
+.failure-distribution .stat:nth-child(3) { --count-tone: #ffa383; }
+.failure-distribution .stat:nth-child(4) { --count-tone: #ff8b82; }
+.failure-distribution .stat:nth-child(5) { --count-tone: #ff737d; }
 .coverage { color: var(--muted); margin-block: .85rem 0; }
 .coverage p { margin: .5rem 0 0; }
 .group-insights { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; align-items: start; }

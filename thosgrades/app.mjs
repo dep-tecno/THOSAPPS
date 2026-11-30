@@ -274,8 +274,8 @@ function summary() {
     e('div', { class: 'group-insights' },
       panel(e('h2', {}, 'Matèries no superades per alumne'),
         hint(`${students.length - report.provisional} de ${students.length} alumnes amb balanç complet segons les caselles llegides.`),
-        e('div', { class: 'stats' }, report.distribution.map((count, i) =>
-          stat(`${i === 4 ? '4 o més' : i} no superades`, ratio(count, students.length - report.provisional),
+        e('div', { class: 'stats failure-distribution' }, report.distribution.map((count, i) =>
+          stat(i === 0 ? 'Tot aprovat' : `${i === 4 ? '4 o més' : i} no superades`, ratio(count, students.length - report.provisional),
             () => openAct({ band: ui.band === i ? null : i }), ui.band === i))),
         e('div', { class: 'bar' },
           button('Veure qui té més suspensos', () => openAct({ sort: 'fail' })),
