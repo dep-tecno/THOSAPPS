@@ -17,7 +17,7 @@ const subjects = {
   IA1: 'Llengua Estrangera I: Anglès', MP1: 'Matemàtiques Aplicades CS I', ECO: 'Economia',
   HMO: 'Història del Món Contemporani', LL1: 'Llengua i Cultura Llatines I', LA: 'Llengua i Cultura Llatines I',
   GR1: 'Llengua i Cultura Gregues I', LIU: 'Literatura Universal', MA1: 'Matemàtiques I',
-  BI1: 'Biologia I', QU1: 'Química I', DT1: 'Dibuix Tècnic I', TE1: 'Tecnologia i Enginyeria I',
+  BI1: 'Biologia I', QU1: 'Química I', FIQ: 'Física i Química', DT1: 'Dibuix Tècnic I', TE1: 'Tecnologia i Enginyeria I',
   IA2: 'Llengua Estrangera II: Anglès', MA2: 'Matemàtiques II', BI2: 'Biologia II', QU2: 'Química II',
   DT2: 'Dibuix Tècnic II', TE2: 'Tecnologia i Enginyeria II', FI2: 'Física II', MP2: 'Matemàtiques Aplicades CS II',
   LL2: 'Llengua i Cultura Llatines II', GR2: 'Llengua i Cultura Gregues II', GEO: 'Geografia',
@@ -69,10 +69,10 @@ const headerNames = new Map([...new Set([...headers, ...secondHeaders])].flatMap
 const split = value => String(value ?? '').split(/\r?\n/).map(normalized).filter(Boolean);
 function gradeLines(raw) {
   return split(raw).flatMap(line => {
-    const pair = /^([A-Z][A-Z0-9]*(?: \d+)?)\s+[-–—](?:\s+(.+))?$/.exec(line);
+    const pair = /^([A-Z][A-Z0-9]*(?: \d+)?)\s+[-–—](?:\s+(.+))?$/i.exec(line);
     if (!pair) return [line];
-    if (!pair[2]) return [pair[1]];
-    return result(pair[2]) ? [pair[1], pair[2]] : [line];
+    if (!pair[2]) return [pair[1].toUpperCase()];
+    return result(pair[2]) ? [pair[1].toUpperCase(), pair[2]] : [line];
   });
 }
 export const subjectKey = name => name.normalize('NFC').toLocaleLowerCase('ca');

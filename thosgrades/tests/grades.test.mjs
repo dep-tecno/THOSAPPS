@@ -44,12 +44,16 @@ test('reads dash-separated marks and preserves missing or conflicting grades', (
   const book = workbook(['OS11 - 7\nODS - 7', 'OS21 – 8\nCFIS – 8', 'OS31 - 6\nIPO 1 - 7']);
   const cells = book[0].rows[1].cells;
   cells[7] = 'IA1 - 6';
-  cells[11] = 'ECO -';
+  cells[10] = 'FiQ - 6';
+  cells[11] = 'FiQ -';
   cells[12] = 'HMO - PQ';
   const act = importAct(book);
   const grades = act.students[0].grades;
   assert.equal(grades.find(grade => grade.subjectCode === 'IA1').value, 6);
-  assert.equal(grades.find(grade => grade.subjectCode === 'ECO').state, 'missing');
+  const physics = grades.filter(grade => grade.subjectCode === 'FIQ');
+  assert.equal(physics[0].subject, 'Física i Química');
+  assert.equal(physics[0].value, 6);
+  assert.equal(physics[1].state, 'missing');
   assert.equal(grades.find(grade => grade.subjectCode === 'HMO').special, 'PQ');
   assert.equal(grades.find(grade => grade.slot === 1).subject, 'Objectius de Desenvolupament Sostenible');
   assert.equal(grades.find(grade => grade.slot === 2).subject, 'Física II');
