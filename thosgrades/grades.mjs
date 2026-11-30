@@ -21,6 +21,7 @@ const subjects = {
   IA1: 'Llengua Estrangera I: Anglès', MP1: 'Matemàtiques Aplicades CS I', ECO: 'Economia',
   HMO: 'Història del Món Contemporani', LL1: 'Llengua i Cultura Llatines I', LA: 'Llengua i Cultura Llatines I',
   GR1: 'Llengua i Cultura Gregues I', LIU: 'Literatura Universal', MA1: 'Matemàtiques I',
+  LA1: 'Llatí I', GC1: 'Grec I',
   BI1: 'Biologia I', QU1: 'Química I', FIQ: 'Física i Química', DT1: 'Dibuix Tècnic I', TE1: 'Tecnologia i Enginyeria I',
   IA2: 'Llengua Estrangera II: Anglès', MA2: 'Matemàtiques II', BI2: 'Biologia II', QU2: 'Química II',
   DT2: 'Dibuix Tècnic II', TE2: 'Tecnologia i Enginyeria II', FI2: 'Física II', MP2: 'Matemàtiques Aplicades CS II',
