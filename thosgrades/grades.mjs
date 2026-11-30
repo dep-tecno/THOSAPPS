@@ -14,6 +14,7 @@ export const optionalSubjects = {
   LICAS: 'Literatura Castellana', CFIS: 'Física II',
   PROG: 'Programació', FOMA: 'Fonaments Matemàtics', PSC: 'Psicologia',
   AMFI: 'Ampliació Física', AMBI: 'Ampliació Biologia',
+  ALEM: 'Segona llengua estrangera: Alemany', ROB: 'Robòtica',
 };
 const subjects = {
   IA1: 'Llengua Estrangera I: Anglès', MP1: 'Matemàtiques Aplicades CS I', ECO: 'Economia',
