@@ -63,6 +63,7 @@ function applyFitxaProject(project){
   // Identitat de catàleg local per evitar que la simple selecció de la mateixa matèria reiniciï les dades.
   loadedSheet=sheetsForCourse().find(x=>x.names.includes(s.subject))||e.sheet;
   font=e.font;profiles=e.profiles;topicAliases=e.aliases;
+  selectedMergeSA.clear();
   instruments.splice(0,instruments.length,...e.instruments);
   selectedTopics.clear();e.selectedTopics.forEach(x=>selectedTopics.add(x));
   topicSabers.clear();e.topicSabers.forEach(([id,list])=>topicSabers.set(id,new Set(list)));

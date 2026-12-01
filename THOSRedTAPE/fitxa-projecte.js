@@ -35,8 +35,9 @@ const FitxaProjecte = (() => {
     const selectedCE=cat.ces.filter((c,i)=>s.ce[i]).map(c=>c.id);
     const situations=s.sa.map(a=>({
       ...oldSA.get(a.id), id:a.id, titol:a.title,
-      origen:a.topic===undefined||e.customTopics.some(([id])=>id===a.topic)?'contingut-propi':'proposta-catalog',
+      origen:a.sourceTopics?.length?'fusionada':a.topic===undefined||e.customTopics.some(([id])=>id===a.topic)?'contingut-propi':'proposta-catalog',
       contingutOrigen:a.sourceTitle || e.profiles[a.topic]?.[0] || a.title,
+      contingutsOrigen:a.contentTexts?.length?[...a.contentTexts]:[a.sourceTitle || e.profiles[a.topic]?.[0] || a.title],
       horesPrevistes:number(a.hours), trimestre:Number(a.trim), dataInici:a.date,
       saberIds:[...new Set(a.sab.map(i=>saberIds[i]))],
       competenciaIds:(a.competenciaIds||[]).filter(id=>selectedCE.includes(id)),
@@ -130,7 +131,9 @@ const FitxaProjecte = (() => {
       selected.criteris.forEach(cr=>{const j=ce.criteria.findIndex((t,k)=>code(t,ce.id,k)===cr.id);s.criterionTexts[i][j]=cr.enunciat;});
     });
     s.sa=p.situacions.map(a=>({...s.sa.find(x=>x.id===a.id),id:a.id,title:a.titol,hours:a.horesPrevistes??'',trim:a.trimestre,date:a.dataInici,
-      sab:a.saberIds.map(x=>e.saberIds.indexOf(x)),competenciaIds:[...a.competenciaIds],fixedDate:!!a.dataFixada,fixedTerm:!!a.trimestreFixat}));
+      sab:a.saberIds.map(x=>e.saberIds.indexOf(x)),competenciaIds:[...a.competenciaIds],
+      contentTexts:a.contingutsOrigen?.length?[...a.contingutsOrigen]:[a.contingutOrigen],
+      fixedDate:!!a.dataFixada,fixedTerm:!!a.trimestreFixat}));
     e.instruments=p.avaluacio.instruments.map(x=>x.nom);
     return e;
   }
