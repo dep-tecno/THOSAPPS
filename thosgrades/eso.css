@@ -21,7 +21,19 @@
 .student-meter .eso-score-AS { --meter-fill: #f1cf85; }
 .student-meter .eso-score-AN { --meter-fill: #55cbb4; }
 .student-meter .eso-score-AE { --meter-fill: #8aeba4; }
-.student-grades .student-scale span { width: 25%; }
+.student-grades th.student-scale { position: relative; height: 1.8rem; }
+.student-grades .student-scale span {
+  position: absolute; top: 50%; width: auto; transform: translate(-50%, -50%); text-align: center;
+}
+.student-grades .student-scale span:nth-child(1) { left: 25%; }
+.student-grades .student-scale span:nth-child(2) { left: 50%; }
+.student-grades .student-scale span:nth-child(3) { left: 75%; }
+.student-grades .student-scale span:nth-child(4) { left: 100%; transform: translate(-100%, -50%); }
+.eso-indicators li strong.eso-pi-highlight {
+  border-color: #b7a3ff; color: #eee8ff;
+  background: color-mix(in srgb, #8b6cff 25%, var(--field));
+  box-shadow: 0 0 0 1px rgb(183 163 255 / 28%), 0 0 14px rgb(139 108 255 / 55%);
+}
 .eso-student-radar { margin-block: .5rem; }
 .eso-level-legend { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin: .6rem 0 0; padding: 0; list-style: none; }
 .eso-level-legend li { display: inline-flex; align-items: center; gap: .4rem; }

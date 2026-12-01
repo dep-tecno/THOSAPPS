@@ -1,6 +1,6 @@
 import { readWorkbook } from './xlsx.mjs';
 import { importEso, levelNames, summarizeEso } from './eso-grades.mjs?v=eso-3';
-import { createEsoActa } from './eso-acta-export.mjs?v=eso-4';
+import { createEsoActa } from './eso-acta-export.mjs?v=eso-5';
 
 const root = document.querySelector('#main');
 const actions = document.querySelector('#session-actions');
@@ -669,7 +669,8 @@ function studentGrades(grades, statistics) {
           grade.qualifier ? e('small', { class: 'eso-key' }, grade.qualifier) : null),
         e('td', {}, Number.isFinite(score) ? e('span', { class: 'student-meter eso-scale',
           title: `${grade.level} = ${score} a l’escala estadística` },
-        e('meter', { min: 1, max: 4, value: score, class: `eso-score-${grade.level}` })) : null),
+        e('meter', { min: 0, max: 4, value: score, class: `eso-score-${grade.level}`,
+          'aria-label': `Nivell ${score} de 4 · ${grade.level}` })) : null),
         e('td', { class: 'student-result' }, gradeBadge(grade),
           score === statistics.max ? e('small', { class: 'grade-extreme' }, 'MÀX') : null,
           score === statistics.min ? e('small', { class: 'grade-extreme minimum' }, 'MÍN') : null));
@@ -936,7 +937,8 @@ function studentView() {
       stat('Mediana · escala 1–4', `${num(statistics.median)} / 4`)),
     panel(e('h2', {}, 'Indicadors de l’alumne/a · MAA'),
       student.markers.length ? e('ul', { class: 'eso-indicators' }, student.markers.map(indicator =>
-        e('li', {}, e('strong', {}, indicator.code), e('span', {}, indicator.description)))) :
+        e('li', {}, e('strong', { class: ['PI', 'PI*'].includes(indicator.code) ? 'eso-pi-highlight' : undefined }, indicator.code),
+          e('span', {}, indicator.description)))) :
         hint('Cap indicador MAA registrat a l’acta.')),
     panel(e('h2', {}, 'Qualificacions'), studentGrades(grades, statistics)),
     individualInsights(student, report));

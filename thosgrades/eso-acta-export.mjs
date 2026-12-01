@@ -6,10 +6,6 @@ const levels = ['NA', 'AS', 'AN', 'AE'];
 const format = new Intl.NumberFormat('ca', { maximumFractionDigits: 1 });
 const percent = (value, count) => count ? `${format.format(value * 100 / count)} %` : '—';
 const ratio = (value, count) => count ? `${format.format(value)} de ${format.format(count)} (${percent(value, count)})` : '—';
-const studentRowsWithObservations = studentRows.map(row => {
-  const end = row.lastIndexOf('</w:r>');
-  return end < 0 ? row : `${row.slice(0, end)}<w:t xml:space="preserve">{{STUDENT2}}</w:t>${row.slice(end)}`;
-});
 
 function escapeXml(value) {
   return String(value ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, '')
@@ -83,10 +79,8 @@ export function esoActaXml(session, { context, anonymize = false } = {}) {
     balanceCounts[student.provisional ? 4 : count === 0 ? 0 : count === 1 ? 1 : count === 2 ? 2 : 3]++;
     const result = count === 0 ? 'Tot assolit' : count === 1 ? '1 matèria amb NA' : `${count} matèries amb NA`;
     const failed = grades.filter(grade => grade.level === 'NA').map(grade => grade.name || grade.subject || grade.label || grade.code);
-    const markers = student.markers.map(marker => marker.code);
-    const observations = [failed.length ? `Matèries amb NA: ${failed.join(', ')}` : '',
-      markers.length ? `Indicadors MAA: ${markers.join(', ')}` : ''].filter(Boolean).join('. ');
-    return [anonymize ? `Alumne ${index + 1}` : student.name, student.provisional ? `Provisional · ${result}` : result, observations];
+    const resultDetail = [student.provisional ? `Provisional · ${result}` : result, failed.join(', ')].filter(Boolean).join(' · ');
+    return [anonymize ? `Alumne ${index + 1}` : student.name, resultDetail, ''];
   });
   const ranked = report.subjects.filter(subject => subject.levels.NA)
     .sort((a, b) => b.levels.NA - a.levels.NA || b.levels.NA / b.count - a.levels.NA / a.count ||
@@ -120,7 +114,7 @@ export function esoActaXml(session, { context, anonymize = false } = {}) {
   return fill(esoTemplate(), values, {
     BALANCE_BAR: balanceBar(balanceCounts, n),
     SUBJECT_ROWS: makeRows(subjectRows, 'SUBJECT', ranked.length ? ranked : [['Sense NA per matèria identificada', '—', '—', '—']]),
-    STUDENT_ROWS: makeRows(studentRowsWithObservations, 'STUDENT', students),
+    STUDENT_ROWS: makeRows(studentRows, 'STUDENT', students),
   });
 }
 
