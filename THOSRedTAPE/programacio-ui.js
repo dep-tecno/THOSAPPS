@@ -15,9 +15,13 @@
     {id:'aula-informatica',nom:'Aules d’informàtica',usHabitual:'Tasques que necessiten els equips o programes de l’aula.',equipament:''},
     {id:'sala-actes',nom:'Sala d’actes',usHabitual:'Presentacions i exposicions amb públic.',equipament:''}
   ];
+  const isOptativa = identity => identity.tipusMateria === 'optativa-centre';
+  const quarterOrdinal = value => Number(value) === 2 ? '2n' : '1r';
+  const curriculumMatter = identity => isOptativa(identity) ? identity.materiaMare : identity.materia;
+  const optativaSummary = identity => isOptativa(identity) ? ` · Matèria mare: ${identity.materiaMare} · ${quarterOrdinal(identity.quatrimestre)} quatrimestre · Grup ${identity.grup}` : '';
   function ambitCurricular(identity) {
     if (identity.etapa !== 'ESO') return '';
-    const materia = identity.materia.toLocaleLowerCase('ca').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const materia = curriculumMatter(identity).toLocaleLowerCase('ca').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     if (/llengua|literatura|aranes/.test(materia)) return 'Àmbit lingüístic';
     if (/matemati/.test(materia)) return 'Àmbit matemàtic';
     if (/biologia|geologia|fisica|quimica|tecnolog|digitalitz|robotica|programacio/.test(materia)) return 'Àmbit cientificotecnològic';
@@ -34,10 +38,10 @@
     const t = today();
     const centreThos = /thos i codina/i.test(identity.centre);
     const suggested = centreThos ? ['aula-ordinaria'] : [];
-    if (centreThos && /tecnolog/i.test(identity.materia)) suggested.push('taller-tecnologia');
-    if (centreThos && /física|química/i.test(identity.materia)) suggested.push('laboratori-fisica-quimica');
-    if (centreThos && /biologia|geologia/i.test(identity.materia)) suggested.push('laboratori-biologia-geologia');
-    if (centreThos && /informàtica|digital/i.test(identity.materia)) suggested.push('aula-informatica');
+    if (centreThos && /tecnolog/i.test(curriculumMatter(identity))) suggested.push('taller-tecnologia');
+    if (centreThos && /física|química/i.test(curriculumMatter(identity))) suggested.push('laboratori-fisica-quimica');
+    if (centreThos && /biologia|geologia/i.test(curriculumMatter(identity))) suggested.push('laboratori-biologia-geologia');
+    if (centreThos && /informàtica|digital/i.test(curriculumMatter(identity))) suggested.push('aula-informatica');
     p.programacio = {
       ...existing,
       ambit:existing.ambit && !existing.ambit.startsWith('Àmbit de ') ? existing.ambit : ambitCurricular(identity),
@@ -53,7 +57,7 @@
       },
       avaluacioText:existing.avaluacioText ?? p.planificacio.avaluacio.text,
       recuperacioText:existing.recuperacioText ?? p.planificacio.avaluacio.recuperacio,
-      metodologiaText:existing.metodologiaText ?? `${ProgramacioPlantilla.metodologia}\n\nA ${identity.materia} de ${identity.nivell} ${identity.etapa}, les situacions «${p.planificacio.situacions.map(sa => sa.titol).join('», «')}» articulen els sabers seleccionats a la Fitxa. L’organització i el guiatge s’ajusten als objectius de cada situació, a les activitats que es concretin i a les necessitats del grup.`,
+      metodologiaText:existing.metodologiaText ?? `${ProgramacioPlantilla.metodologia}\n\nA ${isOptativa(identity)?`l’optativa ${identity.materia}, vinculada curricularment a ${identity.materiaMare}`:`${identity.materia} de ${identity.nivell} ${identity.etapa}`}${isOptativa(identity)?` (${quarterOrdinal(identity.quatrimestre)} quatrimestre; grup ${identity.grup})`:''}, les situacions «${p.planificacio.situacions.map(sa => sa.titol).join('», «')}» articulen els sabers seleccionats a la Fitxa. L’organització i el guiatge s’ajusten als objectius de cada situació, a les activitats que es concretin i a les necessitats del grup.`,
       radiografiaInclusioUrl:existing.radiografiaInclusioUrl ?? '',
       espaisCentre:Array.isArray(existing.espaisCentre) ? existing.espaisCentre : centreThos ? spaces.map(x => ({...x})) : [],
       espaisConfirmatsIds:Array.isArray(existing.espaisConfirmatsIds) ? existing.espaisConfirmatsIds : suggested,
@@ -72,12 +76,15 @@
   function getRows() { return project.planificacio.situacions.map(sa => ProgramacioMotor.rowsForSA(project, sa)); }
   function preflight() {
     const p = project.planificacio, pr = project.programacio;
+    const id = project.identificacio;
     const validUrl = value => {
       try { return ['http:','https:'].includes(new URL(value).protocol); }
       catch { return false; }
     };
     if (!p.situacions.length) throw Error('La Fitxa no conté situacions d’aprenentatge.');
+    if(isOptativa(id)&&(!id.materia.trim()||!id.materiaMare||!id.grup||![1,2].includes(id.quatrimestre)||!id.quatrimestreInici||!id.quatrimestreFi))throw Error('La Fitxa de l’optativa necessita nom, matèria mare, grup i un quatrimestre de quatre mesos complet.');
     if (p.situacions.some(sa => !sa.titol.trim() || !Number.isInteger(sa.horesPrevistes) || sa.horesPrevistes <= 0 || !sa.dataInici)) throw Error('Cada SA necessita títol, hores positives i data d’inici.');
+    if(isOptativa(project.identificacio)&&p.situacions.some(sa=>sa.trimestre!==null||sa.quatrimestre!==project.identificacio.quatrimestre||sa.dataInici<project.identificacio.quatrimestreInici||sa.dataInici>project.identificacio.quatrimestreFi))throw Error('Les SA de l’optativa han de quedar dins del mateix quatrimestre seleccionat.');
     if (p.avaluacio.instruments.reduce((sum,x) => sum + Number(x.pes || 0), 0) !== 100) throw Error('Els pesos dels instruments han de sumar el 100 %.');
     if (pr.moodleCursUrl && !validUrl(pr.moodleCursUrl)) throw Error('Introdueix un enllaç vàlid del Moodle del curs.');
     if (pr.radiografiaInclusioUrl && !validUrl(pr.radiografiaInclusioUrl)) throw Error('Introdueix un enllaç vàlid de la radiografia.');
@@ -95,19 +102,19 @@
       return;
     }
     const {identificacio:id,programacio:pr,planificacio:pl,curriculum:cv} = project;
-    if (step === 0) $('screen').innerHTML = `<h2>Projecte importat</h2><p><strong>${esc(id.materia)}</strong> · ${esc(id.nivell)} ${esc(id.etapa)} · ${esc(id.cursAcademic)}</p><p>${esc(id.centre)} · ${esc(id.professor)}</p><p>${pl.situacions.length} situacions d’aprenentatge, ${cv.competencies.length} competències i ${cv.sabers.length} sabers seleccionats.</p><p class="muted">La Programació reutilitza les dades de la Fitxa. Els ajustos de la planificació es desaran al JSON actualitzat.</p>`;
+    if (step === 0) $('screen').innerHTML = `<h2>Projecte importat</h2><p><strong>${esc(id.materia)}</strong>${esc(optativaSummary(id))} · ${esc(id.nivell)} ${esc(id.etapa)} · ${esc(id.cursAcademic)}</p><p>${esc(id.centre)} · ${esc(id.professor)}</p><p>${pl.situacions.length} situacions d’aprenentatge, ${cv.competencies.length} competències i ${cv.sabers.length} sabers seleccionats.</p><p class="muted">La Programació reutilitza les dades de la Fitxa. Els ajustos de la planificació es desaran al JSON actualitzat.</p>`;
     if (step === 1) {
       const g = pr.gestioDocumental;
       $('screen').innerHTML = `<h2>Gestió del document</h2><div class="grid">${field('Àmbit',pr.ambit,'programacio.ambit')}${field('Codi de la programació',id.codiCentre,'identificacio.codiCentre')}${field('Moodle del curs',pr.moodleCursUrl,'programacio.moodleCursUrl','url')}</div><div class="grid"><label>Versió actual<input value="${esc(g.versioActual)}" readonly></label>${field('Data d’actualització',g.dataActualitzacio,'programacio.gestioDocumental.dataActualitzacio','date')}${field('Actualització realitzada per',g.actualitzatPer,'programacio.gestioDocumental.actualitzatPer')}${field('Càrrec',g.carrecActualitzacio,'programacio.gestioDocumental.carrecActualitzacio')}</div>${area('Modificacions',g.modificacions,'programacio.gestioDocumental.modificacions',2)}<div class="grid">${field('Revisat per',g.revisatPer,'programacio.gestioDocumental.revisatPer')}${field('Càrrec de revisió',g.carrecRevisio,'programacio.gestioDocumental.carrecRevisio')}${field('Aprovat per',g.aprovatPer,'programacio.gestioDocumental.aprovatPer')}${field('Càrrec d’aprovació',g.carrecAprovacio,'programacio.gestioDocumental.carrecAprovacio')}</div><h3>Distribució</h3>${['Web pública','Web de Qualitat','Correu electrònic'].map(x => check(x,g.distribucio.includes(x),'distribution',x)).join('')}<h3>Control de versions</h3><div class="scroll"><table><thead><tr><th>Data</th><th>Versió</th><th>Resum</th><th>Responsable</th></tr></thead><tbody>${g.historial.map(x => `<tr><td>${esc(x.data)}</td><td>${esc(x.versio)}</td><td>${esc(x.resum)}</td><td>${esc(x.responsable)}</td></tr>`).join('')}</tbody></table></div><div class="grid">${field('Nova versió','','new-version')}${field('Descripció dels canvis','','new-summary')}</div><button id="add-version">Afegeix la nova versió</button>`;
     }
     if (step === 2) {
-      $('screen').innerHTML = `<h2>Situacions d’aprenentatge</h2><p class="muted">Ajusta les dades compartides amb la Fitxa si cal. Els objectius, criteris i nivells del punt 9 es proposaran automàticament al Word.</p>${pl.situacions.map((sa,i) => `<details><summary>${i+1}. ${esc(sa.titol)} · ${sa.horesPrevistes ?? '—'} h</summary><div class="grid">${field('Títol',sa.titol,`sa.${i}.titol`)}${field('Hores previstes',sa.horesPrevistes,`sa.${i}.horesPrevistes`,'number')}${field('Data d’inici',sa.dataInici,`sa.${i}.dataInici`,'date')}${field('Trimestre',sa.trimestre,`sa.${i}.trimestre`,'number')}</div><h3>Competències</h3><div class="compact">${cv.competencies.map(ce => check(`${ce.id} · ${ce.enunciat}`,sa.competenciaIds.includes(ce.id),`ce.${i}`,ce.id)).join('')}</div><h3>Sabers</h3><div class="compact">${cv.sabers.map(saber => check(saber.enunciat,sa.saberIds.includes(saber.id),`saber.${i}`,saber.id)).join('')}</div></details>`).join('')}`;
+      $('screen').innerHTML = `<h2>Situacions d’aprenentatge</h2><p class="muted">Ajusta les dades compartides amb la Fitxa si cal. Els objectius, criteris i nivells del punt 9 es proposaran automàticament al Word.${isOptativa(id)?` Aquest projecte correspon a un únic quatrimestre (${quarterOrdinal(id.quatrimestre)}) per al grup ${esc(id.grup)}.`:''}</p>${pl.situacions.map((sa,i) => `<details><summary>${i+1}. ${esc(sa.titol)} · ${sa.horesPrevistes ?? '—'} h</summary><div class="grid">${field('Títol',sa.titol,`sa.${i}.titol`)}${field('Hores previstes',sa.horesPrevistes,`sa.${i}.horesPrevistes`,'number')}${field('Data d’inici',sa.dataInici,`sa.${i}.dataInici`,'date')}${isOptativa(id)?`<label>Quatrimestre<input value="${quarterOrdinal(id.quatrimestre)} · ${esc(id.quatrimestreInici)} — ${esc(id.quatrimestreFi)}" readonly></label>`:field('Trimestre',sa.trimestre,`sa.${i}.trimestre`,'number')}</div><h3>Competències</h3><div class="compact">${cv.competencies.map(ce => check(`${ce.id} · ${ce.enunciat}`,sa.competenciaIds.includes(ce.id),`ce.${i}`,ce.id)).join('')}</div><h3>Sabers</h3><div class="compact">${cv.sabers.map(saber => check(saber.enunciat,sa.saberIds.includes(saber.id),`saber.${i}`,saber.id)).join('')}</div></details>`).join('')}`;
     }
     if (step === 3) {
       $('screen').innerHTML = `<h2>Avaluació i organització</h2>${area('Avaluació i qualificació',pr.avaluacioText,'programacio.avaluacioText')}<h3>Instruments i pesos</h3><div class="grid">${pl.avaluacio.instruments.map((x,i) => `<div>${field('Instrument',x.nom,`instrument.${i}.nom`)}${field('Pes (%)',x.pes,`instrument.${i}.pes`,'number')}</div>`).join('')}</div>${area('Recuperació',pr.recuperacioText,'programacio.recuperacioText')}${area('Metodologia i organització',pr.metodologiaText,'programacio.metodologiaText',12)}${field('Radiografia de la inclusió del nivell · enllaç opcional',pr.radiografiaInclusioUrl,'programacio.radiografiaInclusioUrl','url')}<h3>Espais del centre</h3>${pr.espaisCentre.map((x,i) => `<details><summary>Detalls de ${esc(x.nom)}</summary>${check(x.nom,pr.espaisConfirmatsIds.includes(x.id),'spaces',x.id)}<div class="grid">${field('Nom',x.nom,`space.${i}.nom`)}${field('Ús habitual',x.usHabitual,`space.${i}.usHabitual`)}${field('Equipament',x.equipament,`space.${i}.equipament`)}${field('Condicions d’ús',x.condicionsUs || '',`space.${i}.condicionsUs`)}</div></details>`).join('')}<div class="grid">${field('Afegeix un espai del centre','','new-space')}<div style="align-self:end"><button id="add-space">Afegeix l’espai</button></div></div>${area('Detalls addicionals dels espais',pr.espaisText,'programacio.espaisText',3)}${area('Recursos confirmats · un per línia',pr.recursosConfirmats.join('\n'),'resources',3)}${area('Bibliografia addicional · títol | URL per línia',pr.bibliografiaAddicional.map(x => `${x.titol} | ${x.url || ''}`).join('\n'),'bibliography',3)}`;
     }
     if (step === 4) {
-      let html = `<h2>Revisió i descàrrega</h2><p>${esc(id.materia)} · ${esc(id.nivell)} ${esc(id.etapa)} · ${pl.situacions.length} SA</p>`;
+      let html = `<h2>Revisió i descàrrega</h2><p>${esc(id.materia)}${esc(optativaSummary(id))} · ${esc(id.nivell)} ${esc(id.etapa)} · ${pl.situacions.length} SA</p>`;
       html += '<div class="tools"><button class="primary" id="download-word">Descarrega Programació (Word)</button></div>';
       try {
         const rows = preflight();
