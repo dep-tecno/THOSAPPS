@@ -757,7 +757,8 @@ function subjectArea(grade) {
   if (/^(mat|mata|matb)$/.test(code) || /matematiques/.test(name)) return 'Matemàtic';
   if (/^(cn|bg|fq|tec|td|stem)$/.test(code) || /biologia|geologia|fisica|quimica|tecnologia|ciencies de la naturalesa|steam|robotica/.test(name)) return 'Cientificotecnològic';
   if (/^(cs|gh)$/.test(code) || /geografia i historia|ciencies socials/.test(name)) return 'Social';
-  if (/^(mu|mus|ev|evp|vip|epva)$/.test(code) || /musica|visual i plastica|audiovisual|teatre/.test(name)) return 'Artístic';
+  if (/^(mu|mus|ev|evp|vip|epva)$/.test(code) || name === 'art' || name === 'arts' ||
+      /musica|visual i plastica|audiovisual|teatre/.test(name)) return 'Artístic';
   if (/^(ef|edfis)$/.test(code) || /educacio fisica/.test(name)) return 'Educació física';
   if (/^(cve|evce|rel|rc|rm|rj|rv)$/.test(code) || /cultura i valors|religio/.test(name)) return 'Cultura i valors';
   if (/^(comp|cd|cp|cc|ce|t)$/.test(code) || /competències transversals|àmbit personal|transversal/.test(name)) return 'Transversal';
