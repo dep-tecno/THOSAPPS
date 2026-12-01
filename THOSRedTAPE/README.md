@@ -9,8 +9,8 @@ La portada és `index.html`; el tràmit Fitxa d'inici és `fitxa-inici.html` i l
 - La Fitxa mostra primer les propostes del curs, agrupades per blocs i subtemes. Seleccionar una proposta crea una SA amb tots els continguts triats; els detalls permeten desmarcar-ne. Es poden consultar altres cursos i afegir continguts propis.
 - Les correspondències de Tecnologia i Digitalització estan curades. Per a les altres matèries es calcula una coincidència textual determinista, amb puntuació i estat `textual`, `aproximada` o `sense-coincidencia`. Si no hi ha coincidència suficient, no es marca cap saber automàtic i el professor ha de revisar la SA abans de continuar. Aquestes correspondències encara no equivalen a una revisió didàctica de cada matèria.
 - El pas 4 permet fusionar SA sense perdre els continguts d'origen, les competències, els sabers ni les hores. El projecte JSON conserva aquestes dades i la Fitxa es pot recuperar més tard.
-- A l'ESO, el selector inclou l'optativa pròpia del centre. El docent indica el nom, la matèria mare del catàleg, el grup i un únic quatrimestre de quatre mesos; el JSON conserva aquesta identificació, el període i la seqüenciació. Les dates i les hores de les SA es limiten a aquest període.
-- La Programació anual importa el mateix JSON i hi reutilitza la matèria mare, el grup, el quatrimestre, les competències, els sabers i les SA. En una optativa, el Word identifica el període i fa servir la columna «Quatrimestre» en lloc de distribuir les SA entre trimestres.
+- A l'ESO, el selector inclou l'optativa pròpia del centre. El docent indica el nom i tria la matèria mare; el curs ja seleccionat identifica l'alumnat. La proposta de quatre mesos lectius (17 setmanes) i les dates orientatives de les SA es generen automàticament. Les dates de cada SA es poden ajustar al pas 5.
+- La Programació anual importa el mateix JSON i hi reutilitza la matèria mare, les competències, els sabers, la durada de quatre mesos i les SA amb les seves dates. En una optativa, el Word indica la durada i manté les dates de cada SA sense distribuir-les en trimestres.
 
 Tot el procés d'ús funciona localment al navegador, sense backend ni IA.
 
