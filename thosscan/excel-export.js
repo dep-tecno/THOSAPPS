@@ -1,5 +1,6 @@
 // THOSsCAN — una pestanya per taula. Scribe.js 0.17.0 (AGPL-3.0).
 import ocr from 'scribe.js-ocr/js/objects/ocrObjects.js';
+import { LayoutDataColumn, LayoutDataTable } from 'scribe.js-ocr/js/objects/layoutObjects.js';
 import { fixXlsxDimensions } from './xlsx-dimensions.js';
 
 async function checkpoint(signal) {
@@ -68,9 +69,95 @@ function gridRowBounds(table, shapes) {
   return edges.slice(1);
 }
 
+function findSparseGridContinuation(page, shapes, template, pageLayout) {
+  const templateBoxes = [...template.boxes].sort((a, b) => a.coords.left - b.coords.left);
+  const internalEdges = templateBoxes.slice(0, -1).map(box => box.coords.right);
+  const width = templateBoxes.at(-1).coords.right - templateBoxes[0].coords.left;
+  const edgeTolerance = Math.max(12, width * 0.005);
+  const verticalSites = (shapes?.paths ?? []).flatMap(path => path.sites ?? [])
+    .filter(site => site.bottom - site.top > 30 && site.right - site.left <= 8);
+
+  const alignedVerticals = internalEdges.map(edge => verticalSites
+    .filter(site => Math.abs((site.left + site.right) / 2 - edge) <= edgeTolerance));
+  if (alignedVerticals.some(sites => !sites.length)) return null;
+
+  const gridTop = Math.max(...alignedVerticals.map(sites => Math.min(...sites.map(site => site.top))));
+  const gridBottom = Math.min(...alignedVerticals.map(sites => Math.max(...sites.map(site => site.bottom))));
+  if (gridBottom - gridTop < 50) return null;
+
+  const horizontalSites = (shapes?.paths ?? []).flatMap(path => path.sites ?? [])
+    .filter(site => site.right - site.left > width * 0.2 && site.bottom - site.top <= 8 &&
+      (site.top + site.bottom) / 2 >= gridTop - 8 && (site.top + site.bottom) / 2 <= gridBottom + 8)
+    .sort((a, b) => (a.top + a.bottom) - (b.top + b.bottom));
+  const rules = [];
+  for (const site of horizontalSites) {
+    const y = (site.top + site.bottom) / 2;
+    const prior = rules.at(-1);
+    if (prior && y - prior.y <= 8) {
+      prior.intervals.push([site.left, site.right]);
+    } else {
+      rules.push({y, intervals: [[site.left, site.right]]});
+    }
+  }
+
+  const fullRules = rules.filter(rule => {
+    const intervals = rule.intervals.map(([left, right]) => [Math.max(left, templateBoxes[0].coords.left - edgeTolerance),
+      Math.min(right, templateBoxes.at(-1).coords.right + edgeTolerance)]).filter(([left, right]) => right > left)
+      .sort((a, b) => a[0] - b[0]);
+    let covered = 0;
+    let rightmost = -Infinity;
+    for (const [left, right] of intervals) {
+      covered += Math.max(0, right - Math.max(left, rightmost));
+      rightmost = Math.max(rightmost, right);
+    }
+    return covered >= width * 0.85;
+  }).map(rule => ({
+    y: rule.y,
+    left: Math.min(...rule.intervals.map(interval => interval[0])),
+    right: Math.max(...rule.intervals.map(interval => interval[1])),
+  }));
+  if (fullRules.length < 3) return null;
+
+  const tableLeft = Math.min(...fullRules.map(rule => rule.left));
+  const tableRight = Math.max(...fullRules.map(rule => rule.right));
+  const gridEdges = [tableLeft];
+  for (let index = 0; index < internalEdges.length; index++) {
+    const matchingSites = alignedVerticals[index];
+    gridEdges.push(matchingSites.reduce((sum, site) => sum + (site.left + site.right) / 2, 0) / matchingSites.length);
+  }
+  gridEdges.push(tableRight);
+
+  const table = new LayoutDataTable(pageLayout);
+  table.detectionMethod = 'grid-strong';
+  table.continuesPrev = true;
+  table.headerRows = 0;
+  table.rowBounds = fullRules.slice(1).map(rule => rule.y);
+  table.skipLeadingRows = 1;
+  for (let index = 0; index < gridEdges.length - 1; index++) {
+    table.boxes.push(new LayoutDataColumn({
+      left: gridEdges[index],
+      top: fullRules[0].y,
+      right: gridEdges[index + 1],
+      bottom: fullRules.at(-1).y,
+    }, table));
+  }
+  return table;
+}
+
 export async function exportExcelTables(doc,scribe,{signal,onProgress}={}) {
   await checkpoint(signal);
-  const chains=scribe.tableChains(doc.layoutDataTables.pages);
+  const layoutPages=doc.layoutDataTables.pages.map(page => page ? {...page,tables:[...page.tables]} : page);
+  for(let n=1;n<layoutPages.length;n++) {
+    if(!layoutPages[n]) continue;
+    const previousPage=layoutPages[n-1];
+    const previousTable=[...(previousPage?.tables ?? [])].reverse().find(table=>table.boxes.length>=10);
+    if(!previousTable) continue;
+    if(layoutPages[n].tables.some(table=>table.boxes.length===previousTable.boxes.length)) continue;
+    const continuation=findSparseGridContinuation(doc.ocr.active[n],doc.fillShapes?.pages[n],
+      previousTable,layoutPages[n]);
+    if(continuation) layoutPages[n].tables.push(continuation);
+  }
+  const chains=scribe.tableChains(layoutPages);
   const sheets=[];
   for(let i=0;i<chains.length;i++) {
     await checkpoint(signal);
@@ -83,6 +170,7 @@ export async function exportExcelTables(doc,scribe,{signal,onProgress}={}) {
       const rowBounds=gridRowBounds(table,doc.fillShapes?.pages[n]);
       const extracted=scribe.utils.extractSingleTableContent(page,table.boxes,rowBounds);
       let fragment=extracted.rowWordArr.map(row=>row.map(richCell));
+      if(table.skipLeadingRows)fragment=fragment.slice(table.skipLeadingRows);
       // Only Scribe-linked continuation fragments may share/deduplicate headers.
       if(rows.length&&headerRows&&fragment.length>=headerRows&&rows.length>=headerRows) {
         const header=rows.slice(0,headerRows).map(normalizeRow);
