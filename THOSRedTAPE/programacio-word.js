@@ -6,8 +6,13 @@ const ProgramacioWord = (() => {
     const format = kind === 'title' ? '<w:spacing w:before="300" w:after="180"/><w:rPr><w:b/><w:sz w:val="38"/></w:rPr>' :
       kind === 'h1' ? '<w:pStyle w:val="Heading1"/><w:keepNext/><w:spacing w:before="300" w:after="130"/><w:rPr><w:b/><w:sz w:val="27"/><w:color w:val="155C50"/></w:rPr>' :
       kind === 'h2' ? '<w:pStyle w:val="Heading2"/><w:keepNext/><w:spacing w:before="200" w:after="90"/><w:rPr><w:b/><w:sz w:val="22"/></w:rPr>' :
+      kind === 'list-label' ? '<w:keepNext/><w:spacing w:before="50" w:after="70"/><w:rPr><w:b/></w:rPr>' :
       '<w:spacing w:after="90"/>';
-    return `<w:p><w:pPr>${pageBreakBefore ? '<w:pageBreakBefore/>' : ''}${format}</w:pPr>${String(value ?? '').split('\n').map((line, i) => `${i ? '<w:r><w:br/></w:r>' : ''}<w:r><w:t xml:space="preserve">${xml(line)}</w:t></w:r>`).join('')}</w:p>`;
+    const runFormat = kind === 'list-label' ? '<w:rPr><w:b/></w:rPr>' : '';
+    return `<w:p><w:pPr>${pageBreakBefore ? '<w:pageBreakBefore/>' : ''}${format}</w:pPr>${String(value ?? '').split('\n').map((line, i) => `${i ? '<w:r><w:br/></w:r>' : ''}<w:r>${runFormat}<w:t xml:space="preserve">${xml(line)}</w:t></w:r>`).join('')}</w:p>`;
+  }
+  function saberBullet(value) {
+    return `<w:p><w:pPr><w:keepLines/><w:spacing w:after="70"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr><w:ind w:left="720" w:hanging="360"/></w:pPr><w:r><w:t xml:space="preserve">${xml(value)}</w:t></w:r></w:p>`;
   }
   function link(label, url) {
     let safe;
@@ -130,9 +135,10 @@ const ProgramacioWord = (() => {
     const saberById = new Map(cv.sabers.map(x => [x.id,x]));
     for (const [i,sa] of plan.situacions.entries()) {
       body += p(`SA${i+1} · ${sa.titol} · ${sa.horesPrevistes} h`, 'h2');
+      body += p('Sabers', 'list-label');
       for (const saberId of sa.saberIds) {
         const saber = saberById.get(saberId);
-        body += p(`${saber.enunciat}${saber.bloc ? ` (Bloc: ${saber.bloc})` : ''}`);
+        body += saberBullet(`${saber.enunciat}${saber.bloc ? ` (Bloc: ${saber.bloc})` : ''}`);
       }
     }
     body += p('4. Seqüenciació', 'h1', true);
