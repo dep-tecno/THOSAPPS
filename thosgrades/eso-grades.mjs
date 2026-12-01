@@ -262,7 +262,7 @@ export function summarizeEso(session) {
     count: Object.values(subject.levels).reduce((sum, value) => sum + value, 0),
     notAchieved: subject.levels.NA,
   })).sort((a, b) => b.notAchieved - a.notAchieved || a.name.localeCompare(b.name, 'ca'));
-  const studentsByBalance = { zero: 0, one: 0, multiple: 0, provisional: 0 };
+  const studentsByBalance = { passed: 0, some: 0, many: 0, provisional: 0 };
   let noteCount = 0;
   let notAchieved = 0;
   for (const student of session.students) {
@@ -271,10 +271,9 @@ export function summarizeEso(session) {
     const count = grades.filter(grade => grade.level === 'NA').length;
     noteCount += grades.length;
     notAchieved += count;
-    if (student.issues.length || !grades.length) studentsByBalance.provisional++;
-    else if (!count) studentsByBalance.zero++;
-    else if (count === 1) studentsByBalance.one++;
-    else studentsByBalance.multiple++;
+    student.provisional = student.issues.length > 0 || !grades.length;
+    student.balance = student.provisional ? 'provisional' : count === 0 ? 'passed' : count <= 2 ? 'some' : 'many';
+    studentsByBalance[student.balance]++;
     student.notAchieved = count;
     student.gradeCount = grades.length;
   }
@@ -292,3 +291,4 @@ function addGrade(map, keyName, name, student, level, optative) {
 }
 
 export { levelNames };
+

@@ -149,10 +149,15 @@ function zip(parts) {
   return new Blob([...records, ...headers, end], { type: mime });
 }
 
-export function createActa(students, options) {
-  const main = encoder.encode(actaXml(students, options));
+export function createDocxFromXml(xml) {
+  const main = encoder.encode(xml);
   const staticParts = templateParts.map(([name, crc, size, payload]) => ({
     name, crc, size, method: 8, data: Uint8Array.from(atob(payload), char => char.charCodeAt(0)),
   }));
   return zip([...staticParts, { name: 'word/document.xml', crc: crc32(main), size: main.length, method: 0, data: main }]);
 }
+
+export function createActa(students, options) {
+  return createDocxFromXml(actaXml(students, options));
+}
+

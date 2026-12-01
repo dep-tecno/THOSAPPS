@@ -1,196 +1,140 @@
 import { readWorkbook } from './xlsx.mjs';
 import { importEso, levelNames, summarizeEso } from './eso-grades.mjs';
+import { createEsoActa } from './eso-acta-export.mjs';
 
 const root = document.querySelector('#main');
 const actions = document.querySelector('#session-actions');
 const privacy = document.querySelector('#privacy');
-const number = new Intl.NumberFormat('ca');
-const ui = { view: 'upload', hidden: false, student: null, subject: null };
+const number = new Intl.NumberFormat('ca', { maximumFractionDigits: 1 });
+const levels = ['NA', 'AS', 'AN', 'AE'];
+const ringLevels = ['AE', 'AN', 'AS', 'NA'];
+const levelColors = { NA: '#f17a70', AS: '#f1cf85', AN: '#55cbb4', AE: '#8aeba4' };
+const pct = (a, b) => b ? `${number.format(a)} de ${number.format(b)} (${number.format(a * 100 / b)} %)` : '—';
+const ui = { view: 'upload', tab: 'Acta', hidden: false, index: 0, band: null, query: '', subject: '',
+  subjectResult: '', pair: null, detailSubject: '', selectedMatter: '', incidents: false, sort: 'acta', type: '',
+  actScroll: [0, 0], actPageTop: 0, context: {} };
 let session;
+let mappingDraft = new Map();
+let importSequence = 0;
 
-function el(tag, attrs = {}, ...children) {
+function currentAcademicYear() {
+  const date = new Date();
+  const parts = new Intl.DateTimeFormat('ca', { timeZone: 'Europe/Madrid', year: 'numeric', month: 'numeric' })
+    .formatToParts(date);
+  const year = Number(parts.find(part => part.type === 'year').value);
+  const month = Number(parts.find(part => part.type === 'month').value);
+  const start = month >= 9 ? year : year - 1;
+  return `${start}–${String(start + 1).slice(-2)}`;
+}
+
+function e(tag, attrs = {}, ...content) {
   const node = document.createElement(tag);
   for (const [name, value] of Object.entries(attrs)) {
     if (name.startsWith('on')) node.addEventListener(name.slice(2), value);
     else if (value !== undefined && value !== null) node.setAttribute(name, String(value));
   }
-  node.append(...children.flat().filter(value => value !== null && value !== undefined));
+  node.append(...content.flat().filter(value => value != null));
   return node;
 }
-const button = (label, click, attrs = {}) => el('button', { type: 'button', onclick: click, ...attrs }, label);
-const hint = value => el('p', { class: 'muted' }, value);
-const panel = (...children) => el('section', { class: 'panel' }, ...children);
-const pct = (a, b) => b ? `${number.format(a)} de ${number.format(b)} (${number.format(a * 100 / b)} %)` : '—';
-const allGrades = student => [...Object.values(student.grades).filter(grade => grade.level),
-  ...student.optatives, ...student.unassignedOptatives];
+const button = (label, click, attrs = {}) => e('button', { type: 'button', onclick: click, ...attrs }, label);
+const hint = value => e('p', { class: 'muted' }, value);
+const panel = (...parts) => e('section', { class: 'panel' }, ...parts);
+function field(label, control) { return e('label', {}, label, control); }
+function select(options, value, update) {
+  const control = e('select', { onchange: event => update(event.target.value) },
+    options.map(([key, label]) => e('option', { value: key }, label)));
+  control.value = value;
+  return control;
+}
+function stat(label, value, click, pressed) {
+  const content = [e('strong', {}, String(value)), e('span', {}, label)];
+  return click ? button(content, click, { class: 'stat', 'aria-pressed': String(pressed) }) :
+    e('div', { class: 'stat' }, content);
+}
+function table(labels, rows, act = false, regionLabel = act ? 'Acta interactiva · ESO' : 'Taula de resultats', full = false) {
+  return e('div', { class: full ? 'full-subjects' : 'table-wrap', tabindex: full ? undefined : '0',
+    role: 'region', 'aria-label': regionLabel },
+    e('table', { class: act ? 'act' : '' },
+      e('thead', {}, e('tr', {}, labels.map((label, index) => e('th', {
+        scope: 'col', class: act && index === 0 ? 'sticky' : undefined,
+      }, label)))),
+      e('tbody', {}, rows.map(row => e('tr', {}, row.map((value, index) => e('td', {
+        class: act && index === 0 ? 'sticky' : undefined,
+        'data-label': full ? labels[index] : undefined,
+      }, value)))))));
+}
+function num(value) { return value == null ? '—' : number.format(value); }
+function normalized(value) { return String(value ?? '').normalize('NFC').toLocaleLowerCase('ca').normalize('NFD')
+  .replace(/\p{M}/gu, '').replace(/[.'’]/g, '').replace(/\s+/g, ' ').trim(); }
+function nameOf(student, index) { return ui.hidden ? `Alumne ${index + 1}` : student.name || `Alumne ${index + 1}`; }
+function allGrades(student) {
+  return [...Object.values(student.grades), ...student.optatives, ...student.unassignedOptatives];
+}
+function gradesWithValues(student) { return allGrades(student).filter(grade => grade.level || grade.review); }
+function gradeName(grade) { return grade.subject || grade.name || grade.label || grade.code || 'Matèria sense nom'; }
+function gradeKey(grade) { return grade.optative ? `opt:${grade.code || 'unassigned'}` : `field:${grade.key}:${grade.qualifier || ''}`; }
 
 function render(focus = false) {
   actions.hidden = !session;
   privacy.setAttribute('aria-pressed', String(ui.hidden));
-  privacy.textContent = ui.hidden ? 'Mostra els noms' : 'Oculta els noms';
-  root.replaceChildren(ui.view === 'upload' ? upload() : ui.view === 'review' ? review() : summary());
-  if (focus) root.focus();
+  privacy.textContent = ui.hidden ? 'Mostra les dades personals' : 'Oculta les dades personals';
+  const views = { upload, review, summary, studentView };
+  root.replaceChildren(views[ui.view]());
+  if (focus && ui.view === 'studentView') {
+    root.querySelector('h1')?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  } else if (focus) root.focus();
+}
+
+function openView(view) { ui.view = view; render(true); }
+function reset() {
+  importSequence++;
+  session = undefined;
+  mappingDraft = new Map();
+  Object.assign(ui, { view: 'upload', tab: 'Acta', hidden: false, index: 0, band: null, query: '', subject: '',
+    subjectResult: '', pair: null, detailSubject: '', selectedMatter: '', incidents: false, sort: 'acta', type: '',
+    actScroll: [0, 0], actPageTop: 0, context: {} });
+  render(true);
 }
 
 function upload() {
-  const status = el('p', { class: 'muted', role: 'status' });
-  const input = el('input', { type: 'file', accept: '.xlsx', onchange: async event => {
+  const status = e('p', { role: 'status', class: 'muted' });
+  const input = e('input', { type: 'file', accept: '.xlsx', onchange: async event => {
     const file = event.target.files?.[0];
     if (!file) return;
+    const current = ++importSequence;
     input.disabled = true;
     status.textContent = 'Llegint l’acta…';
     try {
       if (!/\.xlsx$/i.test(file.name) || file.size > 12 * 1024 * 1024) throw Error('Tria un fitxer XLSX de fins a 12 MB.');
-      session = importEso(await readWorkbook(await file.arrayBuffer()));
-      ui.view = 'review';
-      ui.student = null;
-      ui.subject = null;
-      render(true);
+      const imported = importEso(await readWorkbook(await file.arrayBuffer()));
+      if (current !== importSequence) return;
+      session = imported;
+      ui.context = { ...imported.context, year: imported.context.year || currentAcademicYear() };
+      openView('review');
     } catch (error) {
+      if (current !== importSequence) return;
       status.className = 'notice';
       status.textContent = error instanceof Error ? error.message : 'No s’ha pogut llegir el fitxer XLSX.';
       input.value = '';
       input.disabled = false;
     }
   } });
-  return el('section', { class: 'intro eso-intro' },
-    el('h1', {}, 'Junta d’avaluació · ESO'),
-    hint('Analitza les qualificacions de l’ESO sense convertir-les a notes numèriques.'),
-    panel(el('h2', {}, 'Carrega l’acta'),
-      el('div', { class: 'upload' }, el('label', {}, 'Acta exportada a XLSX', input), status),
-      hint('El fitxer es processa al dispositiu. No s’envia ni es desa a l’aplicació; en finalitzar la sessió s’esborren les dades de la memòria de la pàgina.')),
-    panel(el('h2', {}, 'Escala de qualificació'),
-      el('ul', { class: 'eso-legend' }, ['NA', 'AS', 'AN', 'AE'].map(code =>
-        el('li', {}, levelBadge(code), levelNames[code]))),
-      hint('Un espai en blanc no es compta com a nota ni com a NA. L’anàlisi descriu les qualificacions de l’acta i no determina la promoció final.')));
+  return e('section', { class: 'intro' },
+    e('h1', {}, 'Junta d’avaluació · ESO'),
+    panel(e('div', { class: 'upload' }, field('Acta en format XLSX', input), status)),
+    hint('El fitxer es llegeix al dispositiu. Les dades s’esborren de l’aplicació quan finalitzes la sessió o recarregues la pàgina.'));
 }
 
-function contextBlock() {
-  const items = [['Curs acadèmic', session.context.year], ['Grup', session.context.group],
-    ['Avaluació', session.context.period], ['Data de la sessió', session.context.date?.split('-').reverse().join('/')]];
-  return el('dl', { class: 'eso-context' }, items.map(([label, value]) =>
-    el('div', {}, el('dt', {}, label), el('dd', {}, value || 'No indicada'))));
-}
-
-function subjectRows() {
-  const rows = new Map();
-  for (const field of session.fields) {
-    const records = session.students.map(student => ({ student, grade: student.grades[field.key] }))
-      .filter(record => record.grade?.level);
-    if (!records.length) continue;
-    const levels = { NA: 0, AS: 0, AN: 0, AE: 0 };
-    records.forEach(({ grade }) => levels[grade.level]++);
-    rows.set(`field:${field.key}`, { key: `field:${field.key}`, name: field.name || field.label,
-      code: field.code, count: records.length, levels, grades: records.map(({ student, grade }) => ({ student, level: grade.level })), optative: false });
-  }
-  const overall = summarizeEso(session).subjects;
-  for (const subject of overall.filter(item => item.optative)) rows.set(subject.key, subject);
-  return [...rows.values()].map(item => ({ ...item, notAchieved: item.levels.NA }))
-    .sort((a, b) => b.notAchieved - a.notAchieved || a.name.localeCompare(b.name, 'ca'));
-}
-
-function issueSummary() {
-  const unknownCodes = Object.keys(session.incidents.unknownValuesByCode);
-  const counts = [
-    [`Valors fora de l’escala${unknownCodes.length ? ` (${unknownCodes.join(', ')})` : ''}`, session.incidents.unknownValues],
-    ['Qualificacions repetides a la mateixa columna', session.incidents.repeatedGrades],
-    ['Qualificacions d’optativa sense codi', session.incidents.orphanOptativeLevels],
-    ['Contingut d’optativa no interpretat', session.incidents.unknownOptatives],
-  ].filter(([, count]) => count > 0);
-  const markers = session.incidents.markers;
-  if (!counts.length && !markers) return null;
-  return el('div', { class: 'eso-incidences' },
-    el('h3', {}, 'Punts per revisar'),
-    counts.length ? el('ul', {}, counts.map(([label, count]) => el('li', {}, `${label}: ${number.format(count)}`))) : null,
-    markers ? hint(`${number.format(markers)} marques d’optativa sense qualificació associada (${session.incidents.markerCodes.join(', ')}). No compten com a notes.`) : null);
-}
-
-function review() {
-  const totals = summarizeEso(session);
-  const unresolvedFields = displayedFields().filter(field => !field.name &&
-    session.students.some(student => student.grades[field.key]?.level));
-  const grades = subjectRows();
-  return el('section', {},
-    el('h1', {}, 'Revisa la importació'),
-    hint('Comprova el nombre d’alumnes, els resultats i els codis de matèria abans d’obrir l’anàlisi.'),
-    el('div', { class: 'stats eso-stats' },
-      stat('Alumnes llegits', session.students.length, 'tone-blue'),
-      stat('Qualificacions interpretades', totals.noteCount, 'tone-teal'),
-      stat('NA · no assoliment', totals.notAchieved, 'tone-red'),
-      stat('Alumnes amb dades per revisar', totals.studentsByBalance.provisional, 'tone-blue')),
-    panel(el('h2', {}, 'Dades de l’acta'), contextBlock()),
-    panel(el('h2', {}, 'Qualificacions per matèria'),
-      hint('El denominador és l’alumnat amb una qualificació llegible a la matèria. Les optatives sense nom conservat apareixen amb el codi original.'),
-      el('div', { class: 'eso-subjects' }, grades.map(subjectButton))),
-    unresolvedFields.length ? panel(el('h2', {}, 'Capçaleres que es conserven tal com surten'),
-      hint(`No s’ha trobat una equivalència a la llegenda per a: ${unresolvedFields.map(field => field.code).join(', ')}. Es mantenen amb el codi de l’acta.`)) : null,
-    issueSummary(),
-    button('Mostra l’anàlisi del grup', () => { ui.view = 'summary'; render(true); }, { class: 'primary' }));
-}
-
-function stat(label, value, tone = '') {
-  return el('div', { class: `stat eso-stat ${tone}` }, el('strong', {}, number.format(value)), el('span', {}, label));
-}
-
-function levelBadge(code) {
-  return el('span', { class: `eso-level eso-${code}`, title: levelNames[code] || 'Pendent de revisar' }, code || '—');
-}
-
-function distribution(levels) {
-  const total = Object.values(levels).reduce((sum, value) => sum + value, 0);
-  const label = ['NA', 'AS', 'AN', 'AE'].map(code => `${code} ${levels[code]}`).join(', ');
-  const canvas = el('canvas', { class: 'eso-distribution', width: '320', height: '16', role: 'img',
-    'aria-label': label, title: label });
-  const colors = { NA: '#ff737d', AS: '#94aff0', AN: '#4fc4ad', AE: '#8aeba4' };
-  const draw = () => {
-    const context = canvas.getContext('2d');
-    if (!context) return;
-    const bounds = canvas.getBoundingClientRect();
-    const width = Math.max(bounds.width, 1);
-    const height = Math.max(bounds.height, 1);
-    const scale = window.devicePixelRatio || 1;
-    canvas.width = Math.round(width * scale);
-    canvas.height = Math.round(height * scale);
-    context.setTransform(scale, 0, 0, scale, 0, 0);
-    context.clearRect(0, 0, width, height);
-    let left = 0;
-    ['NA', 'AS', 'AN', 'AE'].forEach((code, index, list) => {
-      const count = levels[code];
-      if (!count || !total) return;
-      const segment = index === list.length - 1 ? width - left : width * count / total;
-      context.fillStyle = colors[code];
-      context.fillRect(left, 0, segment, height);
-      left += segment;
-    });
-  };
-  requestAnimationFrame(draw);
-  canvas.addEventListener('pointermove', event => {
-    const bounds = canvas.getBoundingClientRect();
-    const target = bounds.width ? (event.clientX - bounds.left) / bounds.width * total : 0;
-    let cursor = 0;
-    for (const code of ['NA', 'AS', 'AN', 'AE']) {
-      cursor += levels[code];
-      if (target <= cursor) { canvas.title = `${code}: ${levels[code]} de ${total}`; return; }
-    }
-  });
-  canvas.addEventListener('pointerleave', () => { canvas.title = label; });
-  return canvas;
-}
-
-function subjectButton(subject) {
-  const source = subject.optative ? subject.key === 'opt:unassigned' ? 'codi pendent' : subject.key.slice(4) : subject.code;
-  const selected = ui.subject === subject.key;
-  return button([
-    el('span', { class: 'eso-subject-name' }, subject.name, el('small', {}, source)),
-    distribution(subject.levels),
-    el('span', { class: 'eso-subject-total' }, `${subject.notAchieved} NA · ${pct(subject.notAchieved, subject.count)}`),
-  ], () => { ui.subject = selected ? null : subject.key; ui.student = null; render();
-    if (!selected) document.querySelector('#eso-subject-detail')?.scrollIntoView({ block: 'nearest' }); },
-  { class: 'eso-subject-row', 'aria-pressed': String(selected) });
-}
-
-function studentName(student) {
-  return ui.hidden ? `Alumne ${student.ordinal}` : student.name || `Alumne ${student.ordinal}`;
+function contextFields() {
+  const inputs = [['year', 'Curs acadèmic'], ['group', 'Grup', 'Escriu el grup'],
+    ['period', 'Avaluació', 'Escriu l’avaluació'], ['date', 'Data de la sessió']];
+  return e('div', { class: 'fields act-context' }, inputs.map(([key, title, placeholder]) => {
+    const input = e('input', { id: `eso-act-${key}`, type: key === 'date' ? 'date' : 'text', maxlength: '80',
+      autocomplete: 'off', placeholder, oninput: event => { ui.context[key] = event.target.value; } });
+    input.value = ui.context[key] ?? '';
+    return field(title, input);
+  }));
 }
 
 function displayedFields() {
@@ -202,131 +146,655 @@ function displayedFields() {
   });
 }
 
-function studentTable() {
-  const fields = displayedFields();
-  const headers = ['N.', 'Alumne/a', 'NA', ...fields.map(field => field.label), 'Optatives'];
-  const rows = session.students.map(student => {
-    const issue = student.issues.length > 0;
-    const nameButton = button(studentName(student), () => {
-      ui.student = ui.student === student.ordinal ? null : student.ordinal;
-      ui.subject = null;
-      render();
-      if (ui.student !== null) document.querySelector('#eso-student-detail')?.scrollIntoView({ block: 'start' });
-    }, { class: 'eso-name', 'aria-pressed': String(ui.student === student.ordinal) });
-    const name = el('td', {}, nameButton);
-    const gradeCells = fields.map(field => {
-      const grade = student.grades[field.key];
-      return grade?.level ? el('td', { title: grade.qualifier ? `Codi: ${grade.qualifier}` : levelNames[grade.level] },
-        levelBadge(grade.level), grade.qualifier ? el('small', { class: 'eso-key' }, grade.qualifier) : null) :
-      grade?.review ? el('td', { class: 'review', title: 'Valor conservat; pendent d’interpretar' },
-        Array.isArray(grade.raw) ? 'Repetida' : grade.raw || 'Revisar') :
-        el('td', { class: 'eso-empty', title: 'Sense qualificació a l’acta' }, '—');
-    });
-    const optativeGrades = [...student.optatives, ...student.unassignedOptatives];
-    const optativeNA = optativeGrades.filter(grade => grade.level === 'NA').length;
-    const optativeCell = optativeGrades.length ?
-      el('td', { class: 'eso-optative' }, `${optativeGrades.length} · ${optativeNA} NA`,
-        student.unassignedOptatives.length ? el('small', { class: 'eso-key' }, `${student.unassignedOptatives.length} sense codi`) : null) :
-      el('td', { class: 'eso-empty' }, '—');
-    return [el('td', {}, String(student.ordinal)), name,
-      el('td', { title: issue ? 'Recompte de qualificacions llegibles; hi ha dades per revisar.' : 'Nombre de qualificacions NA llegibles.' },
-        number.format(student.notAchieved)), ...gradeCells, optativeCell];
+function unresolvedFields() {
+  const seen = new Set();
+  return session.fields.filter(field => !field.marker && !field.name && !seen.has(field.key) &&
+    session.students.some(student => student.grades[field.key]?.level || student.grades[field.key]?.review))
+    .filter(field => { seen.add(field.key); return true; });
+}
+
+function optativeMappings() {
+  const mappings = new Map();
+  for (const student of session.students) for (const grade of student.optatives) {
+    if (!grade.code || !/^Optativa\s*\(/i.test(grade.subject)) continue;
+    if (!mappings.has(grade.code)) mappings.set(grade.code, []);
+    mappings.get(grade.code).push(grade);
+  }
+  return [...mappings].map(([code, grades]) => ({ code, grades }));
+}
+
+function setFieldName(key, name) {
+  const value = name.trim();
+  for (const field of session.fields.filter(item => item.key === key)) {
+    field.name = value;
+    field.label = value || field.code;
+  }
+  for (const student of session.students) {
+    const grade = student.grades[key];
+    if (grade) { grade.name = value; grade.label = value || grade.code; }
+  }
+}
+
+function applyMappings() {
+  for (const field of unresolvedFields()) {
+    if (mappingDraft.has(`field:${field.key}`)) setFieldName(field.key, mappingDraft.get(`field:${field.key}`));
+  }
+  for (const { code, grades } of optativeMappings()) {
+    if (!mappingDraft.has(`opt:${code}`)) continue;
+    const subject = mappingDraft.get(`opt:${code}`).trim();
+    for (const grade of grades) if (subject) grade.subject = subject;
+  }
+  mappingDraft.clear();
+}
+
+function codeNames() {
+  return [...new Set([
+    ...session.fields.map(field => field.name).filter(Boolean),
+    ...allSubjects().map(subject => subject.name).filter(name => name && !/^Optativa\s*\(/i.test(name)),
+  ])].sort((a, b) => a.localeCompare(b, 'ca'));
+}
+
+function issueSummary() {
+  const unknownCodes = Object.keys(session.incidents.unknownValuesByCode);
+  const counts = [
+    [`Valors fora de l’escala${unknownCodes.length ? ` (${unknownCodes.join(', ')})` : ''}`, session.incidents.unknownValues],
+    ['Qualificacions repetides a la mateixa columna', session.incidents.repeatedGrades],
+    ['Qualificacions d’optativa sense codi', session.incidents.orphanOptativeLevels],
+    ['Contingut d’optativa no interpretat', session.incidents.unknownOptatives],
+  ].filter(([, count]) => count > 0);
+  if (!counts.length && !session.incidents.markers) return null;
+  return panel(e('h2', {}, 'Incidències'),
+    hint('Les qualificacions pendents queden fora dels càlculs. Si només és dubtosa la matèria, la qualificació es conserva amb el codi original.'),
+    counts.length ? table(['Incidència', 'Recompte'], counts) : null,
+    session.incidents.markers ? hint(`${number.format(session.incidents.markers)} marques d’optativa sense qualificació associada (${session.incidents.markerCodes.join(', ')}). No compten com a notes.`) : null);
+}
+
+function review() {
+  const totals = summarizeEso(session);
+  const fields = unresolvedFields();
+  const mappings = optativeMappings();
+  const unnamed = session.students.reduce((count, student) => count + student.unassignedOptatives.length +
+    student.optatives.filter(grade => /^Optativa\s*\(/i.test(grade.subject)).length, 0);
+  const pending = session.incidents.unknownValues + session.incidents.repeatedGrades + session.incidents.unknownOptatives;
+  const names = codeNames();
+  const content = [
+    e('h1', {}, 'Revisa la importació'),
+    e('div', { class: 'stats' }, stat('Alumnes llegits', session.students.length),
+      stat('Qualificacions interpretades', totals.noteCount), stat('Optatives sense nom', unnamed),
+      stat('Registres per revisar', pending)),
+    panel(e('h2', {}, 'Dades de l’acta'),
+      hint('Pots editar els quatre camps abans de continuar. Si el curs no figura al fitxer, es proposa l’actual.'),
+      contextFields()),
+  ];
+  if (fields.length) content.push(panel(e('h2', {}, 'Revisa les matèries'),
+    hint('Escriu el nom de les capçaleres que no s’han pogut identificar. La qualificació es manté a l’acta.'),
+    e('datalist', { id: 'eso-subject-catalogue' }, names.map(value => e('option', { value }))),
+    table(['Codi de l’acta', 'Nom de la matèria'], fields.map(column => {
+      const control = e('input', { class: 'mapping-name', list: 'eso-subject-catalogue', maxlength: '120',
+        'aria-label': `Nom de la matèria ${column.code}`, placeholder: 'Tria o escriu el nom',
+        oninput: event => mappingDraft.set(`field:${column.key}`, event.target.value) });
+      control.value = mappingDraft.get(`field:${column.key}`) || column.code;
+      return [e('strong', {}, column.code), control];
+    }))));
+  if (mappings.length) content.push(panel(e('h2', {}, 'Revisa les optatives'),
+    hint('Tria o escriu el nom de cada optativa identificada només per codi. Els codis i les qualificacions es conserven.'),
+    e('datalist', { id: 'eso-optative-catalogue' }, names.map(value => e('option', { value }))),
+    table(['Optativa sense nom', 'Nom de la matèria'], mappings.map(({ code, grades }) => {
+      const control = e('input', { class: 'mapping-name', list: 'eso-optative-catalogue', maxlength: '120',
+        'aria-label': `Nom de l’optativa ${code}`, placeholder: 'Tria o escriu el nom',
+        oninput: event => mappingDraft.set(`opt:${code}`, event.target.value) });
+      control.value = mappingDraft.get(`opt:${code}`) || '';
+      return [e('div', {}, e('strong', {}, code), e('small', {}, ` · ${grades.length} registres`)), control];
+    }))));
+  content.push(panel(e('h2', {}, 'Escala de qualificació'),
+    e('ul', { class: 'eso-level-legend' }, levels.map(code =>
+      e('li', {}, levelBadge(code), levelNames[code]))),
+    hint('Un espai en blanc no es compta com a qualificació ni com a NA.')));
+  content.push(button('Continua al resum', () => { applyMappings(); openView('summary'); }, { class: 'primary' }));
+  const incidents = issueSummary();
+  if (incidents) content.splice(content.length - 1, 0, incidents);
+  return e('section', {}, content);
+}
+
+function levelBadge(code) {
+  return e('span', { class: `eso-level eso-${code}`, title: levelNames[code] || 'Pendent de revisar' }, code || '—');
+}
+function gradeBadge(grade) {
+  if (grade.level) return levelBadge(grade.level);
+  return e('span', { class: grade.review ? 'review' : 'muted' },
+    Array.isArray(grade.raw) ? 'Repetida' : grade.raw || '—');
+}
+function countLevels(grades) {
+  const counts = { NA: 0, AS: 0, AN: 0, AE: 0 };
+  for (const grade of grades) if (counts[grade.level] !== undefined) counts[grade.level]++;
+  return counts;
+}
+function subjectPlot(levelCounts, total = levels.reduce((sum, code) => sum + levelCounts[code], 0)) {
+  return e('ul', { class: 'plot', 'aria-label': 'Distribució dels nivells d’assoliment' }, levels.map(code =>
+    e('li', { class: `eso-plot-${code}` }, e('span', {}, `${code} · ${levelNames[code]}`),
+      e('meter', { min: 0, max: Math.max(1, total), value: levelCounts[code],
+        'aria-label': `${code}: ${levelCounts[code]} de ${total}` }),
+      e('strong', {}, String(levelCounts[code])))));
+}
+function allSubjects() { return summarizeEso(session).subjects; }
+
+function subjectInsight(report) {
+  const subjects = [...report.subjects].filter(subject => subject.count)
+    .sort((a, b) => b.notAchieved - a.notAchieved ||
+      b.notAchieved / b.count - a.notAchieved / a.count || a.name.localeCompare(b.name, 'ca'));
+  const detail = e('div', { id: 'eso-subject-insight-detail', 'aria-live': 'polite' });
+  const maxNA = Math.max(1, ...subjects.map(subject => subject.notAchieved));
+  const controls = [];
+  function show(subject) {
+    ui.detailSubject = subject.key;
+    controls.forEach(([key, control]) => control.setAttribute('aria-pressed', String(key === subject.key)));
+    detail.replaceChildren(e('h3', {}, subject.name),
+      hint(`${subject.count} qualificacions interpretades · ${pct(subject.notAchieved, subject.count)} amb NA`),
+      subjectPlot(subject.levels, subject.count),
+      e('div', { class: 'bar' },
+        button('Veure les qualificacions a l’acta', () => openAct({ subject: subject.name })),
+        button('Veure els alumnes amb NA', () => openAct({ subject: subject.name, subjectResult: 'NA' }),
+          { disabled: subject.notAchieved ? undefined : '' })));
+  }
+  const rows = subjects.map(subject => {
+    const control = button([e('strong', {}, subject.name),
+      e('span', { class: 'subject-ratio' }, pct(subject.notAchieved, subject.count)),
+      e('meter', { min: 0, max: maxNA, value: subject.notAchieved, 'aria-hidden': 'true' })],
+    () => { show(subject); detail.scrollIntoView({ block: 'nearest' }); },
+    { class: 'subject-bar', 'aria-controls': 'eso-subject-insight-detail', 'aria-pressed': 'false' });
+    controls.push([subject.key, control]);
+    return e('li', {}, control);
   });
-  return el('div', { class: 'eso-matrix', role: 'region', 'aria-label': 'Acta interactiva de l’ESO', tabindex: '0' },
-    makeTable(headers, rows, fields));
+  const current = subjects.find(subject => subject.key === ui.detailSubject);
+  if (current) show(current);
+  return panel(e('h2', {}, 'No assoliments per matèria'),
+    subjects.length ? hint('Barres ordenades pel nombre de NA. Tria una matèria per veure com es reparteixen els nivells d’assoliment.') :
+      hint('No hi ha qualificacions interpretades per matèria.'),
+    subjects.length ? e('ul', { class: 'subject-bars', 'aria-label': 'Matèries ordenades pel nombre de NA' }, rows) : null,
+    detail);
 }
 
-function makeTable(headers, rows, fieldHeaders = []) {
-  return el('table', {},
-    el('thead', {}, el('tr', {}, headers.map((label, index) => {
-      const field = fieldHeaders[index - 3];
-      return el('th', { scope: 'col' }, label, field ? el('small', {}, field.code) : null);
-    }))),
-    el('tbody', {}, rows.map(row => el('tr', {}, row))));
+function allCompleteStudents() { return session.students.filter(student => !student.provisional); }
+function openAct(filters = {}) {
+  Object.assign(ui, { tab: 'Acta', band: null, query: '', subject: '', subjectResult: '', pair: null,
+    incidents: false, sort: 'acta', actScroll: [0, 0] }, filters);
+  render();
+  root.querySelector('#eso-group-act-title')?.focus();
 }
 
-function subjectDetail(subject) {
-  if (!subject) return null;
-  const title = subject.name;
-  const grades = subject.grades;
-  const rows = grades.map(({ student, level }) => [studentName(student), levelBadge(level)]);
-  return panel(el('div', { class: 'eso-detail-title' },
-      el('div', {}, el('h2', {}, title),
-        hint(`${subject.notAchieved} NA de ${subject.count} qualificacions llegibles (${pct(subject.notAchieved, subject.count)}).`)),
-      button('Tanca', () => { ui.subject = null; render(); })),
-    distribution(subject.levels),
-    el('ul', { class: 'eso-legend' }, ['NA', 'AS', 'AN', 'AE'].map(code =>
-      el('li', {}, levelBadge(code), `${number.format(subject.levels[code])} · ${levelNames[code]}`))),
-    subject.notAchieved ? el('details', {}, el('summary', {}, 'Alumnes amb NA'),
-      makeTable(['Alumne/a', 'Qualificació'], grades.filter(item => item.level === 'NA')
-        .map(({ student, level }) => [studentName(student), levelBadge(level)]))) : null);
+function groupContext() {
+  const date = ui.context.date;
+  const formattedDate = date ? new Intl.DateTimeFormat('ca', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date)) : '';
+  return ['ESO', ui.context.year?.trim(), ui.context.group?.trim(), ui.context.period?.trim(), formattedDate]
+    .filter(Boolean).join(' · ');
 }
 
-function studentDetail(student) {
-  if (!student) return null;
-  const grades = Object.values(student.grades).filter(grade => grade.level || grade.review);
-  const optatives = [...student.optatives, ...student.unassignedOptatives];
-  return panel(el('div', { class: 'eso-detail-title' },
-      el('div', {}, el('h2', {}, studentName(student)),
-        hint(`${student.notAchieved} NA entre ${student.gradeCount} qualificacions llegibles.`)),
-      button('Tanca', () => { ui.student = null; render(); })),
-    el('div', { class: 'stats student-stats' },
-      stat('NA · no assoliment', student.notAchieved, 'tone-red'),
-      stat('Qualificacions llegibles', student.gradeCount, 'tone-teal'),
-      stat('Dades per revisar', student.issues.length, 'tone-blue')),
-    el('section', { class: 'eso-indicators', 'aria-label': 'Indicadors de mesures d’atenció a l’alumnat' },
-      el('h3', {}, 'Indicadors de l’alumne/a · MAA'),
-      student.markers.length ? el('ul', {}, student.markers.map(indicator =>
-        el('li', { class: 'eso-indicator' },
-          el('span', { class: 'eso-indicator-code', title: indicator.description }, indicator.code),
-          el('span', {}, indicator.description)))) : hint('Cap indicador MAA registrat a l’acta.')),
-    makeTable(['Matèria o àmbit', 'Qualificació'], grades.map(grade => [
-      el('span', {}, grade.name || grade.label, el('small', { class: 'eso-key' }, grade.code)),
-      grade.level ? levelBadge(grade.level) : el('span', { class: 'review' },
-        Array.isArray(grade.raw) ? 'Repetida' : grade.raw || 'Revisar'),
-    ])),
-    optatives.length ? el('div', {}, el('h3', {}, 'Optatives'), makeTable(['Codi o descripció', 'Qualificació'],
-      optatives.map(grade => [el('span', {}, grade.subject, grade.code ? el('small', { class: 'eso-key' }, grade.code) : null),
-        levelBadge(grade.level)]))) : null,
-    student.issues.length ? el('p', { class: 'notice' },
-      `${student.issues.length} dada/es pendent/s de revisar. Les notes sense codi es conserven en «Optativa sense codi»; no s’associen a una matèria concreta.`) : null);
+function downloadActa(status) {
+  try {
+    const file = createEsoActa(session, { context: ui.context, anonymize: ui.hidden });
+    const group = ui.context.group?.replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim();
+    const url = URL.createObjectURL(file);
+    const link = e('a', { href: url, download: `Acta de la junta ESO${group ? ' - ' + group : ''}.docx`, hidden: '' });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    status.textContent = 'Acta preparada per descarregar.';
+  } catch {
+    status.textContent = 'No s’ha pogut generar el Word. Torna-ho a provar.';
+  }
 }
 
 function summary() {
-  const totals = summarizeEso(session);
-  const categories = totals.studentsByBalance;
-  const selected = ui.student === null ? null : session.students.find(student => student.ordinal === ui.student);
-  const selectedSubject = subjectRows().find(subject => subject.key === ui.subject);
-  const balance = el('div', { class: 'stats eso-balance-grid' },
-    stat('0 NA · cap no-assoliment', categories.zero, 'tone-green'),
-    stat('1 NA', categories.one, 'tone-blue'),
-    stat('2 o més NA', categories.multiple, 'tone-red'),
-    stat('Amb dades per revisar', categories.provisional, 'tone-blue'));
-  return el('section', {},
-    el('h1', {}, `Anàlisi del grup${session.context.group ? ` · ${session.context.group}` : ''}`),
-    hint([session.context.year, session.context.period].filter(Boolean).join(' · ') || 'Acta de l’ESO'),
-    panel(el('h2', {}, 'Situació de les qualificacions'),
-      hint(`${totals.notAchieved} NA dins de ${totals.noteCount} qualificacions interpretades. Aquest recompte no determina la promoció de curs.`),
-      balance,
-      el('ul', { class: 'eso-legend' }, ['NA', 'AS', 'AN', 'AE'].map(code =>
-        el('li', {}, levelBadge(code), levelNames[code])))),
-    panel(el('h2', {}, 'Resultats per matèria'),
-      hint('Cada barra mostra com es reparteixen les qualificacions llegibles. El text indica quants NA hi ha i sobre quantes notes s’ha calculat.'),
-      totals.subjects.length ? el('div', { class: 'eso-subjects' }, subjectRows().map(subjectButton)) : hint('No hi ha qualificacions interpretables.'),
-      selectedSubject ? el('div', { id: 'eso-subject-detail' }, subjectDetail(selectedSubject)) : null),
-    selected ? el('div', { id: 'eso-student-detail' }, studentDetail(selected)) : null,
-    panel(el('h2', {}, 'Acta interactiva'),
-      hint('Tria un alumne per consultar-ne totes les qualificacions. Les columnes conserven les abreviatures de l’acta.'),
-      studentTable()),
-    issueSummary(),
-    button('Torna a revisar la importació', () => { ui.view = 'review'; ui.student = null; ui.subject = null; render(true); }));
+  const report = summarizeEso(session);
+  const complete = session.students.length - report.studentsByBalance.provisional;
+  const categories = [
+    ['passed', 'Tot assolit'], ['some', '1–2 matèries amb NA'], ['many', '3 o més matèries amb NA'],
+    ['provisional', 'Balanç provisional'],
+  ];
+  const bodies = { Acta: () => act(report), Matèries: () => subjects(report),
+    'Distribució de notes': () => distribution(report), Optatives: () => bands(report),
+    'Anàlisi del grup': () => analysis(report) };
+  function switchTab(tab) { ui.tab = tab; render(true); }
+  const overview = e('div', { class: 'stats balance-overview' }, categories.map(([key, label]) => {
+    const total = report.studentsByBalance[key];
+    return stat(label, key === 'provisional' ? `${total} de ${session.students.length}` : pct(total, complete),
+      () => openAct({ band: ui.band === key ? null : key }), ui.band === key);
+  }));
+  const nan = session.students.reduce((sum, student) => sum + student.notAchieved, 0);
+  const pending = session.students.filter(student => student.provisional).length;
+  const openBalances = panel(e('h2', {}, 'Matèries amb no assoliment per alumne'),
+    hint(`${complete} de ${session.students.length} alumnes tenen un balanç calculable a partir de les qualificacions llegibles.`),
+    e('div', { class: 'stats failure-distribution' }, [0, 1, 2, 3, 4].map(count => {
+      const matching = complete === 0 ? 0 : session.students.filter(student => !student.provisional &&
+        Math.min(student.notAchieved, 4) === count).length;
+      return stat(count === 0 ? 'Tot assolit' : count === 4 ? '4 o més NA' : `${count} NA`, pct(matching, complete),
+        () => openAct({ band: count }), ui.band === count);
+    })),
+    e('div', { class: 'bar' },
+      button('Veure qui té més NA', () => openAct({ sort: 'na' })),
+      button('Veure els balanços provisionals', () => openAct({ band: 'provisional' }))));
+  const exportStatus = e('p', { class: 'export-status muted', role: 'status' });
+  return e('section', {},
+    e('h1', {}, 'Resum del grup'), hint(groupContext()),
+    button('Torna a la revisió', () => openView('review')),
+    overview,
+    e('details', { class: 'coverage' }, e('summary', {},
+      `Cobertura de l’acta · ${session.students.length} alumnes · ${report.noteCount} qualificacions interpretades`),
+      hint(`El fitxer pot representar un fragment de l’acta. ${pending} alumnes tenen dades per revisar i hi ha ${nan} qualificacions NA.`),
+      hint('Les cel·les buides no s’interpreten com a NA.')),
+    e('div', { class: 'group-insights' }, openBalances, subjectInsight(report)),
+    e('nav', { class: 'tabs', 'aria-label': 'Vistes del grup' }, Object.keys(bodies).map(tab =>
+      button(tab, () => switchTab(tab), { 'aria-pressed': String(ui.tab === tab) })),
+    button('Genera l’acta', () => downloadActa(exportStatus), { class: 'primary acta-export',
+      title: ui.hidden ? 'Descarrega el Word anonimitzat' : 'Descarrega el Word amb els noms de l’acta' })),
+    exportStatus, bodies[ui.tab]());
 }
 
-document.querySelector('#privacy').addEventListener('click', () => { ui.hidden = !ui.hidden; render(); });
-document.querySelector('#clear').addEventListener('click', () => {
-  session = null;
-  Object.assign(ui, { view: 'upload', hidden: false, student: null, subject: null });
-  render(true);
-});
+function act(report) {
+  const fields = displayedFields();
+  const filter = e('input', { type: 'search', placeholder: ui.hidden ? 'Número d’alumne' : 'Nom o número d’acta' });
+  filter.value = ui.query;
+  const wrap = e('div');
+  const matches = e('p', { class: 'muted', role: 'status' });
+  const subjectNames = report.subjects.map(subject => subject.name);
+  const fill = () => {
+    const query = ui.query.toLocaleLowerCase('ca');
+    let rows = session.students.map((student, index) => ({ student, index })).filter(({ student, index }) => {
+      if (ui.band !== null) {
+        if (typeof ui.band === 'number') {
+          if (student.provisional || Math.min(student.notAchieved, 4) !== ui.band) return false;
+        } else if (student.balance !== ui.band) return false;
+      }
+      if (ui.pair && !failedBoth(student, ui.pair, report.subjects)) return false;
+      if (ui.subject && !allGrades(student).some(grade => gradeName(grade) === ui.subject &&
+        (!ui.subjectResult || grade.level === ui.subjectResult))) return false;
+      if (ui.incidents && !student.provisional) return false;
+      return !query || `${nameOf(student, index)} ${ui.hidden ? '' : student.ordinal}`.toLocaleLowerCase('ca').includes(query);
+    });
+    if (ui.sort === 'na') rows.sort((a, b) => b.student.notAchieved - a.student.notAchieved || a.index - b.index);
+    matches.textContent = `${rows.length} de ${session.students.length} alumnes`;
+    const headers = ['Alumne/a', 'N.', 'No assolides', ...fields.map(field => field.label), 'Optatives'];
+    const content = rows.map(({ student, index }) => [
+      button(nameOf(student, index), () => {
+        const current = wrap.firstElementChild;
+        ui.actScroll = [current.scrollLeft, current.scrollTop];
+        ui.actPageTop = window.scrollY;
+        ui.index = index;
+        openView('studentView');
+      }, { class: 'link' }),
+      ui.hidden ? String(index + 1) : student.ordinal,
+      [String(student.notAchieved), student.provisional ? e('small', {}, 'Provisional') : null],
+      ...fields.map(field => {
+        const grade = student.grades[field.key];
+        if (!grade) return '—';
+        return e('div', {}, grade.level ? gradeBadge(grade) : gradeBadge(grade),
+          grade.qualifier ? e('small', { class: 'eso-key' }, grade.qualifier) : null);
+      }),
+      student.optatives.length || student.unassignedOptatives.length ?
+        e('div', {}, [...student.optatives, ...student.unassignedOptatives].map(grade =>
+          e('div', {}, e('small', { class: 'cell-label' }, grade.subject), gradeBadge(grade)))) : '—',
+    ]);
+    const grid = table(headers, content, true, 'Acta interactiva · ESO');
+    grid.classList.add('full-act');
+    wrap.replaceChildren(grid);
+    grid.scrollTo(...ui.actScroll);
+  };
+  filter.addEventListener('input', () => { ui.query = filter.value.trim(); ui.actScroll = [0, 0]; fill(); });
+  const update = (key, value) => {
+    ui[key] = value;
+    ui.actScroll = [0, 0];
+    fill();
+  };
+  fill();
+  return panel(e('h2', { id: 'eso-group-act-title', tabindex: '-1' }, 'Acta interactiva'),
+    e('div', { class: 'fields' }, field('Cerca', filter),
+      field('Matèria', select([['', 'Totes'], ...subjectNames.map(name => [name, name])], ui.subject, value => update('subject', value))),
+      field('Ordre', select([['acta', 'Ordre de l’acta'], ['na', 'Més matèries amb NA']], ui.sort, value => update('sort', value))),
+      field('Registres', select([['', 'Tots'], ['pending', 'Amb balanç provisional']], ui.incidents ? 'pending' : '',
+        value => update('incidents', Boolean(value))))),
+    typeof ui.band === 'number' ? button(`Treu el filtre «${ui.band === 4 ? '4 o més' : ui.band} NA»`,
+      () => { ui.band = null; render(); }) : ui.band ? button(`Treu el filtre «${balanceName(ui.band)}»`,
+      () => { ui.band = null; render(); }) : null,
+    ui.pair ? button(`Treu el filtre «NA a ${ui.pair.join(' i ')}»`, () => { ui.pair = null; render(); }) : null,
+    ui.subjectResult ? button(`Mostra tots els nivells de ${ui.subject}`, () => { ui.subjectResult = ''; render(); }) : null,
+    matches, wrap);
+}
 
+function balanceName(key) {
+  return ({ passed: 'Tot assolit', some: '1–2 matèries amb NA', many: '3 o més matèries amb NA',
+    provisional: 'Balanç provisional' })[key] || key;
+}
+function failedBoth(student, names, subjects) {
+  return names.every(name => {
+    const subject = subjects.find(item => item.name === name);
+    if (!subject) return false;
+    const grades = subject.grades.filter(item => item.student === student);
+    return grades.length === 1 && grades[0].level === 'NA';
+  });
+}
+
+function openSubject(key) {
+  ui.selectedMatter = key;
+  ui.tab = 'Matèries';
+  render();
+  root.querySelector('#eso-subject-profile-title')?.focus();
+}
+function subjects(report) {
+  const selected = report.subjects.find(subject => subject.key === ui.selectedMatter);
+  if (selected) return subjectProfile(selected);
+  const rows = report.subjects.map(subject => [
+    button(subject.name, () => openSubject(subject.key), { class: 'link' }), String(subject.count),
+    String(subject.levels.NA), String(subject.levels.AS), String(subject.levels.AN), String(subject.levels.AE),
+    pct(subject.levels.NA, subject.count),
+  ]);
+  return panel(e('h2', { id: 'eso-subject-list-title', tabindex: '-1' }, 'Resultats per matèria'),
+    hint('Els recomptes inclouen les qualificacions llegibles de cada nivell. Tria una matèria per obrir-ne la fitxa.'),
+    table(['Matèria', 'Notes', 'NA', 'AS', 'AN', 'AE', '% amb NA'], rows, false, 'Resultats per matèria', true));
+}
+function subjectProfile(subject) {
+  const levelsForSubject = subject.levels;
+  return panel(button('← Totes les matèries', () => { ui.selectedMatter = ''; render(); }),
+    e('h2', { id: 'eso-subject-profile-title', class: 'subject-title', tabindex: '-1' }, subject.name),
+    e('div', { class: 'stats' }, stat('Qualificacions llegibles', subject.count),
+      stat('NA · No assoliment', pct(levelsForSubject.NA, subject.count)),
+      stat('AS · Satisfactori', levelsForSubject.AS), stat('AN · Notable', levelsForSubject.AN),
+      stat('AE · Excel·lent', levelsForSubject.AE)),
+    e('div', { class: 'group-insights' },
+      e('section', {}, e('h3', {}, 'Distribució dels nivells'), subjectPlot(levelsForSubject, subject.count)),
+      e('section', {}, e('h3', {}, 'Qualificacions de la matèria'),
+        table(['Alumne/a', 'Nivell'], subject.grades.map(({ student, level }) => [
+          nameOf(student, session.students.indexOf(student)), levelBadge(level)])))),
+    e('div', { class: 'bar' },
+      button('Veure les qualificacions a l’acta', () => openAct({ subject: subject.name })),
+      button('Veure els alumnes amb NA', () => openAct({ subject: subject.name, subjectResult: 'NA' }),
+        { disabled: levelsForSubject.NA ? undefined : '' })));
+}
+
+function distribution(report) {
+  const base = e('div');
+  const draw = () => {
+    const all = report.subjects.flatMap(subject => subject.grades.map(grade => ({ ...grade, optative: subject.optative })));
+    const grades = all.filter(grade => !ui.type || (ui.type === 'optatives' ? grade.optative : !grade.optative));
+    const counts = countLevels(grades);
+    const total = levels.reduce((sum, code) => sum + counts[code], 0);
+    base.replaceChildren(hint(`${total} qualificacions llegibles. Els resultats es mantenen com a nivells qualitatius, sense transformar-los en valors numèrics.`),
+      e('div', { class: 'stats' }, levels.map(code => stat(`${code} · ${levelNames[code]}`, counts[code]))),
+      subjectPlot(counts, total));
+  };
+  draw();
+  return panel(e('h2', {}, 'Distribució de notes'),
+    field('Tipus de matèria', select([['', 'Totes'], ['materies', 'Matèries'], ['optatives', 'Optatives']], ui.type,
+      value => { ui.type = value; draw(); })), base);
+}
+
+function bands(report) {
+  const subjects = report.subjects.filter(subject => subject.optative);
+  return panel(e('h2', {}, 'Optatives'),
+    hint('Les optatives es mostren amb els codis de l’acta i amb el nom assignat quan s’ha pogut identificar. No s’infereix una franja si no consta al fitxer.'),
+    subjects.length ? table(['Optativa', 'Notes', 'NA', 'AS', 'AN', 'AE'], subjects.map(subject => [
+      button(subject.name, () => openSubject(subject.key), { class: 'link' }), String(subject.count),
+      ...levels.map(code => String(subject.levels[code])),
+    ]), false, 'Resultats de les optatives', true) : hint('No s’han trobat qualificacions d’optatives interpretables.'));
+}
+
+function subjectPairs(subjects) {
+  const matrix = subjects.map((_, index) => Array.from({ length: index }, () => ({ n: 0, bothNA: 0 })));
+  for (let i = 1; i < subjects.length; i++) for (let j = 0; j < i; j++) {
+    for (const student of session.students) {
+      const left = subjects[j].grades.filter(grade => grade.student === student);
+      const right = subjects[i].grades.filter(grade => grade.student === student);
+      if (left.length !== 1 || right.length !== 1) continue;
+      matrix[i][j].n++;
+      if (left[0].level === 'NA' && right[0].level === 'NA') matrix[i][j].bothNA++;
+    }
+  }
+  return matrix;
+}
+function naConcentration(students) {
+  const counts = { some: 0, many: 0, provisional: 0 };
+  for (const student of students) {
+    if (!student.notAchieved) continue;
+    counts[student.provisional ? 'provisional' : student.notAchieved <= 2 ? 'some' : 'many'] += student.notAchieved;
+  }
+  return counts;
+}
+function analysis(report) {
+  const subjects = report.subjects.filter(subject => subject.count);
+  const labels = levels.map(code => `${code} · ${levelNames[code]}`);
+  const profileTable = subjects.length ? table(['Matèria', ...labels], subjects.map(subject => [
+    e('div', { class: 'profile-name' }, button(subject.name, () => openSubject(subject.key), { class: 'link' }),
+      e('small', {}, `${subject.count} ${subject.count === 1 ? 'qualificació' : 'qualificacions'}`)),
+    ...levels.map(code => e('div', { class: `profile-bin eso-profile-${code}` },
+      e('strong', {}, String(subject.levels[code])),
+      e('span', { class: 'profile-plot', 'aria-hidden': 'true' },
+        e('meter', { min: 0, max: subject.count, value: subject.levels[code] })))),
+  ]), false, 'Perfil de qualificacions per matèria', true) : null;
+  profileTable?.classList.add('subject-profiles');
+  const profilePanel = panel(e('h2', {}, 'Perfil de notes per matèria'),
+    subjects.length ? hint('El número indica quantes qualificacions hi ha a cada nivell. Les barres permeten comparar-ne la proporció entre matèries.') :
+      hint('No hi ha qualificacions interpretades per matèria.'), profileTable);
+  const matrix = subjectPairs(subjects);
+  const pairsPanel = panel(e('h2', {}, 'Coincidència de no assoliments'),
+    hint('Cada casella indica quants alumnes tenen NA en totes dues matèries, entre els que disposen d’una qualificació llegible a totes dues.'),
+    subjects.length < 2 ? hint('Calen dues matèries amb qualificacions llegibles per comparar.') :
+      table(['Matèria', ...subjects.map(subject => subject.name)], subjects.map((subject, i) => [subject.name,
+        ...subjects.map((other, j) => {
+          if (j >= i) return '—';
+          const pair = matrix[i][j];
+          if (!pair.n) return '—';
+          const label = pct(pair.bothNA, pair.n);
+          return pair.bothNA ? button(label, () => openAct({ pair: [subject.name, other.name] }), {
+            class: 'pair-cell', 'aria-label': `${subject.name} i ${other.name}: ${label} amb NA a totes dues`,
+          }) : label;
+        })]), false, 'Matriu de coincidències de no assoliments'));
+  const concentration = naConcentration(session.students);
+  const totalNA = report.notAchieved;
+  const concentrationPanel = panel(e('h2', {}, 'Com es reparteixen els no assoliments'),
+    totalNA ? hint(`${totalNA} qualificacions NA. El gràfic agrupa aquests NA segons el balanç de cada alumne/a.`) :
+      hint('El grup no té qualificacions NA interpretades.'),
+    totalNA ? e('ul', { class: 'subject-bars' }, Object.entries(concentration).map(([key, count]) =>
+      e('li', {}, button([e('strong', {}, balanceName(key)),
+        e('span', { class: 'subject-ratio' }, pct(count, totalNA)),
+        e('meter', { min: 0, max: totalNA, value: count, 'aria-hidden': 'true' })],
+      () => openAct({ band: key === 'some' ? 'some' : key === 'many' ? 'many' : 'provisional', sort: 'na' }),
+      { class: 'subject-bar', disabled: count ? undefined : '' })))) : null);
+  return e('section', {}, profilePanel, pairsPanel, concentrationPanel);
+}
+
+function studentGrades(grades) {
+  const middle = Math.ceil(grades.length / 2);
+  const blocks = [grades.slice(0, middle), grades.slice(middle)].filter(block => block.length);
+  if (!blocks.length) return hint('No hi ha qualificacions llegibles a l’acta.');
+  return e('div', { class: 'student-grade-grid' }, blocks.map((block, index) => {
+    const rows = block.map(grade => e('tr', {},
+      e('th', { scope: 'row' }, gradeName(grade),
+        grade.code ? e('small', { class: 'eso-key' }, grade.code) : null,
+        grade.qualifier ? e('small', { class: 'eso-key' }, grade.qualifier) : null),
+      e('td', { class: 'student-result' }, gradeBadge(grade))));
+    return e('table', { class: 'student-grades', 'aria-label': `Qualificacions · bloc ${index + 1}` },
+      e('thead', {}, e('tr', {}, e('th', { scope: 'col' }, 'Matèria'), e('th', { scope: 'col' }, 'Nivell'))),
+      e('tbody', {}, rows));
+  }));
+}
+
+function studentRing(counts, total) {
+  const canvas = e('canvas', { width: '260', height: '260', 'aria-hidden': 'true' });
+  const context = canvas.getContext('2d');
+  const circle = 2 * Math.PI;
+  const start = -Math.PI / 2;
+  let running = 0;
+  const parts = ringLevels.map(code => {
+    const from = circle * running / (total || 1);
+    running += counts[code];
+    return { code, from, to: circle * running / (total || 1) };
+  });
+  const center = e('strong', { 'aria-hidden': 'true' }, `${total} matèries`);
+  const detail = e('p', { class: 'ring-detail muted', role: 'status' }, 'Assenyala un nivell per veure’n el recompte.');
+  let pinned = -1;
+  let active = -2;
+  const controls = ringLevels.map((code, index) => button(`${code} · ${counts[code]}`, () => {
+    pinned = pinned === index ? -1 : index;
+    show(pinned);
+  }, { class: `ring-option eso-ring-${code}`, 'aria-pressed': 'false',
+    onpointerenter: () => show(index), onpointerleave: () => show(pinned), onfocus: () => show(index), onblur: () => show(pinned) }));
+  function show(index) {
+    controls.forEach((control, i) => control.setAttribute('aria-pressed', String(i === pinned)));
+    if (active === index) return;
+    active = index;
+    const part = parts[index];
+    center.textContent = part ? `${counts[part.code]} de ${total}` : `${total} matèries`;
+    detail.textContent = part ? `${part.code} · ${levelNames[part.code]}: ${pct(counts[part.code], total)}` :
+      'Assenyala un nivell per veure’n el recompte.';
+    if (!context) return;
+    context.clearRect(0, 0, 260, 260);
+    parts.forEach(({ code, from, to }, i) => {
+      if (from === to) return;
+      context.beginPath();
+      context.arc(130, 130, 94, start + from, start + to);
+      context.strokeStyle = levelColors[code];
+      context.lineWidth = 44;
+      context.globalAlpha = index < 0 || i === index ? 1 : .35;
+      context.stroke();
+    });
+    context.globalAlpha = 1;
+  }
+  function pointerIndex(event) {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return -1;
+    const x = (event.clientX - rect.left) * 260 / rect.width - 130;
+    const y = (event.clientY - rect.top) * 260 / rect.height - 130;
+    const radius = Math.hypot(x, y);
+    if (radius < 72 || radius > 116) return -1;
+    const angle = (Math.atan2(y, x) - start + circle) % circle;
+    return parts.findIndex(part => angle >= part.from && angle < part.to);
+  }
+  canvas.addEventListener('pointermove', event => {
+    const index = pointerIndex(event);
+    show(index < 0 ? pinned : index);
+  });
+  canvas.addEventListener('pointerleave', () => show(pinned));
+  canvas.addEventListener('click', event => {
+    const index = pointerIndex(event);
+    pinned = pinned === index ? -1 : index;
+    show(pinned);
+  });
+  show(-1);
+  return e('div', { class: 'student-distribution' },
+    e('div', { class: 'student-ring' }, canvas, center),
+    e('div', {}, e('ul', { class: 'grade-legend student-legend' }, controls.map(control => e('li', {}, control))), detail));
+}
+
+function subjectArea(grade) {
+  const code = normalized(grade.code).replace(/[\s\d:.]/g, '');
+  const name = normalized(gradeName(grade));
+  if (/^(llcat|lcat|lcl|llcast|lcast|lestr|le|2allestr|ia|if|il|ii|sa|sf|sl|si|sb|sp|sr|sx|st|sz)$/.test(code) ||
+      /llengua catalana|llengua castellana|llengua estrangera|llengua aranesa|segona llengua/.test(name)) return 'Lingüístic';
+  if (/^(mat|mata|matb)$/.test(code) || /matematiques/.test(name)) return 'Matemàtic';
+  if (/^(cn|bg|fq|tec|td|stem)$/.test(code) || /biologia|geologia|fisica|quimica|tecnologia|ciencies de la naturalesa|steam|robotica/.test(name)) return 'Cientificotecnològic';
+  if (/^(cs|gh)$/.test(code) || /geografia i historia|ciencies socials/.test(name)) return 'Social';
+  if (/^(mu|mus|ev|evp|vip|epva)$/.test(code) || /musica|visual i plastica|audiovisual|teatre/.test(name)) return 'Artístic';
+  if (/^(ef|edfis)$/.test(code) || /educacio fisica/.test(name)) return 'Educació física';
+  if (/^(cve|evce|rel|rc|rm|rj|rv)$/.test(code) || /cultura i valors|religio/.test(name)) return 'Cultura i valors';
+  if (/^(comp|cd|cp|cc|ce|t)$/.test(code) || /competències transversals|àmbit personal|transversal/.test(name)) return 'Transversal';
+  return grade.optative ? 'Optatives' : 'Altres matèries';
+}
+function areaRows(student) {
+  const map = new Map();
+  for (const grade of allGrades(student).filter(item => item.level)) {
+    const name = subjectArea(grade);
+    if (!map.has(name)) map.set(name, { name, count: 0, levels: { NA: 0, AS: 0, AN: 0, AE: 0 } });
+    map.get(name).count++;
+    map.get(name).levels[grade.level]++;
+  }
+  return [...map.values()];
+}
+function levelCell(code, count, total) {
+  return e('div', { class: `profile-bin eso-profile-${code}` }, e('strong', {}, String(count)),
+    e('span', { class: 'profile-plot', 'aria-hidden': 'true' }, e('meter', { min: 0, max: total, value: count })));
+}
+function groupLevelPills(counts) {
+  return e('div', { class: 'eso-group-levels' }, levels.map(code =>
+    e('span', { class: `eso-level eso-${code}`, title: levelNames[code] }, `${code} ${counts[code]}`)));
+}
+function individualInsights(student, report) {
+  const grades = allGrades(student).filter(grade => grade.level);
+  const counts = countLevels(grades);
+  const peers = allCompleteStudents();
+  const comparison = !student.provisional ? {
+    more: peers.filter(peer => peer.notAchieved > student.notAchieved).length,
+    same: peers.filter(peer => peer.notAchieved === student.notAchieved).length,
+    fewer: peers.filter(peer => peer.notAchieved < student.notAchieved).length,
+  } : null;
+  const subjectRows = report.subjects.flatMap(subject => {
+    const own = subject.grades.filter(item => item.student === student);
+    return own.length === 1 ? [[subject, own[0].level]] : [];
+  });
+  const area = areaRows(student);
+  return [
+    panel(e('h2', {}, 'Distribució de les qualificacions'),
+      grades.length ? studentRing(counts, grades.length) : hint('No hi ha qualificacions llegibles per dibuixar la distribució.')),
+    panel(e('h2', {}, 'Comparació amb el grup'),
+      comparison ? hint(`Per nombre de matèries amb NA: ${comparison.more} alumnes en tenen més, ${comparison.same} el mateix nombre i ${comparison.fewer} menys. Comparació entre alumnes amb balanç complet.`) :
+        hint('El recompte comparatiu de NA només es mostra amb un balanç complet.'),
+      subjectRows.length ? table(['Matèria', 'Nivell de l’alumne/a', 'Distribució al grup'], subjectRows.map(([subject, level]) => [
+        subject.name, levelBadge(level), groupLevelPills(subject.levels),
+      ]), false, 'Comparació de les qualificacions amb el grup') : hint('No hi ha matèries amb qualificacions comparables.')),
+    panel(e('h2', {}, 'Perfil per àmbits'),
+      hint('Els recomptes conserven els nivells qualitatius de l’ESO. Només apareixen els àmbits presents a l’acta.'),
+      area.length ? table(['Àmbit', 'Matèries', ...levels.map(code => `${code} · ${levelNames[code]}`)], area.map(item => [
+        item.name, String(item.count), ...levels.map(code => levelCell(code, item.levels[code], item.count)),
+      ]), false, 'Distribució per àmbits', true) : hint('No hi ha àmbits classificables amb les qualificacions llegibles.')),
+  ];
+}
+
+function studentView() {
+  const student = session.students[ui.index];
+  const report = summarizeEso(session);
+  const grades = gradesWithValues(student);
+  const counts = countLevels(grades.filter(grade => grade.level));
+  const allIssues = student.issues.length;
+  return e('section', { class: 'student-view' },
+    e('div', { class: 'student-heading' },
+      e('div', {}, e('h1', { tabindex: '-1' }, nameOf(student, ui.index)),
+        hint(`Alumne ${ui.index + 1} de ${session.students.length}${student.provisional ? ' · Balanç provisional' : ''}`)),
+      e('div', { class: 'bar' },
+        button('Torna al grup', () => {
+          ui.view = 'summary';
+          render();
+          root.querySelector('#eso-group-act-title')?.focus({ preventScroll: true });
+          window.scrollTo(0, ui.actPageTop);
+        }),
+        button('← Anterior', () => move(-1), { disabled: ui.index === 0 ? '' : undefined }),
+        button('Següent →', () => move(1), { disabled: ui.index + 1 === session.students.length ? '' : undefined }))),
+    e('div', { class: 'stats student-stats' },
+      ...levels.map(code => stat(`${code} · ${levelNames[code]}`, counts[code])),
+      stat('Qualificacions per revisar', allIssues)),
+    panel(e('h2', {}, 'Indicadors de l’alumne/a · MAA'),
+      student.markers.length ? e('ul', { class: 'eso-indicators' }, student.markers.map(indicator =>
+        e('li', {}, e('strong', {}, indicator.code), e('span', {}, indicator.description)))) :
+        hint('Cap indicador MAA registrat a l’acta.')),
+    panel(e('h2', {}, 'Qualificacions'), studentGrades(grades)),
+    individualInsights(student, report));
+}
+
+function move(delta) {
+  const next = ui.index + delta;
+  if (next < 0 || next >= session.students.length) return;
+  ui.index = next;
+  render(true);
+}
+
+document.querySelector('#privacy').addEventListener('click', () => { ui.hidden = !ui.hidden; ui.query = ''; render(); });
+document.querySelector('#clear').addEventListener('click', reset);
+document.addEventListener('keydown', event => {
+  if (ui.view !== 'studentView' || event.altKey || event.ctrlKey || event.metaKey ||
+      event.target.closest?.('input, select, textarea, .table-wrap')) return;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    move(event.key === 'ArrowLeft' ? -1 : 1);
+  }
+});
+window.addEventListener('pagehide', reset);
 render();
+
