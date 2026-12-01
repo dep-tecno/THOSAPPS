@@ -13,6 +13,8 @@ const FitxaProjecte = (() => {
   function assert(ok, message) { if (!ok) throw new Error(message); }
   const object = value => value && typeof value === 'object' && !Array.isArray(value);
   const string = value => typeof value === 'string' && value.length <= 200000;
+  const validDate = value => typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
+  function fourMonthEnd(start){if(!validDate(start))return '';const [year,month,day]=start.split('-').map(Number),targetMonth=month-1+4,targetYear=year+Math.floor(targetMonth/12),monthIndex=targetMonth%12,lastDay=new Date(Date.UTC(targetYear,monthIndex+1,0)).getUTCDate(),end=new Date(Date.UTC(targetYear,monthIndex,Math.min(day,lastDay)));end.setUTCDate(end.getUTCDate()-1);return end.toISOString().slice(0,10);}
   const numeric = (v, max=100000) => v === null || (typeof v === 'number' && Number.isFinite(v) && v>=0 && v<=max);
   const index = (n, length) => Number.isInteger(n) && n>=0 && n<length;
   const unique = values => new Set(values).size === values.length;
@@ -25,6 +27,7 @@ const FitxaProjecte = (() => {
   }
   async function create(editor, previous=null) {
     const e = clone(editor), s=e.state, cat=e.catalog;
+    const centerOptative=s.subject==='__optativa_centre__';
     const saberIds = await Promise.all(cat.sab.map(async text=>'saber-'+await hash(text)));
     // Repeticions literals del catàleg comparteixen identificador, independent de la posició.
     const catalogHash=await hash(cat);
@@ -39,7 +42,7 @@ const FitxaProjecte = (() => {
       contingutOrigen:a.sourceTitle || e.profiles[a.topic]?.[0] || a.title,
       contingutsOrigen:a.contentTexts?.length?[...a.contentTexts]:[a.sourceTitle || e.profiles[a.topic]?.[0] || a.title],
       contingutsSenseCorrespondencia:[...(a.unmatchedTexts||[])],correspondenciaComprovada:!!a.unmatchedResolved,
-      horesPrevistes:number(a.hours), trimestre:Number(a.trim), dataInici:a.date,
+      horesPrevistes:number(a.hours), trimestre:centerOptative?null:Number(a.trim), quatrimestre:centerOptative?number(s.quatrimestre):null, dataInici:a.date,
       saberIds:[...new Set(a.sab.map(i=>saberIds[i]))],
       competenciaIds:(a.competenciaIds||[]).filter(id=>selectedCE.includes(id)),
       dataFixada:!!a.fixedDate, trimestreFixat:!!a.fixedTerm
@@ -58,10 +61,13 @@ const FitxaProjecte = (() => {
     return {
       ...base, format:FORMAT, schemaVersion:1, projectId:base.projectId||uuid(),savedAt:new Date().toISOString(),
       identificacio:{...base.identificacio,centre:s.centre,codiCentre:s.centreCode||'',municipi:s.town,professor:s.teacher,
-        departament:s.department||'',cursAcademic:s.academic,etapa:s.stage,nivell:s.year,materia:s.subject,codiDocumental:s.code},
-      curriculum:{...base.curriculum,catalogId:[s.stage,s.year,s.subject,e.sheet?.normativa||''].join(':'),
-        normativa:e.sheet?.normativa|| (s.stage==='ESO'?'Decret 175/2022':''),font:e.font,catalogHash,competencies,sabers},
-      planificacio:{...base.planificacio,horesSetmanals:number(s.hours),setmanesEstimades:number(s.weeks),horesMarge:number(s.margin),
+        departament:s.department||'',cursAcademic:s.academic,etapa:s.stage,nivell:s.year,materia:centerOptative?s.optativeName.trim():s.subject,codiDocumental:s.code,
+        tipusMateria:centerOptative?'optativa-centre':'curricular',materiaMare:centerOptative?s.motherSubject:'',materiaMareFitxa:centerOptative?s.motherSheet:'',
+        grup:centerOptative?s.group.trim():'',quatrimestre:centerOptative?number(s.quatrimestre):null,quatrimestreInici:centerOptative?s.quatrimestreStart:'',quatrimestreFi:centerOptative?s.quatrimestreEnd:''},
+      curriculum:{...base.curriculum,catalogId:[s.stage,s.year,centerOptative?s.motherSheet+':'+s.motherSubject:s.subject,e.sheet?.normativa||''].join(':'),
+        materiaMare:centerOptative?s.motherSubject:'',materiaMareFitxa:centerOptative?s.motherSheet:'',normativa:e.sheet?.normativa|| (s.stage==='ESO'?'Decret 175/2022':''),font:e.font,catalogHash,competencies,sabers},
+      planificacio:{...base.planificacio,unitatTemporal:centerOptative?'quatrimestre':'anual',horesSetmanals:number(s.hours),setmanesEstimades:number(s.weeks),horesMarge:number(s.margin),
+        periode:centerOptative?{tipus:'quatrimestre',numero:number(s.quatrimestre),inici:s.quatrimestreStart,fi:s.quatrimestreEnd,grup:s.group.trim()}:null,
         situacions:situations,avaluacio:{...base.planificacio?.avaluacio,instruments:e.instruments.map((nom,i)=>({nom,pes:number(s.weights[i])})),
           text:s.assessment,recuperacio:s.recovery},bibliografia:s.bib.split('\n').map(titol=>({titol})),bibliografiaText:s.bib},
       programacio:base.programacio??null,seguiments:base.seguiments||[],fitxa:e,
@@ -77,6 +83,17 @@ const FitxaProjecte = (() => {
     assert(object(e)&&object(e.state)&&object(e.catalog)&&object(id)&&object(p)&&object(c),'El projecte està incomplet: falten dades de la Fitxa.');
     assert(['','ESO','BATX'].includes(id.etapa)&&['','1r','2n','3r','4t'].includes(id.nivell)&&!(id.etapa==='BATX'&&['3r','4t'].includes(id.nivell)), 'Etapa o nivell no vàlid.');
     for(const key of ['centre','codiCentre','municipi','professor','cursAcademic','materia','codiDocumental'])assert(string(id[key]),'Identificació incompleta: '+key+'.');
+    const centerOptative=id.tipusMateria==='optativa-centre';
+    assert([undefined,'curricular','optativa-centre'].includes(id.tipusMateria),'Tipus de matèria no vàlid.');
+    if(centerOptative){
+      assert(id.etapa==='ESO','Les optatives pròpies del centre configurades com a quatrimestre només estan disponibles per a ESO.');
+      for(const key of ['materiaMare','materiaMareFitxa','grup','quatrimestreInici','quatrimestreFi'])assert(string(id[key]),'Dades de l’optativa incompletes: '+key+'.');
+      assert(id.quatrimestre===null||[1,2].includes(id.quatrimestre),'Quatrimestre no vàlid.');
+      assert(!id.quatrimestreInici&&!id.quatrimestreFi||validDate(id.quatrimestreInici)&&validDate(id.quatrimestreFi)&&fourMonthEnd(id.quatrimestreInici)===id.quatrimestreFi,'El període de l’optativa ha de durar exactament quatre mesos.');
+      if(id.quatrimestreInici&&id.quatrimestreFi)assert(/^\d{4}[–-]\d{4}$/.test(id.cursAcademic)&&id.quatrimestreInici>=id.cursAcademic.slice(0,4)+'-09-01'&&id.quatrimestreFi<=id.cursAcademic.slice(-4)+'-08-31','El quatrimestre queda fora del curs acadèmic.');
+      if(id.materiaMare)assert(e.sheet?.sheet===id.materiaMareFitxa&&e.sheet.names.includes(id.materiaMare),'La matèria mare no coincideix amb el registre curricular carregat.');
+      assert(p.unitatTemporal==='quatrimestre'&&object(p.periode)&&p.periode.tipus==='quatrimestre'&&p.periode.numero===id.quatrimestre&&p.periode.inici===id.quatrimestreInici&&p.periode.fi===id.quatrimestreFi&&p.periode.grup===id.grup,'Període de l’optativa no vàlid.');
+    }
     const cat=e.catalog;
     assert(Array.isArray(cat.ces)&&cat.ces.length>0&&cat.ces.length<100&&Array.isArray(cat.sab)&&cat.sab.length<5000,'Catàleg no vàlid.');
     assert(cat.sab.every(string)&&cat.ces.every(x=>object(x)&&string(x.id)&&string(x.text)&&string(x.textAlumnat)&&Array.isArray(x.criteria)&&x.criteria.every(string)), 'Textos del catàleg incomplets.');
@@ -88,6 +105,7 @@ const FitxaProjecte = (() => {
     assert(string(e.font)&&/^https?:\/\//.test(e.font),'La referència curricular no és vàlida.');
     if(e.sheet!==null)assert(object(e.sheet)&&Array.isArray(e.sheet.years)&&e.sheet.years.every(v=>['1','2','3','4'].includes(v)),'Metadades de curs no vàlides.');
     const s=e.state;
+    if(centerOptative)assert(s.subject==='__optativa_centre__'&&s.optativeName.trim()===id.materia&&s.motherSubject===id.materiaMare&&s.motherSheet===id.materiaMareFitxa&&s.group.trim()===id.grup&&Number(s.quatrimestre)===id.quatrimestre&&s.quatrimestreStart===id.quatrimestreInici&&s.quatrimestreEnd===id.quatrimestreFi,'La identificació de l’optativa no coincideix amb l’estat desat de la Fitxa.');
     assert(Array.isArray(s.ce)&&s.ce.length===cat.ces.length&&s.ce.every(v=>typeof v==='boolean'),'Selecció de competències no vàlida.');
     for(const name of ['criteria','criterionTexts']) assert(Array.isArray(s[name])&&s[name].length===cat.ces.length&&s[name].every((row,i)=>Array.isArray(row)&&row.length===cat.ces[i].criteria.length&&row.every(name==='criteria'?v=>typeof v==='boolean':string)), 'Selecció de criteris no vàlida.');
     assert(Array.isArray(e.profiles)&&e.profiles.every(row=>Array.isArray(row)&&string(row[0])&&string(row[1])&&Array.isArray(row[2])&&row[2].every(n=>index(n,cat.sab.length))), 'Continguts del catàleg no vàlids.');
@@ -111,8 +129,9 @@ const FitxaProjecte = (() => {
     assert(Array.isArray(p.situacions)&&p.situacions.length<1000&&unique(p.situacions.map(a=>a.id)), 'Situacions duplicades o no vàlides.');
     const ceIds=new Set(c.competencies.map(x=>x.id)), sabIds=new Set(c.sabers.map(x=>x.id));
     for(const a of p.situacions){
-      assert(string(a.id)&&a.id.length>0&&string(a.titol)&&string(a.contingutOrigen)&&numeric(a.horesPrevistes)&&[1,2,3].includes(a.trimestre)&&string(a.dataInici),'Dades de SA no vàlides.');
-      assert(a.dataInici===''||(/^\d{4}-\d{2}-\d{2}$/.test(a.dataInici)&&!Number.isNaN(Date.parse(a.dataInici))&&new Date(a.dataInici).toISOString().slice(0,10)===a.dataInici),'Data de SA no vàlida.');
+      assert(string(a.id)&&a.id.length>0&&string(a.titol)&&string(a.contingutOrigen)&&numeric(a.horesPrevistes)&&(centerOptative?a.trimestre===null&&([null,1,2].includes(a.quatrimestre)):([1,2,3].includes(a.trimestre)))&&string(a.dataInici),'Dades de SA no vàlides.');
+      assert(a.dataInici===''||validDate(a.dataInici),'Data de SA no vàlida.');
+      if(centerOptative&&id.quatrimestreInici&&id.quatrimestreFi&&a.dataInici)assert(a.dataInici>=id.quatrimestreInici&&a.dataInici<=id.quatrimestreFi&&(!id.quatrimestre||a.quatrimestre===id.quatrimestre),'SA fora del quatrimestre configurat.');
       assert(Array.isArray(a.saberIds)&&unique(a.saberIds)&&a.saberIds.every(x=>sabIds.has(x))&&Array.isArray(a.competenciaIds)&&unique(a.competenciaIds)&&a.competenciaIds.every(x=>ceIds.has(x)),'Una SA apunta a sabers o competències inexistents.');
     }
     assert(Array.isArray(s.sa)&&s.sa.length===p.situacions.length&&s.sa.every(a=>object(a)&&p.situacions.some(x=>x.id===a.id)&&(a.topic===undefined||topics.has(a.topic))), 'Estat de les SA incomplet.');
@@ -126,7 +145,8 @@ const FitxaProjecte = (() => {
   }
   function restore(project) {
     const e=clone(project.fitxa),p=project.planificacio,id=project.identificacio,c=project.curriculum, s=e.state;
-    Object.assign(s,{stage:id.etapa,year:id.nivell,subject:id.materia,teacher:id.professor,centre:id.centre,centreCode:id.codiCentre,department:id.departament||'',town:id.municipi,academic:id.cursAcademic,code:id.codiDocumental,
+    const centerOptative=id.tipusMateria==='optativa-centre';
+    Object.assign(s,{stage:id.etapa,year:id.nivell,subject:centerOptative?'__optativa_centre__':id.materia,optativeName:centerOptative?id.materia:'',motherSubject:centerOptative?id.materiaMare||'':'',motherSheet:centerOptative?id.materiaMareFitxa||'':'',group:centerOptative?id.grup||'':'',quatrimestre:centerOptative?String(id.quatrimestre||1):'1',quatrimestreStart:centerOptative?id.quatrimestreInici||'':'',quatrimestreEnd:centerOptative?id.quatrimestreFi||'':'',teacher:id.professor,centre:id.centre,centreCode:id.codiCentre,department:id.departament||'',town:id.municipi,academic:id.cursAcademic,code:id.codiDocumental,
       hours:p.horesSetmanals??'',weeks:p.setmanesEstimades??'',margin:p.horesMarge??'',assessment:p.avaluacio.text,recovery:p.avaluacio.recuperacio,bib:p.bibliografiaText,weights:p.avaluacio.instruments.map(x=>x.pes??'')});
     s.ce=e.catalog.ces.map(ce=>c.competencies.some(x=>x.id===ce.id));
     // Conservar també les seleccions dels criteris d'una CE desmarcada.
@@ -135,7 +155,7 @@ const FitxaProjecte = (() => {
       s.criteria[i]=ce.criteria.map((t,j)=>selected.criteris.some(x=>x.id===code(t,ce.id,j)));
       selected.criteris.forEach(cr=>{const j=ce.criteria.findIndex((t,k)=>code(t,ce.id,k)===cr.id);s.criterionTexts[i][j]=cr.enunciat;});
     });
-    s.sa=p.situacions.map(a=>({...s.sa.find(x=>x.id===a.id),id:a.id,title:a.titol,hours:a.horesPrevistes??'',trim:a.trimestre,date:a.dataInici,
+    s.sa=p.situacions.map(a=>({...s.sa.find(x=>x.id===a.id),id:a.id,title:a.titol,hours:a.horesPrevistes??'',trim:a.trimestre??null,quatrimestre:a.quatrimestre??(centerOptative?Number(id.quatrimestre):null),date:a.dataInici,
       sab:a.saberIds.map(x=>e.saberIds.indexOf(x)),competenciaIds:[...a.competenciaIds],
       contentTexts:a.contingutsOrigen?.length?[...a.contingutsOrigen]:[a.contingutOrigen],
       unmatchedTexts:[...(a.contingutsSenseCorrespondencia||[])],unmatchedResolved:!!a.correspondenciaComprovada,
