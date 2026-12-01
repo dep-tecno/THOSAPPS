@@ -1,0 +1,325 @@
+:root {
+  color-scheme: dark;
+  --bg: #0f1117;
+  --panel: #1a1d27;
+  --panel-raised: #22263a;
+  --green: #00e676;
+  --green-dim: #00b854;
+  --text: #e2e8f0;
+  --muted: #8892a4;
+  --border: #2d3347;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Fitxa d'inici */
+body:has(#fitxa) {
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+#fitxa {
+  color: var(--text);
+}
+
+#fitxa header {
+  border-bottom-color: var(--border);
+}
+
+#fitxa header strong {
+  color: var(--text);
+}
+
+#fitxa header strong span {
+  color: var(--green);
+}
+
+#fitxa article,
+#fitxa details.box,
+#fitxa .sa-merge-row > .box {
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--border);
+  box-shadow: 0 6px 22px #0002;
+}
+
+#fitxa h1,
+#fitxa h2,
+#fitxa h3,
+#fitxa label,
+#fitxa summary,
+#fitxa legend {
+  color: var(--text);
+}
+
+#fitxa small,
+#fitxa .muted,
+#fitxa #count,
+#fitxa #project-status {
+  color: var(--muted);
+}
+
+#fitxa input:not([type="checkbox"]):not([type="range"]),
+#fitxa select,
+#fitxa textarea {
+  color: var(--text);
+  background: var(--panel-raised);
+  border-color: #3a4055;
+}
+
+#fitxa input::placeholder,
+#fitxa textarea::placeholder {
+  color: var(--muted);
+}
+
+#fitxa button {
+  color: var(--text);
+  background: var(--panel-raised);
+  border-color: #3a4055;
+  transition: transform 140ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+#fitxa button.primary {
+  color: #07130c;
+  background: var(--green);
+  border-color: var(--green);
+}
+
+#fitxa button:hover:not(:disabled) {
+  border-color: var(--green-dim);
+  box-shadow: 0 4px 18px #00e67618;
+}
+
+#fitxa button:active:not(:disabled) {
+  transform: scale(.98);
+}
+
+#fitxa :focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+#fitxa label.pick {
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--border);
+}
+
+#fitxa label.pick:has(:checked) {
+  background: #00e67614;
+  border-color: var(--green-dim);
+  box-shadow: inset 3px 0 var(--green);
+}
+
+#fitxa progress {
+  accent-color: var(--green);
+}
+
+#fitxa .weight-chart {
+  background: var(--panel-raised);
+}
+
+#fitxa .segment-0 { background: #00e676; }
+#fitxa .segment-1 { background: #00b854; }
+#fitxa .segment-2 { background: #63bd8c; }
+#fitxa .segment-3 { background: #b7a765; }
+#fitxa .segment-4 { background: #718da8; }
+
+#fitxa .weight-row {
+  border-bottom-color: var(--border);
+}
+
+#fitxa .weight-row input[type="range"],
+#fitxa input[type="checkbox"] {
+  accent-color: var(--green);
+}
+
+#fitxa .weight-error,
+#fitxa #notice {
+  color: #ffb48e;
+}
+
+#fitxa .essential-tag {
+  color: #ffe08b;
+  background: #3e3518;
+}
+
+#fitxa .other-course,
+#fitxa .orientation-topic {
+  color: var(--text);
+  background: #171a22 !important;
+  border-color: var(--border);
+}
+
+#fitxa .orientation-topic:hover {
+  border-color: var(--green-dim);
+  box-shadow: 0 4px 14px #00e67612;
+}
+
+#fitxa .orientation-topic:has([data-topic-group]:checked) {
+  background: #00e67610 !important;
+  border-color: var(--green-dim);
+}
+
+#fitxa .orientation-items > summary,
+#fitxa a {
+  color: var(--green);
+}
+
+#fitxa .saber-picker {
+  background: var(--bg);
+  border-color: var(--border);
+}
+
+#fitxa .sa-merge-row > .box {
+  border-radius: 12px;
+}
+
+#fitxa dialog {
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--border);
+}
+
+#fitxa dialog::backdrop {
+  background: #05070bbd;
+}
+
+/* Programació anual */
+body:has(#programacio) {
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+#programacio {
+  color: var(--text);
+}
+
+#programacio > header {
+  border-bottom-color: var(--border);
+}
+
+#programacio > header .brand {
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 800;
+}
+
+#programacio > header .brand span,
+#programacio > header .back-link {
+  color: var(--green);
+}
+
+#programacio h1,
+#programacio h2,
+#programacio h3,
+#programacio label,
+#programacio summary,
+#programacio legend {
+  color: var(--text);
+}
+
+#programacio .muted,
+#programacio #steps {
+  color: var(--muted);
+}
+
+#programacio .box,
+#programacio fieldset,
+#programacio details,
+#programacio .check {
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--border);
+  box-shadow: 0 6px 22px #0002;
+}
+
+#programacio input:not([type="checkbox"]):not([type="range"]),
+#programacio textarea,
+#programacio select {
+  color: var(--text);
+  background: var(--panel-raised);
+  border-color: #3a4055;
+}
+
+#programacio input::placeholder,
+#programacio textarea::placeholder {
+  color: var(--muted);
+}
+
+#programacio input[type="checkbox"] {
+  accent-color: var(--green);
+}
+
+#programacio button,
+#programacio .button {
+  color: var(--text);
+  background: var(--panel-raised);
+  border-color: #3a4055;
+  transition: transform 140ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+#programacio button.primary,
+#programacio .button.primary {
+  color: #07130c;
+  background: var(--green);
+  border-color: var(--green);
+}
+
+#programacio button:hover:not(:disabled),
+#programacio .button:hover {
+  border-color: var(--green-dim);
+  box-shadow: 0 4px 18px #00e67618;
+}
+
+#programacio button:active:not(:disabled) {
+  transform: scale(.98);
+}
+
+#programacio :focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+#programacio th,
+#programacio td {
+  border-bottom-color: var(--border);
+}
+
+#programacio th {
+  background: var(--panel-raised);
+}
+
+#programacio #status {
+  color: #ffb48e;
+}
+
+#programacio .compact {
+  max-height: none;
+  overflow: visible;
+}
+
+#programacio .scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
+#programacio dialog {
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--border);
+}
+
+#programacio dialog::backdrop {
+  background: #05070bbd;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
