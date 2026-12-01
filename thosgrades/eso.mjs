@@ -8,6 +8,7 @@ const privacy = document.querySelector('#privacy');
 const number = new Intl.NumberFormat('ca', { maximumFractionDigits: 1 });
 const levels = ['NA', 'AS', 'AN', 'AE'];
 const ringLevels = ['AE', 'AN', 'AS', 'NA'];
+const levelScores = { NA: 1, AS: 2, AN: 3, AE: 4 };
 const levelColors = { NA: '#f17a70', AS: '#f1cf85', AN: '#55cbb4', AE: '#8aeba4' };
 const pct = (a, b) => b ? `${number.format(a)} de ${number.format(b)} (${number.format(a * 100 / b)} %)` : '—';
 const ui = { view: 'upload', tab: 'Acta', hidden: false, index: 0, band: null, query: '', subject: '',
@@ -66,6 +67,59 @@ function table(labels, rows, act = false, regionLabel = act ? 'Acta interactiva 
 function num(value) { return value == null ? '—' : number.format(value); }
 function normalized(value) { return String(value ?? '').normalize('NFC').toLocaleLowerCase('ca').normalize('NFD')
   .replace(/\p{M}/gu, '').replace(/[.'’]/g, '').replace(/\s+/g, ' ').trim(); }
+function numericStats(values) {
+  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+  const n = sorted.length;
+  if (!n) return { n: 0, average: null, median: null, deviation: null, min: null, max: null };
+  const average = sorted.reduce((sum, value) => sum + value, 0) / n;
+  const middle = Math.floor(n / 2);
+  const median = n % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+  const deviation = Math.sqrt(sorted.reduce((sum, value) => sum + (value - average) ** 2, 0) / n);
+  return { n, average, median, deviation, min: sorted[0], max: sorted[n - 1] };
+}
+function levelStats(grades) { return numericStats(grades.map(grade => levelScores[grade.level])); }
+function compactCode(value) { return normalized(value).replace(/[\s:._/-]/g, ''); }
+const shortSubjectNames = {
+  llcat: 'Ll. Cat.', lcat: 'Ll. Cat.', lcl: 'Ll. Cat.', llenguacatalanaieliteratura: 'Ll. Cat.',
+  llcast: 'Ll. Cast.', lcast: 'Ll. Cast.', llenguacastellanaieliteratura: 'Ll. Cast.',
+  llestr: 'Ll. Estr.', le: 'Ll. Estr.', llenguaestrangera: 'Ll. Estr.',
+  '2allestr': '2a Ll. Estr.', segonallenguaestrangera: '2a Ll. Estr.',
+  mat: 'Mat.', matematiques: 'Mat.', mata: 'Mat. A', matb: 'Mat. B',
+  csgh: 'CS:GH', cs: 'CS:GH', gh: 'CS:GH', cienciessocialsgeografiaihistoria: 'CS:GH',
+  edfis: 'Ed. Fís.', ef: 'Ed. Fís.', educaciofisica: 'Ed. Fís.',
+  cien: 'Cièn.', ciencies: 'Cièn.', bg: 'BG', biologiaigeologia: 'BG', fq: 'FQ', fisicaiquimica: 'FQ',
+  td: 'TD', tec: 'TD', tecnol: 'TD', tecnologiaidigitalitzacio: 'TD',
+  arts: 'Arts', mu: 'Mús.', mus: 'Mús.', ev: 'EVP', evp: 'EVP', vip: 'EVP', epva: 'EVP',
+  cve: 'CVE', evce: 'CVE', culturaivalorsetiques: 'CVE', educacioenvalorscivicsietics: 'CVE',
+  rel: 'Rel.', religio: 'Rel.',
+  tut: 'Tut.', ts: 'TS', pr: 'PR', sc: 'SC', p1: 'P1', p2: 'P2',
+  tea: 'TEA', orie: 'ORIE', rmat: 'RMAT', stem: 'STEM', eco: 'ECO', opvip: 'OPVIP', llau: 'LLAU',
+  comp: 'Comp.', opt: 'Opt.', optativa: 'Opt.', optatives: 'Opt.',
+};
+function abbreviatedHeader(field) {
+  const candidates = [field.code, field.name, field.label].filter(Boolean);
+  let short = '';
+  for (const candidate of candidates) {
+    const key = compactCode(candidate);
+    if (shortSubjectNames[key]) { short = shortSubjectNames[key]; break; }
+    if (/^llenguacatalana/.test(key)) { short = 'Ll. Cat.'; break; }
+    if (/^llenguacastellana/.test(key)) { short = 'Ll. Cast.'; break; }
+    if (/^llenguaestrangera/.test(key)) { short = 'Ll. Estr.'; break; }
+    if (/^cien/.test(key)) { short = 'Cièn.'; break; }
+    if (/^arts?/.test(key)) { short = 'Arts'; break; }
+    if (/^optativ/.test(key)) { short = 'Opt.'; break; }
+    if (/^projectep1/.test(key)) { short = 'P1'; break; }
+    if (/^projectep2/.test(key)) { short = 'P2'; break; }
+    if (/^treballdesintesi/.test(key)) { short = 'TS'; break; }
+    if (/^projectederecerca/.test(key)) { short = 'PR'; break; }
+    if (/^serveicomunitari/.test(key)) { short = 'SC'; break; }
+    if (/^competenciestransversals/.test(key)) { short = 'Comp.'; break; }
+    if (/^tecnologia/.test(key)) { short = 'TD'; break; }
+    if (/^culturai?valors/.test(key) || /^educacioenvalors/.test(key)) { short = 'CVE'; break; }
+  }
+  short ||= field.code || field.label || 'Matèria';
+  return e('abbr', { title: field.name || field.label || field.code || short }, short);
+}
 function nameOf(student, index) { return ui.hidden ? `Alumne ${index + 1}` : student.name || `Alumne ${index + 1}`; }
 function allGrades(student) {
   return [...Object.values(student.grades), ...student.optatives, ...student.unassignedOptatives];
@@ -414,7 +468,7 @@ function act(report) {
     });
     if (ui.sort === 'na') rows.sort((a, b) => b.student.notAchieved - a.student.notAchieved || a.index - b.index);
     matches.textContent = `${rows.length} de ${session.students.length} alumnes`;
-    const headers = ['Alumne/a', 'N.', 'No assolides', ...fields.map(field => field.label), 'Optatives'];
+    const headers = ['Alumne/a', 'N.', 'No assolides', ...fields.map(abbreviatedHeader), 'Optatives'];
     const content = rows.map(({ student, index }) => [
       button(nameOf(student, index), () => {
         const current = wrap.firstElementChild;
@@ -602,18 +656,28 @@ function analysis(report) {
   return e('section', {}, profilePanel, pairsPanel, concentrationPanel);
 }
 
-function studentGrades(grades) {
+function studentGrades(grades, statistics) {
   const middle = Math.ceil(grades.length / 2);
   const blocks = [grades.slice(0, middle), grades.slice(middle)].filter(block => block.length);
   if (!blocks.length) return hint('No hi ha qualificacions llegibles a l’acta.');
   return e('div', { class: 'student-grade-grid' }, blocks.map((block, index) => {
-    const rows = block.map(grade => e('tr', {},
-      e('th', { scope: 'row' }, gradeName(grade),
-        grade.code ? e('small', { class: 'eso-key' }, grade.code) : null,
-        grade.qualifier ? e('small', { class: 'eso-key' }, grade.qualifier) : null),
-      e('td', { class: 'student-result' }, gradeBadge(grade))));
+    const rows = block.map(grade => {
+      const score = levelScores[grade.level];
+      return e('tr', {},
+        e('th', { scope: 'row' }, gradeName(grade),
+          grade.code ? e('small', { class: 'eso-key' }, grade.code) : null,
+          grade.qualifier ? e('small', { class: 'eso-key' }, grade.qualifier) : null),
+        e('td', {}, Number.isFinite(score) ? e('span', { class: 'student-meter eso-scale',
+          title: `${grade.level} = ${score} a l’escala estadística` },
+        e('meter', { min: 1, max: 4, value: score, class: `eso-score-${grade.level}` })) : null),
+        e('td', { class: 'student-result' }, gradeBadge(grade),
+          score === statistics.max ? e('small', { class: 'grade-extreme' }, 'MÀX') : null,
+          score === statistics.min ? e('small', { class: 'grade-extreme minimum' }, 'MÍN') : null));
+    });
     return e('table', { class: 'student-grades', 'aria-label': `Qualificacions · bloc ${index + 1}` },
-      e('thead', {}, e('tr', {}, e('th', { scope: 'col' }, 'Matèria'), e('th', { scope: 'col' }, 'Nivell'))),
+      e('thead', {}, e('tr', {}, e('th', { scope: 'col' }, 'Matèria'),
+        e('th', { scope: 'col', class: 'student-scale' }, ['1', '2', '3', '4'].map(value => e('span', {}, value))),
+        e('th', { scope: 'col' }, 'Nivell'))),
       e('tbody', {}, rows));
   }));
 }
@@ -703,48 +767,142 @@ function areaRows(student) {
   const map = new Map();
   for (const grade of allGrades(student).filter(item => item.level)) {
     const name = subjectArea(grade);
-    if (!map.has(name)) map.set(name, { name, count: 0, levels: { NA: 0, AS: 0, AN: 0, AE: 0 } });
-    map.get(name).count++;
-    map.get(name).levels[grade.level]++;
+    if (!map.has(name)) map.set(name, { name, count: 0, sum: 0, levels: { NA: 0, AS: 0, AN: 0, AE: 0 } });
+    const area = map.get(name);
+    area.count++;
+    area.sum += levelScores[grade.level];
+    area.levels[grade.level]++;
   }
-  return [...map.values()];
+  return [...map.values()].map(area => ({ ...area, average: area.sum / area.count }));
 }
-function levelCell(code, count, total) {
-  return e('div', { class: `profile-bin eso-profile-${code}` }, e('strong', {}, String(count)),
-    e('span', { class: 'profile-plot', 'aria-hidden': 'true' }, e('meter', { min: 0, max: total, value: count })));
+function uniqueSubjectScores(subject) {
+  const scores = new Map();
+  for (const { student, level } of subject.grades) {
+    if (scores.has(student)) scores.set(student, null);
+    else scores.set(student, levelScores[level]);
+  }
+  return scores;
 }
-function groupLevelPills(counts) {
-  return e('div', { class: 'eso-group-levels' }, levels.map(code =>
-    e('span', { class: `eso-level eso-${code}`, title: levelNames[code] }, `${code} ${counts[code]}`)));
+function compareSubjectsWithGroup(student, report) {
+  return report.subjects.flatMap(subject => {
+    const own = subject.grades.filter(item => item.student === student);
+    if (own.length !== 1) return [];
+    const value = levelScores[own[0].level];
+    const distribution = numericStats([...uniqueSubjectScores(subject).values()]);
+    return distribution.n >= 2 ? [{ name: subject.name, value, ...distribution, delta: value - distribution.average }] : [];
+  }).sort((a, b) => a.name.localeCompare(b.name, 'ca'));
+}
+function commonPercentile(student, report) {
+  const selected = report.subjects.filter(subject => !subject.optative).flatMap(subject => {
+    const value = uniqueSubjectScores(subject).get(student);
+    return Number.isFinite(value) ? [{ subject, value, scores: uniqueSubjectScores(subject) }] : [];
+  });
+  if (selected.length < 2) return null;
+  const ownAverage = numericStats(selected.map(item => item.value)).average;
+  let lower = 0;
+  let ties = 0;
+  let count = 0;
+  for (const peer of session.students) {
+    const values = selected.map(item => item.scores.get(peer));
+    if (values.some(value => !Number.isFinite(value))) continue;
+    const delta = numericStats(values).average - ownAverage;
+    count++;
+    if (Math.abs(delta) < 1e-9) ties++;
+    else if (delta < 0) lower++;
+  }
+  return count >= 2 ? { percentile: 100 * (lower + ties / 2) / count, n: count, subjects: selected.length } : null;
+}
+function studentRadar(domains) {
+  const canvas = e('canvas', { class: 'student-radar eso-student-radar', width: 560, height: 330,
+    'aria-hidden': 'true' });
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+  const cx = 280, cy = 165, radius = 108;
+  const angles = domains.map((_, index) => 2 * Math.PI * index / domains.length - Math.PI / 2);
+  const point = (angle, ratio) => [cx + radius * ratio * Math.cos(angle), cy + radius * ratio * Math.sin(angle)];
+  const polygon = values => {
+    ctx.beginPath();
+    values.forEach((value, index) => index ? ctx.lineTo(...point(angles[index], value)) : ctx.moveTo(...point(angles[index], value)));
+    ctx.closePath();
+  };
+  ctx.strokeStyle = '#6b7c96';
+  ctx.lineWidth = 1.5;
+  for (const mark of [1 / 3, 2 / 3, 1]) { polygon(angles.map(() => mark)); ctx.stroke(); }
+  angles.forEach(angle => { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(...point(angle, 1)); ctx.stroke(); });
+  ctx.fillStyle = '#9aa8bb';
+  ctx.font = '12px system-ui';
+  ctx.textAlign = 'left';
+  [1, 2, 3, 4].forEach(value => ctx.fillText(String(value), cx + 4, cy - radius * (value - 1) / 3));
+  polygon(domains.map(domain => Math.max(0, (domain.average - 1) / 3)));
+  ctx.fillStyle = '#00e67635';
+  ctx.fill();
+  ctx.strokeStyle = '#00e676';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = '#e6edf7';
+  ctx.font = '15px system-ui';
+  ctx.textBaseline = 'middle';
+  domains.forEach(({ name }, index) => {
+    const angle = angles[index];
+    const side = Math.cos(angle);
+    ctx.textAlign = side > .18 ? 'left' : side < -.18 ? 'right' : 'center';
+    ctx.fillText(name, ...point(angle, 1.16));
+  });
+  return canvas;
 }
 function individualInsights(student, report) {
   const grades = allGrades(student).filter(grade => grade.level);
   const counts = countLevels(grades);
+  const statistics = levelStats(grades);
   const peers = allCompleteStudents();
-  const comparison = !student.provisional ? {
+  const naComparison = !student.provisional ? {
     more: peers.filter(peer => peer.notAchieved > student.notAchieved).length,
     same: peers.filter(peer => peer.notAchieved === student.notAchieved).length,
     fewer: peers.filter(peer => peer.notAchieved < student.notAchieved).length,
   } : null;
-  const subjectRows = report.subjects.flatMap(subject => {
-    const own = subject.grades.filter(item => item.student === student);
-    return own.length === 1 ? [[subject, own[0].level]] : [];
-  });
+  const comparisons = compareSubjectsWithGroup(student, report);
+  const percentile = commonPercentile(student, report);
   const area = areaRows(student);
+  const radarAreas = area.filter(item => ['Lingüístic', 'Matemàtic', 'Cientificotecnològic', 'Social', 'Artístic'].includes(item.name));
+  const spread = Math.max(.5, ...comparisons.map(row => Math.abs(row.delta)));
+  const sign = value => Math.abs(value) < .05 ? '0' : `${value > 0 ? '+' : '−'}${num(Math.abs(value))}`;
   return [
-    panel(e('h2', {}, 'Distribució de les qualificacions'),
-      grades.length ? studentRing(counts, grades.length) : hint('No hi ha qualificacions llegibles per dibuixar la distribució.')),
+    panel(e('h2', {}, 'Distribució i regularitat'),
+      hint('Per calcular estadístiques, els nivells s’ordenen en una escala 1–4: NA=1, AS=2, AN=3 i AE=4. Les qualificacions continuen apareixent amb els codis originals.'),
+      grades.length ? e('div', { class: 'group-insights' }, studentRing(counts, grades.length),
+        e('section', { class: 'student-spread' },
+          e('h3', {}, 'Desviació estàndard'),
+          e('strong', {}, `${num(statistics.deviation)} nivells`),
+          e('meter', { min: 0, max: 1.5, value: statistics.deviation, 'aria-label': 'Desviació estàndard de 0 a 1,5 nivells' }),
+          hint('Com més baixa, més agrupats estan els nivells d’assoliment de l’alumne/a.'))) :
+        hint('No hi ha qualificacions interpretades per calcular la distribució.')),
     panel(e('h2', {}, 'Comparació amb el grup'),
-      comparison ? hint(`Per nombre de matèries amb NA: ${comparison.more} alumnes en tenen més, ${comparison.same} el mateix nombre i ${comparison.fewer} menys. Comparació entre alumnes amb balanç complet.`) :
-        hint('El recompte comparatiu de NA només es mostra amb un balanç complet.'),
-      subjectRows.length ? table(['Matèria', 'Nivell de l’alumne/a', 'Distribució al grup'], subjectRows.map(([subject, level]) => [
-        subject.name, levelBadge(level), groupLevelPills(subject.levels),
-      ]), false, 'Comparació de les qualificacions amb el grup') : hint('No hi ha matèries amb qualificacions comparables.')),
+      percentile ? hint(`Percentil ${Math.round(percentile.percentile)} · ${percentile.n} alumnes comparats en les mateixes ${percentile.subjects} matèries no optatives. Mitjana calculada amb l’escala 1–4.`) :
+        hint('El percentil requereix almenys dues matèries no optatives comunes i dos alumnes comparables.'),
+      naComparison ? hint(`Balanç de NA: ${naComparison.more} alumnes en tenen més, ${naComparison.same} el mateix nombre i ${naComparison.fewer} menys.`) : null,
+      comparisons.length ? [
+        hint('Diferència entre el nivell de l’alumne/a i la mitjana del grup en cada matèria. El càlcul fa servir l’escala ordinal 1–4 i inclou l’alumne/a dins la mitjana.'),
+        e('div', { class: 'comparison-scale', 'aria-hidden': 'true' }, e('span', {}, `−${num(spread)}`), e('span', {}, '0'), e('span', {}, `+${num(spread)}`)),
+        e('ul', { class: 'student-comparisons' }, comparisons.map(({ name, value, average, n, delta }) =>
+          e('li', {},
+            e('div', { class: 'comparison-label' }, e('strong', {}, name),
+              e('small', {}, `Alumne/a ${num(value)} · grup ${num(average)} · ${n} alumnes`)),
+            e('span', { class: 'comparison-track', 'aria-hidden': 'true' },
+              e('meter', { min: 0, max: spread, value: Math.max(0, -delta), class: 'comparison-negative' }),
+              e('meter', { min: 0, max: spread, value: Math.max(0, delta) })),
+            e('strong', { class: Math.abs(delta) < .05 ? '' : delta < 0 ? 'fail' : 'ok' }, `${sign(delta)} niv.`)))),
+      ] : hint('No hi ha matèries amb prou qualificacions úniques per comparar.')),
     panel(e('h2', {}, 'Perfil per àmbits'),
-      hint('Els recomptes conserven els nivells qualitatius de l’ESO. Només apareixen els àmbits presents a l’acta.'),
-      area.length ? table(['Àmbit', 'Matèries', ...levels.map(code => `${code} · ${levelNames[code]}`)], area.map(item => [
-        item.name, String(item.count), ...levels.map(code => levelCell(code, item.levels[code], item.count)),
-      ]), false, 'Distribució per àmbits', true) : hint('No hi ha àmbits classificables amb les qualificacions llegibles.')),
+      hint('La teranyina compara els àmbits acadèmics presents a l’acta. La mitjana usa l’escala ordinal 1–4; altres àmbits es mantenen al recompte desplegable.'),
+      radarAreas.length >= 3 ? studentRadar(radarAreas) : hint(radarAreas.length ?
+        'Calen tres àmbits acadèmics amb qualificacions per dibuixar la teranyina.' :
+        'No hi ha àmbits acadèmics amb qualificacions classificables.'),
+      radarAreas.length ? e('div', { class: 'stats' }, radarAreas.map(item =>
+        stat(`${item.name} · ${item.count} ${item.count === 1 ? 'matèria' : 'matèries'}`, `${num(item.average)} / 4`))) : null,
+      area.length ? e('details', {}, e('summary', {}, 'Recompte complet per àmbits'),
+        table(['Àmbit', 'Matèries', ...levels.map(code => `${code} · ${levelNames[code]}`)], area.map(item => [
+          item.name, String(item.count), ...levels.map(code => `${item.levels[code]} · ${pct(item.levels[code], item.count)}`),
+        ]), false, 'Distribució per àmbits', true)) : null),
   ];
 }
 
@@ -752,7 +910,9 @@ function studentView() {
   const student = session.students[ui.index];
   const report = summarizeEso(session);
   const grades = gradesWithValues(student);
-  const counts = countLevels(grades.filter(grade => grade.level));
+  const interpreted = grades.filter(grade => grade.level);
+  const counts = countLevels(interpreted);
+  const statistics = levelStats(interpreted);
   const allIssues = student.issues.length;
   return e('section', { class: 'student-view' },
     e('div', { class: 'student-heading' },
@@ -768,13 +928,16 @@ function studentView() {
         button('← Anterior', () => move(-1), { disabled: ui.index === 0 ? '' : undefined }),
         button('Següent →', () => move(1), { disabled: ui.index + 1 === session.students.length ? '' : undefined }))),
     e('div', { class: 'stats student-stats' },
-      ...levels.map(code => stat(`${code} · ${levelNames[code]}`, counts[code])),
-      stat('Qualificacions per revisar', allIssues)),
+      stat('Qualificacions assolides', interpreted.length - counts.NA),
+      stat('NA · No assoliment', counts.NA),
+      stat('Qualificacions per revisar', allIssues),
+      stat('Mitjana · escala 1–4', `${num(statistics.average)} / 4`),
+      stat('Mediana · escala 1–4', `${num(statistics.median)} / 4`)),
     panel(e('h2', {}, 'Indicadors de l’alumne/a · MAA'),
       student.markers.length ? e('ul', { class: 'eso-indicators' }, student.markers.map(indicator =>
         e('li', {}, e('strong', {}, indicator.code), e('span', {}, indicator.description)))) :
         hint('Cap indicador MAA registrat a l’acta.')),
-    panel(e('h2', {}, 'Qualificacions'), studentGrades(grades)),
+    panel(e('h2', {}, 'Qualificacions'), studentGrades(grades, statistics)),
     individualInsights(student, report));
 }
 

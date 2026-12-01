@@ -16,6 +16,12 @@
 .eso-ring-AS { --bin: #f1cf85; }
 .eso-ring-AN { --bin: #55cbb4; }
 .eso-ring-AE { --bin: #8aeba4; }
+.student-meter.eso-scale::after { display: none; }
+.student-meter .eso-score-NA { --meter-fill: #f17a70; }
+.student-meter .eso-score-AS { --meter-fill: #f1cf85; }
+.student-meter .eso-score-AN { --meter-fill: #55cbb4; }
+.student-meter .eso-score-AE { --meter-fill: #8aeba4; }
+.eso-student-radar { margin-block: .5rem; }
 .eso-level-legend { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin: .6rem 0 0; padding: 0; list-style: none; }
 .eso-level-legend li { display: inline-flex; align-items: center; gap: .4rem; }
 .eso-indicators { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
