@@ -27,6 +27,11 @@ const ProgramacioWord = (() => {
   function saberBullet(value) {
     return `<w:p><w:pPr><w:keepLines/><w:spacing w:after="70"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr><w:ind w:left="720" w:hanging="360"/></w:pPr><w:r><w:t xml:space="preserve">${xml(value)}</w:t></w:r></w:p>`;
   }
+  function vectorBlock(title, body) {
+    const heading = `<w:p><w:pPr><w:keepNext/><w:spacing w:before="100" w:after="40"/><w:pBdr><w:bottom w:val="single" w:sz="4" w:color="D9E5E0"/></w:pBdr></w:pPr><w:r><w:rPr><w:b/><w:color w:val="155C50"/><w:sz w:val="21"/></w:rPr><w:t>${xml(title)}</w:t></w:r></w:p>`;
+    const text = `<w:p><w:pPr><w:keepLines/><w:spacing w:after="70"/><w:ind w:left="180"/></w:pPr><w:r><w:rPr><w:sz w:val="21"/></w:rPr><w:t xml:space="preserve">${xml(body)}</w:t></w:r></w:p>`;
+    return heading + text;
+  }
   function link(label, url) {
     let safe;
     try {
@@ -75,7 +80,7 @@ const ProgramacioWord = (() => {
     const allCE = new Map(project.curriculum.competencies.map(ce => [ce.id, ce]));
     const allSabers = new Map(project.curriculum.sabers.map(saber => [saber.id, saber]));
     const template = ProgramacioPlantilla.saTable;
-    let result = p(`9.${i + 1} ${sa.titol} · ${sa.horesPrevistes} h`, 'h2');
+    let result = p(`9.${i + 1} ${sa.titol} · ${sa.horesPrevistes} h`, 'h2', i > 0);
     let content = `<w:tbl>${template.properties}${template.grid}`;
     content += fillTemplateRow(template.rows[0], [cellParagraph(`Situació d’Aprenentatge ${i + 1}: ${sa.titol}`, true)]);
     const justification = [
@@ -104,10 +109,10 @@ const ProgramacioWord = (() => {
       return `<w:r>${inner.includes('<w:rPr>') ? inner.replace(/<w:rPr>([\s\S]*?)<\/w:rPr>/, (_, props) => `<w:rPr>${props.replace(/<w:sz(?:Cs)?\b[^>]*\/>/g, '')}${size}</w:rPr>`) : `<w:rPr>${size}</w:rPr>${inner}`}</w:r>`;
     });
     result += content;
-    result += p('Vectors', 'h2');
-    for (const [title, body] of ProgramacioPlantilla.vectors) result += p(`${title}: ${body}`);
+    result += p('Vectors', 'h2', true);
+    for (const [title, body] of ProgramacioPlantilla.vectors) result += vectorBlock(title, body);
     result += p('Activitats d’ensenyament i aprenentatge', 'h2');
-    if (project.programacio.moodleCursUrl) result += link('Moodle del curs', project.programacio.moodleCursUrl);
+    result += project.programacio.moodleCursUrl ? link('Moodle del curs', project.programacio.moodleCursUrl) : p('Enllaç al Moodle del curs (afegir l’enllaç)');
     return result;
   }
   function bibliography(project) {
