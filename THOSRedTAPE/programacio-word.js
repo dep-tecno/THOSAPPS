@@ -2,12 +2,12 @@
 const ProgramacioWord = (() => {
   const enc = new TextEncoder();
   const xml = value => String(value ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-  function p(value, kind = '') {
+  function p(value, kind = '', pageBreakBefore = false) {
     const format = kind === 'title' ? '<w:spacing w:before="300" w:after="180"/><w:rPr><w:b/><w:sz w:val="38"/></w:rPr>' :
-      kind === 'h1' ? '<w:keepNext/><w:spacing w:before="300" w:after="130"/><w:rPr><w:b/><w:sz w:val="27"/><w:color w:val="155C50"/></w:rPr>' :
-      kind === 'h2' ? '<w:keepNext/><w:spacing w:before="200" w:after="90"/><w:rPr><w:b/><w:sz w:val="22"/></w:rPr>' :
+      kind === 'h1' ? '<w:pStyle w:val="Heading1"/><w:keepNext/><w:spacing w:before="300" w:after="130"/><w:rPr><w:b/><w:sz w:val="27"/><w:color w:val="155C50"/></w:rPr>' :
+      kind === 'h2' ? '<w:pStyle w:val="Heading2"/><w:keepNext/><w:spacing w:before="200" w:after="90"/><w:rPr><w:b/><w:sz w:val="22"/></w:rPr>' :
       '<w:spacing w:after="90"/>';
-    return `<w:p><w:pPr>${format}</w:pPr>${String(value ?? '').split('\n').map((line, i) => `${i ? '<w:r><w:br/></w:r>' : ''}<w:r><w:t xml:space="preserve">${xml(line)}</w:t></w:r>`).join('')}</w:p>`;
+    return `<w:p><w:pPr>${pageBreakBefore ? '<w:pageBreakBefore/>' : ''}${format}</w:pPr>${String(value ?? '').split('\n').map((line, i) => `${i ? '<w:r><w:br/></w:r>' : ''}<w:r><w:t xml:space="preserve">${xml(line)}</w:t></w:r>`).join('')}</w:p>`;
   }
   function link(label, url) {
     let safe;
@@ -18,23 +18,52 @@ const ProgramacioWord = (() => {
     } catch { return p(label); }
     return `<w:p><w:fldSimple w:instr=" HYPERLINK &quot;${safe}&quot; "><w:r><w:rPr><w:color w:val="07594C"/><w:u w:val="single"/></w:rPr><w:t>${xml(label)}</w:t></w:r></w:fldSimple></w:p>`;
   }
-  function table(headers, rows, widths) {
+  function table(headers, rows, widths, fullGrid = false) {
     const cell = (value, heading, i) => `<w:tc><w:tcPr><w:tcW w:w="${widths[i]}" w:type="dxa"/><w:tcBorders><w:bottom w:val="single" w:sz="4" w:color="C8D6D0"/></w:tcBorders>${heading ? '<w:shd w:fill="E5EFEB"/>' : ''}</w:tcPr>${p(value)}</w:tc>`;
     const row = (cells, heading) => `<w:tr><w:trPr>${heading ? '<w:cantSplit/><w:tblHeader/>' : ''}</w:trPr>${cells.map((value, i) => cell(value, heading, i)).join('')}</w:tr>`;
-    return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders><w:top w:val="single" w:sz="4" w:color="C8D6D0"/><w:bottom w:val="single" w:sz="4" w:color="C8D6D0"/></w:tblBorders></w:tblPr><w:tblGrid>${widths.map(width => `<w:gridCol w:w="${width}"/>`).join('')}</w:tblGrid>${row(headers, true)}${rows.map(values => row(values, false)).join('')}</w:tbl>`;
+    const border = side => `<w:${side} w:val="single" w:sz="6" w:color="91A99F"/>`;
+    const borders = fullGrid ? ['top','bottom','left','right','insideH','insideV'].map(border).join('') : '<w:top w:val="single" w:sz="4" w:color="C8D6D0"/><w:bottom w:val="single" w:sz="4" w:color="C8D6D0"/>';
+    return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>${borders}</w:tblBorders></w:tblPr><w:tblGrid>${widths.map(width => `<w:gridCol w:w="${width}"/>`).join('')}</w:tblGrid>${row(headers, true)}${rows.map(values => row(values, false)).join('')}</w:tbl>`;
+  }
+  function cellParagraph(value, bold = false) {
+    return `<w:p><w:pPr><w:spacing w:after="70"/></w:pPr><w:r>${bold ? '<w:rPr><w:b/></w:rPr>' : ''}<w:t xml:space="preserve">${xml(value)}</w:t></w:r></w:p>`;
+  }
+  function fillTemplateRow(row, contents) {
+    let index = 0;
+    return row.replace(/<w:tc(?:\s[^>]*)?>[\s\S]*?<\/w:tc>/g, cell => {
+      const propertyEnd = cell.indexOf('</w:tcPr>');
+      if (propertyEnd < 0) throw Error('La taula de la plantilla no conté les propietats de la cel·la.');
+      return cell.slice(0, propertyEnd + 9) + (contents[index++] || '<w:p/>') + '</w:tc>';
+    });
   }
   function sectionSA(project, sa, i, rows) {
     const allCE = new Map(project.curriculum.competencies.map(ce => [ce.id, ce]));
     const allSabers = new Map(project.curriculum.sabers.map(saber => [saber.id, saber]));
+    const template = ProgramacioPlantilla.saTable;
     let result = p(`9.${i + 1} ${sa.titol} · ${sa.horesPrevistes} h`, 'h2');
-    result += table([`Situació d’Aprenentatge ${i + 1}: ${sa.titol}`], [[`Justificació\n${sa.titol} forma part de la programació de ${project.identificacio.materia} de ${project.identificacio.nivell} ${project.identificacio.etapa}. ${sa.contingutOrigen ? `Parteix del contingut «${sa.contingutOrigen}».` : ''}\nAquesta situació articula ${sa.saberIds.length} sabers seleccionats: ${sa.saberIds.map(id => allSabers.get(id)?.enunciat).join(' ')}\nLes competències específiques treballades són ${sa.competenciaIds.join(', ')}. Els objectius i criteris següents concreten aquests aprenentatges en la situació.`]], [9000]);
-    result += p('Objectius d’aprenentatge, criteris d’avaluació i nivell d’assoliment', 'h2');
+    let content = `<w:tbl>${template.properties}${template.grid}`;
+    content += fillTemplateRow(template.rows[0], [cellParagraph(`Situació d’Aprenentatge ${i + 1}: ${sa.titol}`, true)]);
+    const justification = [
+      cellParagraph('Justificació:', true),
+      cellParagraph(`${sa.titol} forma part de la programació de ${project.identificacio.materia} de ${project.identificacio.nivell} ${project.identificacio.etapa}. ${sa.contingutOrigen ? `Parteix del contingut «${sa.contingutOrigen}».` : ''}`),
+      cellParagraph(`Aquesta situació articula ${sa.saberIds.length} sabers seleccionats: ${sa.saberIds.map(id => allSabers.get(id)?.enunciat).join(' ')}`),
+      cellParagraph(`Les competències específiques treballades són ${sa.competenciaIds.join(', ')}. Els objectius i criteris següents concreten aquests aprenentatges en la situació.`)
+    ].join('');
+    content += fillTemplateRow(template.rows[1], [justification]);
+    content += fillTemplateRow(template.rows[2], [cellParagraph('Competències específiques', true) + cellParagraph('Amb la realització d’aquesta situació s’afavoreix l’assoliment de les competències específiques següents:')]);
     for (const ceId of sa.competenciaIds) {
       const ce = allCE.get(ceId);
-      result += p(`${ceId}. ${ce.enunciat}`, 'h2');
-      const ceRows = rows.filter(row => row.ceId === ceId).map(row => [row.objectiu, row.criteri, row.nivells.AS, row.nivells.AN, row.nivells.AE]);
-      result += table(['Objectius d’aprenentatge','Criteris d’avaluació','AS','AN','AE'], ceRows, [1800,2300,1600,1650,1650]);
+      content += fillTemplateRow(template.rows[3], [cellParagraph(`${ceId}. ${ce.enunciat}`, true)]);
+      content += template.rows[4] + template.rows[5];
+      for (const row of rows.filter(item => item.ceId === ceId)) {
+        const criterionRow = template.rows[4].replace(/<w:vMerge(?:\s[^>]*)?\/>/g, '');
+        content += fillTemplateRow(criterionRow, ['<w:p/>', cellParagraph(`Criteri d’avaluació ${row.criteriId}: ${row.criteri}`)]);
+        content += fillTemplateRow(template.rows[6], [
+          cellParagraph(row.objectiu), cellParagraph(row.nivells.AS), cellParagraph(row.nivells.AN), cellParagraph(row.nivells.AE)
+        ]);
+      }
     }
+    result += content + '</w:tbl>';
     result += p('Vectors', 'h2');
     for (const [title, body] of ProgramacioPlantilla.vectors) result += p(`${title}: ${body}`);
     result += p('Activitats d’ensenyament i aprenentatge', 'h2');
@@ -81,13 +110,13 @@ const ProgramacioWord = (() => {
     body += p(`Distribució: ${management.distribucio.join(' · ')}`);
     body += p('Control de versions', 'h2');
     body += table(['Data','Versió','Resum','Nom i cognoms'], management.historial.map(x => [x.data,x.versio,x.resum,x.responsable]), [1600,1100,3900,2400]);
-    body += p('1. Fitxa de la programació', 'h1');
+    body += p('1. Fitxa de la programació', 'h1', true);
     body += table(['Camp','Valor'], [['Àmbit',prog.ambit],['Matèria',id.materia],['Nivell',`${id.nivell} ${id.etapa}`],['Codi de la programació',id.codiCentre]], [3000,6000]);
     body += p('2. Competències específiques', 'h1');
     body += p(`Referència curricular: ${cv.normativa}`);
     const ceIds = cv.competencies.map(ce => ce.id);
-    body += table(['Situació d’aprenentatge', ...ceIds], plan.situacions.map((sa,i) => [`${i+1}. ${sa.titol}`, ...ceIds.map(ceId => sa.competenciaIds.includes(ceId) ? '×' : '')]), [3000, ...ceIds.map(() => Math.floor(6000/ceIds.length))]);
-    body += p('3. Relació de sabers a cada SA', 'h1');
+    body += table(['Situació d’aprenentatge', ...ceIds], plan.situacions.map((sa,i) => [`${i+1}. ${sa.titol}`, ...ceIds.map(ceId => sa.competenciaIds.includes(ceId) ? '×' : '')]), [3000, ...ceIds.map(() => Math.floor(6000/ceIds.length))], true);
+    body += p('3. Relació de sabers a cada SA', 'h1', true);
     const saberById = new Map(cv.sabers.map(x => [x.id,x]));
     for (const [i,sa] of plan.situacions.entries()) {
       body += p(`SA${i+1} · ${sa.titol} · ${sa.horesPrevistes} h`, 'h2');
@@ -96,7 +125,7 @@ const ProgramacioWord = (() => {
         body += p(`${saber.enunciat}${saber.bloc ? ` (Bloc: ${saber.bloc})` : ''}`);
       }
     }
-    body += p('4. Seqüenciació', 'h1');
+    body += p('4. Seqüenciació', 'h1', true);
     body += table(['Trim','Núm','Títol de la SA','Data Inici (aproximat)'], plan.situacions.map((sa,i) => [sa.trimestre,i+1,sa.titol,sa.dataInici]), [900,900,5200,2000]);
     body += p('5. Avaluació, qualificació i recuperació', 'h1');
     body += p(prog.avaluacioText);
@@ -116,7 +145,7 @@ const ProgramacioWord = (() => {
     body += p('10. Bibliografia web i documentació de referència', 'h1');
     body += bibliography(project);
     const section = ProgramacioPlantilla.section.replace(/(<w:sectPr[^>]*>)/, '$1<w:footerReference w:type="default" r:id="rId8"/>');
-    return ProgramacioPlantilla.rootStart + cover + body + section + '</w:body></w:document>';
+    return ProgramacioPlantilla.rootStart + cover + ProgramacioPlantilla.indexXml + body + section + '</w:body></w:document>';
   }
   function build(project, rowsBySA) {
     const files = Object.entries(ProgramacioPlantilla.assets).map(([name, base64]) => [name, Uint8Array.from(atob(base64), c => c.charCodeAt(0))]);
@@ -125,6 +154,11 @@ const ProgramacioWord = (() => {
       const source = new TextDecoder().decode(footer[1]);
       const updated = source.replace('XXX0000 Prog Programació', `${xml(project.identificacio.codiCentre)} Prog Programació`).replace('19/9/26', xml(project.programacio.gestioDocumental.versioActual));
       footer[1] = enc.encode(updated);
+    }
+    const settings = files.find(([name]) => name === 'word/settings.xml');
+    if (settings) {
+      const source = new TextDecoder().decode(settings[1]);
+      settings[1] = enc.encode(source.replace('</w:settings>', '<w:updateFields w:val="true"/></w:settings>'));
     }
     files.push(['word/document.xml',enc.encode(documentXml(project,rowsBySA))]);
     return new Blob([FitxaProjecte.zip(files)], {type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
