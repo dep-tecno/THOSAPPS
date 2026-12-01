@@ -1,48 +1,52 @@
 <!doctype html>
 <html lang="ca">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>THOSBUROCRÀCIA · Tràmits docents</title>
-<style>
-  :root{font-family:system-ui,sans-serif;color:#193631;background:#eff4f2}
-  *{box-sizing:border-box}body{margin:0}main{max-width:960px;margin:auto;padding:clamp(24px,5vw,64px)}
-  header{display:flex;align-items:center;gap:14px;border-bottom:1px solid #c4d2cc;padding-bottom:18px}
-  header span{font-size:28px}header strong{font-size:18px;letter-spacing:.02em}
-  h1{font-size:clamp(30px,5vw,48px);line-height:1.12;margin:52px 0 16px;max-width:680px}
-  .intro{font-size:18px;color:#45665a;max-width:640px;margin-bottom:34px}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:20px}
-  .card{border:1px solid #c7d9cf;background:white;border-radius:20px;padding:28px;box-shadow:0 6px 22px #1936310b;display:flex;flex-direction:column;min-height:270px}
-  .card h2{font-size:24px;line-height:1.25;margin:14px 0 10px}.card p{color:#45665a;margin:0 0 24px}
-  .tag{font-size:13px;font-weight:700;color:#126451;background:#e1f2e9;border-radius:20px;padding:5px 12px;align-self:flex-start}
-  .card.soon .tag{color:#657269;background:#eef1ee}.card.soon{background:#f9fbf9}
-  a.button{display:inline-block;align-self:flex-start;margin-top:auto;background:#155c50;color:white;text-decoration:none;font-weight:700;border-radius:10px;padding:12px 18px;transition:transform .18s,box-shadow .18s}
-  a.button:hover{transform:translateY(-2px);box-shadow:0 6px 15px #155c5030}a.button:focus-visible{outline:3px solid #91b8aa;outline-offset:3px}
-  footer{margin-top:36px;color:#567165;font-size:14px}
-  @media(prefers-reduced-motion:reduce){a.button{transition:none}}
-</style>
-<main>
-  <header><span aria-hidden="true">📄</span><strong>THOSBUROCRÀCIA</strong></header>
-  <h1>Quin document docent vols preparar?</h1>
-  <p class="intro">Escull un tràmit. L’assistent et proposarà el contingut i podràs revisar-lo abans de descarregar un Word editable.</p>
-  <section class="cards" aria-label="Documents disponibles">
-    <article class="card">
-      <span class="tag">Disponible · ESO i BATX</span>
-      <h2>Fitxa d’inici</h2>
-      <p>Presenta a l’alumnat les competències, les situacions d’aprenentatge, el calendari i l’avaluació de la matèria.</p>
-      <a class="button" href="fitxa-inici.html">Preparar la Fitxa d’inici →</a>
-    </article>
-    <article class="card">
-      <span class="tag">Disponible · ESO i BATX</span>
-      <h2>Programació didàctica anual</h2>
-      <p>Recupera el projecte de la Fitxa d’inici i prepara la programació en un Word editable.</p>
-      <a class="button" href="programacio.html">Preparar la Programació →</a>
-    </article>
-    <article class="card soon">
-      <span class="tag">En preparació</span>
-      <h2>Seguiment de les matèries per grup</h2>
-      <p>Recull la temporització, els resultats i les propostes de millora d’un grup d’ESO.</p>
-    </article>
-  </section>
-  <footer>Els documents es preparen al teu dispositiu.</footer>
-</main>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0f1117">
+  <title>THOSredTAPE · Tràmits docents</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0f1117;--panel:#1a1d27;--panel-raised:#22263a;--green:#00e676;--green-dim:#00b854;--text:#e2e8f0;--muted:#8892a4;--border:#2d3347;--radius:12px;font-family:"Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg)}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text)}
+    .site-header{position:sticky;top:0;z-index:5;height:72px;padding:0 clamp(20px,5vw,56px);display:flex;align-items:center;justify-content:space-between;background:#0f1117f5;border-bottom:1px solid var(--border);backdrop-filter:blur(12px)}
+    .brand{display:inline-flex;align-items:center;gap:11px;color:var(--text);text-decoration:none;font-size:16px;font-weight:800;letter-spacing:.025em}.brand-mark{width:34px;height:34px;display:grid;place-items:center;border:1px solid #00e67655;border-radius:10px;color:var(--green);background:#00e67612;font:800 13px/1 ui-monospace,monospace}.brand-name span{color:var(--green)}
+    .site-nav{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px}.site-nav a{color:inherit;text-decoration:none;padding:9px 12px;border-radius:8px}.site-nav a[aria-current=page]{color:var(--green);background:#00e67612}
+    main{width:min(1120px,100%);margin:0 auto;padding:clamp(34px,6vw,72px) clamp(20px,5vw,56px) 48px}
+    .hero{position:relative;text-align:center;padding:clamp(10px,2vw,22px) 0 clamp(34px,5vw,58px)}.hero:before{content:"";position:absolute;inset:-72px 5% auto;height:250px;z-index:-1;background:radial-gradient(ellipse at top,rgba(0,230,118,.09),transparent 68%);pointer-events:none}
+    .eyebrow,.section-label{color:var(--green);font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}.eyebrow{display:inline-block;padding:7px 12px;border:1px solid #00e67640;border-radius:999px;background:#00e67610}
+    h1{margin:18px 0 0;font-size:clamp(32px,5vw,52px);line-height:1.08;letter-spacing:-.03em}.hero h1 span{color:var(--green)}
+    .section-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;margin:0 0 19px}.section-heading h2{margin:0;font-size:18px}.section-heading p{margin:0;color:var(--muted);font-size:13px}
+    .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+    .card{min-height:320px;overflow:hidden;display:flex;flex-direction:column;color:inherit;text-decoration:none;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);transition:transform .2s,border-color .2s,box-shadow .2s}.card:hover{transform:translateY(-4px);border-color:var(--green-dim);box-shadow:0 8px 32px #00e6761f}.card:focus-visible{outline:2px solid var(--green);outline-offset:3px}.card.soon{background:#171a22}
+    .card-art{height:142px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:var(--panel-raised);border-bottom:1px solid var(--border);font:800 50px/1 ui-monospace,monospace;letter-spacing:-.08em;color:var(--green);text-shadow:0 0 30px #00e6764d}.card-art:after{content:"";position:absolute;width:170px;height:170px;border:1px solid #00e67626;border-radius:50%;box-shadow:0 0 0 22px #00e67608,0 0 0 44px #00e67606}.card:nth-child(2) .card-art{color:#75f0b2}.card:nth-child(3) .card-art{color:#8892a4;text-shadow:none}.card-body{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:9px;padding:19px 21px 21px}.tag{display:inline-flex;align-items:center;gap:7px;color:var(--green);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}.tag:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}.soon .tag{color:var(--muted)}.card h3{margin:0;font-size:19px;line-height:1.3}.card p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}.card-action{margin-top:auto;padding-top:15px;color:var(--green);font-size:13px;font-weight:700}.soon .card-action{color:var(--muted)}
+    footer{margin-top:42px;padding-top:17px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:12px}
+    @media(max-width:820px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:560px){.site-header{height:64px}.site-nav a{padding:8px}.cards{grid-template-columns:1fr}.card{min-height:285px}.card-art{height:120px}.section-heading{align-items:flex-start;flex-direction:column}footer{flex-direction:column}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="THOSredTAPE, inici"><span class="brand-mark" aria-hidden="true">TR</span><span class="brand-name">THOS<span>redTAPE</span></span></a>
+    <nav class="site-nav" aria-label="Navegació"><a href="index.html" aria-current="page">Tràmits docents</a></nav>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="page-title"><span class="eyebrow">Eines docents</span><h1 id="page-title">Tràmits <span>docents</span></h1></section>
+    <section aria-labelledby="available-title">
+      <div class="section-heading"><h2 id="available-title">Documents disponibles</h2></div>
+      <div class="cards">
+        <a class="card" href="fitxa-inici.html" aria-label="Preparar la Fitxa d’inici">
+          <div class="card-art" aria-hidden="true">FI</div><div class="card-body"><span class="tag">Disponible · ESO i BATX</span><h3>Fitxa d’inici</h3><p>Presenta a l’alumnat les competències, les situacions d’aprenentatge, el calendari i l’avaluació de la matèria.</p><span class="card-action">Preparar la Fitxa d’inici <span aria-hidden="true">→</span></span></div>
+        </a>
+        <a class="card" href="programacio.html" aria-label="Preparar la Programació didàctica anual">
+          <div class="card-art" aria-hidden="true">PD</div><div class="card-body"><span class="tag">Disponible · ESO i BATX</span><h3>Programació didàctica anual</h3><p>Recupera el projecte de la Fitxa d’inici i prepara la programació en un Word editable.</p><span class="card-action">Preparar la Programació <span aria-hidden="true">→</span></span></div>
+        </a>
+        <article class="card soon" aria-label="Seguiment de les matèries per grup, en preparació">
+          <div class="card-art" aria-hidden="true">SM</div><div class="card-body"><span class="tag">En preparació</span><h3>Seguiment de les matèries per grup</h3><p>Recull la temporització, els resultats i les propostes de millora d’un grup d’ESO.</p><span class="card-action">Properament</span></div>
+        </article>
+      </div>
+    </section>
+    <footer><span>THOSredTAPE · Tràmits docents</span><span>Els documents es preparen al teu dispositiu.</span></footer>
+  </main>
+</body>
 </html>
