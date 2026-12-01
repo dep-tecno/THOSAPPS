@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0f1117">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
-  <title>THOSGRADES · Junta d’avaluació</title>
-  <link rel="stylesheet" href="style.css?v=20261130-counts">
-  <script type="module" src="app.mjs?v=20261130-counts"></script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>THOSGRADES · Tria la junta</title>
+  <link rel="stylesheet" href="style.css?v=20261123-acta">
+  <link rel="stylesheet" href="home.css?v=20261201-stage-select">
 </head>
 <body>
   <header class="top">
@@ -17,13 +17,29 @@
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <span>THOS<span>GRADES</span></span>
       </a>
-      <div class="top-actions" id="session-actions" hidden>
-        <button id="privacy" type="button" aria-pressed="false">Oculta les dades personals</button>
-        <button id="clear" type="button">Finalitza la sessió</button>
-      </div>
     </div>
   </header>
-  <main id="main" tabindex="-1"></main>
-  <noscript>Activa el JavaScript per analitzar una acta localment.</noscript>
+  <main class="grades-home">
+    <section class="home-intro" aria-labelledby="page-title">
+      <p class="home-kicker">THOSGRADES</p>
+      <h1 id="page-title">Tria la junta d’avaluació</h1>
+      <p>Selecciona l’etapa de l’acta que vols carregar i revisar.</p>
+    </section>
+    <nav class="grade-choices" aria-label="Etapa educativa">
+      <a class="grade-card grade-card-eso" href="eso.html">
+        <span class="grade-card-label">Educació secundària obligatòria</span>
+        <h2>Junta ESO</h2>
+        <p>Revisa els nivells d’assoliment, els indicadors de l’alumnat i prepara l’acta de la junta.</p>
+        <span class="grade-card-action">Obre la junta ESO <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="grade-card grade-card-batx" href="batxillerat.html">
+        <span class="grade-card-label">Batxillerat</span>
+        <h2>Junta Batxillerat</h2>
+        <p>Analitza les qualificacions, els resultats del grup i prepara el model d’acta.</p>
+        <span class="grade-card-action">Obre la junta Batxillerat <span aria-hidden="true">→</span></span>
+      </a>
+    </nav>
+  </main>
 </body>
 </html>
+

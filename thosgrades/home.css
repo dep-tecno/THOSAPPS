@@ -1,0 +1,82 @@
+.grades-home {
+  display: flex;
+  min-height: calc(100vh - 3.2rem);
+  flex-direction: column;
+  justify-content: center;
+  padding-block: clamp(2.5rem, 8vh, 5rem);
+}
+.home-intro { max-width: 46rem; margin: 0 auto 2rem; text-align: center; }
+.home-kicker {
+  margin-bottom: .65rem;
+  color: var(--accent);
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.home-intro > p:last-child { color: var(--muted); font-size: 1.05rem; }
+.grade-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  width: min(100%, 990px);
+  margin-inline: auto;
+}
+.grade-card {
+  display: flex;
+  min-height: 17rem;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: linear-gradient(145deg, #1d2230 0%, var(--surface) 64%);
+  box-shadow: 0 .65rem 1.6rem #05070d60;
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.grade-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+  box-shadow: 0 .9rem 2rem #05070d85, 0 0 1.2rem #00e67618;
+}
+.grade-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.grade-card-label {
+  display: inline-flex;
+  margin-bottom: .75rem;
+  padding: .3rem .6rem;
+  border: 1px solid #427e63;
+  border-radius: 999px;
+  background: var(--soft);
+  color: #a7f3ca;
+  font-size: .76rem;
+  font-weight: 750;
+}
+.grade-card h2 { margin-bottom: .55rem; font-size: clamp(1.4rem, 2.4vw, 1.8rem); }
+.grade-card p { max-width: 34rem; margin-bottom: 1.5rem; color: var(--muted); }
+.grade-card-action {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: auto;
+  padding-top: .9rem;
+  border-top: 1px solid var(--line);
+  color: var(--accent);
+  font-weight: 750;
+}
+.grade-card-action span { font-size: 1.35rem; transition: transform .16s ease; }
+.grade-card:hover .grade-card-action span { transform: translateX(4px); }
+@media (max-width: 700px) {
+  .grades-home { min-height: auto; padding-top: 2rem; }
+  .home-intro { margin-bottom: 1.3rem; text-align: left; }
+  .grade-choices { grid-template-columns: 1fr; }
+  .grade-card { min-height: 14rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grade-card, .grade-card-action span { transition: none; }
+  .grade-card:hover { transform: none; }
+}
+
