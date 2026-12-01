@@ -1,6 +1,6 @@
 import { readWorkbook } from './xlsx.mjs';
-import { importEso, levelNames, summarizeEso } from './eso-grades.mjs';
-import { createEsoActa } from './eso-acta-export.mjs';
+import { importEso, levelNames, summarizeEso } from './eso-grades.mjs?v=eso-3';
+import { createEsoActa } from './eso-acta-export.mjs?v=eso-3';
 
 const root = document.querySelector('#main');
 const actions = document.querySelector('#session-actions');
