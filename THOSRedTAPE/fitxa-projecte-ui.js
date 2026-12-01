@@ -24,7 +24,7 @@ async function saveFitxaProject(bundle=false){
   try{
     if(bundle){const error=finalProjectError();if(error)throw new Error(error);}
     const identity=projectBase?.identificacio;
-    const sameSubject=!identity||(isCenterOptative()?identity.tipusMateria==='optativa-centre'&&identity.etapa===s.stage&&identity.nivell===s.year&&identity.materia===s.optativeName&&identity.materiaMare===s.motherSubject&&identity.quatrimestre===Number(s.quatrimestre)&&identity.grup===s.group&&identity.cursAcademic===s.academic&&identity.quatrimestreInici===s.quatrimestreStart&&identity.quatrimestreFi===s.quatrimestreEnd:identity.tipusMateria!=='optativa-centre'&&['etapa','nivell','materia'].every((k,i)=>identity[k]===[s.stage,s.year,s.subject][i]));
+    const sameSubject=!identity||(isCenterOptative()?identity.tipusMateria==='optativa-centre'&&identity.etapa===s.stage&&identity.nivell===s.year&&identity.materia===s.optativeName&&identity.materiaMare===s.motherSubject&&identity.cursAcademic===s.academic&&identity.quatrimestreInici===s.quatrimestreStart&&identity.quatrimestreFi===s.quatrimestreEnd:identity.tipusMateria!=='optativa-centre'&&['etapa','nivell','materia'].every((k,i)=>identity[k]===[s.stage,s.year,s.subject][i]));
     const project=await FitxaProjecte.create(projectSnapshot(),sameSubject?projectBase:null);
     await FitxaProjecte.validate(project);
     const json=JSON.stringify(project,null,2),name=projectFilename();
@@ -45,7 +45,7 @@ async function readFitxaProject(file){
     await FitxaProjecte.validate(project);
     pendingProject=project;
     const id=project.identificacio;
-    q('import-summary').textContent=[id.professor,id.materia,id.materiaMare?'Matèria mare: '+id.materiaMare:'',id.quatrimestre?id.quatrimestre+'r quatrimestre':'',id.grup?'Grup '+id.grup:'',id.nivell+' '+id.etapa,id.cursAcademic,project.planificacio.situacions.length+' SA'].filter(Boolean).join(' · ');
+    q('import-summary').textContent=[id.professor,id.materia,id.materiaMare?'Matèria mare: '+id.materiaMare:'',id.tipusMateria==='optativa-centre'?'Proposta de 4 mesos':'',id.nivell+' '+id.etapa,id.cursAcademic,project.planificacio.situacions.length+' SA'].filter(Boolean).join(' · ');
     q('import-catalog').textContent='Es recuperarà el currículum desat al projecte i totes les seleccions de la Fitxa.';
     // Comparar amb el catàleg instal·lat sense canviar l'estat del professor.
     let list=id.etapa==='ESO'?catalegESO:catalegBATX;
