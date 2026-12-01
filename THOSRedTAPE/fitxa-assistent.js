@@ -3,7 +3,7 @@ const root=document.getElementById('fitxa'), q=id=>root.querySelector('#'+id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let curriculumActiu=curriculum;
 let font='https://xtec.gencat.cat/web/.content/curriculum/eso/curriculum-175-2022/Tecnologia-i-Digitalitzacio.pdf';
-const s={stage:'',year:'',subject:'',hours:'',weeks:33,margin:3,teacher:'',centre:'Institut Thos i Codina',town:'Mataró',academic:'2026–2027',code:'',ce:curriculumActiu.ces.map(()=>true),criteria:curriculumActiu.ces.map(c=>c.criteria.map(()=>true)),criterionTexts:curriculumActiu.ces.map(c=>[...c.criteria]),sa:[],weights:[30,30,10,30,0],assessment:'Avaluació contínua i formativa amb retroacció i oportunitats de millora.',recovery:'Revisió dels treballs, activitats específiques i presentació de noves evidències.',bib:'Decret 175/2022, annex 3. Tecnologia i Digitalització.\n'+font};
+const s={stage:'',year:'',subject:'',hours:'',weeks:33,margin:3,teacher:'',centre:'Institut Thos i Codina',town:'Mataró',centreCode:'08046748',department:'',academic:'2026–2027',code:'',ce:curriculumActiu.ces.map(()=>true),criteria:curriculumActiu.ces.map(c=>c.criteria.map(()=>true)),criterionTexts:curriculumActiu.ces.map(c=>[...c.criteria]),sa:[],weights:[30,30,10,30,0],assessment:'Avaluació contínua i formativa amb retroacció i oportunitats de millora.',recovery:'Revisió dels treballs, activitats específiques i presentació de noves evidències.',bib:'Decret 175/2022, annex 3. Tecnologia i Digitalització.\n'+font};
 const instruments=['Projectes i prototips','Activitats pràctiques','Portafolis i documentació','Observació del procés','Proves individuals'];
 const titles=['Quina matèria imparteixes?','Com distribuïm les hores?','Quines competències treballaràs?','Què farà l’alumnat?','Quan començarà cada situació?','Com avaluaràs l’alumnat?','Revisa la fitxa i descarrega-la'];
 let step=0;
@@ -53,6 +53,7 @@ const historyAliases = [
 let topicAliases = techAliases;
 let loadedSubject = techName;
 let loadedSheet;
+let restoredSheet=null;
 const courseNames=['1r','2n','3r','4t'];
 function sheetsForCourse(){
   let catalog=s.stage==='ESO'?catalegESO:s.stage==='BATX'?catalegBATX:[];
@@ -76,6 +77,7 @@ function curriculumWarning(){
 function changeSubject(name) {
   const sheet=sheetsForCourse().find(entry=>entry.names.includes(name));
   if(!sheet || (name===loadedSubject && sheet===loadedSheet)) return;
+  restoredSheet=null;
   loadedSubject=name;
   loadedSheet=sheet;
   const isTech=s.stage==='ESO' && name===techName;
@@ -117,6 +119,23 @@ function matchSabers(title) {
   return [...matched].sort((a,b)=>a-b);
 }
 
+const ceStopwords=new Set('amb dels les els una unes uns per que com des del als al seu seva seus seves mitjancant partir aquesta aquest aquestes aquests manera forma diferents diferents activitats aprenentatge alumnat situacions aplicar desenvolupar utilitzar permetre valorar treball realitzar proces processos altres sobre coneixement coneixements propis adequada adequat'.split(' '));
+function suggestCompetencies(title,sab){
+  const source=normalizedWords(title+' '+sab.map(i=>curriculumActiu.sab[i]).join(' '));
+  const words=new Set(source.split(' ').filter(w=>w.length>=5&&!ceStopwords.has(w)));
+  const titleWords=new Set(normalizedWords(title).split(' ').filter(w=>w.length>=4&&!ceStopwords.has(w)));
+  const ranks=curriculumActiu.ces.map((c,i)=>{
+    if(!s.ce[i])return {id:c.id,score:0};
+    const ceText=normalizedWords(c.text+' '+c.criteria.join(' '));
+    const ceWords=new Set(ceText.split(' '));
+    let score=0;
+    for(const word of words)if(ceWords.has(word))score+=1;
+    for(const word of titleWords)if(ceWords.has(word))score+=3;
+    return {id:c.id,score};
+  }).sort((a,b)=>b.score-a.score);
+  const best=ranks[0]?.score||0;
+  return ranks.filter((x,i)=>best>0&&x.score>=Math.max(2,best*.65)&&i<3).map(x=>x.id);
+}
 function customTopicRow([id, name]) {
   return '<div class="topic-card"><div class="row"><label>Contingut propi<input data-custom-topic="'+id+'" value="'+esc(name)+'"></label><button type="button" data-delete-topic="'+id+'">Eliminar fila</button></div>'
     +topicSaberControls(id,name.trim()&&selectedTopics.has(id))+'</div>';
@@ -192,16 +211,16 @@ function proposeSituations() {
     const share = Math.floor(wholeHours / additions.length)
       + (index < wholeHours % additions.length ? 1 : 0);
     const suggested = sourceTitle ? Math.min(share, 2 + 2 * sab.length) : share;
-    kept.push({topic:id,title,sourceTitle,hours:sab.length?suggested:'',manual:!sab.length,trim:1,date:'',sab:[...sab]});
+    kept.push({id:crypto.randomUUID(),competenciaIds:suggestCompetencies(title,sab),topic:id,title,sourceTitle,hours:sab.length?suggested:'',manual:!sab.length,trim:1,date:'',sab:[...sab]});
   });
   s.sa=kept;
 }
 function first(){
-  if(identification) return '<article class="grid">'+[['teacher','Professorat responsable'],['academic','Curs acadèmic'],['centre','Centre'],['town','Municipi'],['code','Codi documental (si en tens)']].map(a=>field(...a)).join('')+'</article>';
-  return '<article class="grid">'+select('stage','Estudis',['ESO','BATX'])+select('year','Curs',s.stage==='ESO'?['1r','2n','3r','4t']:s.stage==='BATX'?['1r','2n']:[])+select('subject','Matèria',sheetsForCourse().flatMap(sheet=>sheet.names).sort((a,b)=>a.localeCompare(b,'ca')))+field('hours','Hores setmanals','number')+'</article>'+(curriculumWarning()?'<p class="weight-error">'+esc(curriculumWarning())+'</p>':'');
+  if(identification) return '<article class="grid">'+[['teacher','Professorat responsable'],['academic','Curs acadèmic'],['centre','Centre'],['centreCode','Codi del centre'],['town','Municipi'],['code','Codi documental (si en tens)']].map(a=>field(...a)).join('')+'</article>';
+  return '<article class="grid">'+select('stage','Estudis',['ESO','BATX'])+select('year','Curs',s.stage==='ESO'?['1r','2n','3r','4t']:s.stage==='BATX'?['1r','2n']:[])+select('subject','Matèria',[...new Set([...sheetsForCourse().flatMap(sheet=>sheet.names),...(s.subject?[s.subject]:[])])].sort((a,b)=>a.localeCompare(b,'ca')))+field('hours','Hores setmanals','number')+'</article>'+(curriculumWarning()?'<p class="weight-error">'+esc(curriculumWarning())+'</p>':'');
 }
 function topics(){
-  const history = curriculumActiu===historia;
+  const history = s.stage==='ESO' && loadedSheet?.sheet==='Geog. i Hist. 1i2';
   function topicCard(profile,index){
     const [label]=profile;
     return '<div class="topic-card">'+check('data-topic="'+index+'"',selectedTopics.has(index),label)
@@ -214,7 +233,7 @@ function topics(){
 }
 function duration(){return '<article><h2>Proposta automàtica</h2><p id="metric"></p>'+box('Modificar la previsió','<div class="grid">'+field('weeks','Setmanes estimades','number')+field('margin','Hores de marge','number')+'</div>')+'</article>';}
 function compet(){
-  const intro='<p>'+esc(s.subject)+' · '+coverage()+(curriculumActiu===loadedSheet?' · Dades del buidatge curricular':'')+' · '+esc(s.bib.split('\n')[0])+' <a href="'+font+'" target="_blank" rel="noopener">Currículum XTEC</a></p>';
+  const intro='<p>'+esc(s.subject)+' · '+coverage()+(curriculumActiu===loadedSheet?' · Dades del buidatge curricular':'')+' · '+esc(s.bib.split('\n')[0])+' <a href="'+esc(font)+'" target="_blank" rel="noopener">Currículum XTEC</a></p>';
   const guidance=s.stage==='BATX'?'<p>Les frases per a l’alumnat i les agrupacions de sabers són propostes editables del buidatge.</p>':'';
   const cards=curriculumActiu.ces.map((c,i)=>'<article>'+check('data-ce="'+i+'"',s.ce[i],c.id+' · '+c.text)+box('Consultar i seleccionar criteris',c.criteria.map((v,j)=>
     check('data-criterion="'+i+','+j+'"',s.criteria[i][j],s.criterionTexts[i][j])
@@ -222,7 +241,11 @@ function compet(){
   return intro+guidance+'<p id="metric"></p>'+cards;
 }
 function saField(i,k,label,type){return '<label>'+label+'<input data-sa="'+i+'" data-prop="'+k+'" type="'+type+'" value="'+esc(s.sa[i][k])+'"></label>';}
-function situations(){if(choosingTopics)return topics();return '<p>Proposta didàctica editable · '+esc(s.year)+' de '+esc(s.stage)+'</p><p id="metric"></p>'+s.sa.map((a,i)=>'<details class="box" '+(a.manual&&(!a.sab.length||!(a.hours>0))?'open':'')+'><summary>SA '+(i+1)+' · '+esc(a.title)+'</summary><div>'+(a.manual?'<p>Sense coincidència al catàleg. Selecciona els sabers i indica les hores d’aquesta SA.</p>':a.sourceTitle?'<p>Sabers i durada proposats a partir del títol. Pots ajustar-los.</p>':'')+saField(i,'title','Títol','text')+saField(i,'hours','Durada (h)','number')+box('Seleccionar sabers ('+a.sab.length+')',curriculumActiu.sab.map((v,j)=>check('data-saber="'+i+','+j+'"',a.sab.includes(j),v)).join(''))+'<div class="row"><button data-action="up" data-i="'+i+'">↑ Pujar</button><button data-action="down" data-i="'+i+'">↓ Baixar</button><button data-action="remove" data-i="'+i+'">Eliminar SA</button></div></div></details>').join('')+'<button data-action="add">Afegir SA</button>';}
+function saCompetencies(i){
+  const selected=s.sa[i].competenciaIds||[];
+  return box('Competències d’aquesta SA ('+selected.length+')', '<p>Marca les competències treballades en aquesta situació. Es desaran al projecte per a la Programació.</p>'+curriculumActiu.ces.map((c,j)=>s.ce[j]?check('data-sa-ce="'+i+','+j+'"',selected.includes(c.id),c.id+' · '+c.text):'').join(''));
+}
+function situations(){if(choosingTopics)return topics();return '<p>Proposta didàctica editable · '+esc(s.year)+' de '+esc(s.stage)+'</p><p id="metric"></p>'+s.sa.map((a,i)=>'<details class="box" '+(a.manual&&(!a.sab.length||!(a.hours>0))?'open':'')+'><summary>SA '+(i+1)+' · '+esc(a.title)+'</summary><div>'+(a.manual?'<p>Sense coincidència al catàleg. Selecciona els sabers i indica les hores d’aquesta SA.</p>':a.sourceTitle?'<p>Sabers i durada proposats a partir del títol. Pots ajustar-los.</p>':'')+saField(i,'title','Títol','text')+saField(i,'hours','Durada (h)','number')+box('Seleccionar sabers ('+a.sab.length+')',curriculumActiu.sab.map((v,j)=>check('data-saber="'+i+','+j+'"',a.sab.includes(j),v)).join(''))+saCompetencies(i)+'<div class="row"><button data-action="up" data-i="'+i+'">↑ Pujar</button><button data-action="down" data-i="'+i+'">↓ Baixar</button><button data-action="remove" data-i="'+i+'">Eliminar SA</button></div></div></details>').join('')+'<button data-action="add">Afegir SA</button>';}
 function calculateSequence() {
   const year = Number(s.academic.slice(0,4));
   const weekMs = 7 * 86400000;
@@ -305,12 +328,12 @@ return {CE:curriculumActiu.ces.flatMap((c,i)=>s.ce[i]?[[c.id,c.textAlumnat,c.cri
   const code=s.criterionTexts[i][j].match(/^\s*\d+(?:\.\d+)+/)?.[0].trim()||original.match(/^\s*\d+(?:\.\d+)+/)?.[0].trim()||'Sense número';
   return [code];
 }).join(', ')]]:[]),SA:s.sa.map((a,i)=>['SA '+(i+1)+' · '+a.title+' ('+a.hours+' h)',a.sab.map(j=>curriculumActiu.sab[j]).join('\n')]),SEQ:s.sa.map((a,i)=>[a.trim,i+1,a.title,a.date]),EVAL:instruments.map((v,i)=>[v,s.weights[i]+' %'])};}
-function review(){return '<article>'+area('bib','Bibliografia i documentació de referència')+'</article>'+box('Identificació i durada',firstSummary())+Object.entries(rows()).map(([k,r])=>box(({CE:'Competències i criteris',SA:'Situacions i sabers',SEQ:'Seqüenciació',EVAL:'Avaluació i recuperació'})[k],r.map(row=>'<p>'+row.map(esc).join(' · ').replaceAll('\n','<br>')+'</p>').join('')+(k==='EVAL'?'<p>'+esc(s.assessment)+'</p><p>'+esc(s.recovery)+'</p>':''))).join('')+'<p id="metric"></p>';}
+function review(){return (typeof saveFitxaProject==='function'?'<p>Pots descarregar el Word i el projecte JSON junts, o només el Word.</p><button type="button" id="word-only">Descarrega només Word (.docx)</button>':'')+'<article>'+area('bib','Bibliografia i documentació de referència')+'</article>'+box('Identificació i durada',firstSummary())+Object.entries(rows()).map(([k,r])=>box(({CE:'Competències i criteris',SA:'Situacions i sabers',SEQ:'Seqüenciació',EVAL:'Avaluació i recuperació'})[k],r.map(row=>'<p>'+row.map(esc).join(' · ').replaceAll('\n','<br>')+'</p>').join('')+(k==='EVAL'?'<p>'+esc(s.assessment)+'</p><p>'+esc(s.recovery)+'</p>':''))).join('')+'<p id="metric"></p>';}
 function firstSummary(){return [s.subject,s.year+' '+s.stage,s.academic,s.teacher,s.centre,s.town,total()+' h anuals estimades'].map(esc).join(' · ');}
 function metrics(){const m=q('metric');if(!m)return;const used=new Set(s.sa.flatMap(a=>a.sab)).size;
 m.textContent=({1:total()+' h anuals estimades · '+(total()-s.margin)+' h distribuïbles · '+s.margin+' h de marge',2:s.ce.filter(Boolean).length+' competències seleccionades',3:planned()+' h planificades · '+(total()-s.margin)+' h disponibles · '+(curriculumActiu.sab.length-used)+' sabers sense assignar',6:'Sabers sense assignar: '+(curriculumActiu.sab.length-used)+' · Diferència d’hores respecte de la previsió: '+(total()-s.margin-planned())})[step]||'';updateWeightChart();}
 const screens=[first,duration,compet,situations,sequence,evaluation,review];
-function draw(){q('count').textContent='Pas '+(step+1)+' de 7';root.querySelector('progress').value=step+1;q('screen').innerHTML='<h1>'+(step===0&&identification?'Identificació del document':titles[step])+'</h1>'+screens[step]();q('notice').textContent='';q('back').hidden=!step&&identification;q('forward').textContent=step===3&&choosingTopics?'Proposar SA i sabers →':step===6?'Descarregar Word (.docx)':step?'Acceptar i continuar →':'Continuar →';q('screen').classList.remove('enter');void q('screen').offsetWidth;q('screen').classList.add('enter');q('screen').querySelectorAll('article, details.box, label.pick').forEach((card,index)=>{card.classList.add('card-enter');card.style.setProperty('--card-delay',Math.min(index,8)*35+'ms');});metrics();}
+function draw(){q('forward').disabled=false;q('count').textContent='Pas '+(step+1)+' de 7';root.querySelector('progress').value=step+1;q('screen').innerHTML='<h1>'+(step===0&&identification?'Identificació del document':titles[step])+'</h1>'+screens[step]();q('notice').textContent='';q('back').hidden=!step&&identification;q('forward').textContent=step===3&&choosingTopics?'Proposar SA i sabers →':step===6?(typeof saveFitxaProject==='function'?'Descarrega Word i projecte (.zip)':'Descarregar Word (.docx)'):step?'Acceptar i continuar →':'Continuar →';q('screen').classList.remove('enter');void q('screen').offsetWidth;q('screen').classList.add('enter');q('screen').querySelectorAll('article, details.box, label.pick').forEach((card,index)=>{card.classList.add('card-enter');card.style.setProperty('--card-delay',Math.min(index,8)*35+'ms');});metrics();}
 function showNext(action){
   const change=()=>{action();draw();};
   if(document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -324,6 +347,7 @@ if(i===0&&curriculumWarning())return curriculumWarning();
 if(i===1&&(!(s.weeks>0)||s.margin===''||s.margin<0||s.margin>=total()))return 'Comprova les setmanes i el marge disponible.';
 if(i===2&&!s.ce.some(Boolean))return 'Selecciona almenys una competència.';
 if(i===3&&s.sa.some(a=>a.manual&&(!a.sab.length||!(a.hours>0))))return 'A les SA sense coincidència, selecciona els sabers i indica la durada.';
+if(i===3&&s.sa.some(a=>!Number.isInteger(Number(a.hours))))return 'Les hores de cada SA han de ser enteres.';
 if(i===3&&(!s.sa.length||s.sa.some(a=>!a.title.trim()||!(a.hours>0))))return 'Cada SA necessita un títol i una durada positiva.';
 if(i===4&&s.sa.some((a,j)=>j>0&&a.fixedDate&&a.date<a.earliest))return 'Una data manual se solapa amb les hores de la SA anterior. Revisa la durada o la data.';
 if(i===4&&s.sa.some((a,j)=>!a.date||a.date<s.academic.slice(0,4)+'-09-01'||a.date>s.academic.slice(-4)+'-08-31'||j&&(a.date<s.sa[j-1].date||Number(a.trim)<Number(s.sa[j-1].trim))))return 'Comprova les dates, els trimestres i l’ordre de les SA.';
@@ -337,8 +361,9 @@ root.addEventListener('input',e=>{const el=e.target,d=el.dataset;if(d.topic!==un
   evaluationPreset='custom';
   root.querySelectorAll('[data-preset]').forEach(card=>card.setAttribute('aria-pressed',String(card.dataset.preset==='custom')));
   root.querySelectorAll('[data-weight="'+d.weight+'"]').forEach(input=>{if(input!==el)input.value=el.value;});
-}if(d.ce!==undefined)s.ce[d.ce]=el.checked;if(d.criterion){const [i,j]=d.criterion.split(',');s.criteria[i][j]=el.checked;}if(d.saber){const [i,j]=d.saber.split(',').map(Number),a=s.sa[i];a.sab=el.checked?[...a.sab,j]:a.sab.filter(k=>k!==j);el.closest('details').querySelector('summary').textContent='Seleccionar sabers ('+a.sab.length+')';}metrics();});
-root.addEventListener('click',e=>{if(e.target.dataset.preset){setEvaluationPreset(e.target.dataset.preset);return;}const {action,i}=e.target.dataset;if(!action)return;const n=Number(i);if(action==='auto-date'){s.sa[n].fixedDate=false;s.sa[n].fixedTerm=false;}if(action==='add')s.sa.push({title:'Nova situació',hours:1,trim:1,date:'',sab:[]});if(action==='remove')s.sa.splice(n,1);if(action==='up'&&n>0)s.sa.splice(n-1,0,...s.sa.splice(n,1));if(action==='down'&&n<s.sa.length-1)s.sa.splice(n+1,0,...s.sa.splice(n,1));draw();});
+}if(d.ce!==undefined){s.ce[d.ce]=el.checked;if(!el.checked)s.sa.forEach(a=>{a.competenciaIds=(a.competenciaIds||[]).filter(id=>id!==curriculumActiu.ces[d.ce].id);});}
+if(d.saCe){const [i,j]=d.saCe.split(',').map(Number),a=s.sa[i],id=curriculumActiu.ces[j].id;const chosen=new Set(a.competenciaIds||[]);if(el.checked)chosen.add(id);else chosen.delete(id);a.competenciaIds=[...chosen];el.closest('details').querySelector('summary').textContent='Competències d’aquesta SA ('+chosen.size+')';}if(d.criterion){const [i,j]=d.criterion.split(',');s.criteria[i][j]=el.checked;}if(d.saber){const [i,j]=d.saber.split(',').map(Number),a=s.sa[i];a.sab=el.checked?[...a.sab,j]:a.sab.filter(k=>k!==j);if(a.topic!==undefined)topicSabers.set(a.topic,new Set(a.sab));el.closest('details').querySelector('summary').textContent='Seleccionar sabers ('+a.sab.length+')';}metrics();});
+root.addEventListener('click',e=>{if(e.target.dataset.preset){setEvaluationPreset(e.target.dataset.preset);return;}const {action,i}=e.target.dataset;if(!action)return;const n=Number(i);if(action==='auto-date'){s.sa[n].fixedDate=false;s.sa[n].fixedTerm=false;}if(action==='add')s.sa.push({id:crypto.randomUUID(),competenciaIds:[],title:'Nova situació',hours:1,trim:1,date:'',sab:[]});if(action==='remove')s.sa.splice(n,1);if(action==='up'&&n>0)s.sa.splice(n-1,0,...s.sa.splice(n,1));if(action==='down'&&n<s.sa.length-1)s.sa.splice(n+1,0,...s.sa.splice(n,1));draw();});
 q('back').onclick=()=>{
   showNext(()=>{
     if(step===0) identification=true;
@@ -362,7 +387,7 @@ q('forward').onclick=()=>{
   }
   const err=valid(step);
   if(err){q('notice').textContent=err;return;}
-  if(step===6){exportWord(s,rows());return;}
+  if(step===6){if(typeof saveFitxaProject==='function')saveFitxaProject(true);else exportWord(s,rows());return;}
   showNext(()=>{step++;});
 };
 draw();

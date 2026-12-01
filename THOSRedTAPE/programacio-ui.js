@@ -1,0 +1,203 @@
+'use strict';
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+  const today = () => new Date().toLocaleDateString('sv-SE');
+  const field = (label, value, path, type='text') => `<label>${label}<input type="${type}" data-path="${path}" value="${esc(value)}"></label>`;
+  const area = (label, value, path, rows=5) => `<label>${label}<textarea rows="${rows}" data-path="${path}">${esc(value)}</textarea></label>`;
+  const check = (label, checked, list, value) => `<label class="check"><input type="checkbox" data-list="${list}" value="${esc(value)}" ${checked?'checked':''}><span>${esc(label)}</span></label>`;
+  const spaces = [
+    {id:'aula-ordinaria',nom:'Aula ordinària',usHabitual:'Explicacions, debats, planificació, problemes i treball individual o cooperatiu.',equipament:'Disposició de taules adaptable.'},
+    {id:'aula-desdoblament',nom:'Aula de desdoblament',usHabitual:'Treball de grup reduït i suport diferenciat.',equipament:''},
+    {id:'taller-tecnologia',nom:'Tallers de Tecnologia',usHabitual:'Construcció, muntatge i ús d’eines i materials.',equipament:'Equipament del taller segons disponibilitat.'},
+    {id:'laboratori-fisica-quimica',nom:'Laboratori de física i química',usHabitual:'Pràctiques experimentals amb instrumental i normes de seguretat.',equipament:''},
+    {id:'laboratori-biologia-geologia',nom:'Laboratori de biologia i geologia',usHabitual:'Pràctiques experimentals amb instrumental i normes de seguretat.',equipament:''},
+    {id:'aula-informatica',nom:'Aules d’informàtica',usHabitual:'Tasques que necessiten els equips o programes de l’aula.',equipament:''},
+    {id:'sala-actes',nom:'Sala d’actes',usHabitual:'Presentacions i exposicions amb públic.',equipament:''}
+  ];
+  let project = null, pending = null, step = 0;
+  function initialProgramacio(p) {
+    const identity = p.identificacio, existing = p.programacio || {};
+    const gestio = existing.gestioDocumental || {};
+    const t = today();
+    const centreThos = /thos i codina/i.test(identity.centre);
+    const suggested = centreThos ? ['aula-ordinaria'] : [];
+    if (centreThos && /tecnolog/i.test(identity.materia)) suggested.push('taller-tecnologia');
+    if (centreThos && /física|química/i.test(identity.materia)) suggested.push('laboratori-fisica-quimica');
+    if (centreThos && /biologia|geologia/i.test(identity.materia)) suggested.push('laboratori-biologia-geologia');
+    if (centreThos && /informàtica|digital/i.test(identity.materia)) suggested.push('aula-informatica');
+    p.programacio = {
+      ...existing,
+      ambit:existing.ambit ?? `Àmbit de ${identity.materia}`,
+      moodleCursUrl:existing.moodleCursUrl ?? '',
+      gestioDocumental:{
+        versioActual:'1.0',actualitzatPer:identity.professor,carrecActualitzacio:'Professor/a',dataActualitzacio:t,
+        modificacions:'Creació inicial de la programació',revisatPer:'',carrecRevisio:'Cap d’àmbit',aprovatPer:'',
+        carrecAprovacio:'Cap d’estudis d’ESO i Batxillerat',distribucio:['Web pública','Web de Qualitat','Correu electrònic'],
+        historial:[{versio:'1.0',data:t,resum:'Creació inicial de la programació',responsable:identity.professor}],
+        ...gestio,
+        distribucio:Array.isArray(gestio.distribucio) ? gestio.distribucio : ['Web pública','Web de Qualitat','Correu electrònic'],
+        historial:Array.isArray(gestio.historial) ? gestio.historial : [{versio:'1.0',data:t,resum:'Creació inicial de la programació',responsable:identity.professor}]
+      },
+      avaluacioText:existing.avaluacioText ?? p.planificacio.avaluacio.text,
+      recuperacioText:existing.recuperacioText ?? p.planificacio.avaluacio.recuperacio,
+      metodologiaText:existing.metodologiaText ?? `${ProgramacioPlantilla.metodologia}\n\nA ${identity.materia} de ${identity.nivell} ${identity.etapa}, les situacions «${p.planificacio.situacions.map(sa => sa.titol).join('», «')}» articulen els sabers seleccionats a la Fitxa. L’organització i el guiatge s’ajusten als objectius de cada situació, a les activitats que es concretin i a les necessitats del grup.`,
+      radiografiaInclusioUrl:existing.radiografiaInclusioUrl ?? '',
+      espaisCentre:Array.isArray(existing.espaisCentre) ? existing.espaisCentre : centreThos ? spaces.map(x => ({...x})) : [],
+      espaisConfirmatsIds:Array.isArray(existing.espaisConfirmatsIds) ? existing.espaisConfirmatsIds : suggested,
+      espaisText:existing.espaisText ?? '',
+      recursosConfirmats:Array.isArray(existing.recursosConfirmats) ? existing.recursosConfirmats : centreThos ? ['Portàtil personal o facilitat pel centre','Moodle de la matèria i fòrum de dubtes'] : [],
+      bibliografiaAddicional:Array.isArray(existing.bibliografiaAddicional) ? existing.bibliografiaAddicional : []
+    };
+  }
+  function valueAt(path) { return path.split('.').reduce((value, key) => value?.[key], project); }
+  function setAt(path, value) {
+    const keys = path.split('.'), key = keys.pop(), target = keys.reduce((part, next) => part[next], project);
+    target[key] = value;
+    if (path === 'programacio.avaluacioText') project.planificacio.avaluacio.text = value;
+    if (path === 'programacio.recuperacioText') project.planificacio.avaluacio.recuperacio = value;
+  }
+  function getRows() { return project.planificacio.situacions.map(sa => ProgramacioMotor.rowsForSA(project, sa)); }
+  function preflight() {
+    const p = project.planificacio, pr = project.programacio;
+    const validUrl = value => {
+      try { return ['http:','https:'].includes(new URL(value).protocol); }
+      catch { return false; }
+    };
+    if (!p.situacions.length) throw Error('La Fitxa no conté situacions d’aprenentatge.');
+    if (p.situacions.some(sa => !sa.titol.trim() || !Number.isInteger(sa.horesPrevistes) || sa.horesPrevistes <= 0 || !sa.dataInici)) throw Error('Cada SA necessita títol, hores positives i data d’inici.');
+    if (p.avaluacio.instruments.reduce((sum,x) => sum + Number(x.pes || 0), 0) !== 100) throw Error('Els pesos dels instruments han de sumar el 100 %.');
+    if (!validUrl(pr.moodleCursUrl)) throw Error('Introdueix un enllaç vàlid del Moodle del curs.');
+    if (pr.radiografiaInclusioUrl && !validUrl(pr.radiografiaInclusioUrl)) throw Error('Introdueix un enllaç vàlid de la radiografia.');
+    if (!pr.espaisConfirmatsIds.length) throw Error('Confirma almenys un espai del centre.');
+    return getRows();
+  }
+  function render() {
+    $('save').disabled = !project;
+    $('back').disabled = step === 0;
+    $('next').disabled = !project || step === 4;
+    $('steps').textContent = project ? `Pas ${step + 1} de 5` : '';
+    if (!project) {
+      $('screen').innerHTML = '<h2>Obre la Fitxa d’inici</h2><p>Selecciona el JSON descarregat de la Fitxa per recuperar la planificació, el currículum i les situacions d’aprenentatge.</p>';
+      return;
+    }
+    const {identificacio:id,programacio:pr,planificacio:pl,curriculum:cv} = project;
+    if (step === 0) $('screen').innerHTML = `<h2>Projecte importat</h2><p><strong>${esc(id.materia)}</strong> · ${esc(id.nivell)} ${esc(id.etapa)} · ${esc(id.cursAcademic)}</p><p>${esc(id.centre)} · ${esc(id.professor)}</p><p>${pl.situacions.length} situacions d’aprenentatge, ${cv.competencies.length} competències i ${cv.sabers.length} sabers seleccionats.</p><p class="muted">La Programació reutilitza les dades de la Fitxa. Els ajustos de la planificació es desaran al JSON actualitzat.</p>`;
+    if (step === 1) {
+      const g = pr.gestioDocumental;
+      $('screen').innerHTML = `<h2>Gestió del document</h2><div class="grid">${field('Àmbit',pr.ambit,'programacio.ambit')}${field('Codi de la programació',id.codiCentre,'identificacio.codiCentre')}${field('Moodle del curs',pr.moodleCursUrl,'programacio.moodleCursUrl','url')}</div><div class="grid"><label>Versió actual<input value="${esc(g.versioActual)}" readonly></label>${field('Data d’actualització',g.dataActualitzacio,'programacio.gestioDocumental.dataActualitzacio','date')}${field('Actualització realitzada per',g.actualitzatPer,'programacio.gestioDocumental.actualitzatPer')}${field('Càrrec',g.carrecActualitzacio,'programacio.gestioDocumental.carrecActualitzacio')}</div>${area('Modificacions',g.modificacions,'programacio.gestioDocumental.modificacions',2)}<div class="grid">${field('Revisat per',g.revisatPer,'programacio.gestioDocumental.revisatPer')}${field('Càrrec de revisió',g.carrecRevisio,'programacio.gestioDocumental.carrecRevisio')}${field('Aprovat per',g.aprovatPer,'programacio.gestioDocumental.aprovatPer')}${field('Càrrec d’aprovació',g.carrecAprovacio,'programacio.gestioDocumental.carrecAprovacio')}</div><h3>Distribució</h3>${['Web pública','Web de Qualitat','Correu electrònic'].map(x => check(x,g.distribucio.includes(x),'distribution',x)).join('')}<h3>Control de versions</h3><div class="scroll"><table><thead><tr><th>Data</th><th>Versió</th><th>Resum</th><th>Responsable</th></tr></thead><tbody>${g.historial.map(x => `<tr><td>${esc(x.data)}</td><td>${esc(x.versio)}</td><td>${esc(x.resum)}</td><td>${esc(x.responsable)}</td></tr>`).join('')}</tbody></table></div><div class="grid">${field('Nova versió','','new-version')}${field('Descripció dels canvis','','new-summary')}</div><button id="add-version">Afegeix la nova versió</button>`;
+    }
+    if (step === 2) {
+      $('screen').innerHTML = `<h2>Situacions d’aprenentatge</h2><p class="muted">Ajusta les dades compartides amb la Fitxa si cal. Els objectius, criteris i nivells del punt 9 es proposaran automàticament al Word.</p>${pl.situacions.map((sa,i) => `<details><summary>${i+1}. ${esc(sa.titol)} · ${sa.horesPrevistes ?? '—'} h</summary><div class="grid">${field('Títol',sa.titol,`sa.${i}.titol`)}${field('Hores previstes',sa.horesPrevistes,`sa.${i}.horesPrevistes`,'number')}${field('Data d’inici',sa.dataInici,`sa.${i}.dataInici`,'date')}${field('Trimestre',sa.trimestre,`sa.${i}.trimestre`,'number')}</div><h3>Competències</h3><div class="compact">${cv.competencies.map(ce => check(`${ce.id} · ${ce.enunciat}`,sa.competenciaIds.includes(ce.id),`ce.${i}`,ce.id)).join('')}</div><h3>Sabers</h3><div class="compact">${cv.sabers.map(saber => check(saber.enunciat,sa.saberIds.includes(saber.id),`saber.${i}`,saber.id)).join('')}</div></details>`).join('')}`;
+    }
+    if (step === 3) {
+      $('screen').innerHTML = `<h2>Avaluació i organització</h2>${area('Avaluació i qualificació',pr.avaluacioText,'programacio.avaluacioText')}<h3>Instruments i pesos</h3><div class="grid">${pl.avaluacio.instruments.map((x,i) => `<div>${field('Instrument',x.nom,`instrument.${i}.nom`)}${field('Pes (%)',x.pes,`instrument.${i}.pes`,'number')}</div>`).join('')}</div>${area('Recuperació',pr.recuperacioText,'programacio.recuperacioText')}${area('Metodologia i organització',pr.metodologiaText,'programacio.metodologiaText',12)}${field('Radiografia de la inclusió del nivell · enllaç opcional',pr.radiografiaInclusioUrl,'programacio.radiografiaInclusioUrl','url')}<h3>Espais del centre</h3>${pr.espaisCentre.map((x,i) => `<details><summary>Detalls de ${esc(x.nom)}</summary>${check(x.nom,pr.espaisConfirmatsIds.includes(x.id),'spaces',x.id)}<div class="grid">${field('Nom',x.nom,`space.${i}.nom`)}${field('Ús habitual',x.usHabitual,`space.${i}.usHabitual`)}${field('Equipament',x.equipament,`space.${i}.equipament`)}${field('Condicions d’ús',x.condicionsUs || '',`space.${i}.condicionsUs`)}</div></details>`).join('')}<div class="grid">${field('Afegeix un espai del centre','','new-space')}<div style="align-self:end"><button id="add-space">Afegeix l’espai</button></div></div>${area('Detalls addicionals dels espais',pr.espaisText,'programacio.espaisText',3)}${area('Recursos confirmats · un per línia',pr.recursosConfirmats.join('\n'),'resources',3)}${area('Bibliografia addicional · títol | URL per línia',pr.bibliografiaAddicional.map(x => `${x.titol} | ${x.url || ''}`).join('\n'),'bibliography',3)}`;
+    }
+    if (step === 4) {
+      let html = `<h2>Revisió i descàrrega</h2><p>${esc(id.materia)} · ${esc(id.nivell)} ${esc(id.etapa)} · ${pl.situacions.length} SA</p>`;
+      try {
+        const rows = preflight();
+        html += `<p>El punt 9 inclourà ${rows.reduce((n,x)=>n+x.length,0)} objectius. Tots els sabers seleccionats queden coberts. Cada objectiu té un criteri amb AS, AN i AE.</p>`;
+        const approximate = rows.flat().filter(x => !x.redaccioRevisada).length;
+        if (approximate) html += `<p class="muted">${approximate} correspondències inclouen una proposta didàctica automàtica editable al Word.</p>`;
+        html += '<div class="tools"><button class="primary" id="download-word">Descarrega Word (.docx)</button><button id="download-both">Descarrega Word i projecte (.zip)</button></div>';
+      } catch (error) { html += `<p id="review-error">${esc(error.message)}</p>`; }
+      $('screen').innerHTML = html;
+    }
+  }
+  function download(blob,name) {
+    const a = document.createElement('a'), url = URL.createObjectURL(blob);
+    a.href=url; a.download=name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url),30000);
+  }
+  function currentProject() { return {...project,savedAt:new Date().toISOString()}; }
+  async function importProject(file) {
+    if (!file || file.size > 25_000_000) throw Error('Selecciona un JSON de projecte de menys de 25 MB.');
+    const parsed = JSON.parse(await file.text());
+    await FitxaProjecte.validate(parsed);
+    pending = parsed;
+    if (project) {
+      $('replace-summary').textContent = `${parsed.identificacio.materia} · ${parsed.identificacio.nivell} ${parsed.identificacio.etapa} · ${parsed.planificacio.situacions.length} SA`;
+      $('replace').showModal();
+    } else acceptImport();
+  }
+  function acceptImport() {
+    project = pending; pending = null; initialProgramacio(project); step = 0;
+    if ($('replace').open) $('replace').close();
+    $('status').textContent = 'Projecte carregat correctament.'; render();
+  }
+  async function exportResult(both) {
+    $('status').textContent = '';
+    try {
+      const rows = preflight();
+      await FitxaProjecte.validate(project);
+      const word = ProgramacioWord.build(project,rows);
+      const base = `Programació - ${project.identificacio.materia} - ${project.identificacio.nivell} ${project.identificacio.etapa}`.replace(/[\\/:*?"<>|]/g,'-');
+      if (both) {
+        const json = new TextEncoder().encode(JSON.stringify(currentProject(),null,2));
+        const docx = new Uint8Array(await word.arrayBuffer());
+        download(FitxaProjecte.zip([[base+'.docx',docx],[base+'.json',json]]),base+'.zip');
+      } else download(word,base+'.docx');
+      $('status').textContent = 'Descàrrega preparada.';
+    } catch (error) { $('status').textContent = error.message; }
+  }
+  $('open').onclick = () => $('file').click();
+  $('file').onchange = async event => {
+    try { await importProject(event.target.files[0]); } catch (error) { $('status').textContent = `No s’ha pogut obrir el projecte. ${error.message}`; }
+    event.target.value = '';
+  };
+  $('cancel-replace').onclick = () => {pending=null;$('replace').close();};
+  $('confirm-replace').onclick = acceptImport;
+  $('save').onclick = () => {
+    if (!project) return;
+    const name = `Programació - ${project.identificacio.materia}.json`.replace(/[\\/:*?"<>|]/g,'-');
+    download(new Blob([JSON.stringify(currentProject(),null,2)],{type:'application/json'}),name);
+    $('status').textContent = 'Projecte JSON desat.';
+  };
+  $('back').onclick = () => { if (step > 0) {step--;render();window.scrollTo(0,0);} };
+  $('next').onclick = () => {if (step < 4) {step++;render();window.scrollTo(0,0);} };
+  $('screen').addEventListener('input', event => {
+    const input = event.target, path = input.dataset.path;
+    if (!path || !project || path.startsWith('new-')) return;
+    if (path.startsWith('sa.')) {
+      const [,i,key] = path.split('.');
+      project.planificacio.situacions[Number(i)][key] = ['horesPrevistes','trimestre'].includes(key) ? (input.value ? Number(input.value) : null) : input.value;
+    } else if (path.startsWith('instrument.')) {
+      const [,i,key] = path.split('.');
+      project.planificacio.avaluacio.instruments[Number(i)][key] = key === 'pes' ? (input.value ? Number(input.value) : null) : input.value;
+    } else if (path.startsWith('space.')) {
+      const [,i,key] = path.split('.');
+      project.programacio.espaisCentre[Number(i)][key] = input.value;
+    } else if (path === 'resources') project.programacio.recursosConfirmats = input.value.split('\n').map(x => x.trim()).filter(Boolean);
+    else if (path === 'bibliography') project.programacio.bibliografiaAddicional = input.value.split('\n').filter(Boolean).map(line => {const [titol,...rest]=line.split('|');return {titol:titol.trim(),url:rest.join('|').trim()};});
+    else setAt(path,input.value);
+  });
+  $('screen').addEventListener('change', event => {
+    const input = event.target, list = input.dataset.list;
+    if (!list || !project) return;
+    const values = list === 'distribution' ? project.programacio.gestioDocumental.distribucio : list === 'spaces' ? project.programacio.espaisConfirmatsIds : list.startsWith('ce.') ? project.planificacio.situacions[Number(list.slice(3))].competenciaIds : project.planificacio.situacions[Number(list.slice(6))].saberIds;
+    if (input.checked && !values.includes(input.value)) values.push(input.value);
+    if (!input.checked) {const i=values.indexOf(input.value);if(i>=0)values.splice(i,1);}
+  });
+  $('screen').addEventListener('click', event => {
+    if (event.target.id === 'add-version') {
+      const version = $('screen').querySelector('[data-path="new-version"]').value.trim();
+      const summary = $('screen').querySelector('[data-path="new-summary"]').value.trim();
+      const g = project.programacio.gestioDocumental;
+      if (!version || !summary || g.historial.some(x => x.versio === version)) { $('status').textContent = 'Introdueix una versió nova i un resum dels canvis.';return; }
+      g.versioActual=version;g.dataActualitzacio=today();g.modificacions=summary;
+      g.historial.push({versio:version,data:today(),resum:summary,responsable:g.actualitzatPer});
+      $('status').textContent='Nova versió afegida.';render();
+    }
+    if (event.target.id === 'add-space') {
+      const name=$('screen').querySelector('[data-path="new-space"]').value.trim();
+      if (!name) return;
+      const id=`espai-${Date.now()}`;
+      project.programacio.espaisCentre.push({id,nom:name,usHabitual:'',equipament:''});
+      project.programacio.espaisConfirmatsIds.push(id);render();
+    }
+    if (event.target.id === 'download-word') exportResult(false);
+    if (event.target.id === 'download-both') exportResult(true);
+  });
+  render();
+})();

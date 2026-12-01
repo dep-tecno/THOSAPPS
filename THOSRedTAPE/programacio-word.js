@@ -1,0 +1,134 @@
+'use strict';
+const ProgramacioWord = (() => {
+  const enc = new TextEncoder();
+  const xml = value => String(value ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  function p(value, kind = '') {
+    const format = kind === 'title' ? '<w:spacing w:before="300" w:after="180"/><w:rPr><w:b/><w:sz w:val="38"/></w:rPr>' :
+      kind === 'h1' ? '<w:keepNext/><w:spacing w:before="300" w:after="130"/><w:rPr><w:b/><w:sz w:val="27"/><w:color w:val="155C50"/></w:rPr>' :
+      kind === 'h2' ? '<w:keepNext/><w:spacing w:before="200" w:after="90"/><w:rPr><w:b/><w:sz w:val="22"/></w:rPr>' :
+      '<w:spacing w:after="90"/>';
+    return `<w:p><w:pPr>${format}</w:pPr>${String(value ?? '').split('\n').map((line, i) => `${i ? '<w:r><w:br/></w:r>' : ''}<w:r><w:t xml:space="preserve">${xml(line)}</w:t></w:r>`).join('')}</w:p>`;
+  }
+  function link(label, url) {
+    let safe;
+    try {
+      const parsed = new URL(url);
+      if (!['http:','https:'].includes(parsed.protocol)) return p(label);
+      safe = xml(parsed.href);
+    } catch { return p(label); }
+    return `<w:p><w:fldSimple w:instr=" HYPERLINK &quot;${safe}&quot; "><w:r><w:rPr><w:color w:val="07594C"/><w:u w:val="single"/></w:rPr><w:t>${xml(label)}</w:t></w:r></w:fldSimple></w:p>`;
+  }
+  function table(headers, rows, widths) {
+    const cell = (value, heading, i) => `<w:tc><w:tcPr><w:tcW w:w="${widths[i]}" w:type="dxa"/><w:tcBorders><w:bottom w:val="single" w:sz="4" w:color="C8D6D0"/></w:tcBorders>${heading ? '<w:shd w:fill="E5EFEB"/>' : ''}</w:tcPr>${p(value)}</w:tc>`;
+    const row = (cells, heading) => `<w:tr><w:trPr>${heading ? '<w:cantSplit/><w:tblHeader/>' : ''}</w:trPr>${cells.map((value, i) => cell(value, heading, i)).join('')}</w:tr>`;
+    return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders><w:top w:val="single" w:sz="4" w:color="C8D6D0"/><w:bottom w:val="single" w:sz="4" w:color="C8D6D0"/></w:tblBorders></w:tblPr><w:tblGrid>${widths.map(width => `<w:gridCol w:w="${width}"/>`).join('')}</w:tblGrid>${row(headers, true)}${rows.map(values => row(values, false)).join('')}</w:tbl>`;
+  }
+  function sectionSA(project, sa, i, rows) {
+    const allCE = new Map(project.curriculum.competencies.map(ce => [ce.id, ce]));
+    const allSabers = new Map(project.curriculum.sabers.map(saber => [saber.id, saber]));
+    let result = p(`9.${i + 1} ${sa.titol} · ${sa.horesPrevistes} h`, 'h2');
+    result += table([`Situació d’Aprenentatge ${i + 1}: ${sa.titol}`], [[`Justificació\n${sa.titol} forma part de la programació de ${project.identificacio.materia} de ${project.identificacio.nivell} ${project.identificacio.etapa}. ${sa.contingutOrigen ? `Parteix del contingut «${sa.contingutOrigen}».` : ''}\nAquesta situació articula ${sa.saberIds.length} sabers seleccionats: ${sa.saberIds.map(id => allSabers.get(id)?.enunciat).join(' ')}\nLes competències específiques treballades són ${sa.competenciaIds.join(', ')}. Els objectius i criteris següents concreten aquests aprenentatges en la situació.`]], [9000]);
+    result += p('Objectius d’aprenentatge, criteris d’avaluació i nivell d’assoliment', 'h2');
+    for (const ceId of sa.competenciaIds) {
+      const ce = allCE.get(ceId);
+      result += p(`${ceId}. ${ce.enunciat}`, 'h2');
+      const ceRows = rows.filter(row => row.ceId === ceId).map(row => [row.objectiu, row.criteri, row.nivells.AS, row.nivells.AN, row.nivells.AE]);
+      result += table(['Objectius d’aprenentatge','Criteris d’avaluació','AS','AN','AE'], ceRows, [1800,2300,1600,1650,1650]);
+    }
+    result += p('Vectors', 'h2');
+    for (const [title, body] of ProgramacioPlantilla.vectors) result += p(`${title}: ${body}`);
+    result += p('Activitats d’ensenyament i aprenentatge', 'h2');
+    if (project.programacio.moodleCursUrl) result += link('Moodle del curs', project.programacio.moodleCursUrl);
+    return result;
+  }
+  function bibliography(project) {
+    const defaultUrls = [
+      'https://xtec.gencat.cat/ca/curriculum/eso/curriculum-175-2022/',
+      'https://projectes.xtec.cat/nou-curriculum/educacio-basica/situacions-aprenentatge/',
+      'https://xtec.gencat.cat/ca/curriculum/diversitat-i-inclusio/projectes-educatius-inclusius/disseny-universal-per-a-laprenentatge/',
+      'https://xtec.gencat.cat/ca/curriculum/diversitat-i-inclusio/mesures-i-suports/universals/',
+      'https://xtec.gencat.cat/ca/curriculum/diversitat-i-inclusio/mesures-i-suports/addicionals/',
+      'https://projectes.xtec.cat/nou-curriculum/educacio-basica/els-sis-vectors/'
+    ];
+    const references = ProgramacioPlantilla.references.map((title, i) => ({titol:title, url:defaultUrls[i]})).filter((_, i) => project.identificacio.etapa === 'ESO' || i >= 2);
+    references.unshift({titol:`Currículum de ${project.identificacio.materia} · ${project.curriculum.normativa}`, url:project.curriculum.font});
+    references.push(...(project.planificacio.bibliografia || []), ...(project.programacio.bibliografiaAddicional || []));
+    const seen = new Set();
+    return references.filter(ref => {
+      if (!ref.titol || /Buidatge Currículum Ed\. Bàsica/i.test(ref.titol)) return false;
+      const key = ref.url || ref.titol;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).map(ref => link(ref.titol, ref.url)).join('');
+  }
+  function documentXml(project, rowsBySA) {
+    const {identificacio:id, curriculum:cv, planificacio:plan, programacio:prog} = project;
+    const management = prog.gestioDocumental;
+    let cover = ProgramacioPlantilla.coverXml;
+    const coverValues = {
+      'XXX0000':id.codiCentre,
+      'Programació 0000':`Programació ${id.cursAcademic}`,
+      'Nom de la matèria':id.materia,
+      'ESO/BAT Xxxxx':`${id.nivell} ${id.etapa}`,
+      'Institut Thos i Codina':id.centre,
+      'Mataró':id.municipi
+    };
+    cover = cover.replace(/(<w:t(?:\s[^>]*)?>)([^<]*)(<\/w:t>)/g, (whole, open, value, close) =>
+      open + xml(coverValues[value] ?? value) + close);
+    let body = p('Gestió del document', 'h1');
+    body += table(['Versió actual','Actualització realitzada per','Revisat per','Aprovat per'], [[management.versioActual, `${management.actualitzatPer}\n${management.carrecActualitzacio}\n${management.dataActualitzacio}\n${management.modificacions}`, management.revisatPer ? `${management.revisatPer}\n${management.carrecRevisio}` : '', management.aprovatPer ? `${management.aprovatPer}\n${management.carrecAprovacio}` : '']], [1500,3000,2250,2250]);
+    body += p(`Distribució: ${management.distribucio.join(' · ')}`);
+    body += p('Control de versions', 'h2');
+    body += table(['Data','Versió','Resum','Nom i cognoms'], management.historial.map(x => [x.data,x.versio,x.resum,x.responsable]), [1600,1100,3900,2400]);
+    body += p('1. Fitxa de la programació', 'h1');
+    body += table(['Camp','Valor'], [['Àmbit',prog.ambit],['Matèria',id.materia],['Nivell',`${id.nivell} ${id.etapa}`],['Codi de la programació',id.codiCentre]], [3000,6000]);
+    body += p('2. Competències específiques', 'h1');
+    body += p(`Referència curricular: ${cv.normativa}`);
+    const ceIds = cv.competencies.map(ce => ce.id);
+    body += table(['Situació d’aprenentatge', ...ceIds], plan.situacions.map((sa,i) => [`${i+1}. ${sa.titol}`, ...ceIds.map(ceId => sa.competenciaIds.includes(ceId) ? '×' : '')]), [3000, ...ceIds.map(() => Math.floor(6000/ceIds.length))]);
+    body += p('3. Relació de sabers a cada SA', 'h1');
+    const saberById = new Map(cv.sabers.map(x => [x.id,x]));
+    for (const [i,sa] of plan.situacions.entries()) {
+      body += p(`SA${i+1} · ${sa.titol} · ${sa.horesPrevistes} h`, 'h2');
+      for (const saberId of sa.saberIds) {
+        const saber = saberById.get(saberId);
+        body += p(`${saber.enunciat}${saber.bloc ? ` (Bloc: ${saber.bloc})` : ''}`);
+      }
+    }
+    body += p('4. Seqüenciació', 'h1');
+    body += table(['Trim','Núm','Títol de la SA','Data Inici (aproximat)'], plan.situacions.map((sa,i) => [sa.trimestre,i+1,sa.titol,sa.dataInici]), [900,900,5200,2000]);
+    body += p('5. Avaluació, qualificació i recuperació', 'h1');
+    body += p(prog.avaluacioText);
+    body += table(['Instrument','Ponderació'], plan.avaluacio.instruments.filter(x => Number(x.pes)>0).map(x => [x.nom,`${x.pes} %`]), [6500,2500]);
+    body += p(prog.recuperacioText);
+    body += p('6. Metodologia i organització', 'h1');
+    body += p(prog.metodologiaText);
+    body += p('7. Inclusió', 'h1');
+    for (const paragraph of ProgramacioPlantilla.inclusion) if (!paragraph.startsWith('Radiografia de la inclusió')) body += p(paragraph);
+    if (prog.radiografiaInclusioUrl) body += link('Radiografia de la inclusió del nivell',prog.radiografiaInclusioUrl);
+    body += p('8. Espais, equipaments i recursos', 'h1');
+    for (const space of prog.espaisCentre.filter(x => prog.espaisConfirmatsIds.includes(x.id))) body += p(`${space.nom}. ${space.usHabitual || ''} ${space.equipament || ''} ${space.condicionsUs || ''}`);
+    if (prog.espaisText) body += p(prog.espaisText);
+    if (prog.recursosConfirmats.length) body += p(`Recursos: ${prog.recursosConfirmats.join(', ')}.`);
+    body += p('9. Desenvolupament de les SA', 'h1');
+    plan.situacions.forEach((sa,i) => { body += sectionSA(project,sa,i,rowsBySA[i]); });
+    body += p('10. Bibliografia web i documentació de referència', 'h1');
+    body += bibliography(project);
+    const section = ProgramacioPlantilla.section.replace(/(<w:sectPr[^>]*>)/, '$1<w:footerReference w:type="default" r:id="rId8"/>');
+    return ProgramacioPlantilla.rootStart + cover + body + section + '</w:body></w:document>';
+  }
+  function build(project, rowsBySA) {
+    const files = Object.entries(ProgramacioPlantilla.assets).map(([name, base64]) => [name, Uint8Array.from(atob(base64), c => c.charCodeAt(0))]);
+    const footer = files.find(([name]) => name === 'word/footer1.xml');
+    if (footer) {
+      const source = new TextDecoder().decode(footer[1]);
+      const updated = source.replace('XXX0000 Prog Programació', `${xml(project.identificacio.codiCentre)} Prog Programació`).replace('19/9/26', xml(project.programacio.gestioDocumental.versioActual));
+      footer[1] = enc.encode(updated);
+    }
+    files.push(['word/document.xml',enc.encode(documentXml(project,rowsBySA))]);
+    return new Blob([FitxaProjecte.zip(files)], {type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  }
+  return {build, documentXml};
+})();
+if (typeof module !== 'undefined') module.exports = ProgramacioWord;
