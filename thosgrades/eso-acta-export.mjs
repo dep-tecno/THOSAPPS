@@ -6,6 +6,10 @@ const levels = ['NA', 'AS', 'AN', 'AE'];
 const format = new Intl.NumberFormat('ca', { maximumFractionDigits: 1 });
 const percent = (value, count) => count ? `${format.format(value * 100 / count)} %` : '—';
 const ratio = (value, count) => count ? `${format.format(value)} de ${format.format(count)} (${percent(value, count)})` : '—';
+const studentRowsWithObservations = studentRows.map(row => {
+  const end = row.lastIndexOf('</w:r>');
+  return end < 0 ? row : `${row.slice(0, end)}<w:t xml:space="preserve">{{STUDENT2}}</w:t>${row.slice(end)}`;
+});
 
 function escapeXml(value) {
   return String(value ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, '')
@@ -116,7 +120,7 @@ export function esoActaXml(session, { context, anonymize = false } = {}) {
   return fill(esoTemplate(), values, {
     BALANCE_BAR: balanceBar(balanceCounts, n),
     SUBJECT_ROWS: makeRows(subjectRows, 'SUBJECT', ranked.length ? ranked : [['Sense NA per matèria identificada', '—', '—', '—']]),
-    STUDENT_ROWS: makeRows(studentRows, 'STUDENT', students),
+    STUDENT_ROWS: makeRows(studentRowsWithObservations, 'STUDENT', students),
   });
 }
 
