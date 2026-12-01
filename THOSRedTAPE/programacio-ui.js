@@ -15,6 +15,18 @@
     {id:'aula-informatica',nom:'Aules d’informàtica',usHabitual:'Tasques que necessiten els equips o programes de l’aula.',equipament:''},
     {id:'sala-actes',nom:'Sala d’actes',usHabitual:'Presentacions i exposicions amb públic.',equipament:''}
   ];
+  function ambitCurricular(identity) {
+    if (identity.etapa !== 'ESO') return '';
+    const materia = identity.materia.toLocaleLowerCase('ca').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (/llengua|literatura|aranes/.test(materia)) return 'Àmbit lingüístic';
+    if (/matemati/.test(materia)) return 'Àmbit matemàtic';
+    if (/biologia|geologia|fisica|quimica|tecnolog|digitalitz|robotica|programacio/.test(materia)) return 'Àmbit cientificotecnològic';
+    if (/geografia|historia|economia|emprenedoria/.test(materia)) return 'Àmbit social';
+    if (/artist|plastica|visual|audiovisual|musica|arts esceniques|dansa/.test(materia)) return 'Àmbit artístic';
+    if (/educacio fisica/.test(materia)) return 'Àmbit de l’educació física';
+    if (/valors civics/.test(materia)) return 'Àmbit de cultura i valors';
+    return '';
+  }
   let project = null, step = 0;
   function initialProgramacio(p) {
     const identity = p.identificacio, existing = p.programacio || {};
@@ -28,7 +40,7 @@
     if (centreThos && /informàtica|digital/i.test(identity.materia)) suggested.push('aula-informatica');
     p.programacio = {
       ...existing,
-      ambit:existing.ambit ?? `Àmbit de ${identity.materia}`,
+      ambit:existing.ambit && !existing.ambit.startsWith('Àmbit de ') ? existing.ambit : ambitCurricular(identity),
       moodleCursUrl:existing.moodleCursUrl ?? '',
       gestioDocumental:{
         versioActual:'1.0',actualitzatPer:identity.professor,carrecActualitzacio:'Professor/a',dataActualitzacio:t,

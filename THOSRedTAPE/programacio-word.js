@@ -1,15 +1,28 @@
 'use strict';
 const ProgramacioWord = (() => {
   const enc = new TextEncoder();
+  const bookmarks = {gestio:100, versio:101, control:102, punt1:103, punt2:104, punt3:105, punt4:106, punt5:107, punt6:108, punt7:109, punt8:110, punt9:111, punt10:112};
   const xml = value => String(value ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-  function p(value, kind = '', pageBreakBefore = false) {
+  function p(value, kind = '', pageBreakBefore = false, bookmark = '') {
     const format = kind === 'title' ? '<w:spacing w:before="300" w:after="180"/><w:rPr><w:b/><w:sz w:val="38"/></w:rPr>' :
       kind === 'h1' ? '<w:pStyle w:val="Heading1"/><w:keepNext/><w:spacing w:before="300" w:after="130"/><w:rPr><w:b/><w:sz w:val="27"/><w:color w:val="155C50"/></w:rPr>' :
       kind === 'h2' ? '<w:pStyle w:val="Heading2"/><w:keepNext/><w:spacing w:before="200" w:after="90"/><w:rPr><w:b/><w:sz w:val="22"/></w:rPr>' :
       kind === 'list-label' ? '<w:keepNext/><w:spacing w:before="50" w:after="70"/><w:rPr><w:b/></w:rPr>' :
       '<w:spacing w:after="90"/>';
     const runFormat = kind === 'list-label' ? '<w:rPr><w:b/></w:rPr>' : '';
-    return `<w:p><w:pPr>${pageBreakBefore ? '<w:pageBreakBefore/>' : ''}${format}</w:pPr>${String(value ?? '').split('\n').map((line, i) => `${i ? '<w:r><w:br/></w:r>' : ''}<w:r>${runFormat}<w:t xml:space="preserve">${xml(line)}</w:t></w:r>`).join('')}</w:p>`;
+    return `<w:p><w:pPr>${pageBreakBefore ? '<w:pageBreakBefore/>' : ''}${format}</w:pPr>${bookmark ? `<w:bookmarkStart w:id="${bookmarks[bookmark]}" w:name="${bookmark}"/>` : ''}${String(value ?? '').split('\n').map((line, i) => `${i ? '<w:r><w:br/></w:r>' : ''}<w:r>${runFormat}<w:t xml:space="preserve">${xml(line)}</w:t></w:r>`).join('')}${bookmark ? `<w:bookmarkEnd w:id="${bookmarks[bookmark]}"/>` : ''}</w:p>`;
+  }
+  function indexXml() {
+    const entries = [
+      ['Gestió del document','gestio'], ['Versió actual','versio',true], ['Control de versions','control',true],
+      ['1. Fitxa de la programació','punt1'], ['2. Competències específiques','punt2'],
+      ['3. Relació de sabers a cada SA','punt3'], ['4. Seqüenciació','punt4'],
+      ['5. Avaluació, qualificació i recuperació','punt5'], ['6. Metodologia i organització','punt6'],
+      ['7. Inclusió','punt7'], ['8. Espais, equipaments i recursos','punt8'],
+      ['9. Desenvolupament de les SA','punt9'], ['10. Bibliografia web i documentació de referència','punt10']
+    ];
+    const line = ([label, anchor, nested]) => `<w:p><w:pPr><w:spacing w:before="0" w:after="110"/><w:ind w:left="${nested ? 360 : 0}"/><w:tabs><w:tab w:val="right" w:pos="9000"/></w:tabs><w:pBdr><w:bottom w:val="single" w:sz="4" w:color="D9E5E0"/></w:pBdr></w:pPr><w:hyperlink w:anchor="${anchor}" w:history="1"><w:r><w:rPr><w:color w:val="155C50"/><w:sz w:val="21"/>${nested ? '' : '<w:b/>'}</w:rPr><w:t>${xml(label)}</w:t></w:r></w:hyperlink><w:r><w:tab/></w:r><w:fldSimple w:instr=" PAGEREF ${anchor} \\h "><w:r><w:rPr><w:color w:val="45665A"/></w:rPr><w:t> </w:t></w:r></w:fldSimple></w:p>`;
+    return p('Índex', 'h1') + entries.map(line).join('');
   }
   function saberBullet(value) {
     return `<w:p><w:pPr><w:keepLines/><w:spacing w:after="70"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr><w:ind w:left="720" w:hanging="360"/></w:pPr><w:r><w:t xml:space="preserve">${xml(value)}</w:t></w:r></w:p>`;
@@ -29,6 +42,23 @@ const ProgramacioWord = (() => {
     const border = side => `<w:${side} w:val="single" w:sz="6" w:color="91A99F"/>`;
     const borders = fullGrid ? ['top','bottom','left','right','insideH','insideV'].map(border).join('') : '<w:top w:val="single" w:sz="4" w:color="C8D6D0"/><w:bottom w:val="single" w:sz="4" w:color="C8D6D0"/>';
     return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>${borders}</w:tblBorders></w:tblPr><w:tblGrid>${widths.map(width => `<w:gridCol w:w="${width}"/>`).join('')}</w:tblGrid>${row(headers, true)}${rows.map(values => row(values, false)).join('')}</w:tbl>`;
+  }
+  function managementTable(m) {
+    const widths = [1500,1250,1250,1250,1250,1250,1250];
+    const cell = (value, span = 1, heading = false) => `<w:tc><w:tcPr><w:tcW w:w="${span === 1 ? 1500 : span * 1250}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ''}${heading ? '<w:shd w:fill="DCEBE5"/>' : ''}</w:tcPr>${cellParagraph(value, heading)}</w:tc>`;
+    const row = cells => `<w:tr>${cells.map(([value,span,heading]) => cell(value,span,heading)).join('')}</w:tr>`;
+    const people = [m.actualitzatPer, m.revisatPer, m.aprovatPer];
+    const titles = [m.carrecActualitzacio, m.carrecRevisio, m.carrecAprovacio];
+    const rows = [
+      [['',1,false],['Actualització realitzada per',2,true],['Revisat per',2,true],['Aprovat per',2,true]],
+      [['Nom i cognoms',1,true],...people.map(value => [value,2,false])],
+      [['Càrrec',1,true],...titles.map(value => [value,2,false])],
+      [['Data',1,true],[m.dataActualitzacio,2,false],['',2,false],['',2,false]],
+      [['Modificacions',1,true],[m.modificacions,6,false]],
+      [['Distribució',1,true],[m.distribucio.join(' · '),3,false],['UC Departament',3,false]]
+    ];
+    const borders = ['top','bottom','left','right','insideH','insideV'].map(side => `<w:${side} w:val="single" w:sz="5" w:color="91A99F"/>`).join('');
+    return `<w:tbl><w:tblPr><w:tblW w:w="9000" w:type="dxa"/><w:tblBorders>${borders}</w:tblBorders></w:tblPr><w:tblGrid>${widths.map(width => `<w:gridCol w:w="${width}"/>`).join('')}</w:tblGrid>${rows.map(row).join('')}</w:tbl>`;
   }
   function cellParagraph(value, bold = false) {
     return `<w:p><w:pPr><w:spacing w:after="70"/></w:pPr><w:r>${bold ? '<w:rPr><w:b/></w:rPr>' : ''}<w:t xml:space="preserve">${xml(value)}</w:t></w:r></w:p>`;
@@ -68,7 +98,12 @@ const ProgramacioWord = (() => {
         ]);
       }
     }
-    result += content + '</w:tbl>';
+    content += '</w:tbl>';
+    content = content.replace(/<w:r(?:\s[^>]*)?>([\s\S]*?)<\/w:r>/g, (run, inner) => {
+      const size = '<w:sz w:val="18"/><w:szCs w:val="18"/>';
+      return `<w:r>${inner.includes('<w:rPr>') ? inner.replace(/<w:rPr>([\s\S]*?)<\/w:rPr>/, (_, props) => `<w:rPr>${props.replace(/<w:sz(?:Cs)?\b[^>]*\/>/g, '')}${size}</w:rPr>`) : `<w:rPr>${size}</w:rPr>${inner}`}</w:r>`;
+    });
+    result += content;
     result += p('Vectors', 'h2');
     for (const [title, body] of ProgramacioPlantilla.vectors) result += p(`${title}: ${body}`);
     result += p('Activitats d’ensenyament i aprenentatge', 'h2');
@@ -120,18 +155,18 @@ const ProgramacioWord = (() => {
     };
     cover = cover.replace(/(<w:t(?:\s[^>]*)?>)([^<]*)(<\/w:t>)/g, (whole, open, value, close) =>
       open + xml(coverValues[value] ?? value) + close);
-    let body = p('Gestió del document', 'h1');
-    body += table(['Versió actual','Actualització realitzada per','Revisat per','Aprovat per'], [[management.versioActual, `${management.actualitzatPer}\n${management.carrecActualitzacio}\n${management.dataActualitzacio}\n${management.modificacions}`, management.revisatPer ? `${management.revisatPer}\n${management.carrecRevisio}` : '', management.aprovatPer ? `${management.aprovatPer}\n${management.carrecAprovacio}` : '']], [1500,3000,2250,2250]);
-    body += p(`Distribució: ${management.distribucio.join(' · ')}`);
-    body += p('Control de versions', 'h2');
+    let body = p('Gestió del document', 'h1', true, 'gestio');
+    body += p('Versió actual', 'h2', false, 'versio');
+    body += managementTable(management);
+    body += p('Control de versions', 'h2', false, 'control');
     body += table(['Data','Versió','Resum','Nom i cognoms'], management.historial.map(x => [x.data,x.versio,x.resum,x.responsable]), [1600,1100,3900,2400]);
-    body += p('1. Fitxa de la programació', 'h1', true);
+    body += p('1. Fitxa de la programació', 'h1', true, 'punt1');
     body += table(['Camp','Valor'], [['Àmbit',prog.ambit],['Matèria',id.materia],['Nivell',`${id.nivell} ${id.etapa}`],['Codi de la programació',id.codiCentre]], [3000,6000]);
-    body += p('2. Competències específiques', 'h1');
+    body += p('2. Competències específiques', 'h1', false, 'punt2');
     body += p(`Referència curricular: ${cv.normativa}`);
     const ceIds = cv.competencies.map(ce => ce.id);
     body += table(['Situació d’aprenentatge', ...ceIds], plan.situacions.map((sa,i) => [`${i+1}. ${sa.titol}`, ...ceIds.map(ceId => sa.competenciaIds.includes(ceId) ? '×' : '')]), [3000, ...ceIds.map(() => Math.floor(6000/ceIds.length))], true);
-    body += p('3. Relació de sabers a cada SA', 'h1', true);
+    body += p('3. Relació de sabers a cada SA', 'h1', true, 'punt3');
     const saberById = new Map(cv.sabers.map(x => [x.id,x]));
     for (const [i,sa] of plan.situacions.entries()) {
       body += p(`SA${i+1} · ${sa.titol} · ${sa.horesPrevistes} h`, 'h2');
@@ -141,28 +176,28 @@ const ProgramacioWord = (() => {
         body += saberBullet(`${saber.enunciat}${saber.bloc ? ` (Bloc: ${saber.bloc})` : ''}`);
       }
     }
-    body += p('4. Seqüenciació', 'h1', true);
+    body += p('4. Seqüenciació', 'h1', true, 'punt4');
     body += table(['Trim','Núm','Títol de la SA','Data Inici (aproximat)'], plan.situacions.map((sa,i) => [sa.trimestre,i+1,sa.titol,sa.dataInici]), [900,900,5200,2000]);
-    body += p('5. Avaluació, qualificació i recuperació', 'h1');
+    body += p('5. Avaluació, qualificació i recuperació', 'h1', false, 'punt5');
     body += p(prog.avaluacioText);
     body += table(['Instrument','Ponderació'], plan.avaluacio.instruments.filter(x => Number(x.pes)>0).map(x => [x.nom,`${x.pes} %`]), [6500,2500]);
     body += p(prog.recuperacioText);
-    body += p('6. Metodologia i organització', 'h1');
+    body += p('6. Metodologia i organització', 'h1', true, 'punt6');
     body += p(prog.metodologiaText);
-    body += p('7. Inclusió', 'h1');
+    body += p('7. Inclusió', 'h1', true, 'punt7');
     for (const paragraph of ProgramacioPlantilla.inclusion) if (!paragraph.startsWith('Radiografia de la inclusió')) body += p(paragraph);
-    if (prog.radiografiaInclusioUrl) body += link('Radiografia de la inclusió del nivell',prog.radiografiaInclusioUrl);
-    body += p('8. Espais, equipaments i recursos', 'h1');
+    body += prog.radiografiaInclusioUrl ? link('Radiografia de la inclusió del nivell',prog.radiografiaInclusioUrl) : p('Radiografia de la inclusió del nivell (afegir l’enllaç)');
+    body += p('8. Espais, equipaments i recursos', 'h1', false, 'punt8');
     for (const space of prog.espaisCentre.filter(x => prog.espaisConfirmatsIds.includes(x.id))) body += p(`${space.nom}. ${space.usHabitual || ''} ${space.equipament || ''} ${space.condicionsUs || ''}`);
     if (prog.espaisText) body += p(prog.espaisText);
     if (prog.recursosConfirmats.length) body += p(`Recursos: ${prog.recursosConfirmats.join(', ')}.`);
     body += sectionBreak('portrait');
-    body += p('9. Desenvolupament de les SA', 'h1');
+    body += p('9. Desenvolupament de les SA', 'h1', false, 'punt9');
     plan.situacions.forEach((sa,i) => { body += sectionSA(project,sa,i,rowsBySA[i]); });
     body += sectionBreak('landscape');
-    body += p('10. Bibliografia web i documentació de referència', 'h1');
+    body += p('10. Bibliografia web i documentació de referència', 'h1', false, 'punt10');
     body += bibliography(project);
-    return ProgramacioPlantilla.rootStart + cover + ProgramacioPlantilla.indexXml + body + sectionProperties() + '</w:body></w:document>';
+    return ProgramacioPlantilla.rootStart + cover + indexXml() + body + sectionProperties() + '</w:body></w:document>';
   }
   function build(project, rowsBySA) {
     const files = Object.entries(ProgramacioPlantilla.assets).map(([name, base64]) => [name, Uint8Array.from(atob(base64), c => c.charCodeAt(0))]);
