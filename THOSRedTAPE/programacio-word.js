@@ -1,7 +1,6 @@
 'use strict';
 const ProgramacioWord = (() => {
   const enc = new TextEncoder();
-  const quarterOrdinal = value => Number(value) === 2 ? '2n' : '1r';
   const bookmarks = {gestio:100, versio:101, control:102, punt1:103, punt2:104, punt3:105, punt4:106, punt5:107, punt6:108, punt7:109, punt8:110, punt9:111, punt10:112};
   const xml = value => String(value ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
   function p(value, kind = '', pageBreakBefore = false, bookmark = '') {
@@ -103,7 +102,7 @@ const ProgramacioWord = (() => {
     content += shadeSaRow(fillTemplateRow(template.rows[0], [cellParagraph(`Situació d’Aprenentatge ${i + 1}: ${sa.titol}`, true, '20465E')]), ['D2E3F0']);
     const justification = [
       cellParagraph('Justificació:', true),
-      cellParagraph(optative?`${sa.titol} forma part de l’optativa ${identity.materia}, vinculada a ${identity.materiaMare}, per al grup ${identity.grup} durant el ${quarterOrdinal(identity.quatrimestre)} quatrimestre. ${sa.contingutOrigen ? `Parteix del contingut «${sa.contingutOrigen}».` : ''}`:`${sa.titol} forma part de la programació de ${identity.materia} de ${identity.nivell} ${identity.etapa}. ${sa.contingutOrigen ? `Parteix del contingut «${sa.contingutOrigen}».` : ''}`),
+      cellParagraph(optative?`${sa.titol} forma part de l’optativa ${identity.materia}, vinculada a ${identity.materiaMare}, per al curs ${identity.nivell} ${identity.etapa}, amb una planificació de quatre mesos. ${sa.contingutOrigen ? `Parteix del contingut «${sa.contingutOrigen}».` : ''}`:`${sa.titol} forma part de la programació de ${identity.materia} de ${identity.nivell} ${identity.etapa}. ${sa.contingutOrigen ? `Parteix del contingut «${sa.contingutOrigen}».` : ''}`),
       cellParagraph(`Aquesta situació articula ${sa.saberIds.length} sabers seleccionats: ${sa.saberIds.map(id => allSabers.get(id)?.enunciat).join(' ')}`),
       cellParagraph(`Les competències específiques treballades són ${sa.competenciaIds.join(', ')}. Els objectius i criteris següents concreten aquests aprenentatges en la situació.`)
     ].join('');
@@ -174,7 +173,7 @@ const ProgramacioWord = (() => {
       'XXX0000':id.codiCentre,
       'Programació 0000':`Programació ${id.cursAcademic}`,
       'Nom de la matèria':id.materia,
-      'ESO/BAT Xxxxx':`${id.nivell} ${id.etapa}${optative?` · ${quarterOrdinal(id.quatrimestre)} quatrimestre · ${id.grup}`:''}`,
+      'ESO/BAT Xxxxx':`${id.nivell} ${id.etapa}${optative?` · Proposta de quatre mesos`:''}`,
       'Institut Thos i Codina':id.centre,
       'Mataró':id.municipi
     };
@@ -186,7 +185,7 @@ const ProgramacioWord = (() => {
     body += p('Control de versions', 'h2', false, 'control');
     body += table(['Data','Versió','Resum','Nom i cognoms'], management.historial.map(x => [x.data,x.versio,x.resum,x.responsable]), [1600,1100,3900,2400]);
     body += p('1. Fitxa de la programació', 'h1', true, 'punt1');
-    body += table(['Camp','Valor'], [['Àmbit',prog.ambit],['Matèria',id.materia],['Nivell',`${id.nivell} ${id.etapa}`],...(optative?[['Matèria mare',id.materiaMare],['Quatrimestre',`${quarterOrdinal(id.quatrimestre)} · ${id.quatrimestreInici} — ${id.quatrimestreFi}`],['Grup d’alumnat',id.grup]]:[]),['Codi de la programació',id.codiCentre]], [3000,6000]);
+    body += table(['Camp','Valor'], [['Àmbit',prog.ambit],['Matèria',id.materia],['Nivell',`${id.nivell} ${id.etapa}`],...(optative?[['Matèria mare',id.materiaMare],['Durada de la proposta','4 mesos']]:[]),['Codi de la programació',id.codiCentre]], [3000,6000]);
     body += p('2. Competències específiques', 'h1', false, 'punt2');
     body += p(`Referència curricular: ${cv.normativa}`);
     const ceIds = cv.competencies.map(ce => ce.id);
@@ -202,7 +201,7 @@ const ProgramacioWord = (() => {
       }
     }
     body += p('4. Seqüenciació', 'h1', true, 'punt4');
-    body += table([optative?'Quatrimestre':'Trim','Núm','Títol de la SA','Data Inici (aproximat)'], plan.situacions.map((sa,i) => [optative?`${quarterOrdinal(sa.quatrimestre)}`:sa.trimestre,i+1,sa.titol,sa.dataInici]), [optative?1600:900,900, optative?4500:5200,2000]);
+    body += table([optative?'Unitat':'Trim','Núm','Títol de la SA','Data Inici (aproximat)'], plan.situacions.map((sa,i) => [optative?'4 mesos':sa.trimestre,i+1,sa.titol,sa.dataInici]), [optative?1600:900,900, optative?4500:5200,2000]);
     body += p('5. Avaluació, qualificació i recuperació', 'h1', false, 'punt5');
     body += p(prog.avaluacioText);
     body += table(['Instrument','Ponderació'], plan.avaluacio.instruments.filter(x => Number(x.pes)>0).map(x => [x.nom,`${x.pes} %`]), [6500,2500]);
