@@ -67,13 +67,13 @@
     if (!p.situacions.length) throw Error('La Fitxa no conté situacions d’aprenentatge.');
     if (p.situacions.some(sa => !sa.titol.trim() || !Number.isInteger(sa.horesPrevistes) || sa.horesPrevistes <= 0 || !sa.dataInici)) throw Error('Cada SA necessita títol, hores positives i data d’inici.');
     if (p.avaluacio.instruments.reduce((sum,x) => sum + Number(x.pes || 0), 0) !== 100) throw Error('Els pesos dels instruments han de sumar el 100 %.');
-    if (!validUrl(pr.moodleCursUrl)) throw Error('Introdueix un enllaç vàlid del Moodle del curs.');
+    if (pr.moodleCursUrl && !validUrl(pr.moodleCursUrl)) throw Error('Introdueix un enllaç vàlid del Moodle del curs.');
     if (pr.radiografiaInclusioUrl && !validUrl(pr.radiografiaInclusioUrl)) throw Error('Introdueix un enllaç vàlid de la radiografia.');
-    if (!pr.espaisConfirmatsIds.length) throw Error('Confirma almenys un espai del centre.');
     return getRows();
   }
   function render() {
     $('save').disabled = !project;
+    $('download-project-word').disabled = !project;
     $('back').disabled = step === 0;
     $('next').disabled = !project || step === 4;
     $('steps').textContent = project ? `Pas ${step + 1} de 5` : '';
@@ -95,13 +95,14 @@
     }
     if (step === 4) {
       let html = `<h2>Revisió i descàrrega</h2><p>${esc(id.materia)} · ${esc(id.nivell)} ${esc(id.etapa)} · ${pl.situacions.length} SA</p>`;
+      html += '<div class="tools"><button class="primary" id="download-word">Descarrega Word (.docx)</button><button id="download-both">Descarrega Word i projecte (.zip)</button></div>';
       try {
         const rows = preflight();
         html += `<p>El punt 9 inclourà ${rows.reduce((n,x)=>n+x.length,0)} objectius. Tots els sabers seleccionats queden coberts. Cada objectiu té un criteri amb AS, AN i AE.</p>`;
         const approximate = rows.flat().filter(x => !x.redaccioRevisada).length;
         if (approximate) html += `<p class="muted">${approximate} correspondències inclouen una proposta didàctica automàtica editable al Word.</p>`;
-        html += '<div class="tools"><button class="primary" id="download-word">Descarrega Word (.docx)</button><button id="download-both">Descarrega Word i projecte (.zip)</button></div>';
-      } catch (error) { html += `<p id="review-error">${esc(error.message)}</p>`; }
+        if (!pr.moodleCursUrl) html += '<p class="muted">No s’ha indicat l’enllaç del Moodle del curs. El podràs afegir més endavant al Word.</p>';
+      } catch (error) { html += `<p id="review-error" role="alert">${esc(error.message)}</p>`; }
       $('screen').innerHTML = html;
     }
   }
@@ -139,7 +140,11 @@
         download(FitxaProjecte.zip([[base+'.docx',docx],[base+'.json',json]]),base+'.zip');
       } else download(word,base+'.docx');
       $('status').textContent = 'Descàrrega preparada.';
-    } catch (error) { $('status').textContent = error.message; }
+    } catch (error) {
+      $('status').textContent = error.message;
+      const reviewError = $('review-error');
+      if (reviewError) reviewError.textContent = error.message;
+    }
   }
   $('open').onclick = () => $('file').click();
   $('file').onchange = async event => {
@@ -154,6 +159,7 @@
     download(new Blob([JSON.stringify(currentProject(),null,2)],{type:'application/json'}),name);
     $('status').textContent = 'Projecte JSON desat.';
   };
+  $('download-project-word').onclick = () => exportResult(false);
   $('back').onclick = () => { if (step > 0) {step--;render();window.scrollTo(0,0);} };
   $('next').onclick = () => {if (step < 4) {step++;render();window.scrollTo(0,0);} };
   $('screen').addEventListener('input', event => {
