@@ -66,8 +66,9 @@ const ProgramacioWord = (() => {
     const borders = ['top','bottom','left','right','insideH','insideV'].map(side => `<w:${side} w:val="single" w:sz="5" w:color="91A99F"/>`).join('');
     return `<w:tbl><w:tblPr><w:tblW w:w="9000" w:type="dxa"/><w:tblBorders>${borders}</w:tblBorders></w:tblPr><w:tblGrid>${widths.map(width => `<w:gridCol w:w="${width}"/>`).join('')}</w:tblGrid>${rows.map(row).join('')}</w:tbl>`;
   }
-  function cellParagraph(value, bold = false) {
-    return `<w:p><w:pPr><w:spacing w:after="70"/></w:pPr><w:r>${bold ? '<w:rPr><w:b/></w:rPr>' : ''}<w:t xml:space="preserve">${xml(value)}</w:t></w:r></w:p>`;
+  function cellParagraph(value, bold = false, color = '') {
+    const properties = `${bold ? '<w:b/>' : ''}${color ? `<w:color w:val="${color}"/>` : ''}`;
+    return `<w:p><w:pPr><w:spacing w:after="70"/></w:pPr><w:r>${properties ? `<w:rPr>${properties}</w:rPr>` : ''}<w:t xml:space="preserve">${xml(value)}</w:t></w:r></w:p>`;
   }
   function fillTemplateRow(row, contents) {
     let index = 0;
@@ -77,6 +78,21 @@ const ProgramacioWord = (() => {
       return cell.slice(0, propertyEnd + 9) + (contents[index++] || '<w:p/>') + '</w:tc>';
     });
   }
+  function shadeSaRow(row, colors) {
+    let index = 0;
+    return row.replace(/<w:tc(?:\s[^>]*)?>[\s\S]*?<\/w:tc>/g, cell => {
+      const color = colors[Math.min(index++, colors.length - 1)];
+      return cell.replace(/<w:tcPr>([\s\S]*?)<\/w:tcPr>/, (_, properties) => {
+        const clean = properties.replace(/<w:shd\b[^>]*\/>/g, '');
+        const shading = `<w:shd w:val="clear" w:fill="${color}"/>`;
+        return `<w:tcPr>${clean.includes('<w:tcMar') ? clean.replace('<w:tcMar', `${shading}<w:tcMar`) : clean + shading}</w:tcPr>`;
+      });
+    });
+  }
+  function softenSaBorders(table) {
+    return table.replace(/<w:(?:top|bottom|left|right|insideH|insideV)\b[^>]*\/>/g, border =>
+      border.includes('w:color=') ? border.replace(/w:color="[^"]*"/, 'w:color="8997A1"') : border.replace('/>', ' w:color="8997A1"/>'));
+  }
   function sectionSA(project, sa, i, rows) {
     const allCE = new Map(project.curriculum.competencies.map(ce => [ce.id, ce]));
     const allSabers = new Map(project.curriculum.sabers.map(saber => [saber.id, saber]));
@@ -84,28 +100,29 @@ const ProgramacioWord = (() => {
     const template = ProgramacioPlantilla.saTable;
     let result = p(`9.${i + 1} ${sa.titol} · ${sa.horesPrevistes} h`, 'h2', i > 0);
     let content = `<w:tbl>${template.properties}${template.grid}`;
-    content += fillTemplateRow(template.rows[0], [cellParagraph(`Situació d’Aprenentatge ${i + 1}: ${sa.titol}`, true)]);
+    content += shadeSaRow(fillTemplateRow(template.rows[0], [cellParagraph(`Situació d’Aprenentatge ${i + 1}: ${sa.titol}`, true, '20465E')]), ['D2E3F0']);
     const justification = [
       cellParagraph('Justificació:', true),
       cellParagraph(optative?`${sa.titol} forma part de l’optativa ${identity.materia}, vinculada a ${identity.materiaMare}, per al grup ${identity.grup} durant el ${quarterOrdinal(identity.quatrimestre)} quatrimestre. ${sa.contingutOrigen ? `Parteix del contingut «${sa.contingutOrigen}».` : ''}`:`${sa.titol} forma part de la programació de ${identity.materia} de ${identity.nivell} ${identity.etapa}. ${sa.contingutOrigen ? `Parteix del contingut «${sa.contingutOrigen}».` : ''}`),
       cellParagraph(`Aquesta situació articula ${sa.saberIds.length} sabers seleccionats: ${sa.saberIds.map(id => allSabers.get(id)?.enunciat).join(' ')}`),
       cellParagraph(`Les competències específiques treballades són ${sa.competenciaIds.join(', ')}. Els objectius i criteris següents concreten aquests aprenentatges en la situació.`)
     ].join('');
-    content += fillTemplateRow(template.rows[1], [justification]);
-    content += fillTemplateRow(template.rows[2], [cellParagraph('Competències específiques', true) + cellParagraph('Amb la realització d’aquesta situació s’afavoreix l’assoliment de les competències específiques següents:')]);
+    content += shadeSaRow(fillTemplateRow(template.rows[1], [justification]), ['FFFFFF']);
+    content += shadeSaRow(fillTemplateRow(template.rows[2], [cellParagraph('Competències específiques', true) + cellParagraph('Amb la realització d’aquesta situació s’afavoreix l’assoliment de les competències específiques següents:')]), ['F4F5F6']);
     for (const ceId of sa.competenciaIds) {
       const ce = allCE.get(ceId);
-      content += fillTemplateRow(template.rows[3], [cellParagraph(`${ceId}. ${ce.enunciat}`, true)]);
-      content += template.rows[4] + template.rows[5];
-      for (const row of rows.filter(item => item.ceId === ceId)) {
+      content += shadeSaRow(fillTemplateRow(template.rows[3], [cellParagraph(`${ceId}. ${ce.enunciat}`, true, '20465E')]), ['E8F0F6']);
+      content += shadeSaRow(template.rows[4], ['F1F2F3']) + shadeSaRow(template.rows[5], ['F1F2F3']);
+      for (const [rowIndex, row] of rows.filter(item => item.ceId === ceId).entries()) {
         const criterionRow = template.rows[4].replace(/<w:vMerge(?:\s[^>]*)?\/>/g, '');
-        content += fillTemplateRow(criterionRow, ['<w:p/>', cellParagraph(`Criteri d’avaluació ${row.criteriId}: ${row.criteri}`)]);
-        content += fillTemplateRow(template.rows[6], [
+        content += shadeSaRow(fillTemplateRow(criterionRow, ['<w:p/>', cellParagraph(`Criteri d’avaluació ${row.criteriId}: ${row.criteri}`)]), [rowIndex % 2 ? 'F4F6F7' : 'F7F8F9']);
+        content += shadeSaRow(fillTemplateRow(template.rows[6], [
           cellParagraph(row.objectiu), cellParagraph(row.nivells.AS), cellParagraph(row.nivells.AN), cellParagraph(row.nivells.AE)
-        ]);
+        ]), [rowIndex % 2 ? 'FCFCFC' : 'FFFFFF']);
       }
     }
     content += '</w:tbl>';
+    content = softenSaBorders(content);
     content = content.replace(/<w:r(?:\s[^>]*)?>([\s\S]*?)<\/w:r>/g, (run, inner) => {
       const size = '<w:sz w:val="18"/><w:szCs w:val="18"/>';
       return `<w:r>${inner.includes('<w:rPr>') ? inner.replace(/<w:rPr>([\s\S]*?)<\/w:rPr>/, (_, props) => `<w:rPr>${props.replace(/<w:sz(?:Cs)?\b[^>]*\/>/g, '')}${size}</w:rPr>`) : `<w:rPr>${size}</w:rPr>${inner}`}</w:r>`;
