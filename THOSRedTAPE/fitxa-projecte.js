@@ -35,9 +35,10 @@ const FitxaProjecte = (() => {
     const selectedCE=cat.ces.filter((c,i)=>s.ce[i]).map(c=>c.id);
     const situations=s.sa.map(a=>({
       ...oldSA.get(a.id), id:a.id, titol:a.title,
-      origen:a.sourceTopics?.length?'fusionada':a.topic===undefined||e.customTopics.some(([id])=>id===a.topic)?'contingut-propi':'proposta-catalog',
+      origen:a.orientationGroup?'proposta-orientacions':a.sourceTopics?.length?'fusionada':a.topic===undefined||e.customTopics.some(([id])=>id===a.topic)?'contingut-propi':'proposta-catalog',
       contingutOrigen:a.sourceTitle || e.profiles[a.topic]?.[0] || a.title,
       contingutsOrigen:a.contentTexts?.length?[...a.contentTexts]:[a.sourceTitle || e.profiles[a.topic]?.[0] || a.title],
+      contingutsSenseCorrespondencia:[...(a.unmatchedTexts||[])],correspondenciaComprovada:!!a.unmatchedResolved,
       horesPrevistes:number(a.hours), trimestre:Number(a.trim), dataInici:a.date,
       saberIds:[...new Set(a.sab.map(i=>saberIds[i]))],
       competenciaIds:(a.competenciaIds||[]).filter(id=>selectedCE.includes(id)),
@@ -63,7 +64,8 @@ const FitxaProjecte = (() => {
       planificacio:{...base.planificacio,horesSetmanals:number(s.hours),setmanesEstimades:number(s.weeks),horesMarge:number(s.margin),
         situacions:situations,avaluacio:{...base.planificacio?.avaluacio,instruments:e.instruments.map((nom,i)=>({nom,pes:number(s.weights[i])})),
           text:s.assessment,recuperacio:s.recovery},bibliografia:s.bib.split('\n').map(titol=>({titol})),bibliografiaText:s.bib},
-      programacio:base.programacio??null,seguiments:base.seguiments||[],fitxa:e
+      programacio:base.programacio??null,seguiments:base.seguiments||[],fitxa:e,
+      orientacions:e.orientationSource??base.orientacions??null
     };
   }
   async function validate(project) {
@@ -117,6 +119,9 @@ const FitxaProjecte = (() => {
     assert(object(p.avaluacio)&&Array.isArray(p.avaluacio.instruments)&&p.avaluacio.instruments.length===5&&p.avaluacio.instruments.every(x=>string(x.nom)&&numeric(x.pes,100))&&string(p.avaluacio.text)&&string(p.avaluacio.recuperacio),'Avaluació no vàlida.');
     assert(Array.isArray(p.bibliografia)&&p.bibliografia.every(x=>object(x)&&string(x.titol))&&string(p.bibliografiaText),'Bibliografia no vàlida.');
     assert(Array.isArray(project.seguiments)&&(project.programacio===null||object(project.programacio)),'Dades dels altres tràmits no vàlides.');
+    if(project.orientacions!=null)assert(object(project.orientacions)&&string(project.orientacions.file)
+      &&/^[0-9a-f]{64}$/.test(project.orientacions.sha256)&&Number.isInteger(project.orientacions.version),
+      'Referència de les orientacions no vàlida.');
     return project;
   }
   function restore(project) {
@@ -133,6 +138,7 @@ const FitxaProjecte = (() => {
     s.sa=p.situacions.map(a=>({...s.sa.find(x=>x.id===a.id),id:a.id,title:a.titol,hours:a.horesPrevistes??'',trim:a.trimestre,date:a.dataInici,
       sab:a.saberIds.map(x=>e.saberIds.indexOf(x)),competenciaIds:[...a.competenciaIds],
       contentTexts:a.contingutsOrigen?.length?[...a.contingutsOrigen]:[a.contingutOrigen],
+      unmatchedTexts:[...(a.contingutsSenseCorrespondencia||[])],unmatchedResolved:!!a.correspondenciaComprovada,
       fixedDate:!!a.dataFixada,fixedTerm:!!a.trimestreFixat}));
     e.instruments=p.avaluacio.instruments.map(x=>x.nom);
     return e;

@@ -2,7 +2,9 @@
 let projectBase=null, pendingProject=null, projectBusy=false;
 function projectSnapshot(){
   s.sa.forEach(a=>{a.id ||= FitxaProjecte.uuid();});
-  return {state:s,catalog:curriculumActiu,sheet:restoredSheet||loadedSheet||null,font,profiles,aliases:topicAliases,instruments,
+  const orientation=typeof orientacionsESO!=='undefined'&&typeof orientacionsESOManifest!=='undefined'&&s.stage==='ESO'?orientacionsESO[s.subject]:null;
+  const orientationSource=orientation?.courses?.[s.year?.[0]]?{file:orientation.source,sha256:orientacionsESOManifest.sources[orientation.source]?.sha256||'',version:orientacionsESOManifest.version}:null;
+  return {state:s,catalog:curriculumActiu,sheet:restoredSheet||loadedSheet||null,font,profiles,aliases:topicAliases,instruments,orientationSource,
     selectedTopics:[...selectedTopics],topicSabers:[...topicSabers].map(([id,set])=>[id,[...set]]),customTopics:[...customTopics],nextTopicId,
     step,identification,choosingTopics,evaluationPreset};
 }
@@ -53,6 +55,8 @@ async function readFitxaProject(file){
     const current=id.etapa==='ESO'&&id.materia===techName?curriculum:sheet?.sheet==='Geog. i Hist. 1i2'?historia:sheet;
     if(current&&await FitxaProjecte.hash(current)!==project.curriculum.catalogHash)
       q('import-catalog').textContent='El catàleg actual és diferent. Es conservaran els textos del projecte. Pots iniciar una Fitxa nova amb el catàleg actual si vols canviar-los.';
+    else if(project.orientacions?.sha256&&typeof orientacionsESOManifest!=='undefined'&&orientacionsESOManifest.sources[project.orientacions.file]?.sha256!==project.orientacions.sha256)
+      q('import-catalog').textContent='El PDF d’orientacions ha canviat. Es conservaran les propostes i seleccions desades en aquest projecte.';
     q('import-project-dialog').showModal();
   }catch(error){pendingProject=null;q('project-status').textContent='No s’ha importat cap dada: '+(error instanceof SyntaxError?'el fitxer no conté un JSON vàlid.':error.message);}
 }
