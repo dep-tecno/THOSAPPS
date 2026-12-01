@@ -32,13 +32,16 @@ function orientationProfiles(subject, year){
   const record=typeof orientacionsESO==='undefined'?null:orientacionsESO[subject];
   if(!record?.courses?.[year?.[0]])return null;
   const years=[year[0],...Object.keys(record.courses).filter(y=>y!==year[0])];
-  return years.flatMap(y=>record.courses[y].map(item=>[
-    item.text,
-    'Explorem: '+item.text.replace(/^[A-ZÀ-Ú][^ ]*\s+(?:de |del |d’|d'|les |els |la |el )?/,'').slice(0,100).replace(/[\s,;:.]+$/,'')+'.',
-    y===year[0]||catalegESO.find(sheet=>sheet.names.includes(subject)&&sheet.years.includes(y))===loadedSheet
-      ?item.saberIds:matchSabers(item.text),
-    y,item.block,item.essential,item.page
-  ]));
+  return years.flatMap(y=>{
+    const sourceSheet=catalegESO.find(sheet=>sheet.names.includes(subject)&&sheet.years.includes(y));
+    return record.courses[y].map(item=>{
+      const exact=item.saberIds.map(index=>curriculumActiu.sab.indexOf(sourceSheet?.sab[index])).filter(index=>index>=0);
+      const suggested=exact.length===item.saberIds.length?exact:matchSabers(item.text);
+      return [item.text,
+        'Explorem: '+item.text.replace(/^[A-ZÀ-Ú][^ ]*\s+(?:de |del |d’|d'|les |els |la |el )?/,'').slice(0,100).replace(/[\s,;:.]+$/,'')+'.',
+        [...new Set(suggested)].sort((a,b)=>a-b),y,item.block,item.essential,item.page];
+    });
+  });
 }
 const customTopics = new Map();
 let nextTopicId = profiles.length;
