@@ -91,6 +91,16 @@ const ProgramacioWord = (() => {
       return true;
     }).map(ref => link(ref.titol, ref.url)).join('');
   }
+  function sectionProperties(orientation = 'portrait') {
+    let section = ProgramacioPlantilla.section.replace(/(<w:sectPr[^>]*>)/, '$1<w:footerReference w:type="default" r:id="rId8"/>');
+    if (orientation === 'landscape') {
+      section = section.replace(/<w:pgSz\b[^>]*\/>/, '<w:pgSz w:h="11906" w:w="16838" w:orient="landscape"/>');
+    }
+    return section;
+  }
+  function sectionBreak(orientation) {
+    return `<w:p><w:pPr>${sectionProperties(orientation)}</w:pPr></w:p>`;
+  }
   function documentXml(project, rowsBySA) {
     const {identificacio:id, curriculum:cv, planificacio:plan, programacio:prog} = project;
     const management = prog.gestioDocumental;
@@ -140,12 +150,13 @@ const ProgramacioWord = (() => {
     for (const space of prog.espaisCentre.filter(x => prog.espaisConfirmatsIds.includes(x.id))) body += p(`${space.nom}. ${space.usHabitual || ''} ${space.equipament || ''} ${space.condicionsUs || ''}`);
     if (prog.espaisText) body += p(prog.espaisText);
     if (prog.recursosConfirmats.length) body += p(`Recursos: ${prog.recursosConfirmats.join(', ')}.`);
+    body += sectionBreak('portrait');
     body += p('9. Desenvolupament de les SA', 'h1');
     plan.situacions.forEach((sa,i) => { body += sectionSA(project,sa,i,rowsBySA[i]); });
+    body += sectionBreak('landscape');
     body += p('10. Bibliografia web i documentació de referència', 'h1');
     body += bibliography(project);
-    const section = ProgramacioPlantilla.section.replace(/(<w:sectPr[^>]*>)/, '$1<w:footerReference w:type="default" r:id="rId8"/>');
-    return ProgramacioPlantilla.rootStart + cover + ProgramacioPlantilla.indexXml + body + section + '</w:body></w:document>';
+    return ProgramacioPlantilla.rootStart + cover + ProgramacioPlantilla.indexXml + body + sectionProperties() + '</w:body></w:document>';
   }
   function build(project, rowsBySA) {
     const files = Object.entries(ProgramacioPlantilla.assets).map(([name, base64]) => [name, Uint8Array.from(atob(base64), c => c.charCodeAt(0))]);
