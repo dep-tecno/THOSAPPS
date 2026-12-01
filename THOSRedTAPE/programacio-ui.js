@@ -15,7 +15,7 @@
     {id:'aula-informatica',nom:'Aules d’informàtica',usHabitual:'Tasques que necessiten els equips o programes de l’aula.',equipament:''},
     {id:'sala-actes',nom:'Sala d’actes',usHabitual:'Presentacions i exposicions amb públic.',equipament:''}
   ];
-  let project = null, pending = null, step = 0;
+  let project = null, step = 0;
   function initialProgramacio(p) {
     const identity = p.identificacio, existing = p.programacio || {};
     const gestio = existing.gestioDocumental || {};
@@ -72,10 +72,11 @@
     return getRows();
   }
   function render() {
-    $('save').disabled = !project;
-    $('download-project-word').disabled = !project;
+    $('import-tools').hidden = !!project;
+    $('actions').hidden = !project;
     $('back').disabled = step === 0;
     $('next').disabled = !project || step === 4;
+    $('next').hidden = step === 4;
     $('steps').textContent = project ? `Pas ${step + 1} de 5` : '';
     if (!project) {
       $('screen').innerHTML = '<h2>Obre la Fitxa d’inici</h2><p>Selecciona el JSON descarregat de la Fitxa per recuperar la planificació, el currículum i les situacions d’aprenentatge.</p>';
@@ -95,7 +96,7 @@
     }
     if (step === 4) {
       let html = `<h2>Revisió i descàrrega</h2><p>${esc(id.materia)} · ${esc(id.nivell)} ${esc(id.etapa)} · ${pl.situacions.length} SA</p>`;
-      html += '<div class="tools"><button class="primary" id="download-word">Descarrega Word (.docx)</button><button id="download-both">Descarrega Word i projecte (.zip)</button></div>';
+      html += '<div class="tools"><button class="primary" id="download-word">Descarrega Programació (Word)</button></div>';
       try {
         const rows = preflight();
         html += `<p>El punt 9 inclourà ${rows.reduce((n,x)=>n+x.length,0)} objectius. Tots els sabers seleccionats queden coberts. Cada objectiu té un criteri amb AS, AN i AE.</p>`;
@@ -111,34 +112,21 @@
     a.href=url; a.download=name; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url),30000);
   }
-  function currentProject() { return {...project,savedAt:new Date().toISOString()}; }
   async function importProject(file) {
     if (!file || file.size > 25_000_000) throw Error('Selecciona un JSON de projecte de menys de 25 MB.');
     const parsed = JSON.parse(await file.text());
     await FitxaProjecte.validate(parsed);
-    pending = parsed;
-    if (project) {
-      $('replace-summary').textContent = `${parsed.identificacio.materia} · ${parsed.identificacio.nivell} ${parsed.identificacio.etapa} · ${parsed.planificacio.situacions.length} SA`;
-      $('replace').showModal();
-    } else acceptImport();
-  }
-  function acceptImport() {
-    project = pending; pending = null; initialProgramacio(project); step = 0;
-    if ($('replace').open) $('replace').close();
+    project = parsed; initialProgramacio(project); step = 0;
     $('status').textContent = 'Projecte carregat correctament.'; render();
   }
-  async function exportResult(both) {
+  async function exportResult() {
     $('status').textContent = '';
     try {
       const rows = preflight();
       await FitxaProjecte.validate(project);
       const word = ProgramacioWord.build(project,rows);
       const base = `Programació - ${project.identificacio.materia} - ${project.identificacio.nivell} ${project.identificacio.etapa}`.replace(/[\\/:*?"<>|]/g,'-');
-      if (both) {
-        const json = new TextEncoder().encode(JSON.stringify(currentProject(),null,2));
-        const docx = new Uint8Array(await word.arrayBuffer());
-        download(FitxaProjecte.zip([[base+'.docx',docx],[base+'.json',json]]),base+'.zip');
-      } else download(word,base+'.docx');
+      download(word,base+'.docx');
       $('status').textContent = 'Descàrrega preparada.';
     } catch (error) {
       $('status').textContent = error.message;
@@ -151,15 +139,6 @@
     try { await importProject(event.target.files[0]); } catch (error) { $('status').textContent = `No s’ha pogut obrir el projecte. ${error.message}`; }
     event.target.value = '';
   };
-  $('cancel-replace').onclick = () => {pending=null;$('replace').close();};
-  $('confirm-replace').onclick = acceptImport;
-  $('save').onclick = () => {
-    if (!project) return;
-    const name = `Programació - ${project.identificacio.materia}.json`.replace(/[\\/:*?"<>|]/g,'-');
-    download(new Blob([JSON.stringify(currentProject(),null,2)],{type:'application/json'}),name);
-    $('status').textContent = 'Projecte JSON desat.';
-  };
-  $('download-project-word').onclick = () => exportResult(false);
   $('back').onclick = () => { if (step > 0) {step--;render();window.scrollTo(0,0);} };
   $('next').onclick = () => {if (step < 4) {step++;render();window.scrollTo(0,0);} };
   $('screen').addEventListener('input', event => {
@@ -202,8 +181,7 @@
       project.programacio.espaisCentre.push({id,nom:name,usHabitual:'',equipament:''});
       project.programacio.espaisConfirmatsIds.push(id);render();
     }
-    if (event.target.id === 'download-word') exportResult(false);
-    if (event.target.id === 'download-both') exportResult(true);
+    if (event.target.id === 'download-word') return exportResult();
   });
   render();
 })();
