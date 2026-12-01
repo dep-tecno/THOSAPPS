@@ -3,13 +3,15 @@ function buildWord(state, data) {
   const enc = new TextEncoder();
   const xml = v => String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   const para = value => String(value).split('\n').map(line=>'<w:p><w:r><w:t xml:space="preserve">'+xml(line)+'</w:t></w:r></w:p>').join('');
-  function table(headers, rows) {
-    const widths={2:[3100,5800],3:[1250,5700,1950],4:[850,850,5200,2000]}[headers.length];
+  function table(headers, rows, widthOverride) {
+    const widths=widthOverride||{2:[3100,5800],3:[1250,5700,1950],4:[850,850,5200,2000]}[headers.length];
     const row=(cells,heading)=>'<w:tr><w:trPr><w:cantSplit/>'+(heading?'<w:tblHeader/>':'')+'</w:trPr>'+cells.map((c,i)=>'<w:tc><w:tcPr><w:tcW w:w="'+widths[i]+'" w:type="dxa"/>'+(heading?'<w:shd w:fill="E4E8E7"/>':'')+'</w:tcPr>'+para(c)+'</w:tc>').join('')+'</w:tr>';
     return '<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="0" w:type="auto"/></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid>'+row(headers,true)+rows.map(c=>row(c,false)).join('')+'</w:tbl>';
   }
-  const blocks={CE:table(['Competència','Què aprendré a fer?','Criteris'],data.CE),SA:table(['SA / Durada','Sabers treballats'],data.SA),SEQ:table(['Trim','Núm','Títol de la SA','Data Inici'],data.SEQ),EVAL:para(state.assessment)+table(['Instrument','Ponderació'],data.EVAL)+para(state.recovery),BIB:para(state.bib)};
-  const fields={...state,level:state.year+' '+state.stage+' · '+state.academic,date:new Date().toLocaleDateString('ca'),duration:state.hours+' h setmanals · '+state.hours*state.weeks+' h anuals estimades · '+state.margin+' h de marge'};
+  const optative=state.tipusMateria==='optativa-centre';
+  const quarterOrdinal=value=>Number(value)===2?'2n':'1r';
+  const blocks={CE:table(['Competència','Què aprendré a fer?','Criteris'],data.CE),SA:table(['SA / Durada','Sabers treballats'],data.SA),SEQ:table([optative?'Quatrimestre':'Trim','Núm','Títol de la SA','Data Inici'],data.SEQ,optative?[1500,700,4800,2000]:undefined),EVAL:para(state.assessment)+table(['Instrument','Ponderació'],data.EVAL)+para(state.recovery),BIB:para(state.bib)};
+  const fields={...state,level:state.year+' '+state.stage+' · '+state.academic+(optative?' · '+quarterOrdinal(state.quatrimestre)+' quatrimestre · Grup '+state.group+' · Matèria mare: '+state.materiaMare:'') ,date:new Date().toLocaleDateString('ca'),duration:state.hours+' h setmanals · '+state.hours*state.weeks+(optative?' h del quatrimestre · '+state.weeks+' setmanes estimades':' h anuals estimades')+' · '+state.margin+' h de marge'};
   const entries=Object.entries(plantilla).map(([name,base64])=>{
     let bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
     if(name==='word/document.xml'){
@@ -35,5 +37,5 @@ function buildWord(state, data) {
 }
 function exportWord(state,data){
   const url=URL.createObjectURL(buildWord(state,data)),a=document.createElement('a');
-  a.href=url;a.download='Fitxa inici - '+state.subject+' - '+state.year+' '+state.stage+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  a.href=url;a.download=('Fitxa inici - '+state.subject+' - '+state.year+' '+state.stage).replace(/[<>:"/\\|?*\x00-\x1f]/g,'-')+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
