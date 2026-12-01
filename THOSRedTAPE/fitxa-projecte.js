@@ -28,6 +28,7 @@ const FitxaProjecte = (() => {
   async function create(editor, previous=null) {
     const e = clone(editor), s=e.state, cat=e.catalog;
     const centerOptative=s.subject==='__optativa_centre__';
+    if(centerOptative){e.state.group='';e.state.quatrimestre=null;}
     const saberIds = await Promise.all(cat.sab.map(async text=>'saber-'+await hash(text)));
     // Repeticions literals del catàleg comparteixen identificador, independent de la posició.
     const catalogHash=await hash(cat);
@@ -42,7 +43,7 @@ const FitxaProjecte = (() => {
       contingutOrigen:a.sourceTitle || e.profiles[a.topic]?.[0] || a.title,
       contingutsOrigen:a.contentTexts?.length?[...a.contentTexts]:[a.sourceTitle || e.profiles[a.topic]?.[0] || a.title],
       contingutsSenseCorrespondencia:[...(a.unmatchedTexts||[])],correspondenciaComprovada:!!a.unmatchedResolved,
-      horesPrevistes:number(a.hours), trimestre:centerOptative?null:Number(a.trim), quatrimestre:centerOptative?number(s.quatrimestre):null, dataInici:a.date,
+      horesPrevistes:number(a.hours), trimestre:centerOptative?null:Number(a.trim), quatrimestre:null, dataInici:a.date,
       saberIds:[...new Set(a.sab.map(i=>saberIds[i]))],
       competenciaIds:(a.competenciaIds||[]).filter(id=>selectedCE.includes(id)),
       dataFixada:!!a.fixedDate, trimestreFixat:!!a.fixedTerm
@@ -63,11 +64,11 @@ const FitxaProjecte = (() => {
       identificacio:{...base.identificacio,centre:s.centre,codiCentre:s.centreCode||'',municipi:s.town,professor:s.teacher,
         departament:s.department||'',cursAcademic:s.academic,etapa:s.stage,nivell:s.year,materia:centerOptative?s.optativeName.trim():s.subject,codiDocumental:s.code,
         tipusMateria:centerOptative?'optativa-centre':'curricular',materiaMare:centerOptative?s.motherSubject:'',materiaMareFitxa:centerOptative?s.motherSheet:'',
-        grup:centerOptative?s.group.trim():'',quatrimestre:centerOptative?number(s.quatrimestre):null,quatrimestreInici:centerOptative?s.quatrimestreStart:'',quatrimestreFi:centerOptative?s.quatrimestreEnd:''},
+        grup:undefined,quatrimestre:null,quatrimestreInici:centerOptative?s.quatrimestreStart:'',quatrimestreFi:centerOptative?s.quatrimestreEnd:''},
       curriculum:{...base.curriculum,catalogId:[s.stage,s.year,centerOptative?s.motherSheet+':'+s.motherSubject:s.subject,e.sheet?.normativa||''].join(':'),
         materiaMare:centerOptative?s.motherSubject:'',materiaMareFitxa:centerOptative?s.motherSheet:'',normativa:e.sheet?.normativa|| (s.stage==='ESO'?'Decret 175/2022':''),font:e.font,catalogHash,competencies,sabers},
       planificacio:{...base.planificacio,unitatTemporal:centerOptative?'quatrimestre':'anual',horesSetmanals:number(s.hours),setmanesEstimades:number(s.weeks),horesMarge:number(s.margin),
-        periode:centerOptative?{tipus:'quatrimestre',numero:number(s.quatrimestre),inici:s.quatrimestreStart,fi:s.quatrimestreEnd,grup:s.group.trim()}:null,
+        periode:centerOptative?{tipus:'quatrimestre',numero:null,duradaLectivaMesos:4,inici:s.quatrimestreStart,fi:s.quatrimestreEnd,grup:undefined}:null,
         situacions:situations,avaluacio:{...base.planificacio?.avaluacio,instruments:e.instruments.map((nom,i)=>({nom,pes:number(s.weights[i])})),
           text:s.assessment,recuperacio:s.recovery},bibliografia:s.bib.split('\n').map(titol=>({titol})),bibliografiaText:s.bib},
       programacio:base.programacio??null,seguiments:base.seguiments||[],fitxa:e,
@@ -86,13 +87,13 @@ const FitxaProjecte = (() => {
     const centerOptative=id.tipusMateria==='optativa-centre';
     assert([undefined,'curricular','optativa-centre'].includes(id.tipusMateria),'Tipus de matèria no vàlid.');
     if(centerOptative){
-      assert(id.etapa==='ESO','Les optatives pròpies del centre configurades com a quatrimestre només estan disponibles per a ESO.');
-      for(const key of ['materiaMare','materiaMareFitxa','grup','quatrimestreInici','quatrimestreFi'])assert(string(id[key]),'Dades de l’optativa incompletes: '+key+'.');
-      assert(id.quatrimestre===null||[1,2].includes(id.quatrimestre),'Quatrimestre no vàlid.');
-      assert(!id.quatrimestreInici&&!id.quatrimestreFi||validDate(id.quatrimestreInici)&&validDate(id.quatrimestreFi)&&fourMonthEnd(id.quatrimestreInici)===id.quatrimestreFi,'El període de l’optativa ha de durar exactament quatre mesos.');
-      if(id.quatrimestreInici&&id.quatrimestreFi)assert(/^\d{4}[–-]\d{4}$/.test(id.cursAcademic)&&id.quatrimestreInici>=id.cursAcademic.slice(0,4)+'-09-01'&&id.quatrimestreFi<=id.cursAcademic.slice(-4)+'-08-31','El quatrimestre queda fora del curs acadèmic.');
+      assert(id.etapa==='ESO','Les optatives pròpies del centre planificades en quatre mesos només estan disponibles per a ESO.');
+      for(const key of ['materiaMare','materiaMareFitxa','quatrimestreInici','quatrimestreFi'])assert(string(id[key]),'Dades de l’optativa incompletes: '+key+'.');
+      assert(id.quatrimestre===null||[1,2].includes(id.quatrimestre),'Unitat temporal de l’optativa no vàlida.');
+      assert(!id.quatrimestreInici&&!id.quatrimestreFi||validDate(id.quatrimestreInici)&&validDate(id.quatrimestreFi)&&fourMonthEnd(id.quatrimestreInici)===id.quatrimestreFi,'La planificació de l’optativa ha de tenir una durada de quatre mesos.');
+      if(id.quatrimestreInici&&id.quatrimestreFi)assert(/^\d{4}[–-]\d{4}$/.test(id.cursAcademic)&&id.quatrimestreInici>=id.cursAcademic.slice(0,4)+'-09-01'&&id.quatrimestreFi<=id.cursAcademic.slice(-4)+'-08-31','La planificació de quatre mesos queda fora del curs acadèmic.');
       if(id.materiaMare)assert(e.sheet?.sheet===id.materiaMareFitxa&&e.sheet.names.includes(id.materiaMare),'La matèria mare no coincideix amb el registre curricular carregat.');
-      assert(p.unitatTemporal==='quatrimestre'&&object(p.periode)&&p.periode.tipus==='quatrimestre'&&p.periode.numero===id.quatrimestre&&p.periode.inici===id.quatrimestreInici&&p.periode.fi===id.quatrimestreFi&&p.periode.grup===id.grup,'Període de l’optativa no vàlid.');
+      assert(p.unitatTemporal==='quatrimestre'&&object(p.periode)&&p.periode.tipus==='quatrimestre'&&p.periode.numero===id.quatrimestre&&(p.periode.duradaLectivaMesos===4||id.quatrimestre!==null)&&p.periode.inici===id.quatrimestreInici&&p.periode.fi===id.quatrimestreFi,'Durada de l’optativa no vàlida.');
     }
     const cat=e.catalog;
     assert(Array.isArray(cat.ces)&&cat.ces.length>0&&cat.ces.length<100&&Array.isArray(cat.sab)&&cat.sab.length<5000,'Catàleg no vàlid.');
@@ -105,7 +106,7 @@ const FitxaProjecte = (() => {
     assert(string(e.font)&&/^https?:\/\//.test(e.font),'La referència curricular no és vàlida.');
     if(e.sheet!==null)assert(object(e.sheet)&&Array.isArray(e.sheet.years)&&e.sheet.years.every(v=>['1','2','3','4'].includes(v)),'Metadades de curs no vàlides.');
     const s=e.state;
-    if(centerOptative)assert(s.subject==='__optativa_centre__'&&s.optativeName.trim()===id.materia&&s.motherSubject===id.materiaMare&&s.motherSheet===id.materiaMareFitxa&&s.group.trim()===id.grup&&Number(s.quatrimestre)===id.quatrimestre&&s.quatrimestreStart===id.quatrimestreInici&&s.quatrimestreEnd===id.quatrimestreFi,'La identificació de l’optativa no coincideix amb l’estat desat de la Fitxa.');
+    if(centerOptative)assert(s.subject==='__optativa_centre__'&&s.optativeName.trim()===id.materia&&s.motherSubject===id.materiaMare&&s.motherSheet===id.materiaMareFitxa&&(!id.grup||s.group.trim()===id.grup)&&(!id.quatrimestre||Number(s.quatrimestre)===id.quatrimestre)&&s.quatrimestreStart===id.quatrimestreInici&&s.quatrimestreEnd===id.quatrimestreFi,'La identificació de l’optativa no coincideix amb l’estat desat de la Fitxa.');
     assert(Array.isArray(s.ce)&&s.ce.length===cat.ces.length&&s.ce.every(v=>typeof v==='boolean'),'Selecció de competències no vàlida.');
     for(const name of ['criteria','criterionTexts']) assert(Array.isArray(s[name])&&s[name].length===cat.ces.length&&s[name].every((row,i)=>Array.isArray(row)&&row.length===cat.ces[i].criteria.length&&row.every(name==='criteria'?v=>typeof v==='boolean':string)), 'Selecció de criteris no vàlida.');
     assert(Array.isArray(e.profiles)&&e.profiles.every(row=>Array.isArray(row)&&string(row[0])&&string(row[1])&&Array.isArray(row[2])&&row[2].every(n=>index(n,cat.sab.length))), 'Continguts del catàleg no vàlids.');
@@ -131,7 +132,7 @@ const FitxaProjecte = (() => {
     for(const a of p.situacions){
       assert(string(a.id)&&a.id.length>0&&string(a.titol)&&string(a.contingutOrigen)&&numeric(a.horesPrevistes)&&(centerOptative?a.trimestre===null&&([null,1,2].includes(a.quatrimestre)):([1,2,3].includes(a.trimestre)))&&string(a.dataInici),'Dades de SA no vàlides.');
       assert(a.dataInici===''||validDate(a.dataInici),'Data de SA no vàlida.');
-      if(centerOptative&&id.quatrimestreInici&&id.quatrimestreFi&&a.dataInici)assert(a.dataInici>=id.quatrimestreInici&&a.dataInici<=id.quatrimestreFi&&(!id.quatrimestre||a.quatrimestre===id.quatrimestre),'SA fora del quatrimestre configurat.');
+      if(centerOptative&&id.quatrimestreInici&&id.quatrimestreFi&&a.dataInici)assert(a.dataInici>=id.quatrimestreInici&&a.dataInici<=id.quatrimestreFi&&(!id.quatrimestre||a.quatrimestre===id.quatrimestre),'Data de SA fora de la planificació automàtica de quatre mesos.');
       assert(Array.isArray(a.saberIds)&&unique(a.saberIds)&&a.saberIds.every(x=>sabIds.has(x))&&Array.isArray(a.competenciaIds)&&unique(a.competenciaIds)&&a.competenciaIds.every(x=>ceIds.has(x)),'Una SA apunta a sabers o competències inexistents.');
     }
     assert(Array.isArray(s.sa)&&s.sa.length===p.situacions.length&&s.sa.every(a=>object(a)&&p.situacions.some(x=>x.id===a.id)&&(a.topic===undefined||topics.has(a.topic))), 'Estat de les SA incomplet.');
