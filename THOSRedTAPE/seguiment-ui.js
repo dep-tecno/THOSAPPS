@@ -193,12 +193,15 @@
         }).join('')
         + '</div><p class="hint">Comprova que Número, Nom, Cognoms, els tres trimestres i Total del curs apunten a les columnes correctes.</p>';
       if (app.project?.identificacio.etapa === 'ESO') {
+        mapping += '<p class="notice">ESO · Les qualificacions són codis de lletres. Es compten com a NA, AS, AN i AE només després que en confirmis la correspondència. La previsualització agregada ja mostra quins codis s’han llegit.</p>';
         mapping += '<label class="check"><input type="checkbox" data-confirm-codes'
           + (app.codeConfirmed ? ' checked' : '') + '><span>Confirmo que a ESO els codis NA, AS, AN i AE del full corresponen a aquestes categories.</span></label>';
-        mapping += '<p class="hint">Pots previsualitzar primer els recomptes agregats dels codis detectats. Confirma la correspondència només després de revisar-los.</p>';
+      } else if (app.project?.identificacio.etapa === 'BATX') {
+        mapping += '<p class="notice">Batxillerat · Les qualificacions són numèriques. Es classifiquen com a no aprovades (&lt;5), aprovades (5–&lt;8) i destacades (≥8). Els valors buits o no numèrics queden pendents de revisió.</p>';
       }
       mapping += '<div class="tools"><button type="button" class="primary" data-preview'
-        + (canPreview() ? '' : ' disabled') + '>Previsualitza els recomptes</button>'
+        + (canPreview() ? '' : ' disabled') + '>'
+        + (app.previewed ? 'Actualitza la previsualització' : 'Previsualitza els recomptes') + '</button>'
         + '<button type="button" data-confirm-import'
         + (canConfirmImport() ? '' : ' disabled') + '>Confirma la importació</button></div>';
       mapping += '</fieldset>';
@@ -1112,9 +1115,11 @@
         app.globalReview = createReview();
         if (app.workbook) for (const sheet of selectedSheets()) ensureGroup(sheet);
         app.imported = false;
-        app.previewed = false;
+        app.previewed = canPreview();
         render();
-        setStatus('JSON de la Fitxa d’inici carregat.');
+        setStatus(app.previewed
+          ? 'JSON carregat. Els recomptes agregats de l’Excel s’han actualitzat.'
+          : 'JSON de la Fitxa d’inici carregat.');
       }).catch(error => {
         setStatus(error instanceof SyntaxError ? 'El fitxer JSON no té un format vàlid.' : error.message, true);
       });
@@ -1137,10 +1142,12 @@
       app.globalReview = createReview();
       if (app.project) for (const sheet of selectedSheets()) ensureGroup(sheet);
       app.imported = false;
-      app.previewed = false;
+      app.previewed = canPreview();
       app.codeConfirmed = false;
       render();
-      setStatus('Excel de notes carregat en memòria. Revisa les pestanyes i les columnes.');
+      setStatus(app.previewed
+        ? 'Excel de notes carregat. Revisa els recomptes agregats i el mapatge.'
+        : 'Excel carregat en memòria. Carrega el JSON i revisa el mapatge.');
     }).catch(error => {
       setStatus(error instanceof TypeError ? 'Aquest navegador no pot llegir aquest format Excel.' : error.message, true);
     });
@@ -1159,7 +1166,7 @@
     if (target.matches('[data-map]')) {
       app.mapping[target.dataset.map] = target.value;
       app.imported = false;
-      app.previewed = false;
+      app.previewed = canPreview();
       render();
       return;
     }
@@ -1168,14 +1175,14 @@
       if (target.checked) app.selected.add(index);
       else app.selected.delete(index);
       app.imported = false;
-      app.previewed = false;
+      app.previewed = canPreview();
       render();
       return;
     }
     if (target.matches('[data-confirm-codes]')) {
       app.codeConfirmed = target.checked;
       app.imported = false;
-      app.previewed = false;
+      app.previewed = canPreview();
       render();
       return;
     }
