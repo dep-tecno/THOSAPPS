@@ -173,6 +173,7 @@ const SeguimentModel = (() => {
         observations:''
       })),
       noChangesConfirmed:false,
+      changesConfirmed:false,
       changes:[],
       annotations:[],
       annotationsOther:'',

@@ -16,7 +16,8 @@
     imported:false,
     groups:new Map(),
     common:null,
-    globalReview:createReview()
+    globalReview:createReview(),
+    renderedStep:null
   };
 
   function createReview() {
@@ -229,7 +230,7 @@
   function renderGroupDetails(title, groups, renderBody) {
     if (!groups.length) return '<p class="notice warning">Selecciona almenys un grup al primer pas.</p>';
     return groups.map((group, index) =>
-      '<details class="group-card"' + (index === 0 ? ' open' : '') + '>'
+      '<details class="group-card" data-group-card="' + groupIndex(group) + '"' + (index === 0 ? ' open' : '') + '>'
       + '<summary>' + esc(title + ' · ' + group.name) + '</summary>'
       + renderBody(group) + '</details>'
     ).join('');
@@ -311,13 +312,29 @@
 
   function renderStep3() {
     return '<h2>4. Canvis i acords</h2>'
-      + '<p>Indica les modificacions de temporització i els motius. Si no n’hi ha, confirma-ho expressament.</p>'
+      + '<p>Respon per separat per a cada grup. Si hi ha canvis, registra el motiu i la referència de l’acta de reunió.</p>'
       + renderGroupDetails('Canvis i acords', selectedGroups(), group => {
         const index = groupIndex(group);
-        return '<label class="check"><input type="checkbox" data-no-changes="' + index + '"'
-          + (group.noChangesConfirmed ? ' checked' : '') + '><span>Confirmo que no s’han fet modificacions a la temporització d’aquest grup.</span></label>'
+        const noSelected = group.noChangesConfirmed;
+        const yesSelected = group.changesConfirmed;
+        const decision = '<fieldset class="change-decision"><legend>Hi ha hagut canvis en la temporització d’aquest grup?</legend>'
+          + '<div class="option-list decision-list">'
+          + '<label class="check decision-card"><input type="radio" name="change-decision-' + index
+          + '" data-change-decision="' + index + '" value="no"' + (noSelected ? ' checked' : '')
+          + (group.changes.length ? ' disabled' : '') + '><span><strong>No</strong><small>No hi ha hagut modificacions.</small></span></label>'
+          + '<label class="check decision-card"><input type="radio" name="change-decision-' + index
+          + '" data-change-decision="' + index + '" value="yes"' + (yesSelected ? ' checked' : '')
+          + '><span><strong>Sí</strong><small>Vull registrar un o més canvis.</small></span></label>'
+          + '</div>'
+          + (group.changes.length ? '<p class="hint">Per confirmar que no hi ha canvis, elimina primer els registres afegits.</p>' : '')
+          + '</fieldset>';
+        if (noSelected) return decision;
+        if (!yesSelected) return decision + '<p class="hint">Tria «No» o «Sí» per continuar.</p>';
+        return decision
+          + '<div class="change-list">'
           + group.changes.map((change, changeIndex) => renderChange(group, index, change, changeIndex)).join('')
-          + '<button type="button" data-add-change="' + index + '"' + (group.noChangesConfirmed ? ' disabled' : '') + '>Afegeix una modificació</button>';
+          + '</div><button type="button" data-add-change="' + index + '">'
+          + (group.changes.length ? 'Afegeix un altre canvi' : 'Afegeix el primer canvi') + '</button>';
       });
   }
 
@@ -750,9 +767,18 @@
   }
 
   function render() {
+    const openGroups = app.renderedStep === app.step
+      ? new Set([...screen.querySelectorAll('details[data-group-card][open]')].map(card => card.dataset.groupCard))
+      : null;
     renderProgress();
     const renderers = [renderStep0,renderStep1,renderStep2,renderStep3,renderStep4,renderStep5,renderStep6];
     screen.innerHTML = renderers[app.step]();
+    if (openGroups) {
+      screen.querySelectorAll('details[data-group-card]').forEach(card => {
+        card.open = openGroups.has(card.dataset.groupCard);
+      });
+    }
+    app.renderedStep = app.step;
     actions.innerHTML = '<button type="button" id="back"' + (app.step === 0 ? ' disabled' : '') + '>← Enrere</button>'
       + (app.step < 6
         ? '<button type="button" class="primary" id="next">' + (app.step === 0 ? 'Importa i continua →' : app.step === 5 ? 'Revisa i continua →' : 'Accepta i continua →') + '</button>'
@@ -787,8 +813,9 @@
     const errors = [];
     const stage = app.project.identificacio.etapa;
     if (!validHttps(group.folderUrl)) errors.push('Introdueix l’enllaç HTTPS de la carpeta de Diversitat.');
-    if (!group.changes.length && !group.noChangesConfirmed) errors.push('Confirma si hi ha hagut modificacions a la temporització.');
-    if (group.changes.length && group.noChangesConfirmed) errors.push('Revisa la confirmació de no modificacions.');
+    if (!group.noChangesConfirmed && !group.changesConfirmed) errors.push('Indica si hi ha hagut modificacions a la temporització.');
+    if (group.changesConfirmed && !group.changes.length) errors.push('Afegeix almenys un canvi o confirma que no n’hi ha hagut.');
+    if (group.changes.length && group.noChangesConfirmed) errors.push('Elimina els canvis registrats abans de confirmar que no n’hi ha hagut.');
     for (const change of group.changes) {
       if (!change.description.trim()) errors.push('Descriu cada canvi de temporització.');
       if (!change.reasons.length && !change.otherReason.trim()) errors.push('Indica el motiu de cada canvi.');
@@ -1210,10 +1237,20 @@
       }
       return;
     }
-    if (target.matches('[data-no-changes]')) {
-      const group = app.groups.get(Number(target.dataset.noChanges));
-      if (group) group.noChangesConfirmed = target.checked;
+    if (target.matches('[data-change-decision]')) {
+      const group = app.groups.get(Number(target.dataset.changeDecision));
+      if (!group) return;
+      if (target.value === 'no' && group.changes.length) {
+        target.checked = false;
+        setStatus('Elimina els canvis registrats abans de confirmar que no n’hi ha hagut.', true);
+        return;
+      }
+      group.noChangesConfirmed = target.value === 'no';
+      group.changesConfirmed = target.value === 'yes';
       render();
+      setStatus(target.value === 'no'
+        ? 'Absència de canvis confirmada per a ' + group.name + '.'
+        : 'Afegeix els canvis de ' + group.name + '.');
       return;
     }
     if (target.matches('[data-change-field]')) {
@@ -1434,6 +1471,7 @@
       const group = app.groups.get(Number(target.dataset.addChange));
       if (group) {
         group.noChangesConfirmed = false;
+        group.changesConfirmed = true;
         group.changes.push({
           unitId:'',
           description:'',

@@ -238,7 +238,7 @@ body:has(#programacio) {
   box-shadow: 0 6px 22px #0002;
 }
 
-#programacio input:not([type="checkbox"]):not([type="range"]),
+#programacio input:not([type="checkbox"]):not([type="range"]):not([type="radio"]),
 #programacio textarea,
 #programacio select {
   color: var(--text);

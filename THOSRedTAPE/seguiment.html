@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f1117">
 <title>Avaluació i seguiment d’assignatura per grup · THOSredTAPE</title>
-<link rel="stylesheet" href="thosredtape-theme.css?v=6">
+<link rel="stylesheet" href="thosredtape-theme.css?v=7">
 <style>
 #programacio{width:min(1120px,100%);margin:0 auto;padding:clamp(28px,5vw,58px) clamp(18px,4vw,48px)}
 #programacio h1{font-size:clamp(30px,5vw,44px);line-height:1.12;letter-spacing:-.03em}
@@ -18,9 +18,9 @@
 #programacio legend{padding:0 6px}
 #programacio label{display:block;margin:10px 0}
 #programacio label>small{display:block;color:var(--muted);font-weight:400;margin-top:4px}
-#programacio input:not([type=checkbox]),#programacio textarea,#programacio select{display:block;width:100%;font:inherit;padding:10px;border:1px solid #3a4055;border-radius:8px;color:var(--text);background:var(--panel-raised)}
+#programacio input:not([type=checkbox]):not([type=radio]),#programacio textarea,#programacio select{display:block;width:100%;font:inherit;padding:10px;border:1px solid #3a4055;border-radius:8px;color:var(--text);background:var(--panel-raised)}
 #programacio input[type=number]{min-width:6rem}
-#programacio input[type=checkbox]{accent-color:var(--green)}
+#programacio input[type=checkbox],#programacio input[type=radio]{accent-color:var(--green)}
 #programacio .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
 #programacio .tools,#programacio .actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0}
 #programacio .actions{justify-content:space-between}
@@ -31,6 +31,14 @@
 #programacio .check{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--panel)}
 #programacio .check input{margin-top:5px}
 #programacio .check span{font-weight:400;line-height:1.45}
+#programacio .decision-list{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
+#programacio .decision-card{min-height:74px;align-items:center;cursor:pointer}
+#programacio .decision-card strong,#programacio .decision-card small{display:block}
+#programacio .decision-card strong{color:var(--text);font-size:15px}
+#programacio .decision-card small{margin-top:4px;color:var(--muted);line-height:1.35}
+#programacio .decision-card:has(input:disabled){opacity:.55;cursor:not-allowed}
+#programacio .change-decision{margin-top:16px}
+#programacio .change-list fieldset{margin:14px 0}
 #programacio .sheet-list,#programacio .option-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:8px}
 #programacio .notice{padding:12px 14px;border:1px solid #687286;border-radius:10px;background:#22263a;color:var(--text);line-height:1.5}
 #programacio .notice.warning{border-color:#ffb48e66;color:#ffcfb4;background:#ffb48e0c}
@@ -45,7 +53,7 @@
 #programacio #status{min-height:1.5em;color:#ffb48e}
 #programacio a{color:var(--green)}
 #programacio [hidden]{display:none!important}
-@media(max-width:600px){#programacio{padding:24px 16px}#programacio table{font-size:12px}#programacio th,#programacio td{padding:7px}}
+@media(max-width:600px){#programacio{padding:24px 16px}#programacio table{font-size:12px}#programacio th,#programacio td{padding:7px}#programacio .decision-list{grid-template-columns:1fr}}
 :root{--control-radius:12px;--panel-radius:20px}
 body{margin:0;font-family:"Segoe UI",system-ui,sans-serif}
 .site-header{position:sticky;top:0;z-index:5;min-height:72px;padding:10px clamp(18px,5vw,56px);display:flex;align-items:center;justify-content:space-between;gap:16px;background:#0f1117f2;border-bottom:1px solid var(--border);backdrop-filter:blur(14px)}
@@ -91,7 +99,7 @@ body{margin:0;font-family:"Segoe UI",system-ui,sans-serif}
 #programacio button:active:not(:disabled){transform:translateY(0) scale(.985)}
 #programacio button:disabled{opacity:.52;filter:saturate(.65);cursor:not-allowed;box-shadow:none}
 #programacio :focus-visible{outline:2px solid var(--green);outline-offset:3px}
-#programacio input:not([type=checkbox]):focus-visible,#programacio textarea:focus-visible,#programacio select:focus-visible{border-color:#00e67699;box-shadow:0 0 0 3px #00e67618;outline:none}
+#programacio input:not([type=checkbox]):not([type=radio]):focus-visible,#programacio textarea:focus-visible,#programacio select:focus-visible{border-color:#00e67699;box-shadow:0 0 0 3px #00e67618;outline:none}
 #programacio fieldset{border-radius:16px;background:#1a1d27}
 #programacio .group-card{border-radius:16px;transition:border-color .16s,box-shadow .16s}
 #programacio .check{transition:border-color .16s,background .16s}
