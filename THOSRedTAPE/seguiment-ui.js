@@ -202,8 +202,7 @@
       mapping += '<div class="tools"><button type="button" class="primary" data-preview'
         + (canPreview() ? '' : ' disabled') + '>'
         + (app.previewed ? 'Actualitza la previsualització' : 'Previsualitza els recomptes') + '</button>'
-        + '<button type="button" data-confirm-import'
-        + (canConfirmImport() ? '' : ' disabled') + '>Confirma la importació</button></div>';
+        + '</div>';
       mapping += '</fieldset>';
     }
 
@@ -739,7 +738,7 @@
         Math.max(0, summary.unclassified - recognized),summary.missing];
     }));
     return '<fieldset><legend>Previsualització agregada dels codis detectats</legend>'
-      + '<p class="notice warning">Les notes s’han llegit, però encara no s’han assignat a categories. Revisa aquests recomptes agregats. Marca la confirmació només si els codis del teu Excel corresponen a NA, AS, AN i AE; després torna a previsualitzar per calcular els resultats. No es mostren notes individuals.</p>'
+      + '<p class="notice warning">Les notes s’han llegit i es mostren només com a recomptes agregats. Confirma la correspondència per veure els recomptes classificats. No es mostren notes individuals.</p>'
       + '<div class="scroll"><table><thead><tr>'
       + headings.map(item => '<th>' + esc(item) + '</th>').join('')
       + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map(cell => '<td>' + esc(cell) + '</td>').join('') + '</tr>').join('')
@@ -752,7 +751,7 @@
     screen.innerHTML = renderers[app.step]();
     actions.innerHTML = '<button type="button" id="back"' + (app.step === 0 ? ' disabled' : '') + '>← Enrere</button>'
       + (app.step < 6
-        ? '<button type="button" class="primary" id="next">' + (app.step === 5 ? 'Revisa i continua →' : 'Accepta i continua →') + '</button>'
+        ? '<button type="button" class="primary" id="next">' + (app.step === 0 ? 'Importa i continua →' : app.step === 5 ? 'Revisa i continua →' : 'Accepta i continua →') + '</button>'
         : '<span></span>');
   }
 
@@ -763,7 +762,7 @@
     if (!selectedSheets().length) errors.push('Selecciona almenys una pestanya de grup.');
     if (!mappingIsValid()) errors.push('Revisa el mapatge de les columnes obligatòries.');
     if (app.project?.identificacio.etapa === 'ESO' && !app.codeConfirmed) errors.push('Confirma el mapatge de les categories de notes d’ESO.');
-    if (!app.imported) errors.push('Previsualitza i confirma la importació dels recomptes.');
+    if (!app.imported) errors.push('Revisa la previsualització i continua per importar els recomptes.');
     if (!app.common?.department.trim()) errors.push('Completa el departament.');
     if (!app.common?.academic.trim()) errors.push('Completa el curs acadèmic.');
     if (!app.common?.subject.trim()) errors.push('Completa la matèria.');
@@ -1184,6 +1183,9 @@
       app.imported = false;
       app.previewed = canPreview();
       render();
+      setStatus(target.checked
+        ? 'Codis confirmats; els recomptes classificats s’han actualitzat.'
+        : 'Confirmació retirada; es mostren els codis detectats.');
       return;
     }
     if (target.matches('[data-group-field]')) {
@@ -1399,15 +1401,6 @@
         : 'Previsualització calculada al dispositiu.');
       return;
     }
-    if (target.matches('[data-confirm-import]')) {
-      if (!commitImport()) {
-        setStatus('Previsualitza els recomptes abans de confirmar la importació.', true);
-        return;
-      }
-      render();
-      setStatus('Importació confirmada a la memòria del navegador.');
-      return;
-    }
     if (target.matches('[data-copy-planned]')) {
       const [groupIndexValue, timingIndex] = target.dataset.copyPlanned.split(':').map(Number);
       const item = app.groups.get(groupIndexValue)?.timing[timingIndex];
@@ -1464,6 +1457,21 @@
       return;
     }
     if (target.id === 'next') {
+      if (app.step === 0 && !app.imported) {
+        if (!canPreview()) {
+          setStatus('Carrega el JSON i l’Excel, selecciona un grup i revisa el mapatge de columnes.', true);
+          return;
+        }
+        if (!app.previewed) {
+          setStatus('Previsualitza els recomptes abans de continuar.', true);
+          return;
+        }
+        if (app.project.identificacio.etapa === 'ESO' && !app.codeConfirmed) {
+          setStatus('Confirma que els codis NA, AS, AN i AE corresponen a aquestes categories.', true);
+          return;
+        }
+        commitImport();
+      }
       const errors = validateStep(app.step);
       if (errors.length) {
         setStatus(errors[0], true);

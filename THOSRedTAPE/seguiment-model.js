@@ -106,7 +106,7 @@ const SeguimentModel = (() => {
       const recognized = ['NA','AS','AN','AE'].includes(code);
       if (!confirmESO) return {bucket:null, missing:false, detectedCode:recognized ? code : null};
       return recognized
-        ? {bucket:code, missing:false, detectedCode:code}
+        ? {bucket:code.toLowerCase(), missing:false, detectedCode:code}
         : {bucket:null, missing:false};
     }
     const grade = parseGrade(text);
@@ -203,7 +203,7 @@ const SeguimentModel = (() => {
   function updateStudentList(group, stage, confirmESO) {
     group.studentsNoAssolits = group.records.filter(record => {
       const outcome = classify(record.grades.final, stage, confirmESO);
-      return stage === 'ESO' ? outcome.bucket === 'NA' : outcome.bucket === 'noAprovats';
+      return stage === 'ESO' ? outcome.bucket === 'na' : outcome.bucket === 'noAprovats';
     }).map(record => ({
       name:record.name,
       surname:record.surname,
