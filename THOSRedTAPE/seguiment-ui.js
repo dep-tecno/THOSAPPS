@@ -698,20 +698,13 @@
     const stage = app.project.identificacio.etapa;
     if (stage === 'ESO' && !app.codeConfirmed) return renderUnconfirmedESOPreview(previews);
     const extraHeaders = stage === 'ESO' ? ['NA','AS','AN','AE'] : ['No aprovats','Aprovats','Destacats'];
-    const headings = ['Grup','Avaluació','Total'].concat(extraHeaders).concat(['% Aprovats','% Destacats','Pendent']);
+    const headings = ['Grup','Avaluació','Total'].concat(extraHeaders);
     const rows = previews.flatMap(preview => preview.evaluations.map(evaluation => {
       const summary = evaluation.summary;
       const categories = stage === 'ESO'
         ? [summary.na,summary.as,summary.an,summary.ae]
         : [summary.noAprovats,summary.aprovats,summary.destacats];
-      const needsReconciliation = summary.missing + summary.unclassified > 0;
-      const passed = needsReconciliation ? 'Pendent de reconciliar'
-        : formatPercent(evaluationPercent(summary, 'aprovats', stage));
-      const standoutValue = needsReconciliation ? 'Pendent de reconciliar'
-        : formatPercent(evaluationPercent(summary, 'destacats', stage));
-      const pending = needsReconciliation ? 'Sí' : '';
-      return [preview.name,evaluation.label,summary.total].concat(categories)
-        .concat([passed,standoutValue,pending]);
+      return [preview.name,evaluation.label,summary.total].concat(categories);
     }));
     return '<fieldset><legend>Previsualització dels agregats</legend><div class="scroll"><table><thead><tr>'
       + headings.map(item => '<th>' + esc(item) + '</th>').join('')
