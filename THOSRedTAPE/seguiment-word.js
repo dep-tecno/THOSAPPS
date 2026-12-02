@@ -19,6 +19,168 @@ const SeguimentWord = (() => {
   const textBytes = value => new TextEncoder().encode(value);
   const decodeXml = value => new DOMParser().parseFromString(new TextDecoder().decode(value), 'application/xml');
 
+  // Direct formatting is deliberate: imported template styles contain indents,
+  // justification and heading spacing that do not suit generated variable text.
+  function properties(node, tag) {
+    let result = children(node, tag)[0];
+    if (!result) {
+      result = create(node.ownerDocument, tag);
+      if (node.localName === 'pPr' && tag === 'rPr') node.append(result);
+      else node.insertBefore(result, node.firstChild);
+    }
+    return result;
+  }
+
+  function setProperty(parent, tag, attributes = {}) {
+    children(parent, tag).forEach(node => node.remove());
+    const node = create(parent.ownerDocument, tag);
+    for (const [name, value] of Object.entries(attributes)) node.setAttributeNS(W, 'w:' + name, String(value));
+    parent.append(node);
+    const orders = {
+      pPr:'pStyle keepNext keepLines pageBreakBefore widowControl numPr pBdr tabs spacing ind jc rPr sectPr',
+      rPr:'rStyle rFonts b bCs i iCs caps smallCaps strike dstrike outline shadow emboss imprint noProof snapToGrid vanish webHidden color spacing w kern position sz szCs highlight u effect bdr shd fitText vertAlign rtl cs em lang',
+      tblPr:'tblStyle tblpPr tblOverlap bidiVisual tblStyleRowBandSize tblStyleColBandSize tblW jc tblCellSpacing tblInd tblBorders shd tblLayout tblCellMar tblLook',
+      tcPr:'cnfStyle tcW gridSpan hMerge vMerge tcBorders shd noWrap tcMar textDirection tcFitText vAlign hideMark',
+      trPr:'cnfStyle divId gridBefore gridAfter wBefore wAfter cantSplit trHeight tblHeader tblCellSpacing jc hidden'
+    };
+    const order = orders[parent.localName]?.split(' ');
+    if (order) [...parent.children].sort((a, b) => {
+      const rank = item => order.includes(item.localName) ? order.indexOf(item.localName) : order.length;
+      return rank(a) - rank(b);
+    }).forEach(child => parent.append(child));
+    return node;
+  }
+
+  function formatParagraph(p, {size = 22, bold = false, color = '202B33', align = 'left', before = 0,
+    after = 100, keepNext = false, heading = '', breakBefore = false} = {}) {
+    const pr = properties(p, 'pPr');
+    for (const tag of ['tabs', 'numPr', 'pBdr', 'framePr', 'contextualSpacing']) {
+      children(pr, tag).forEach(node => node.remove());
+    }
+    setProperty(pr, 'pStyle', {val:heading || 'Normal'});
+    setProperty(pr, 'keepNext', {val:keepNext ? 1 : 0});
+    setProperty(pr, 'keepLines', {val:heading ? 1 : 0});
+    setProperty(pr, 'pageBreakBefore', {val:breakBefore ? 1 : 0});
+    setProperty(pr, 'widowControl');
+    setProperty(pr, 'spacing', {before, after, line:260, lineRule:'auto'});
+    setProperty(pr, 'ind', {left:0, right:0, firstLine:0});
+    setProperty(pr, 'jc', {val:align});
+    // Paragraph-mark formatting must agree with the text runs.
+    const runProperties = [properties(pr, 'rPr'), ...[...p.getElementsByTagNameNS(W, 'r')].map(run => properties(run, 'rPr'))];
+    for (const rPr of runProperties) {
+      setProperty(rPr, 'rFonts', {ascii:'Arial', hAnsi:'Arial', cs:'Arial', eastAsia:'Arial'});
+      setProperty(rPr, 'sz', {val:size});
+      setProperty(rPr, 'szCs', {val:size});
+      setProperty(rPr, 'b', {val:bold ? 1 : 0});
+      setProperty(rPr, 'bCs', {val:bold ? 1 : 0});
+      setProperty(rPr, 'i', {val:0});
+      setProperty(rPr, 'spacing', {val:0});
+      setProperty(rPr, 'position', {val:0});
+      setProperty(rPr, 'vertAlign', {val:'baseline'});
+      setProperty(rPr, 'color', {val:color});
+      setProperty(rPr, 'lang', {val:'ca-ES'});
+    }
+  }
+
+  function pageContentWidth(doc) {
+    const section = [...doc.getElementsByTagNameNS(W, 'sectPr')].at(-1);
+    const size = section && children(section, 'pgSz')[0];
+    const margins = section && children(section, 'pgMar')[0];
+    const measurement = (node, key, fallback) => Number(node?.getAttributeNS(W, key)) || fallback;
+    return Math.round(measurement(size, 'w', 11906) - measurement(margins, 'left', 1440)
+      - measurement(margins, 'right', 1440));
+  }
+
+  function layoutTable(table, key, availableWidth) {
+    const doc = table.ownerDocument;
+    const rows = children(table, 'tr');
+    const count = children(rows[0], 'tc').length;
+    // Units and observations need prose space; statistical columns need enough
+    // room for the longer Batxillerat labels as well as ESO categories.
+    const weights = key === 'hores' ? [34, 13, 13, 40]
+      : key === 'resultats' ? [23, 12, 13, 13, 15, 12, 12]
+      : [15, 13, 14, 14, 18, 13, 13];
+    const total = weights.slice(0, count).reduce((sum, value) => sum + value, 0);
+    const widths = weights.slice(0, count).map(value => Math.floor(availableWidth * value / total));
+    widths[widths.length - 1] += availableWidth - widths.reduce((sum, value) => sum + value, 0);
+    const pr = properties(table, 'tblPr');
+    children(pr, 'tblpPr').forEach(node => node.remove());
+    setProperty(pr, 'tblW', {w:availableWidth, type:'dxa'});
+    setProperty(pr, 'tblInd', {w:0, type:'dxa'});
+    setProperty(pr, 'jc', {val:'left'});
+    setProperty(pr, 'tblLayout', {type:'fixed'});
+    const borders = setProperty(pr, 'tblBorders');
+    for (const side of ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']) {
+      setProperty(borders, side, {val:'single', sz:4, color:'CCD5D9'});
+    }
+    const margins = setProperty(pr, 'tblCellMar');
+    for (const side of ['top', 'left', 'bottom', 'right']) {
+      setProperty(margins, side, {w:side === 'top' || side === 'bottom' ? 95 : 100, type:'dxa'});
+    }
+    children(table, 'tblGrid').forEach(node => node.remove());
+    const grid = create(doc, 'tblGrid');
+    grid.append(...widths.map(width => {
+      const col = create(doc, 'gridCol');
+      col.setAttributeNS(W, 'w:w', String(width));
+      return col;
+    }));
+    table.insertBefore(grid, rows[0]);
+    rows.forEach((row, rowIndex) => {
+      const header = rowIndex === 0;
+      const rowPr = properties(row, 'trPr');
+      children(rowPr, 'trHeight').forEach(node => node.remove());
+      children(rowPr, 'tblHeader').forEach(node => node.remove());
+      children(rowPr, 'cantSplit').forEach(node => node.remove());
+      if (header) setProperty(rowPr, 'tblHeader');
+      if (row.textContent.length < 650) setProperty(rowPr, 'cantSplit');
+      const cells = children(row, 'tc');
+      const label = cells[0]?.textContent.trim();
+      const summary = !header && ['Total', 'Final', 'Global'].includes(label);
+      cells.forEach((cell, cellIndex) => {
+        const cellPr = properties(cell, 'tcPr');
+        for (const tag of ['tcBorders', 'tcMar', 'noWrap', 'tcFitText']) children(cellPr, tag).forEach(node => node.remove());
+        setProperty(cellPr, 'tcW', {w:widths[cellIndex], type:'dxa'});
+        setProperty(cellPr, 'vAlign', {val:header ? 'center' : 'top'});
+        setProperty(cellPr, 'textDirection', {val:'lrTb'});
+        setProperty(cellPr, 'shd', {val:'clear', fill:header ? 'E4ECE9' : summary ? 'EFF4F2' : 'FFFFFF'});
+        for (const p of children(cell, 'p')) formatParagraph(p, {
+          size:key === 'hores' ? 21 : 20, bold:header || summary, after:20,
+          align:cellIndex === 0 || (key === 'hores' && cellIndex === 3) ? 'left' : 'center',
+          keepNext:header
+        });
+      });
+    });
+  }
+
+  function layoutBody(body) {
+    let first = true;
+    for (const p of children(body, 'p')) {
+      const text = p.textContent.trim();
+      const hasDrawing = p.getElementsByTagNameNS(W, 'drawing').length > 0;
+      if (!text && !hasDrawing && !p.getElementsByTagNameNS(W, 'sectPr').length) {
+        p.remove();
+        continue;
+      }
+      const section = text.match(/^(\d+)\.(?:(\d+)\s+|\s*)(?=[A-ZÀ-Ü])/);
+      const heading = section && Number(section[1]) <= 11;
+      if (first) {
+        formatParagraph(p, {size:32, bold:true, color:'155C50', after:240, keepNext:true, heading:'Title'});
+      } else if (heading) {
+        const subsection = !!section[2];
+        formatParagraph(p, {size:subsection ? 23 : 25, bold:true, color:'155C50', before:subsection ? 160 : 240,
+          after:100, keepNext:true, heading:subsection ? 'Heading3' : 'Heading2',
+          breakBefore:!subsection && [4, 6, 7].includes(Number(section[1]))});
+      } else {
+        formatParagraph(p, {align:hasDrawing ? 'center' : 'left', after:hasDrawing ? 60 : 100, keepNext:hasDrawing});
+      }
+      first = false;
+    }
+    for (const table of children(body, 'tbl')) {
+      const introduction = table.previousElementSibling;
+      if (introduction?.localName === 'p') setProperty(properties(introduction, 'pPr'), 'keepNext');
+    }
+  }
+
   function paragraph(doc, value, sample, copyRunProperties = true) {
     const p = create(doc, 'p');
     const sourcePPr = sample && children(sample, 'pPr')[0];
@@ -36,19 +198,10 @@ const SeguimentWord = (() => {
   }
 
   function replaceCellText(cell, value) {
-    const texts = [...cell.getElementsByTagNameNS(W, 't')];
-    if (!texts.length) {
-      const p = create(cell.ownerDocument, 'p');
-      const r = create(cell.ownerDocument, 'r');
-      const t = create(cell.ownerDocument, 't');
-      t.textContent = String(value ?? '');
-      r.append(t);
-      p.append(r);
-      cell.append(p);
-      return;
-    }
-    texts[0].textContent = String(value ?? '');
-    texts.slice(1).forEach(node => node.textContent = '');
+    const sample = children(cell, 'p')[0];
+    const replacement = paragraph(cell.ownerDocument, value, sample);
+    children(cell, 'p').forEach(p => p.remove());
+    cell.append(replacement);
   }
 
   function setTableHeaders(header, labels) {
@@ -182,8 +335,10 @@ const SeguimentWord = (() => {
     inline.setAttribute('distL', '0');
     inline.setAttribute('distR', '0');
     const extent = createNs(doc, WP, 'wp', 'extent');
-    extent.setAttribute('cx', '5486400');
-    extent.setAttribute('cy', '2679552');
+    const chartWidth = Math.min(5486400, pageContentWidth(doc) * 635);
+    const chartHeight = Math.round(chartWidth * 556 / 1140);
+    extent.setAttribute('cx', String(chartWidth));
+    extent.setAttribute('cy', String(chartHeight));
     inline.append(extent);
     const existingIds = [...doc.getElementsByTagNameNS(WP, 'docPr')]
       .map(node => Number(node.getAttribute('id')) || 0);
@@ -223,8 +378,8 @@ const SeguimentWord = (() => {
     offset.setAttribute('x', '0');
     offset.setAttribute('y', '0');
     const size = createNs(doc, A, 'a', 'ext');
-    size.setAttribute('cx', '5486400');
-    size.setAttribute('cy', '2679552');
+    size.setAttribute('cx', String(chartWidth));
+    size.setAttribute('cy', String(chartHeight));
     transform.append(offset, size);
     shape.append(transform);
     const geometry = createNs(doc, A, 'a', 'prstGeom');
@@ -240,32 +395,6 @@ const SeguimentWord = (() => {
     run.append(drawing);
     p.append(run);
     return p;
-  }
-
-  function addPageBreaks(body) {
-    for (const p of children(body, 'p')) {
-      const text = p.textContent.trim();
-      if (!/^[467]\./.test(text)) continue;
-      let properties = children(p, 'pPr')[0];
-      if (!properties) {
-        properties = create(p.ownerDocument, 'pPr');
-        p.insertBefore(properties, p.firstChild);
-      }
-      let keepNext = children(properties, 'keepNext')[0];
-      let pageBreak = children(properties, 'pageBreakBefore')[0];
-      if (!keepNext) {
-        keepNext = create(p.ownerDocument, 'keepNext');
-        const style = children(properties, 'pStyle')[0];
-        const anchor = pageBreak || (style ? style.nextSibling : properties.firstChild);
-        properties.insertBefore(keepNext, anchor || null);
-      }
-      if (!pageBreak) {
-        pageBreak = create(p.ownerDocument, 'pageBreakBefore');
-        const keepLines = children(properties, 'keepLines')[0];
-        const anchor = keepLines ? keepLines.nextSibling : keepNext.nextSibling;
-        properties.insertBefore(pageBreak, anchor || null);
-      }
-    }
   }
 
   function ensureDrawingNamespaces(doc) {
@@ -322,6 +451,7 @@ const SeguimentWord = (() => {
         if (key !== 'hores') setTableHeaders(header, content.headers?.[key]);
         for (const row of children(table, 'tr').slice(1)) row.remove();
         for (const row of value) table.append(dataRow(doc, header, row));
+        layoutTable(table, key, pageContentWidth(doc));
         if (key === 'resultats') statsTable = table;
       } else if (key === 'pi' && content.piLink?.url) {
         const relationshipId = addRelationship(
@@ -336,7 +466,6 @@ const SeguimentWord = (() => {
       }
       p.remove();
     }
-    addPageBreaks(body);
     return {body, statsTable};
   }
 
@@ -369,6 +498,12 @@ const SeguimentWord = (() => {
       extraFiles.push(['word/media/seguiment-tendencia.png', chartBytes]);
     }
 
+    layoutBody(body);
+    if (template['word/settings.xml']) {
+      const settings = decodeXml(template['word/settings.xml']);
+      setProperty(settings.documentElement, 'updateFields', {val:'true'});
+      template['word/settings.xml'] = textBytes(new XMLSerializer().serializeToString(settings));
+    }
     const encoder = new XMLSerializer();
     template[PATH] = textBytes(encoder.serializeToString(doc));
     template[REL_PATH] = textBytes(encoder.serializeToString(relationships));

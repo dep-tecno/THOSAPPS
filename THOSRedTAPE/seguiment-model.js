@@ -5,7 +5,7 @@ const SeguimentModel = (() => {
     'Identificació',
     'Seguiment pedagògic',
     'Temporització',
-    'Canvis i acords',
+    'Canvis de temporització',
     'Resultats trimestrals',
     'Valoració final',
     'Revisió i Word'

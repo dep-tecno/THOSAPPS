@@ -289,31 +289,55 @@
       });
   }
 
+  const CUSTOM_CHANGE_MOTIVE = '__personalitzat__';
+
+  function changeMotiveChoice(change) {
+    if (change.reasonChoice) return change.reasonChoice;
+    if (change.reasons?.length) return change.reasons[0];
+    if (String(change.otherReason || change.customReason || '').trim()) return CUSTOM_CHANGE_MOTIVE;
+    return '';
+  }
+
+  function customChangeMotive(change) {
+    return String(change.customReason || change.otherReason || '');
+  }
+
+  function selectedChangeMotive(change) {
+    const choice = changeMotiveChoice(change);
+    return choice === CUSTOM_CHANGE_MOTIVE ? customChangeMotive(change).trim() : choice;
+  }
+
   function renderChange(group, groupKey, change, changeIndex) {
     const unitOptions = '<option value="">Canvi general</option>' + group.timing.map(item =>
       '<option value="' + esc(item.id) + '"' + (change.unitId === item.id ? ' selected' : '') + '>'
       + esc(item.title) + '</option>').join('');
-    const checks = renderChecks(SeguimentModel.TIME_REASONS, change.reasons, 'data-change-reason data-group="' + groupKey
-      + '" data-change-index="' + changeIndex + '"');
+    const choice = changeMotiveChoice(change);
+    const radioName = 'change-motive-' + groupKey + '-' + changeIndex;
+    const options = SeguimentModel.TIME_REASONS.map(reason =>
+      '<label class="check"><input type="radio" name="' + radioName + '" data-change-motive data-group="' + groupKey
+      + '" data-change-index="' + changeIndex + '" value="' + esc(reason) + '"'
+      + (choice === reason ? ' checked' : '') + '><span>' + esc(reason) + '</span></label>'
+    ).join('')
+      + '<label class="check"><input type="radio" name="' + radioName + '" data-change-motive data-group="' + groupKey
+      + '" data-change-index="' + changeIndex + '" value="' + CUSTOM_CHANGE_MOTIVE + '"'
+      + (choice === CUSTOM_CHANGE_MOTIVE ? ' checked' : '')
+      + '><span>Motiu personalitzat</span></label>';
     return '<fieldset><legend>Canvi ' + (changeIndex + 1) + '</legend>'
       + '<label>Unitat o situació d’aprenentatge<select data-group="' + groupKey + '" data-change-index="' + changeIndex
       + '" data-change-field="unitId">' + unitOptions + '</select></label>'
-      + '<label>Descripció del canvi<textarea data-group="' + groupKey + '" data-change-index="' + changeIndex
-      + '" data-change-field="description">' + esc(change.description) + '</textarea></label>'
-      + '<p>Selecciona un o més motius:</p>' + checks
-      + '<label>Altres motius<textarea data-group="' + groupKey + '" data-change-index="' + changeIndex
-      + '" data-change-field="otherReason">' + esc(change.otherReason) + '</textarea></label>'
-      + '<div class="grid"><label>Data de la reunió de Departament<input type="date" data-group="' + groupKey
-      + '" data-change-index="' + changeIndex + '" data-change-field="meetingDate" value="' + esc(change.meetingDate) + '"></label>'
-      + '<label>Acord o referència de l’acta<input data-group="' + groupKey + '" data-change-index="' + changeIndex
-      + '" data-change-field="agreement" value="' + esc(change.agreement) + '"></label></div>'
+      + '<p>Tria un únic motiu de les targetes o selecciona «Motiu personalitzat».</p>'
+      + '<div class="option-list">' + options + '</div>'
+      + '<div data-custom-motive="' + groupKey + ':' + changeIndex + '"'
+      + (choice === CUSTOM_CHANGE_MOTIVE ? '' : ' hidden') + '><label>Motiu personalitzat<textarea data-group="'
+      + groupKey + '" data-change-index="' + changeIndex + '" data-change-field="customReason"'
+      + ' aria-label="Escriu el motiu personalitzat">' + esc(customChangeMotive(change)) + '</textarea></label></div>'
       + '<button type="button" data-remove-change="' + groupKey + ':' + changeIndex + '">Elimina aquest canvi</button></fieldset>';
   }
 
   function renderStep3() {
-    return '<h2>4. Canvis i acords</h2>'
-      + '<p>Respon per separat per a cada grup. Si hi ha canvis, registra el motiu i la referència de l’acta de reunió.</p>'
-      + renderGroupDetails('Canvis i acords', selectedGroups(), group => {
+    return '<h2>4. Canvis de temporització</h2>'
+      + '<p>Respon per separat per a cada grup. Si hi ha canvis, indica la unitat afectada i tria un únic motiu.</p>'
+      + renderGroupDetails('Canvis de temporització', selectedGroups(), group => {
         const index = groupIndex(group);
         const noSelected = group.noChangesConfirmed;
         const yesSelected = group.changesConfirmed;
@@ -817,9 +841,11 @@
     if (group.changesConfirmed && !group.changes.length) errors.push('Afegeix almenys un canvi o confirma que no n’hi ha hagut.');
     if (group.changes.length && group.noChangesConfirmed) errors.push('Elimina els canvis registrats abans de confirmar que no n’hi ha hagut.');
     for (const change of group.changes) {
-      if (!change.description.trim()) errors.push('Descriu cada canvi de temporització.');
-      if (!change.reasons.length && !change.otherReason.trim()) errors.push('Indica el motiu de cada canvi.');
-      if (!change.meetingDate || !change.agreement.trim()) errors.push('Completa la data i la referència de l’acta per a cada canvi.');
+      const motiveChoice = changeMotiveChoice(change);
+      if (!motiveChoice) errors.push('Tria un motiu per a cada canvi de temporització.');
+      else if (motiveChoice === CUSTOM_CHANGE_MOTIVE && !customChangeMotive(change).trim()) {
+        errors.push('Escriu el motiu personalitzat de cada canvi.');
+      }
     }
     if (!group.resultsReviewed) errors.push('Confirma la revisió dels resultats del grup.');
     for (const evaluation of group.evaluations) {
@@ -875,8 +901,8 @@
     }
     if (step === 3) {
       return selectedGroups().some(group => groupErrors(group).some(error =>
-        error.includes('modificacions') || error.includes('canvi') || error.includes('acta')
-      )) ? ['Confirma si no hi ha canvis o completa els motius i les dades d’acta de cada canvi.'] : [];
+        error.includes('modificacions') || error.includes('canvi') || error.includes('motiu')
+      )) ? ['Confirma si no hi ha canvis o tria un motiu per a cada canvi registrat.'] : [];
     }
     if (step === 4) {
       return selectedGroups().some(group => !group.resultsReviewed
@@ -1006,13 +1032,10 @@
       ? 'El docent confirma que no s’han fet modificacions a la temporització.'
       : group.changes.map(change => {
         const unit = group.timing.find(item => item.id === change.unitId);
-        const reasons = change.reasons.concat(change.otherReason.trim() ? [change.otherReason.trim()] : []).join('; ');
+        const motive = selectedChangeMotive(change);
         return [
-          unit ? 'Unitat: ' + unit.title : '',
-          'Canvi: ' + change.description.trim(),
-          'Motiu: ' + reasons,
-          'Data de reunió: ' + change.meetingDate,
-          'Acord o acta: ' + change.agreement.trim()
+          unit ? 'Unitat: ' + unit.title : 'Canvi general',
+          'Motiu: ' + motive
         ].filter(Boolean).join('\n');
       }).join('\n\n');
     const chart = {
@@ -1259,11 +1282,19 @@
       if (change) change[target.dataset.changeField] = target.value;
       return;
     }
-    if (target.matches('[data-change-reason]')) {
+    if (target.matches('[data-change-motive]')) {
       const group = app.groups.get(Number(target.dataset.group));
       const change = group?.changes[Number(target.dataset.changeIndex)];
       if (!change) return;
-      change.reasons = setSelection(change.reasons, target.dataset.item, target.checked);
+      change.reasonChoice = target.value;
+      if (target.value !== CUSTOM_CHANGE_MOTIVE) change.customReason = '';
+      const key = target.dataset.group + ':' + target.dataset.changeIndex;
+      const customMotive = screen.querySelector('[data-custom-motive="' + key + '"]');
+      if (customMotive) customMotive.hidden = target.value !== CUSTOM_CHANGE_MOTIVE;
+      if (target.value !== CUSTOM_CHANGE_MOTIVE) {
+        const field = customMotive?.querySelector('[data-change-field="customReason"]');
+        if (field) field.value = '';
+      }
       return;
     }
     if (target.matches('[data-summary-field]')) {
@@ -1474,11 +1505,8 @@
         group.changesConfirmed = true;
         group.changes.push({
           unitId:'',
-          description:'',
-          reasons:[],
-          otherReason:'',
-          meetingDate:'',
-          agreement:''
+          reasonChoice:'',
+          customReason:''
         });
       }
       render();
