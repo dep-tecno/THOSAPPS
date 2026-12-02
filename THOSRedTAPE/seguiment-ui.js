@@ -256,7 +256,7 @@
 
   function renderStep2() {
     return '<h2>3. Temporització</h2>'
-      + '<p>Les unitats i les hores programades provenen de la Fitxa. Introdueix les hores reals de cada grup o confirma explícitament que coincideixen.</p>'
+      + '<p>Les unitats i les hores programades provenen de la Fitxa. Introdueix les hores reals o confirma totes les hores d’un curs amb un sol botó.</p>'
       + renderGroupDetails('Temporització', selectedGroups(), group => {
         const index = groupIndex(group);
         const rows = group.timing.map((item, rowIndex) => {
@@ -269,7 +269,7 @@
             + '<td><textarea data-group="' + index + '" data-timing="' + rowIndex + '" data-time-field="observations"'
             + ' aria-label="Observacions de la unitat">' + esc(item.observations) + '</textarea>'
             + '<small data-difference="' + index + ':' + rowIndex + '">' + esc(differenceText) + '</small></td>'
-            + '<td><button type="button" data-copy-planned="' + index + ':' + rowIndex + '">Igual que programades</button></td></tr>';
+            + '</tr>';
         }).join('');
         const plannedTotal = group.timing.reduce((sum, item) => sum + (Number(item.planned) || 0), 0);
         const actualValues = group.timing.map(item => item.actual).filter(value => value !== '' && value != null);
@@ -277,10 +277,14 @@
           ? actualValues.reduce((sum, value) => sum + Number(value), 0)
           : null;
         const diffTotal = actualTotal === null ? 'Pendent' : (actualTotal - plannedTotal) + ' h';
-        return '<div class="scroll"><table><thead><tr><th>Unitat didàctica</th><th>Hores programades</th>'
-          + '<th>Hores realitzades</th><th>Observacions</th><th>Acció</th></tr></thead><tbody>'
-          + rows + '<tr><th>Total</th><th>' + plannedTotal + '</th><th>' + (actualTotal === null ? 'Pendent' : actualTotal)
-          + '</th><th colspan="2">' + esc(diffTotal) + '</th></tr></tbody></table></div>';
+        return '<div class="tools timing-actions"><button type="button" class="primary" data-confirm-planned="' + index + '">'
+          + 'Confirma totes les hores com a iguals que les programades</button>'
+          + '<span class="hint">Aquesta confirmació només s’aplica a ' + esc(group.name) + '.</span></div>'
+          + '<div class="scroll"><table><thead><tr><th>Unitat didàctica</th><th>Hores programades</th>'
+          + '<th>Hores realitzades</th><th>Observacions</th></tr></thead><tbody>'
+          + rows + '<tr><th>Total</th><th>' + plannedTotal + '</th><th data-timing-actual-total="' + index + '">'
+          + (actualTotal === null ? 'Pendent' : actualTotal) + '</th><th data-timing-difference-total="' + index + '">'
+          + esc(diffTotal) + '</th></tr></tbody></table></div>';
       });
   }
 
@@ -1401,11 +1405,29 @@
         : 'Previsualització calculada al dispositiu.');
       return;
     }
-    if (target.matches('[data-copy-planned]')) {
-      const [groupIndexValue, timingIndex] = target.dataset.copyPlanned.split(':').map(Number);
-      const item = app.groups.get(groupIndexValue)?.timing[timingIndex];
-      if (item) item.actual = String(item.planned ?? '');
-      render();
+    if (target.matches('[data-confirm-planned]')) {
+      const groupIndexValue = Number(target.dataset.confirmPlanned);
+      const group = app.groups.get(groupIndexValue);
+      if (!group) return;
+      for (let timingIndex = 0; timingIndex < group.timing.length; timingIndex++) {
+        const item = group.timing[timingIndex];
+        item.actual = item.planned === '' || item.planned == null ? '' : String(item.planned);
+        const input = screen.querySelector('[data-group="' + groupIndexValue + '"][data-timing="' + timingIndex + '"][data-time-field="actual"]');
+        if (input) input.value = item.actual;
+        const differenceNode = screen.querySelector('[data-difference="' + groupIndexValue + ':' + timingIndex + '"]');
+        const difference = SeguimentModel.hoursDifference(item);
+        if (differenceNode) differenceNode.textContent = difference === null
+          ? 'Pendent de completar'
+          : 'Diferència ' + (difference > 0 ? '+' : '') + difference + ' h';
+      }
+      const plannedTotal = group.timing.reduce((sum, item) => sum + (Number(item.planned) || 0), 0);
+      const complete = group.timing.every(item => item.actual !== '' && item.actual != null);
+      const actualTotal = complete ? group.timing.reduce((sum, item) => sum + Number(item.actual), 0) : null;
+      const actualNode = screen.querySelector('[data-timing-actual-total="' + groupIndexValue + '"]');
+      const differenceNode = screen.querySelector('[data-timing-difference-total="' + groupIndexValue + '"]');
+      if (actualNode) actualNode.textContent = actualTotal === null ? 'Pendent' : String(actualTotal);
+      if (differenceNode) differenceNode.textContent = actualTotal === null ? 'Pendent' : (actualTotal - plannedTotal) + ' h';
+      setStatus('Hores de ' + group.name + ' confirmades com a iguals que les programades.');
       return;
     }
     if (target.matches('[data-add-change]')) {
