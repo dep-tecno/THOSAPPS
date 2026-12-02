@@ -119,11 +119,15 @@
   }
 
   function renderProgress() {
-    stepsNode.innerHTML = SeguimentModel.STEPS.map((name, index) =>
-      '<span class="' + (index === app.step ? 'current' : '') + '"'
-      + (index === app.step ? ' aria-current="step"' : '') + '>'
-      + (index + 1) + '. ' + esc(name) + '</span>'
-    ).join('');
+    stepsNode.innerHTML = '<ol class="step-cards">' + SeguimentModel.STEPS.map((name, index) => {
+      const state = index < app.step ? 'is-complete' : index === app.step ? 'is-current' : 'is-upcoming';
+      const label = index < app.step ? 'Fet' : index === app.step ? 'En curs' : 'Per fer';
+      return '<li class="step-card ' + state + '"'
+        + (index === app.step ? ' aria-current="step"' : '') + '>'
+        + '<span class="step-head"><span class="step-number">' + String(index + 1).padStart(2, '0')
+        + '</span><span class="step-state">' + label + '</span></span>'
+        + '<span class="step-name">' + esc(name) + '</span></li>';
+    }).join('') + '</ol>';
   }
 
   function renderField(label, value, key, type = 'text') {
@@ -133,13 +137,22 @@
   }
 
   function renderStep0() {
-    const loadedProject = app.project
-      ? '<p class="notice">JSON de la Fitxa d’inici carregat. Etapa ' + esc(app.common.stage)
-        + ' · ' + esc(app.common.level) + '.</p>'
-      : '<p class="hint">Cal carregar el JSON de la Fitxa d’inici.</p>';
-    const loadedWorkbook = app.workbook
-      ? '<p class="notice">Excel carregat en memòria. Selecciona els grups per als quals vols preparar un Word.</p>'
-      : '<p class="hint">Cal carregar el full de càlcul de notes.</p>';
+    const projectCard = '<article class="file-card' + (app.project ? ' is-loaded' : '') + '">'
+      + '<div class="file-card-top"><span class="file-icon" aria-hidden="true">JSON</span>'
+      + '<span class="file-state">' + (app.project ? 'Carregat' : 'Obligatori') + '</span></div>'
+      + '<h3>Fitxa d’inici</h3><p>Recupera les dades comunes, l’etapa i les hores programades del projecte.</p>'
+      + '<button type="button" id="open-project">' + (app.project ? 'Canvia el JSON' : 'Selecciona el JSON') + '</button>'
+      + '<input id="project-file" type="file" accept=".json,application/json" hidden>'
+      + (app.project ? '<p class="file-detail">' + esc(app.common.stage + ' · ' + app.common.level) + '</p>'
+        : '<p class="file-detail">Encara no has seleccionat el fitxer.</p>') + '</article>';
+    const workbookCard = '<article class="file-card' + (app.workbook ? ' is-loaded' : '') + '">'
+      + '<div class="file-card-top"><span class="file-icon" aria-hidden="true">XLSX</span>'
+      + '<span class="file-state">' + (app.workbook ? 'Carregat' : 'Obligatori') + '</span></div>'
+      + '<h3>Full de notes</h3><p>Cada pestanya representa un grup. Revisa les columnes i els recomptes abans d’importar.</p>'
+      + '<button type="button" id="open-excel">' + (app.workbook ? 'Canvia l’Excel' : 'Selecciona l’Excel') + '</button>'
+      + '<input id="excel-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>'
+      + (app.workbook ? '<p class="file-detail">' + app.workbook.sheets.length + ' pestanyes detectades · dades en memòria</p>'
+        : '<p class="file-detail">Encara no has seleccionat el fitxer.</p>') + '</article>';
 
     let identity = '';
     if (app.common) {
@@ -198,12 +211,9 @@
       : '';
 
     return '<h2>1. Identificació</h2>'
-      + '<p>Carrega els dos fitxers obligatoris. El JSON de la Fitxa aporta les dades comunes i les hores programades. L’Excel identifica els grups i aporta els resultats.</p>'
-      + '<div class="tools"><button type="button" id="open-project">Obre el JSON de la Fitxa d’inici</button>'
-      + '<input id="project-file" type="file" accept=".json,application/json" hidden>'
-      + '<button type="button" id="open-excel">Obre l’Excel de notes</button>'
-      + '<input id="excel-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>'
-      + loadedProject + loadedWorkbook + identity + sheets + mapping + preview + confirmation;
+      + '<p>Carrega els dos fitxers obligatoris per començar. El JSON aporta les dades comunes; l’Excel, els grups i els resultats.</p>'
+      + '<div class="file-cards">' + projectCard + workbookCard + '</div>'
+      + identity + sheets + mapping + preview + confirmation;
   }
 
   function renderChecks(options, selected, attributes) {
