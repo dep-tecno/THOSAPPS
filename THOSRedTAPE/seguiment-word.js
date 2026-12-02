@@ -320,7 +320,7 @@ const SeguimentWord = (() => {
     return p;
   }
 
-  async function svgToPng(svg) {
+  async function svgToPng(svg, width = 570, height = 278) {
     const source = URL.createObjectURL(new Blob([svg], {type:'image/svg+xml;charset=utf-8'}));
     try {
       const image = new Image();
@@ -330,8 +330,8 @@ const SeguimentWord = (() => {
         image.src = source;
       });
       const canvas = document.createElement('canvas');
-      canvas.width = 1140;
-      canvas.height = 556;
+      canvas.width = width * 2;
+      canvas.height = height * 2;
       const context = canvas.getContext('2d');
       if (!context) throw new Error('No s’ha pogut preparar la gràfica.');
       context.fillStyle = '#ffffff';
@@ -345,7 +345,7 @@ const SeguimentWord = (() => {
     }
   }
 
-  function addImageParagraph(doc, relationshipId, altText, sample) {
+  function addImageParagraph(doc, relationshipId, altText, sample, options = {}) {
     const p = paragraph(doc, '', sample, false);
     const pPr = children(p, 'pPr')[0] || create(doc, 'pPr');
     if (!children(pPr, 'jc').length) {
@@ -363,7 +363,7 @@ const SeguimentWord = (() => {
     inline.setAttribute('distR', '0');
     const extent = createNs(doc, WP, 'wp', 'extent');
     const chartWidth = Math.min(5486400, pageContentWidth(doc) * 635);
-    const chartHeight = Math.round(chartWidth * 556 / 1140);
+    const chartHeight = Math.round(chartWidth * (options.height || 278) / (options.width || 570));
     extent.setAttribute('cx', String(chartWidth));
     extent.setAttribute('cy', String(chartHeight));
     inline.append(extent);
@@ -371,7 +371,7 @@ const SeguimentWord = (() => {
       .map(node => Number(node.getAttribute('id')) || 0);
     const docPr = createNs(doc, WP, 'wp', 'docPr');
     docPr.setAttribute('id', String(Math.max(0, ...existingIds) + 1));
-    docPr.setAttribute('name', 'Gràfica de tendència trimestral');
+    docPr.setAttribute('name', options.caption || 'Gràfica de tendència trimestral');
     docPr.setAttribute('descr', altText || 'Gràfica de tendència trimestral d’aprovats i destacats.');
     inline.append(docPr);
     const frameProperties = createNs(doc, WP, 'wp', 'cNvGraphicFramePr');
@@ -387,7 +387,7 @@ const SeguimentWord = (() => {
     const nonVisual = createNs(doc, PIC, 'pic', 'nvPicPr');
     const nonVisualProperties = createNs(doc, PIC, 'pic', 'cNvPr');
     nonVisualProperties.setAttribute('id', '0');
-    nonVisualProperties.setAttribute('name', 'seguiment-tendencia.png');
+    nonVisualProperties.setAttribute('name', options.filename || 'seguiment-tendencia.png');
     nonVisual.append(nonVisualProperties);
     nonVisual.append(createNs(doc, PIC, 'pic', 'cNvPicPr'));
     picture.append(nonVisual);
@@ -465,6 +465,7 @@ const SeguimentWord = (() => {
   function replacePlaceholders(doc, content, relationships) {
     const body = doc.getElementsByTagNameNS(W, 'body')[0];
     let statsTable = null;
+    let groupTable = null;
     for (const p of children(body, 'p')) {
       const match = p.textContent.match(/^\{\{([\w]+)\}\}$/);
       if (!match) continue;
@@ -480,6 +481,7 @@ const SeguimentWord = (() => {
         for (const row of value) table.append(dataRow(doc, header, row));
         layoutTable(table, key, pageContentWidth(doc));
         if (key === 'resultats') statsTable = table;
+        if (key === 'grups') groupTable = table;
       } else if (key === 'identitat') {
         p.before(identityTable(doc, value));
       } else if (key === 'pi' && content.piLink?.url) {
@@ -495,7 +497,7 @@ const SeguimentWord = (() => {
       }
       p.remove();
     }
-    return {body, statsTable};
+    return {body, statsTable, groupTable};
   }
 
   async function build(content) {
@@ -503,7 +505,7 @@ const SeguimentWord = (() => {
     const doc = decodeXml(template[PATH]);
     const relationships = decodeXml(template[REL_PATH]);
     const contentTypes = decodeXml(template[TYPES_PATH]);
-    const {body, statsTable} = replacePlaceholders(doc, content, relationships);
+    const {body, statsTable, groupTable} = replacePlaceholders(doc, content, relationships);
     normalizeSectionMeasurements(doc);
     adaptFooterStage(template, content.stage);
     ensureDrawingNamespaces(doc);
@@ -528,7 +530,28 @@ const SeguimentWord = (() => {
       extraFiles.push(['word/media/seguiment-tendencia.png', chartBytes]);
     }
 
+    const comparisonImages = [];
+    if (groupTable && content.comparisonCharts?.length) {
+      ensureDefaultType(contentTypes, 'png', 'image/png');
+      let insertionPoint = groupTable;
+      for (const [index, chart] of content.comparisonCharts.entries()) {
+        const filename = 'seguiment-comparativa-' + (index + 1) + '.png';
+        const png = await svgToPng(chart.svg, chart.width, chart.height);
+        const relationshipId = addRelationship(relationships, R + '/image', 'media/' + filename);
+        const caption = paragraph(doc, chart.caption, null);
+        setProperty(properties(caption, 'pPr'), 'pStyle', {val:'Caption'});
+        const imageParagraph = addImageParagraph(doc, relationshipId,
+          chart.caption + '. Percentatges finals d’aprovats i destacats; referències del 70% i del 30%.',
+          null, {...chart, filename});
+        insertionPoint.after(caption, imageParagraph);
+        insertionPoint = imageParagraph;
+        comparisonImages.push(imageParagraph);
+        extraFiles.push(['word/media/' + filename, png]);
+      }
+    }
     layoutBody(body);
+    // Each comparison panel may flow to the next page independently.
+    for (const image of comparisonImages) setProperty(properties(image, 'pPr'), 'keepNext', {val:0});
     if (template['word/settings.xml']) {
       const settings = decodeXml(template['word/settings.xml']);
       setProperty(settings.documentElement, 'updateFields', {val:'true'});

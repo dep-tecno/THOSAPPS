@@ -501,6 +501,70 @@
     return rows;
   }
 
+  function comparisonCharts(groups, stage) {
+    const overall = globalFinal(groups, stage);
+    const entries = groups.map(group => ({name:group.name, summary:groupFinal(group, stage)}));
+    entries.push({name:'Global', summary:overall.pending ? null : overall, global:true});
+    const charts = [];
+    // Keep labels readable on paper without imposing a limit on selected groups.
+    for (let start = 0; start < entries.length; start += 6) {
+      const rows = entries.slice(start, start + 6);
+      const width = 760;
+      const top = 76;
+      const bottom = top + rows.length * 64;
+      const height = bottom + 62;
+      const left = 178;
+      const plotWidth = 486;
+      const x = value => left + value * plotWidth / 100;
+      let marks = '';
+      rows.forEach((row, index) => {
+        if (row.global) marks += '<rect x="12" y="' + (top + index * 64) + '" width="736" height="60" rx="6" fill="#EFF4F2"/>';
+      });
+      for (const tick of [0,20,40,60,80,100]) {
+        marks += '<line x1="' + x(tick) + '" y1="' + top + '" x2="' + x(tick) + '" y2="' + bottom
+          + '" stroke="#D8E0E2"/><text x="' + x(tick) + '" y="' + (top - 12)
+          + '" text-anchor="middle" font-size="17" fill="#4B5966">' + tick + '%</text>';
+      }
+      for (const metric of [{key:'aprovats', target:70, color:'#087052'}, {key:'destacats', target:30, color:'#245AAF'}]) {
+        marks += '<line x1="' + x(metric.target) + '" y1="' + top + '" x2="' + x(metric.target)
+          + '" y2="' + bottom + '" stroke="' + metric.color + '" stroke-width="2" stroke-dasharray="6 5"/>';
+      }
+      rows.forEach((row, index) => {
+        const rowY = top + index * 64;
+        const label = row.name.length > 17 ? row.name.slice(0, 16) + '…' : row.name;
+        marks += '<text x="164" y="' + (rowY + 31) + '" text-anchor="end" font-size="18"'
+          + (row.global ? ' font-weight="bold"' : '') + ' fill="#202B33"><title>' + esc(row.name)
+          + '</title>' + esc(label) + '</text>';
+        const metrics = [{key:'aprovats', color:'#087052'}, {key:'destacats', color:'#245AAF'}];
+        metrics.forEach((metric, metricIndex) => {
+          const value = finalPercent(row.summary, metric.key, stage);
+          const barY = rowY + 8 + metricIndex * 23;
+          if (value === null) return;
+          marks += '<rect x="' + left + '" y="' + barY + '" width="' + (value * plotWidth / 100)
+            + '" height="16" rx="3" fill="' + metric.color + '"/>'
+            + '<text x="' + (x(value) + 8) + '" y="' + (barY + 14)
+            + '" font-size="17" fill="#202B33">' + esc(formatPercent(value)) + '</text>';
+        });
+        if (!row.summary || !row.summary.total) marks += '<text x="' + (left + 10) + '" y="' + (rowY + 31)
+          + '" font-size="17" fill="#4B5966">' + (!row.summary ? 'Pendent de revisió' : 'Sense dades') + '</text>';
+      });
+      const caption = 'Resultats finals per grup i Global'
+        + (entries.length > 6 ? ' (' + (charts.length + 1) + '/' + Math.ceil(entries.length / 6) + ')' : '');
+      const legendY = height - 19;
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height
+        + '" viewBox="0 0 ' + width + ' ' + height + '" font-family="Arial, sans-serif" role="img" aria-label="'
+        + esc(caption) + '"><title>' + esc(caption) + '</title><rect width="760" height="' + height + '" fill="#FFFFFF"/>'
+        + '<text x="178" y="25" font-size="17" fill="#087052">Referència aprovats: 70%</text>'
+        + '<text x="455" y="25" font-size="17" fill="#245AAF">Referència destacats: 30%</text>'
+        + marks + '<rect x="178" y="' + (legendY - 13) + '" width="23" height="14" rx="2" fill="#087052"/>'
+        + '<text x="210" y="' + legendY + '" font-size="18" fill="#202B33">Aprovats</text>'
+        + '<rect x="385" y="' + (legendY - 13) + '" width="23" height="14" rx="2" fill="#245AAF"/>'
+        + '<text x="417" y="' + legendY + '" font-size="18" fill="#202B33">Destacats</text></svg>';
+      charts.push({svg, width, height, caption});
+    }
+    return charts;
+  }
+
   function svgTrend(group, stage, forWord = false) {
     const evaluations = ['t1','t2','t3'].map(key =>
       group.evaluations.find(item => item.key === key)
@@ -691,6 +755,8 @@
       + '<div class="scroll"><table><thead><tr><th>Grup</th>' + headers.map(item => '<th>' + esc(item) + '</th>').join('')
       + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map(cell => '<td>' + esc(cell) + '</td>').join('') + '</tr>').join('')
       + '</tbody></table></div>'
+      + comparisonCharts(groups, stage).map(chart => '<figure class="scroll"><figcaption>' + esc(chart.caption)
+        + '</figcaption>' + chart.svg + '</figure>').join('')
       + renderThresholdForms(groups, stage)
       + groupCards;
   }
@@ -1109,6 +1175,7 @@
       millora:selectedText(group.improvementSelections,group.improvementOther),
       observacions:group.otherObservations,
       chart,
+      comparisonCharts:comparisonCharts(selectedGroups(),stage),
       finalSummary:finalText
     };
   }
