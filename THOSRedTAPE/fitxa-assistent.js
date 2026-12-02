@@ -70,6 +70,7 @@ const techAliases = [
 ];
 const techName = 'Tecnologia i Digitalització';
 const historyName = 'Ciències Socials: Geografia i Història';
+const religionName = 'Religió catòlica';
 const techFont = font;
 const historyAliases = [
   ['Primeres civilitzacions','egipte|mesopotamia|faraons'],
@@ -84,7 +85,7 @@ let loadedSheet;
 let restoredSheet=null;
 const courseNames=['1r','2n','3r','4t'];
 function sheetsForCourse(){
-  let catalog=s.stage==='ESO'?catalegESO:s.stage==='BATX'?catalegBATX:[];
+  let catalog=s.stage==='ESO'?[...catalegESO,...catalegReligioESO]:s.stage==='BATX'?[...catalegBATX,...catalegReligioBATX]:[];
   if(s.stage==='BATX'&&s.year==='2n'&&Number(s.academic.slice(0,4))<2027){
     const oldNames=new Set(catalegBATX171.map(sheet=>sheet.names[0]));
     catalog=[...catalog.filter(sheet=>!oldNames.has(sheet.names[0])),...catalegBATX171];
@@ -92,7 +93,7 @@ function sheetsForCourse(){
   return catalog.filter(sheet=>sheet.years.includes(s.year[0]));
 }
 function sheetsForStage(){
-  let catalog=s.stage==='ESO'?catalegESO:s.stage==='BATX'?catalegBATX:[];
+  let catalog=s.stage==='ESO'?[...catalegESO,...catalegReligioESO]:s.stage==='BATX'?[...catalegBATX,...catalegReligioBATX]:[];
   if(s.stage==='BATX'&&s.year==='2n'&&Number(s.academic.slice(0,4))<2027){const oldNames=new Set(catalegBATX171.map(sheet=>sheet.names[0]));catalog=[...catalog.filter(sheet=>!oldNames.has(sheet.names[0])),...catalegBATX171];}
   return catalog;
 }
@@ -115,21 +116,22 @@ function changeSubject(name, sourceSheet=null) {
   loadedSheet=sheet;
   const isTech=s.stage==='ESO' && name===techName;
   const isHistory=s.stage==='ESO' && sheet.sheet==='Geog. i Hist. 1i2';
+  const isReligion=name===religionName;
   curriculumActiu=isTech?curriculum:isHistory?historia:sheet;
   topicAliases=isTech?techAliases:isHistory?historyAliases:[];
   profiles=isCenterOptative()?(curriculumActiu.profiles||[]):orientationProfiles(name,s.year)??(isTech?techProfiles:curriculumActiu.profiles);
-  font=isTech?techFont:isHistory?historia.font:s.stage==='BATX'
+  font=isTech?techFont:isHistory?historia.font:sheet.font|| (s.stage==='BATX'
     ?'https://xtec.gencat.cat/ca/curriculum/batxillerat/curriculum-171-2022/'
-    :'https://xtec.gencat.cat/ca/curriculum/eso/curriculum-175-2022/';
+    :'https://xtec.gencat.cat/ca/curriculum/eso/curriculum-175-2022/');
   s.ce=curriculumActiu.ces.map(()=>true);
   s.criteria=curriculumActiu.ces.map(c=>c.criteria.map(()=>true));
   s.criterionTexts=curriculumActiu.ces.map(c=>[...c.criteria]);
   s.sa=[]; selectedTopics.clear();topicSabers.clear();customTopics.clear();selectedMergeSA.clear();nextTopicId=profiles.length;
   choosingTopics=true;
-  const normativa=s.stage==='BATX'
+  const normativa=isReligion?sheet.normativa:s.stage==='BATX'
     ?(sheet.normativa.startsWith('Decret')?sheet.normativa:'Decrets 171/2022 i 103/2026')
     :'Decret 175/2022, annex 3';
-  s.bib=normativa+'. '+name+(isCenterOptative()?' (matèria mare de l’optativa «'+displaySubject()+'»).':'.')+'\n'+font;
+  s.bib=(isReligion?sheet.normativa+'. '+sheet.source+'. ':normativa+'. ')+name+(isCenterOptative()?' (matèria mare de l’optativa «'+displaySubject()+'»).':'.')+'\n'+font;
   instruments[0]=isHistory?'Projectes de recerca històrica i geogràfica':isTech?'Projectes i prototips':'Projectes i treballs de la matèria';
 }
 function normalizedWords(text) {
@@ -203,6 +205,14 @@ const techSituationTitles={
   'Programació i control':'Com automatitzem un sistema?',
   'Maquinari i xarxes':'Com es comuniquen els dispositius?',
   'Entorn virtual i seguretat':'Com protegim la nostra informació digital?'
+};
+const religionSituationTitles={
+  'Dignitat i projecte personal':'Com podem construir un projecte de vida amb sentit i dignitat?',
+  'Cosmovisió, identitat cristiana i expressió cultural':'Com dialoguen la tradició cristiana i les cultures que ens envolten?',
+  'Cura de les persones i del planeta':'Com podem contribuir a una societat més justa, inclusiva i sostenible?',
+  'Vocació i projecte vital':'Com construïm un projecte vital i professional amb sentit?',
+  'Diàleg entre fe, raó i cultura':'Com dialoguen la fe, la raó i les expressions culturals?',
+  'Compromís crític en la societat':'Com podem respondre als reptes socials i ambientals del món actual?'
 };
 const orientationGroupKey=profile=>profile[3]+'|'+profile[4]+'|'+(profile[7]||profile[4]);
 function topicSaberControls(id,visible){
@@ -317,7 +327,7 @@ function proposeOrientationSituations(){
   additions.forEach(({key,group,ids},index)=>{
     const sab=[...new Set(ids.flatMap(selectedSabersForTopic))].sort((a,b)=>a-b);
     const custom=group.custom;
-    const title=custom?group.section:(curriculumSubject()===techName&&techSituationTitles[group.section])||'Repte: '+group.section;
+    const title=custom?group.section:(curriculumSubject()===techName&&techSituationTitles[group.section])||(curriculumSubject()===religionName&&religionSituationTitles[group.section])||'Repte: '+group.section;
     const share=Math.floor(available/additions.length)+(index<available%additions.length?1:0);
     const hours=custom?Math.min(share,2+2*sab.length):share;
     kept.push({id:crypto.randomUUID(),competenciaIds:suggestCompetencies(title,sab),
@@ -329,7 +339,8 @@ function proposeOrientationSituations(){
   });
   s.sa=kept;
 }
-function motherChoices(){return catalegESO.flatMap((sheet,index)=>sheet.names.map(name=>({sheet,index,name})));}
+function motherCatalog(){return [...catalegESO,...catalegReligioESO];}
+function motherChoices(){return motherCatalog().flatMap((sheet,index)=>sheet.names.map(name=>({sheet,index,name})));}
 function currentMotherChoice(){const entry=motherChoices().find(x=>x.sheet.sheet===s.motherSheet&&x.name===s.motherSubject);return entry?JSON.stringify([entry.index,entry.name]):'';}
 function motherSelect(){const choices=motherChoices().map(x=>{const courses=x.sheet.years.map(y=>courseNames[Number(y)-1]).join('–');return '<option value="'+esc(JSON.stringify([x.index,x.name]))+'" '+(currentMotherChoice()===JSON.stringify([x.index,x.name])?'selected':'')+'>'+esc(x.name+' · '+courses+' d’ESO')+'</option>';}).join('');return '<label>Matèria mare per al currículum de referència<select data-key="motherChoice"><option value="">Selecciona la matèria mare</option>'+choices+'</select></label>';}
 function first(){
@@ -606,7 +617,7 @@ if(d.topic!==undefined){const id=Number(d.topic),card=el.closest('.topic-card');
 if(d.key==='motherChoice'){
   if(!el.value){s.motherChoice='';s.motherSubject='';s.motherSheet='';draw();return;}
   if((s.sa.length||selectedTopics.size)&&!window.confirm('Canviar la matèria mare substituirà les SA i les seleccions curriculars. Vols continuar?')){el.value=currentMotherChoice();return;}
-  const [index,name]=JSON.parse(el.value),sheet=catalegESO[Number(index)];
+  const [index,name]=JSON.parse(el.value),sheet=motherCatalog()[Number(index)];
   if(!sheet||!sheet.names.includes(name)){q('notice').textContent='No s’ha trobat la matèria mare al catàleg local.';return;}
   s.motherChoice=el.value;s.motherSubject=name;s.motherSheet=sheet.sheet;changeSubject(name,sheet);draw();return;
 }

@@ -48,7 +48,7 @@ async function readFitxaProject(file){
     q('import-summary').textContent=[id.professor,id.materia,id.materiaMare?'Matèria mare: '+id.materiaMare:'',id.tipusMateria==='optativa-centre'?'Proposta de 4 mesos':'',id.nivell+' '+id.etapa,id.cursAcademic,project.planificacio.situacions.length+' SA'].filter(Boolean).join(' · ');
     q('import-catalog').textContent='Es recuperarà el currículum desat al projecte i totes les seleccions de la Fitxa.';
     // Comparar amb el catàleg instal·lat sense canviar l'estat del professor.
-    let list=id.etapa==='ESO'?catalegESO:catalegBATX;
+    let list=id.etapa==='ESO'?[...catalegESO,...catalegReligioESO]:[...catalegBATX,...catalegReligioBATX];
     if(id.etapa==='BATX'&&id.nivell==='2n'&&Number(id.cursAcademic.slice(0,4))<2027){
       const oldNames=new Set(catalegBATX171.map(x=>x.names[0]));list=[...list.filter(x=>!oldNames.has(x.names[0])),...catalegBATX171];
     }
