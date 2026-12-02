@@ -52,7 +52,7 @@ const SeguimentWord = (() => {
   }
 
   function formatParagraph(p, {size = 22, bold = false, color = '202B33', align = 'left', before = 0,
-    after = 100, keepNext = false, heading = '', breakBefore = false} = {}) {
+    after = 120, keepNext = false, heading = '', breakBefore = false} = {}) {
     const pr = properties(p, 'pPr');
     for (const tag of ['tabs', 'numPr', 'pBdr', 'framePr', 'contextualSpacing']) {
       children(pr, tag).forEach(node => node.remove());
@@ -62,7 +62,7 @@ const SeguimentWord = (() => {
     setProperty(pr, 'keepLines', {val:heading ? 1 : 0});
     setProperty(pr, 'pageBreakBefore', {val:breakBefore ? 1 : 0});
     setProperty(pr, 'widowControl');
-    setProperty(pr, 'spacing', {before, after, line:260, lineRule:'auto'});
+    setProperty(pr, 'spacing', {before, after, line:276, lineRule:'auto'});
     setProperty(pr, 'ind', {left:0, right:0, firstLine:0});
     setProperty(pr, 'jc', {val:align});
     // Paragraph-mark formatting must agree with the text runs.
@@ -97,7 +97,7 @@ const SeguimentWord = (() => {
     const count = children(rows[0], 'tc').length;
     // Units and observations need prose space; statistical columns need enough
     // room for the longer Batxillerat labels as well as ESO categories.
-    const weights = key === 'hores' ? [34, 13, 13, 40]
+    const weights = key === 'identitat' ? [25, 75] : key === 'hores' ? [34, 13, 13, 40]
       : key === 'resultats' ? [23, 12, 13, 13, 15, 12, 12]
       : [15, 13, 14, 14, 18, 13, 13];
     const total = weights.slice(0, count).reduce((sum, value) => sum + value, 0);
@@ -126,7 +126,8 @@ const SeguimentWord = (() => {
     }));
     table.insertBefore(grid, rows[0]);
     rows.forEach((row, rowIndex) => {
-      const header = rowIndex === 0;
+      const identity = key === 'identitat';
+      const header = !identity && rowIndex === 0;
       const rowPr = properties(row, 'trPr');
       children(rowPr, 'trHeight').forEach(node => node.remove());
       children(rowPr, 'tblHeader').forEach(node => node.remove());
@@ -142,10 +143,12 @@ const SeguimentWord = (() => {
         setProperty(cellPr, 'tcW', {w:widths[cellIndex], type:'dxa'});
         setProperty(cellPr, 'vAlign', {val:header ? 'center' : 'top'});
         setProperty(cellPr, 'textDirection', {val:'lrTb'});
-        setProperty(cellPr, 'shd', {val:'clear', fill:header ? 'E4ECE9' : summary ? 'EFF4F2' : 'FFFFFF'});
+        setProperty(cellPr, 'shd', {val:'clear', fill:header || (identity && cellIndex === 0) ? 'E4ECE9'
+          : summary ? 'EFF4F2' : !identity && rowIndex % 2 === 0 ? 'F7F9F8' : 'FFFFFF'});
         for (const p of children(cell, 'p')) formatParagraph(p, {
-          size:key === 'hores' ? 21 : 20, bold:header || summary, after:20,
-          align:cellIndex === 0 || (key === 'hores' && cellIndex === 3) ? 'left' : 'center',
+          size:identity ? 22 : key === 'hores' ? 21 : 20,
+          bold:header || summary || (identity && cellIndex === 0), after:20,
+          align:identity || cellIndex === 0 || (key === 'hores' && cellIndex === 3) ? 'left' : 'center',
           keepNext:header
         });
       });
@@ -163,15 +166,22 @@ const SeguimentWord = (() => {
       }
       const section = text.match(/^(\d+)\.(?:(\d+)\s+|\s*)(?=[A-ZÀ-Ü])/);
       const heading = section && Number(section[1]) <= 11;
+      const style = children(children(p, 'pPr')[0] || p, 'pStyle')[0]?.getAttributeNS(W, 'val');
       if (first) {
-        formatParagraph(p, {size:32, bold:true, color:'155C50', after:240, keepNext:true, heading:'Title'});
+        formatParagraph(p, {size:34, bold:true, color:'155C50', after:260, keepNext:true, heading:'Title'});
       } else if (heading) {
         const subsection = !!section[2];
-        formatParagraph(p, {size:subsection ? 23 : 25, bold:true, color:'155C50', before:subsection ? 160 : 240,
-          after:100, keepNext:true, heading:subsection ? 'Heading3' : 'Heading2',
+        formatParagraph(p, {size:subsection ? 23 : 26, bold:true, color:'155C50', before:subsection ? 180 : 280,
+          after:140, keepNext:true, heading:subsection ? 'Heading3' : 'Heading2',
           breakBefore:!subsection && [4, 6, 7].includes(Number(section[1]))});
+        if (!subsection) {
+          const border = setProperty(properties(p, 'pPr'), 'pBdr');
+          setProperty(border, 'bottom', {val:'single', sz:4, space:5, color:'C8D9D2'});
+        }
+      } else if (style === 'Caption') {
+        formatParagraph(p, {size:21, bold:true, color:'445A50', before:180, after:60, keepNext:true, heading:'Caption'});
       } else {
-        formatParagraph(p, {align:hasDrawing ? 'center' : 'left', after:hasDrawing ? 60 : 100, keepNext:hasDrawing});
+        formatParagraph(p, {align:hasDrawing ? 'center' : 'left', after:hasDrawing ? 100 : 120, keepNext:hasDrawing});
       }
       first = false;
     }
@@ -179,6 +189,23 @@ const SeguimentWord = (() => {
       const introduction = table.previousElementSibling;
       if (introduction?.localName === 'p') setProperty(properties(introduction, 'pPr'), 'keepNext');
     }
+  }
+
+  function identityTable(doc, value) {
+    const table = create(doc, 'tbl');
+    for (const line of String(value || '').split(/\r?\n/).filter(line => line.trim())) {
+      const separator = line.indexOf(':');
+      const values = separator < 0 ? ['', line] : [line.slice(0, separator), line.slice(separator + 1).trim()];
+      const row = create(doc, 'tr');
+      for (const value of values) {
+        const cell = create(doc, 'tc');
+        cell.append(paragraph(doc, value, null));
+        row.append(cell);
+      }
+      table.append(row);
+    }
+    if (children(table, 'tr').length) layoutTable(table, 'identitat', pageContentWidth(doc));
+    return table;
   }
 
   function paragraph(doc, value, sample, copyRunProperties = true) {
@@ -453,6 +480,8 @@ const SeguimentWord = (() => {
         for (const row of value) table.append(dataRow(doc, header, row));
         layoutTable(table, key, pageContentWidth(doc));
         if (key === 'resultats') statsTable = table;
+      } else if (key === 'identitat') {
+        p.before(identityTable(doc, value));
       } else if (key === 'pi' && content.piLink?.url) {
         const relationshipId = addRelationship(
           relationships,
@@ -490,9 +519,10 @@ const SeguimentWord = (() => {
         'Tendència trimestral. Final del curs: ' + (content.finalSummary || 'pendent.'),
         null
       );
+      const caption = paragraph(doc, 'Evolució trimestral del grup', null);
+      setProperty(properties(caption, 'pPr'), 'pStyle', {val:'Caption'});
       const finalParagraph = paragraph(doc, content.finalSummary || '', null);
-      if (statsTable.nextSibling) body.insertBefore(imageParagraph, statsTable.nextSibling);
-      else body.append(imageParagraph);
+      statsTable.after(caption, imageParagraph);
       if (imageParagraph.nextSibling) body.insertBefore(finalParagraph, imageParagraph.nextSibling);
       else body.append(finalParagraph);
       extraFiles.push(['word/media/seguiment-tendencia.png', chartBytes]);

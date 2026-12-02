@@ -501,7 +501,7 @@
     return rows;
   }
 
-  function svgTrend(group, stage) {
+  function svgTrend(group, stage, forWord = false) {
     const evaluations = ['t1','t2','t3'].map(key =>
       group.evaluations.find(item => item.key === key)
     );
@@ -546,7 +546,11 @@
       ? '<line x1="92" y1="258" x2="118" y2="258" stroke="#00e676" stroke-width="3"/><text x="124" y="262" fill="#e2e8f0" font-size="12">Aprovats</text>'
         + '<line x1="230" y1="258" x2="256" y2="258" stroke="#75f0b2" stroke-width="3"/><text x="262" y="262" fill="#e2e8f0" font-size="12">Destacats</text>'
       : '';
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 570 278" role="img" aria-label="Tendència trimestral del grup ' + esc(group.name) + '">'
+    if (!summaries.some(summary => summary && summary.total > 0)) {
+      marks += '<text x="286" y="142" text-anchor="middle" fill="#e2e8f0" font-size="13">'
+        + 'Sense dades trimestrals per representar</text>';
+    }
+    let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="570" height="278" viewBox="0 0 570 278" font-family="Arial, sans-serif" role="img" aria-label="Tendència trimestral del grup ' + esc(group.name) + '">'
       + '<title>Tendència trimestral del grup ' + esc(group.name) + '</title>'
       + marks + '<line x1="62" y1="54" x2="62" y2="226" stroke="#aab2c0"/>'
       + '<line x1="62" y1="226" x2="526" y2="226" stroke="#aab2c0"/>'
@@ -555,6 +559,20 @@
       + '<text x="480" y="245" text-anchor="middle" fill="#e2e8f0" font-size="12">3r trimestre</text>'
       + '<text x="14" y="140" transform="rotate(-90 14 140)" text-anchor="middle" fill="#aab2c0" font-size="12">% de l’alumnat</text>'
       + legend + '</svg>';
+    if (forWord) {
+      // The app palette is designed for a dark screen. The editable Word uses
+      // a white page, so export a dedicated high-contrast version of the chart.
+      const palette = {'#00e676':'#087052', '#75f0b2':'#245AAF', '#e2e8f0':'#202B33',
+        '#aab2c0':'#4B5966', '#687286':'#9BA7AE'};
+      svg = svg.replace(/#(?:00e676|75f0b2|e2e8f0|aab2c0|687286)/g, color => palette[color]);
+      svg = svg.replace('</title>', '</title><rect width="570" height="278" fill="#ffffff"/>');
+      svg = svg.replace('</svg>',
+        '<line x1="64" y1="24" x2="88" y2="24" stroke="#087052" stroke-width="2" stroke-dasharray="5 4"/>'
+        + '<text x="94" y="28" fill="#202B33" font-size="11">Referència aprovats: 70%</text>'
+        + '<line x1="318" y1="24" x2="342" y2="24" stroke="#245AAF" stroke-width="2" stroke-dasharray="5 4"/>'
+        + '<text x="348" y="28" fill="#202B33" font-size="11">Referència destacats: 30%</text></svg>');
+    }
+    return svg;
   }
 
   function reviewFor(group, metric) {
@@ -1055,14 +1073,14 @@
         approved:finalSummary ? finalPercent(finalSummary,'aprovats',stage) : null,
         standout:finalSummary ? finalPercent(finalSummary,'destacats',stage) : null
       },
-      svg:svgTrend(group,stage)
+      svg:svgTrend(group,stage,true)
     };
     const finalText = !finalSummary
       ? 'Final del curs: pendent de revisar.'
       : !finalSummary.total
         ? 'Final del curs: sense dades.'
-        : 'Final del curs · ' + finalSummary.total + ' alumnes · Aprovats '
-          + formatPercent(chart.final.approved) + ' · Destacats ' + formatPercent(chart.final.standout) + '.';
+        : 'Final del curs: ' + finalSummary.total + ' alumnes. Aprovats: '
+          + formatPercent(chart.final.approved) + '. Destacats: ' + formatPercent(chart.final.standout) + '.';
     return {
       stage,
       identitat:[
