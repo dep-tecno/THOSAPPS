@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1117">
+<title>Avaluació i seguiment d’assignatura per grup · THOSredTAPE</title>
+<link rel="stylesheet" href="thosredtape-theme.css?v=6">
+<style>
+#programacio{width:min(1120px,100%);margin:0 auto;padding:clamp(28px,5vw,58px) clamp(18px,4vw,48px)}
+#programacio h1{font-size:clamp(30px,5vw,44px);line-height:1.12;letter-spacing:-.03em}
+#programacio .intro{max-width:760px;color:var(--muted);line-height:1.6}
+#programacio .step-track{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0;color:var(--muted);font-size:13px}
+#programacio .step-track span{padding:7px 10px;border:1px solid var(--border);border-radius:999px}
+#programacio .step-track .current{color:var(--green);border-color:#00e67666;background:#00e67610}
+#programacio .box{padding:clamp(18px,3vw,30px)}
+#programacio fieldset{min-width:0;margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:12px}
+#programacio legend{padding:0 6px}
+#programacio label{display:block;margin:10px 0}
+#programacio label>small{display:block;color:var(--muted);font-weight:400;margin-top:4px}
+#programacio input:not([type=checkbox]),#programacio textarea,#programacio select{display:block;width:100%;font:inherit;padding:10px;border:1px solid #3a4055;border-radius:8px;color:var(--text);background:var(--panel-raised)}
+#programacio input[type=number]{min-width:6rem}
+#programacio input[type=checkbox]{accent-color:var(--green)}
+#programacio .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+#programacio .tools,#programacio .actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0}
+#programacio .actions{justify-content:space-between}
+#programacio .scroll{max-width:100%;overflow:auto}
+#programacio table{width:100%;border-collapse:collapse;font-size:14px}
+#programacio th,#programacio td{padding:9px;text-align:left;vertical-align:top;border-bottom:1px solid var(--border)}
+#programacio th{background:var(--panel-raised);white-space:nowrap}
+#programacio .check{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--panel)}
+#programacio .check input{margin-top:5px}
+#programacio .check span{font-weight:400;line-height:1.45}
+#programacio .sheet-list,#programacio .option-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:8px}
+#programacio .notice{padding:12px 14px;border:1px solid #687286;border-radius:10px;background:#22263a;color:var(--text);line-height:1.5}
+#programacio .notice.warning{border-color:#ffb48e66;color:#ffcfb4;background:#ffb48e0c}
+#programacio .muted,#programacio .hint{color:var(--muted);line-height:1.5}
+#programacio .group-card{margin:14px 0;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--panel)}
+#programacio .group-card>summary{cursor:pointer;font-size:17px;font-weight:700}
+#programacio .group-card h3{margin-top:22px;font-size:16px}
+#programacio .data-total{font-weight:700;color:var(--green)}
+#programacio .student-list{padding:12px;background:var(--panel-raised);border-radius:10px}
+#programacio .student-row{display:flex;gap:10px;align-items:center;padding:6px 0}
+#programacio .report-text{white-space:pre-wrap;overflow-wrap:anywhere}
+#programacio #status{min-height:1.5em;color:#ffb48e}
+#programacio a{color:var(--green)}
+#programacio [hidden]{display:none!important}
+@media(max-width:600px){#programacio{padding:24px 16px}#programacio table{font-size:12px}#programacio th,#programacio td{padding:7px}}
+</style>
+</head>
+<body>
+<main id="programacio">
+<header><a class="brand" href="index.html"><span>THOS</span>redTAPE</a><a class="back-link" href="index.html">← Tràmits</a></header>
+<h1>Avaluació i seguiment d’assignatura per grup</h1>
+<p class="intro">Carrega el JSON de la Fitxa d’inici i el full de càlcul de notes. Revisa les dades de cada grup i prepara un Word editable al dispositiu.</p>
+<div id="steps" class="step-track" aria-label="Progrés del tràmit"></div>
+<section id="screen" class="box" aria-live="polite"></section>
+<p id="status" role="status" aria-live="polite"></p>
+<nav id="actions" class="actions" aria-label="Passos del seguiment"></nav>
+</main>
+<script src="fitxa-projecte.js"></script>
+<script src="seguiment-plantilla.js"></script>
+<script src="seguiment-word.js"></script>
+<script src="seguiment-excel.js"></script>
+<script src="seguiment-model.js"></script>
+<script src="seguiment-import.js"></script>
+<script src="seguiment-ui.js"></script>
+</body>
+</html>

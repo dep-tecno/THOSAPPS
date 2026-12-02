@@ -1,0 +1,383 @@
+'use strict';
+
+const SeguimentWord = (() => {
+  const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const REL = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const CT = 'http://schemas.openxmlformats.org/package/2006/content-types';
+  const WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
+  const A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+  const PIC = 'http://schemas.openxmlformats.org/drawingml/2006/picture';
+  const XMLNS = 'http://www.w3.org/2000/xmlns/';
+  const PATH = 'word/document.xml';
+  const REL_PATH = 'word/_rels/document.xml.rels';
+  const TYPES_PATH = '[Content_Types].xml';
+  const create = (doc, tag) => doc.createElementNS(W, 'w:' + tag);
+  const createNs = (doc, uri, prefix, tag) => doc.createElementNS(uri, prefix + ':' + tag);
+  const children = (node, tag) => [...node.children].filter(child => child.localName === tag);
+  const bytes = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+  const textBytes = value => new TextEncoder().encode(value);
+  const decodeXml = value => new DOMParser().parseFromString(new TextDecoder().decode(value), 'application/xml');
+
+  function paragraph(doc, value, sample, copyRunProperties = true) {
+    const p = create(doc, 'p');
+    const sourcePPr = sample && children(sample, 'pPr')[0];
+    if (sourcePPr) p.append(sourcePPr.cloneNode(true));
+    const r = create(doc, 'r');
+    const sourceRun = sample && children(sample, 'r')[0];
+    const sourceRPr = copyRunProperties && sourceRun && children(sourceRun, 'rPr')[0];
+    if (sourceRPr) r.append(sourceRPr.cloneNode(true));
+    const t = create(doc, 't');
+    t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+    t.textContent = String(value ?? '').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '');
+    r.append(t);
+    p.append(r);
+    return p;
+  }
+
+  function replaceCellText(cell, value) {
+    const texts = [...cell.getElementsByTagNameNS(W, 't')];
+    if (!texts.length) {
+      const p = create(cell.ownerDocument, 'p');
+      const r = create(cell.ownerDocument, 'r');
+      const t = create(cell.ownerDocument, 't');
+      t.textContent = String(value ?? '');
+      r.append(t);
+      p.append(r);
+      cell.append(p);
+      return;
+    }
+    texts[0].textContent = String(value ?? '');
+    texts.slice(1).forEach(node => node.textContent = '');
+  }
+
+  function setTableHeaders(header, labels) {
+    const cells = children(header, 'tc');
+    cells.forEach((cell, index) => {
+      if (labels?.[index] !== undefined) replaceCellText(cell, labels[index]);
+    });
+    let headerPr = children(header, 'trPr')[0];
+    if (!headerPr) {
+      headerPr = create(header.ownerDocument, 'trPr');
+      header.insertBefore(headerPr, header.firstChild);
+    }
+    if (!children(headerPr, 'tblHeader').length) headerPr.append(create(header.ownerDocument, 'tblHeader'));
+  }
+
+  function dataCell(doc, templateCell, value, sampleParagraph) {
+    const tc = create(doc, 'tc');
+    const tcPr = children(templateCell, 'tcPr')[0];
+    if (tcPr) {
+      const cloned = tcPr.cloneNode(true);
+      children(cloned, 'shd').forEach(shading => shading.remove());
+      tc.append(cloned);
+    }
+    const paragraphSample = children(templateCell, 'p')[0] || sampleParagraph;
+    for (const line of String(value ?? '').split(/\r?\n/)) {
+      tc.append(paragraph(doc, line, paragraphSample, false));
+    }
+    return tc;
+  }
+
+  function dataRow(doc, header, values) {
+    const tr = create(doc, 'tr');
+    const trPr = create(doc, 'trPr');
+    trPr.append(create(doc, 'cantSplit'));
+    tr.append(trPr);
+    const cells = children(header, 'tc');
+    const sampleParagraph = cells[0] && children(cells[0], 'p')[0];
+    cells.forEach((cell, index) => tr.append(dataCell(doc, cell, values[index], sampleParagraph)));
+    return tr;
+  }
+
+  function nextRelationshipId(rels) {
+    const ids = [...rels.documentElement.children]
+      .map(node => Number((node.getAttribute('Id') || '').match(/^rId(\d+)$/)?.[1] || 0));
+    return 'rId' + (Math.max(0, ...ids) + 1);
+  }
+
+  function addRelationship(rels, type, target, external = false) {
+    const id = nextRelationshipId(rels);
+    const relation = rels.createElementNS(REL, 'Relationship');
+    relation.setAttribute('Id', id);
+    relation.setAttribute('Type', type);
+    relation.setAttribute('Target', target);
+    if (external) relation.setAttribute('TargetMode', 'External');
+    rels.documentElement.append(relation);
+    return id;
+  }
+
+  function ensureDefaultType(types, extension, contentType) {
+    const exists = [...types.documentElement.children].some(node =>
+      node.localName === 'Default' && node.getAttribute('Extension') === extension
+    );
+    if (exists) return;
+    const entry = types.createElementNS(CT, 'Default');
+    entry.setAttribute('Extension', extension);
+    entry.setAttribute('ContentType', contentType);
+    const firstOverride = [...types.documentElement.children].find(node => node.localName === 'Override');
+    if (firstOverride) types.documentElement.insertBefore(entry, firstOverride);
+    else types.documentElement.append(entry);
+  }
+
+  function hyperlinkParagraph(doc, sample, link, relationshipId) {
+    const p = paragraph(doc, '', sample, false);
+    const rPr = create(doc, 'rPr');
+    const style = create(doc, 'rStyle');
+    style.setAttributeNS(W, 'w:val', 'Hyperlink');
+    rPr.append(style);
+    const hyperlink = create(doc, 'hyperlink');
+    hyperlink.setAttributeNS(R, 'r:id', relationshipId);
+    const run = create(doc, 'r');
+    run.append(rPr);
+    const t = create(doc, 't');
+    t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+    t.textContent = String(link.text || 'Carpeta de Diversitat del grup');
+    run.append(t);
+    hyperlink.append(run);
+    children(p, 'r').forEach(node => node.remove());
+    p.append(hyperlink);
+    return p;
+  }
+
+  async function svgToPng(svg) {
+    const source = URL.createObjectURL(new Blob([svg], {type:'image/svg+xml;charset=utf-8'}));
+    try {
+      const image = new Image();
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(new Error('No s’ha pogut preparar la gràfica.'));
+        image.src = source;
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = 1140;
+      canvas.height = 556;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('No s’ha pogut preparar la gràfica.');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (!png) throw new Error('No s’ha pogut preparar la gràfica.');
+      return new Uint8Array(await png.arrayBuffer());
+    } finally {
+      URL.revokeObjectURL(source);
+    }
+  }
+
+  function addImageParagraph(doc, relationshipId, altText, sample) {
+    const p = paragraph(doc, '', sample, false);
+    const pPr = children(p, 'pPr')[0] || create(doc, 'pPr');
+    if (!children(pPr, 'jc').length) {
+      const alignment = create(doc, 'jc');
+      alignment.setAttributeNS(W, 'w:val', 'center');
+      pPr.append(alignment);
+    }
+    if (!children(p, 'pPr').length) p.insertBefore(pPr, p.firstChild);
+
+    const drawing = create(doc, 'drawing');
+    const inline = createNs(doc, WP, 'wp', 'inline');
+    inline.setAttribute('distT', '0');
+    inline.setAttribute('distB', '0');
+    inline.setAttribute('distL', '0');
+    inline.setAttribute('distR', '0');
+    const extent = createNs(doc, WP, 'wp', 'extent');
+    extent.setAttribute('cx', '5486400');
+    extent.setAttribute('cy', '2679552');
+    inline.append(extent);
+    const existingIds = [...doc.getElementsByTagNameNS(WP, 'docPr')]
+      .map(node => Number(node.getAttribute('id')) || 0);
+    const docPr = createNs(doc, WP, 'wp', 'docPr');
+    docPr.setAttribute('id', String(Math.max(0, ...existingIds) + 1));
+    docPr.setAttribute('name', 'Gràfica de tendència trimestral');
+    docPr.setAttribute('descr', altText || 'Gràfica de tendència trimestral d’aprovats i destacats.');
+    inline.append(docPr);
+    const frameProperties = createNs(doc, WP, 'wp', 'cNvGraphicFramePr');
+    const frameLocks = createNs(doc, A, 'a', 'graphicFrameLocks');
+    frameLocks.setAttribute('noChangeAspect', '1');
+    frameProperties.append(frameLocks);
+    inline.append(frameProperties);
+
+    const graphic = createNs(doc, A, 'a', 'graphic');
+    const graphicData = createNs(doc, A, 'a', 'graphicData');
+    graphicData.setAttribute('uri', PIC);
+    const picture = createNs(doc, PIC, 'pic', 'pic');
+    const nonVisual = createNs(doc, PIC, 'pic', 'nvPicPr');
+    const nonVisualProperties = createNs(doc, PIC, 'pic', 'cNvPr');
+    nonVisualProperties.setAttribute('id', '0');
+    nonVisualProperties.setAttribute('name', 'seguiment-tendencia.png');
+    nonVisual.append(nonVisualProperties);
+    nonVisual.append(createNs(doc, PIC, 'pic', 'cNvPicPr'));
+    picture.append(nonVisual);
+    const fill = createNs(doc, PIC, 'pic', 'blipFill');
+    const blip = createNs(doc, A, 'a', 'blip');
+    blip.setAttributeNS(R, 'r:embed', relationshipId);
+    fill.append(blip);
+    const stretch = createNs(doc, A, 'a', 'stretch');
+    stretch.append(createNs(doc, A, 'a', 'fillRect'));
+    fill.append(stretch);
+    picture.append(fill);
+    const shape = createNs(doc, PIC, 'pic', 'spPr');
+    const transform = createNs(doc, A, 'a', 'xfrm');
+    const offset = createNs(doc, A, 'a', 'off');
+    offset.setAttribute('x', '0');
+    offset.setAttribute('y', '0');
+    const size = createNs(doc, A, 'a', 'ext');
+    size.setAttribute('cx', '5486400');
+    size.setAttribute('cy', '2679552');
+    transform.append(offset, size);
+    shape.append(transform);
+    const geometry = createNs(doc, A, 'a', 'prstGeom');
+    geometry.setAttribute('prst', 'rect');
+    geometry.append(createNs(doc, A, 'a', 'avLst'));
+    shape.append(geometry);
+    picture.append(shape);
+    graphicData.append(picture);
+    graphic.append(graphicData);
+    inline.append(graphic);
+    drawing.append(inline);
+    const run = create(doc, 'r');
+    run.append(drawing);
+    p.append(run);
+    return p;
+  }
+
+  function addPageBreaks(body) {
+    for (const p of children(body, 'p')) {
+      const text = p.textContent.trim();
+      if (!/^[467]\./.test(text)) continue;
+      let properties = children(p, 'pPr')[0];
+      if (!properties) {
+        properties = create(p.ownerDocument, 'pPr');
+        p.insertBefore(properties, p.firstChild);
+      }
+      let keepNext = children(properties, 'keepNext')[0];
+      let pageBreak = children(properties, 'pageBreakBefore')[0];
+      if (!keepNext) {
+        keepNext = create(p.ownerDocument, 'keepNext');
+        const style = children(properties, 'pStyle')[0];
+        const anchor = pageBreak || (style ? style.nextSibling : properties.firstChild);
+        properties.insertBefore(keepNext, anchor || null);
+      }
+      if (!pageBreak) {
+        pageBreak = create(p.ownerDocument, 'pageBreakBefore');
+        const keepLines = children(properties, 'keepLines')[0];
+        const anchor = keepLines ? keepLines.nextSibling : keepNext.nextSibling;
+        properties.insertBefore(pageBreak, anchor || null);
+      }
+    }
+  }
+
+  function ensureDrawingNamespaces(doc) {
+    const root = doc.documentElement;
+    for (const [prefix, namespace] of [['wp', WP], ['a', A], ['pic', PIC], ['r', R]]) {
+      if (root.lookupNamespaceURI(prefix) !== namespace) {
+        root.setAttributeNS(XMLNS, 'xmlns:' + prefix, namespace);
+      }
+    }
+  }
+
+  function normalizeSectionMeasurements(doc) {
+    for (const tag of ['pgMar', 'pgSz']) {
+      for (const element of doc.getElementsByTagNameNS(W, tag)) {
+        const names = tag === 'pgMar'
+          ? ['top', 'right', 'bottom', 'left', 'header', 'footer', 'gutter']
+          : ['w', 'h'];
+        for (const name of names) {
+          const value = element.getAttributeNS(W, name);
+          if (value === '') continue;
+          const numeric = Number(value);
+          if (Number.isFinite(numeric) && !Number.isInteger(numeric)) {
+            element.setAttributeNS(W, 'w:' + name, String(Math.round(numeric)));
+          }
+        }
+      }
+    }
+  }
+
+  function adaptFooterStage(template, stage) {
+    if (stage !== 'BATX') return;
+    for (const path of Object.keys(template).filter(name => /^word\/footer\d+\.xml$/.test(name))) {
+      const footer = decodeXml(template[path]);
+      for (const text of footer.getElementsByTagNameNS(W, 't')) {
+        text.textContent = text.textContent.replace(/\bESO\b/g, 'Batx');
+      }
+      template[path] = textBytes(new XMLSerializer().serializeToString(footer));
+    }
+  }
+
+  function replacePlaceholders(doc, content, relationships) {
+    const body = doc.getElementsByTagNameNS(W, 'body')[0];
+    let statsTable = null;
+    for (const p of children(body, 'p')) {
+      const match = p.textContent.match(/^\{\{([\w]+)\}\}$/);
+      if (!match) continue;
+      const key = match[1];
+      const value = content[key];
+      if (Array.isArray(value)) {
+        const table = p.nextElementSibling;
+        if (!table || table.localName !== 'tbl') throw new Error('Falta una taula de la plantilla.');
+        const header = children(table, 'tr')[0];
+        if (!header) throw new Error('La taula de la plantilla no té cap capçalera.');
+        if (key !== 'hores') setTableHeaders(header, content.headers?.[key]);
+        for (const row of children(table, 'tr').slice(1)) row.remove();
+        for (const row of value) table.append(dataRow(doc, header, row));
+        if (key === 'resultats') statsTable = table;
+      } else if (key === 'pi' && content.piLink?.url) {
+        const relationshipId = addRelationship(
+          relationships,
+          R + '/hyperlink',
+          content.piLink.url,
+          true
+        );
+        p.before(hyperlinkParagraph(doc, p, content.piLink, relationshipId));
+      } else {
+        for (const line of String(value ?? '').split(/\r?\n/)) p.before(paragraph(doc, line, p));
+      }
+      p.remove();
+    }
+    addPageBreaks(body);
+    return {body, statsTable};
+  }
+
+  async function build(content) {
+    const template = Object.fromEntries(Object.entries(SeguimentPlantilla).map(([name, value]) => [name, bytes(value)]));
+    const doc = decodeXml(template[PATH]);
+    const relationships = decodeXml(template[REL_PATH]);
+    const contentTypes = decodeXml(template[TYPES_PATH]);
+    const {body, statsTable} = replacePlaceholders(doc, content, relationships);
+    normalizeSectionMeasurements(doc);
+    adaptFooterStage(template, content.stage);
+    ensureDrawingNamespaces(doc);
+    const extraFiles = [];
+
+    if (content.chart?.svg && statsTable) {
+      ensureDefaultType(contentTypes, 'png', 'image/png');
+      const chartBytes = await svgToPng(content.chart.svg);
+      const relationshipId = addRelationship(relationships, R + '/image', 'media/seguiment-tendencia.png');
+      const imageParagraph = addImageParagraph(
+        doc,
+        relationshipId,
+        'Tendència trimestral. Final del curs: ' + (content.finalSummary || 'pendent.'),
+        null
+      );
+      const finalParagraph = paragraph(doc, content.finalSummary || '', null);
+      if (statsTable.nextSibling) body.insertBefore(imageParagraph, statsTable.nextSibling);
+      else body.append(imageParagraph);
+      if (imageParagraph.nextSibling) body.insertBefore(finalParagraph, imageParagraph.nextSibling);
+      else body.append(finalParagraph);
+      extraFiles.push(['word/media/seguiment-tendencia.png', chartBytes]);
+    }
+
+    const encoder = new XMLSerializer();
+    template[PATH] = textBytes(encoder.serializeToString(doc));
+    template[REL_PATH] = textBytes(encoder.serializeToString(relationships));
+    template[TYPES_PATH] = textBytes(encoder.serializeToString(contentTypes));
+    const files = Object.entries(template).concat(extraFiles);
+    return new Blob([FitxaProjecte.zip(files)], {
+      type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    });
+  }
+
+  return {build};
+})();

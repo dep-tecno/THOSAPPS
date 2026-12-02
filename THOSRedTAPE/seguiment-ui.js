@@ -1,0 +1,1449 @@
+'use strict';
+
+(() => {
+  const screen = document.getElementById('screen');
+  const stepsNode = document.getElementById('steps');
+  const actions = document.getElementById('actions');
+  const status = document.getElementById('status');
+  const app = {
+    step:0,
+    project:null,
+    workbook:null,
+    selected:new Set(),
+    mapping:{},
+    codeConfirmed:false,
+    previewed:false,
+    imported:false,
+    groups:new Map(),
+    common:null,
+    globalReview:createReview()
+  };
+
+  function createReview() {
+    return {
+      reasonSelections:{aprovats:[], destacats:[]},
+      reasonOther:{aprovats:'', destacats:''},
+      explanation:{aprovats:'', destacats:''},
+      improvements:{aprovats:'', destacats:''}
+    };
+  }
+
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  })[char]);
+
+  function setStatus(message, warning = false) {
+    status.textContent = message;
+    status.classList.toggle('warning', warning);
+  }
+
+  function identityFromProject(project) {
+    const identity = project.identificacio;
+    return {
+      department:identity.departament || '',
+      academic:identity.cursAcademic || '',
+      subject:identity.materia || '',
+      teacher:identity.professor || '',
+      stage:identity.etapa,
+      level:identity.nivell || ''
+    };
+  }
+
+  function selectedSheets() {
+    if (!app.workbook) return [];
+    return app.workbook.sheets.filter(sheet => app.selected.has(sheet.index));
+  }
+
+  function ensureGroup(sheet) {
+    if (!app.project) return null;
+    if (!app.groups.has(sheet.index)) {
+      app.groups.set(sheet.index, SeguimentModel.createGroup(
+        sheet.name,
+        app.project.planificacio.situacions || []
+      ));
+    }
+    return app.groups.get(sheet.index);
+  }
+
+  function selectedGroups() {
+    return selectedSheets().map(ensureGroup).filter(Boolean);
+  }
+
+  function mappingIsValid() {
+    const required = ['number','name','surname','t1','t2','t3','final'];
+    const columns = required.map(key => app.mapping[key]);
+    return required.every(key => !!app.mapping[key])
+      && new Set(columns).size === columns.length;
+  }
+
+  function canPreview() {
+    if (!app.project || !app.workbook || !selectedSheets().length || !mappingIsValid()) return false;
+    return app.project.identificacio.etapa !== 'ESO' || app.codeConfirmed;
+  }
+
+  function buildPreview() {
+    const previews = [];
+    for (const sheet of selectedSheets()) {
+      const group = SeguimentModel.createGroup(sheet.name, app.project.planificacio.situacions || []);
+      SeguimentModel.importGroupRows(
+        group,
+        sheet.rows,
+        app.mapping,
+        app.project.identificacio.etapa,
+        app.project.identificacio.etapa !== 'ESO' || app.codeConfirmed
+      );
+      previews.push({index:sheet.index, name:sheet.name, evaluations:group.evaluations});
+    }
+    return previews;
+  }
+
+  function commitImport() {
+    if (!canPreview() || !app.previewed) return false;
+    for (const sheet of selectedSheets()) {
+      const group = ensureGroup(sheet);
+      SeguimentModel.importGroupRows(
+        group,
+        sheet.rows,
+        app.mapping,
+        app.project.identificacio.etapa,
+        app.project.identificacio.etapa !== 'ESO' || app.codeConfirmed
+      );
+    }
+    app.imported = true;
+    return true;
+  }
+
+  function renderProgress() {
+    stepsNode.innerHTML = SeguimentModel.STEPS.map((name, index) =>
+      '<span class="' + (index === app.step ? 'current' : '') + '"'
+      + (index === app.step ? ' aria-current="step"' : '') + '>'
+      + (index + 1) + '. ' + esc(name) + '</span>'
+    ).join('');
+  }
+
+  function renderField(label, value, key, type = 'text') {
+    return '<label>' + esc(label)
+      + '<input type="' + type + '" data-common="' + esc(key) + '" value="' + esc(value) + '">'
+      + '</label>';
+  }
+
+  function renderStep0() {
+    const loadedProject = app.project
+      ? '<p class="notice">JSON de la Fitxa d’inici carregat. Etapa ' + esc(app.common.stage)
+        + ' · ' + esc(app.common.level) + '.</p>'
+      : '<p class="hint">Cal carregar el JSON de la Fitxa d’inici.</p>';
+    const loadedWorkbook = app.workbook
+      ? '<p class="notice">Excel carregat en memòria. Selecciona els grups per als quals vols preparar un Word.</p>'
+      : '<p class="hint">Cal carregar el full de càlcul de notes.</p>';
+
+    let identity = '';
+    if (app.common) {
+      identity = '<fieldset><legend>Dades comunes de la Fitxa</legend><div class="grid">'
+        + renderField('Departament', app.common.department, 'department')
+        + renderField('Curs acadèmic', app.common.academic, 'academic')
+        + renderField('Matèria', app.common.subject, 'subject')
+        + renderField('Professor', app.common.teacher, 'teacher')
+        + '<label>Etapa i nivell<input value="' + esc(app.common.level + ' ' + app.common.stage) + '" disabled></label>'
+        + '</div><p class="hint">El nom de cada pestanya identifica el grup. Cada grup seleccionat tindrà el seu Word.</p></fieldset>';
+    }
+
+    let sheets = '';
+    if (app.workbook) {
+      sheets = '<fieldset><legend>Pestanyes de grup</legend><div class="sheet-list">'
+        + app.workbook.sheets.map(sheet => {
+          const checked = app.selected.has(sheet.index) ? ' checked' : '';
+          return '<label class="check"><input type="checkbox" data-sheet="' + sheet.index + '"' + checked + '>'
+            + '<span>' + esc(sheet.name) + '</span></label>';
+        }).join('')
+        + '</div><p class="hint">Les pestanyes estan seleccionades per defecte. Desmarca les que no formin part d’aquest seguiment.</p></fieldset>';
+    }
+
+    let mapping = '';
+    if (app.workbook) {
+      const fields = SeguimentImport.headersForFields();
+      const options = '<option value="">Selecciona una columna</option>'
+        + app.workbook.columns.map(column => '<option value="' + esc(column) + '">'
+          + esc(column + ' · ' + (app.workbook.header[column] || '')) + '</option>').join('');
+      mapping = '<fieldset><legend>Revisa les capçaleres i el mapatge</legend>'
+        + '<div class="grid">'
+        + fields.map(field => {
+          const selected = app.mapping[field.key] || '';
+          return '<label>' + esc(field.label)
+            + '<select data-map="' + esc(field.key) + '">'
+            + options.replace('value="' + esc(selected) + '"', 'value="' + esc(selected) + '" selected')
+            + '</select></label>';
+        }).join('')
+        + '</div><p class="hint">Comprova que Número, Nom, Cognoms, els tres trimestres i Total del curs apunten a les columnes correctes.</p>';
+      if (app.project?.identificacio.etapa === 'ESO') {
+        mapping += '<label class="check"><input type="checkbox" data-confirm-codes'
+          + (app.codeConfirmed ? ' checked' : '') + '><span>Confirmo que a ESO els codis NA, AS, AN i AE del full corresponen a aquestes categories.</span></label>';
+      }
+      mapping += '<div class="tools"><button type="button" class="primary" data-preview'
+        + (canPreview() ? '' : ' disabled') + '>Previsualitza els recomptes</button>'
+        + '<button type="button" data-confirm-import'
+        + (app.previewed ? '' : ' disabled') + '>Confirma la importació</button></div>';
+      mapping += '</fieldset>';
+    }
+
+    let preview = '';
+    if (app.previewed) preview = renderPreviewTable(buildPreview());
+    const confirmation = app.imported
+      ? '<p class="notice">Importació confirmada. Les qualificacions individuals continuen només en memòria en aquest dispositiu.</p>'
+      : '';
+
+    return '<h2>1. Identificació</h2>'
+      + '<p>Carrega els dos fitxers obligatoris. El JSON de la Fitxa aporta les dades comunes i les hores programades. L’Excel identifica els grups i aporta els resultats.</p>'
+      + '<div class="tools"><button type="button" id="open-project">Obre el JSON de la Fitxa d’inici</button>'
+      + '<input id="project-file" type="file" accept=".json,application/json" hidden>'
+      + '<button type="button" id="open-excel">Obre l’Excel de notes</button>'
+      + '<input id="excel-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>'
+      + loadedProject + loadedWorkbook + identity + sheets + mapping + preview + confirmation;
+  }
+
+  function renderChecks(options, selected, attributes) {
+    return '<div class="option-list">' + options.map(option => {
+      const checked = selected.includes(option) ? ' checked' : '';
+      return '<label class="check"><input type="checkbox" ' + attributes + ' data-item="' + esc(option) + '"' + checked + '>'
+        + '<span>' + esc(option) + '</span></label>';
+    }).join('') + '</div>';
+  }
+
+  function renderGroupDetails(title, groups, renderBody) {
+    if (!groups.length) return '<p class="notice warning">Selecciona almenys un grup al primer pas.</p>';
+    return groups.map((group, index) =>
+      '<details class="group-card"' + (index === 0 ? ' open' : '') + '>'
+      + '<summary>' + esc(title + ' · ' + group.name) + '</summary>'
+      + renderBody(group) + '</details>'
+    ).join('');
+  }
+
+  function renderStep1() {
+    return '<h2>2. Seguiment pedagògic</h2>'
+      + '<p>Introdueix l’enllaç obligatori a la carpeta de Diversitat de cada grup.</p>'
+      + renderGroupDetails('Grup', selectedGroups(), group =>
+        '<label>Enllaç a la carpeta de Diversitat'
+        + '<input type="url" data-group="' + groupIndex(group) + '" data-group-field="folderUrl"'
+        + ' value="' + esc(group.folderUrl) + '" placeholder="https://">'
+        + '<small>El Word inclourà un enllaç a aquesta carpeta. No s’obrirà ni es carregarà.</small></label>'
+        + '<details><summary>Text estàndard d’adaptacions metodològiques i PI curriculars</summary>'
+        + SeguimentModel.STANDARD_ADAPTATIONS.map(text => '<p>' + esc(text) + '</p>').join('')
+        + '</details>'
+      );
+  }
+
+  function groupIndex(group) {
+    for (const [index, value] of app.groups) if (value === group) return index;
+    return -1;
+  }
+
+  function renderStep2() {
+    return '<h2>3. Temporització</h2>'
+      + '<p>Les unitats i les hores programades provenen de la Fitxa. Introdueix les hores reals de cada grup o confirma explícitament que coincideixen.</p>'
+      + renderGroupDetails('Temporització', selectedGroups(), group => {
+        const index = groupIndex(group);
+        const rows = group.timing.map((item, rowIndex) => {
+          const difference = SeguimentModel.hoursDifference(item);
+          const differenceText = difference === null ? 'Pendent de completar'
+            : 'Diferència ' + (difference > 0 ? '+' : '') + difference + ' h';
+          return '<tr><td>' + esc(item.title) + '</td><td>' + esc(item.planned ?? 'Pendent') + '</td>'
+            + '<td><input type="number" min="0" step="0.5" data-group="' + index + '" data-timing="' + rowIndex
+            + '" data-time-field="actual" value="' + esc(item.actual) + '" aria-label="Hores realitzades"></td>'
+            + '<td><textarea data-group="' + index + '" data-timing="' + rowIndex + '" data-time-field="observations"'
+            + ' aria-label="Observacions de la unitat">' + esc(item.observations) + '</textarea>'
+            + '<small data-difference="' + index + ':' + rowIndex + '">' + esc(differenceText) + '</small></td>'
+            + '<td><button type="button" data-copy-planned="' + index + ':' + rowIndex + '">Igual que programades</button></td></tr>';
+        }).join('');
+        const plannedTotal = group.timing.reduce((sum, item) => sum + (Number(item.planned) || 0), 0);
+        const actualValues = group.timing.map(item => item.actual).filter(value => value !== '' && value != null);
+        const actualTotal = actualValues.length === group.timing.length
+          ? actualValues.reduce((sum, value) => sum + Number(value), 0)
+          : null;
+        const diffTotal = actualTotal === null ? 'Pendent' : (actualTotal - plannedTotal) + ' h';
+        return '<div class="scroll"><table><thead><tr><th>Unitat didàctica</th><th>Hores programades</th>'
+          + '<th>Hores realitzades</th><th>Observacions</th><th>Acció</th></tr></thead><tbody>'
+          + rows + '<tr><th>Total</th><th>' + plannedTotal + '</th><th>' + (actualTotal === null ? 'Pendent' : actualTotal)
+          + '</th><th colspan="2">' + esc(diffTotal) + '</th></tr></tbody></table></div>';
+      });
+  }
+
+  function renderChange(group, groupKey, change, changeIndex) {
+    const unitOptions = '<option value="">Canvi general</option>' + group.timing.map(item =>
+      '<option value="' + esc(item.id) + '"' + (change.unitId === item.id ? ' selected' : '') + '>'
+      + esc(item.title) + '</option>').join('');
+    const checks = renderChecks(SeguimentModel.TIME_REASONS, change.reasons, 'data-change-reason data-group="' + groupKey
+      + '" data-change-index="' + changeIndex + '"');
+    return '<fieldset><legend>Canvi ' + (changeIndex + 1) + '</legend>'
+      + '<label>Unitat o situació d’aprenentatge<select data-group="' + groupKey + '" data-change-index="' + changeIndex
+      + '" data-change-field="unitId">' + unitOptions + '</select></label>'
+      + '<label>Descripció del canvi<textarea data-group="' + groupKey + '" data-change-index="' + changeIndex
+      + '" data-change-field="description">' + esc(change.description) + '</textarea></label>'
+      + '<p>Selecciona un o més motius:</p>' + checks
+      + '<label>Altres motius<textarea data-group="' + groupKey + '" data-change-index="' + changeIndex
+      + '" data-change-field="otherReason">' + esc(change.otherReason) + '</textarea></label>'
+      + '<div class="grid"><label>Data de la reunió de Departament<input type="date" data-group="' + groupKey
+      + '" data-change-index="' + changeIndex + '" data-change-field="meetingDate" value="' + esc(change.meetingDate) + '"></label>'
+      + '<label>Acord o referència de l’acta<input data-group="' + groupKey + '" data-change-index="' + changeIndex
+      + '" data-change-field="agreement" value="' + esc(change.agreement) + '"></label></div>'
+      + '<button type="button" data-remove-change="' + groupKey + ':' + changeIndex + '">Elimina aquest canvi</button></fieldset>';
+  }
+
+  function renderStep3() {
+    return '<h2>4. Canvis i acords</h2>'
+      + '<p>Indica les modificacions de temporització i els motius. Si no n’hi ha, confirma-ho expressament.</p>'
+      + renderGroupDetails('Canvis i acords', selectedGroups(), group => {
+        const index = groupIndex(group);
+        return '<label class="check"><input type="checkbox" data-no-changes="' + index + '"'
+          + (group.noChangesConfirmed ? ' checked' : '') + '><span>Confirmo que no s’han fet modificacions a la temporització d’aquest grup.</span></label>'
+          + group.changes.map((change, changeIndex) => renderChange(group, index, change, changeIndex)).join('')
+          + '<button type="button" data-add-change="' + index + '"' + (group.noChangesConfirmed ? ' disabled' : '') + '>Afegeix una modificació</button>';
+      });
+  }
+
+  function resultHeaders(stage) {
+    return stage === 'ESO'
+      ? ['Total','NA','AS','AN','AE','% Aprovats','% Destacats']
+      : ['Total','No aprovats (&lt;5)','Aprovats (5–&lt;8)','Destacats (≥8)','% Aprovats','% Destacats'];
+  }
+
+  function summaryInput(groupIndexValue, evaluation, field) {
+    const summary = evaluation.summary;
+    const value = evaluation.manual || summary.hasData ? summary[field] : '';
+    return '<input type="number" min="0" step="1" data-summary-group="' + groupIndexValue
+      + '" data-summary-key="' + esc(evaluation.key) + '" data-summary-field="' + esc(field)
+      + '" value="' + esc(value) + '" aria-label="' + esc(field) + '">';
+  }
+
+  function evaluationPercent(summary, metric, stage, reconciled = false) {
+    if (!SeguimentModel.validSummary(summary, stage) || !summary.total) return null;
+    if (summary.missing + summary.unclassified > 0 && !reconciled) return null;
+    const count = metric === 'aprovats'
+      ? SeguimentModel.approved(summary, stage)
+      : SeguimentModel.standout(summary, stage);
+    return SeguimentModel.percent(count, summary.total);
+  }
+
+  function renderStep4() {
+    const stage = app.project.identificacio.etapa;
+    const stageKeys = stage === 'ESO' ? ['na','as','an','ae'] : ['noAprovats','aprovats','destacats'];
+    return '<h2>5. Resultats trimestrals</h2>'
+      + '<p>Revisa els recomptes importats. Els valors individuals del full no s’envien ni es desen. Els codis o les cel·les buides es mostren perquè els puguis reconciliar amb el recompte oficial.</p>'
+      + renderGroupDetails('Resultats', selectedGroups(), group => {
+        const index = groupIndex(group);
+        const rows = group.evaluations.map(evaluation => {
+          const summary = evaluation.summary;
+          const values = [summaryInput(index, evaluation, 'total')]
+            .concat(stageKeys.map(key => summaryInput(index, evaluation, key)))
+            .concat([
+              '<td>' + esc(evaluationPercent(summary, 'aprovats', stage, evaluation.reconciled) === null
+                ? (summary.missing + summary.unclassified ? 'Pendent de reconciliar' : 'Sense dades')
+                : formatPercent(evaluationPercent(summary, 'aprovats', stage, evaluation.reconciled))) + '</td>',
+              '<td>' + esc(evaluationPercent(summary, 'destacats', stage, evaluation.reconciled) === null
+                ? (summary.missing + summary.unclassified ? 'Pendent de reconciliar' : 'Sense dades')
+                : formatPercent(evaluationPercent(summary, 'destacats', stage, evaluation.reconciled))) + '</td>'
+            ]);
+          const cells = values.slice(0, 1 + stageKeys.length).map(value => '<td>' + value + '</td>').join('');
+          return '<tr><th>' + esc(evaluation.label) + '</th>' + cells + values.slice(1 + stageKeys.length).join('')
+            + '<td>' + (summary.unclassified ? 'Sense classificar: ' + summary.unclassified : '')
+            + (summary.missing ? ' · Buits: ' + summary.missing : '')
+            + (summary.unclassified + summary.missing > 0
+              ? '<label class="check"><input type="checkbox" data-evaluation-reconciled="' + index + ':' + evaluation.key + '"'
+                + (evaluation.reconciled ? ' checked' : '')
+                + '><span>He reconciliat aquests valors amb el recompte oficial.</span></label>'
+              : '') + '</td>'
+            + (evaluation.key === 'extra' ? '<td><button type="button" data-remove-extra="' + index + '">Elimina</button></td>' : '<td></td>')
+            + '</tr>';
+        }).join('');
+        const head = resultHeaders(stage);
+        return '<div class="scroll"><table><thead><tr><th>Avaluació</th>'
+          + head.map(item => '<th>' + item + '</th>').join('')
+          + '<th>Revisió d’importació</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+          + '<label class="check"><input type="checkbox" data-results-reviewed="' + index + '"'
+          + (group.resultsReviewed ? ' checked' : '') + '><span>He revisat els recomptes d’aquest grup. Si hi havia valors buits o desconeguts, els he reconciliat amb les dades oficials o els deixo pendents.</span></label>'
+          + '<button type="button" data-add-extra="' + index + '">Afegeix dades després de l’extraordinària</button>';
+      });
+  }
+
+  function formatPercent(value) {
+    if (value === null || !Number.isFinite(value)) return 'Sense dades';
+    return new Intl.NumberFormat('ca-ES', {maximumFractionDigits:1}).format(value) + '%';
+  }
+
+  function finalEntry(group) {
+    return group.evaluations.find(evaluation => evaluation.key === 'final');
+  }
+
+  function groupFinal(group, stage) {
+    const evaluation = finalEntry(group);
+    if (!evaluation || !group.resultsReviewed || !SeguimentModel.validSummary(evaluation.summary, stage)) return null;
+    if (evaluation.summary.missing + evaluation.summary.unclassified > 0 && !evaluation.reconciled) return null;
+    return evaluation.summary;
+  }
+
+  function finalPercent(summary, metric, stage) {
+    if (!summary || summary.total <= 0) return null;
+    return SeguimentModel.percent(
+      metric === 'aprovats' ? SeguimentModel.approved(summary, stage) : SeguimentModel.standout(summary, stage),
+      summary.total
+    );
+  }
+
+  function below(summary, metric, stage) {
+    const percent = finalPercent(summary, metric, stage);
+    return percent !== null && percent < (metric === 'aprovats' ? 70 : 30);
+  }
+
+  function globalFinal(groups, stage) {
+    const result = SeguimentModel.tallyForGroups(groups, stage);
+    const pending = groups.some(group => !groupFinal(group, stage));
+    result.pending = result.pending || pending;
+    return result;
+  }
+
+  function stageTableHeaders(stage) {
+    return stage === 'ESO'
+      ? ['Total d’alumnat','NA','AS','Destacats AN + AE','% Aprovats','% Destacats']
+      : ['Total d’alumnat','No aprovats (<5)','Aprovats (5–<8)','Destacats (≥8)','% Aprovats','% Destacats'];
+  }
+
+  function summaryCells(summary, stage) {
+    if (!summary) return ['Pendent','—','—','—','—','—'];
+    if (!summary.total) return ['Sense dades','—','—','—','—','—'];
+    if (stage === 'ESO') {
+      return [
+        summary.total,
+        summary.na,
+        summary.as,
+        (summary.an || 0) + (summary.ae || 0),
+        formatPercent(finalPercent(summary, 'aprovats', stage)),
+        formatPercent(finalPercent(summary, 'destacats', stage))
+      ];
+    }
+    return [
+      summary.total,
+      summary.noAprovats,
+      summary.aprovats,
+      summary.destacats,
+      formatPercent(finalPercent(summary, 'aprovats', stage)),
+      formatPercent(finalPercent(summary, 'destacats', stage))
+    ];
+  }
+
+  function comparisonRows(groups, stage) {
+    const rows = groups.map(group => {
+      const summary = groupFinal(group, stage);
+      return [group.name].concat(summaryCells(summary, stage));
+    });
+    const overall = globalFinal(groups, stage);
+    rows.push(['Global'].concat(overall.pending ? ['Pendent','—','—','—','—','—'] : summaryCells(overall, stage)));
+    return rows;
+  }
+
+  function svgTrend(group, stage) {
+    const evaluations = ['t1','t2','t3'].map(key =>
+      group.evaluations.find(item => item.key === key)
+    );
+    const summaries = evaluations.map(item => {
+      if (!item || !group.resultsReviewed || !SeguimentModel.validSummary(item.summary, stage)) return null;
+      if (item.summary.missing + item.summary.unclassified > 0 && !item.reconciled) return null;
+      return item.summary;
+    });
+    const x = [92, 286, 480];
+    const y = value => 226 - value * 1.72;
+    const series = [
+      {key:'aprovats', label:'Aprovats', color:'#00e676'},
+      {key:'destacats', label:'Destacats', color:'#75f0b2'}
+    ];
+    let marks = '';
+    for (const tick of [0,20,40,60,80,100]) {
+      const tickY = y(tick);
+      marks += '<line x1="62" y1="' + tickY + '" x2="526" y2="' + tickY + '" stroke="#687286" stroke-opacity=".35"/>'
+        + '<text x="52" y="' + (tickY + 4) + '" text-anchor="end" fill="#aab2c0" font-size="12">' + tick + '%</text>';
+    }
+    if (stage === 'ESO' || stage === 'BATX') {
+      marks += '<line x1="62" y1="' + y(70) + '" x2="526" y2="' + y(70) + '" stroke="#00e676" stroke-dasharray="5 5" stroke-opacity=".65"/>'
+        + '<line x1="62" y1="' + y(30) + '" x2="526" y2="' + y(30) + '" stroke="#75f0b2" stroke-dasharray="5 5" stroke-opacity=".65"/>';
+    }
+    for (let seriesIndex = 0; seriesIndex < series.length; seriesIndex++) {
+      if (seriesIndex === 1 && stage !== 'ESO' && stage !== 'BATX') continue;
+      const item = series[seriesIndex];
+      const values = summaries.map(summary => summary ? finalPercent(summary, item.key, stage) : null);
+      for (let index = 0; index < values.length - 1; index++) {
+        if (values[index] === null || values[index + 1] === null) continue;
+        marks += '<line x1="' + x[index] + '" y1="' + y(values[index]) + '" x2="' + x[index + 1]
+          + '" y2="' + y(values[index + 1]) + '" stroke="' + item.color + '" stroke-width="3"/>';
+      }
+      values.forEach((value, index) => {
+        if (value === null) return;
+        marks += '<circle cx="' + x[index] + '" cy="' + y(value) + '" r="5" fill="' + item.color + '"/>'
+          + '<text x="' + x[index] + '" y="' + (y(value) - 10) + '" text-anchor="middle" fill="#e2e8f0" font-size="12">'
+          + esc(formatPercent(value)) + '</text>';
+      });
+    }
+    const legend = stage === 'ESO' || stage === 'BATX'
+      ? '<line x1="92" y1="258" x2="118" y2="258" stroke="#00e676" stroke-width="3"/><text x="124" y="262" fill="#e2e8f0" font-size="12">Aprovats</text>'
+        + '<line x1="230" y1="258" x2="256" y2="258" stroke="#75f0b2" stroke-width="3"/><text x="262" y="262" fill="#e2e8f0" font-size="12">Destacats</text>'
+      : '';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 570 278" role="img" aria-label="Tendència trimestral del grup ' + esc(group.name) + '">'
+      + '<title>Tendència trimestral del grup ' + esc(group.name) + '</title>'
+      + marks + '<line x1="62" y1="54" x2="62" y2="226" stroke="#aab2c0"/>'
+      + '<line x1="62" y1="226" x2="526" y2="226" stroke="#aab2c0"/>'
+      + '<text x="92" y="245" text-anchor="middle" fill="#e2e8f0" font-size="12">1r trimestre</text>'
+      + '<text x="286" y="245" text-anchor="middle" fill="#e2e8f0" font-size="12">2n trimestre</text>'
+      + '<text x="480" y="245" text-anchor="middle" fill="#e2e8f0" font-size="12">3r trimestre</text>'
+      + '<text x="14" y="140" transform="rotate(-90 14 140)" text-anchor="middle" fill="#aab2c0" font-size="12">% de l’alumnat</text>'
+      + legend + '</svg>';
+  }
+
+  function reviewFor(group, metric) {
+    if (group === 'global') return app.globalReview;
+    return app.groups.get(Number(group));
+  }
+
+  function renderReasonForm(groupKey, metric, summary, stage) {
+    const review = reviewFor(groupKey, metric);
+    const label = metric === 'aprovats' ? 'Aprovats' : 'Destacats';
+    const actual = formatPercent(finalPercent(summary, metric, stage));
+    const target = metric === 'aprovats' ? '70%' : '30%';
+    const attrs = 'data-reason-group="' + groupKey + '" data-metric="' + metric + '"';
+    return '<fieldset><legend>' + esc(label + ' · ' + actual + ' · llindar ' + target) + '</legend>'
+      + '<p>Selecciona els motius que confirmes per a aquest indicador.</p>'
+      + renderChecks(SeguimentModel.REASON_OPTIONS, review.reasonSelections[metric],
+        attrs + ' data-reason-option')
+      + '<label>Altres motius<textarea data-review-group="' + groupKey + '" data-metric="' + metric
+      + '" data-review-field="reasonOther">' + esc(review.reasonOther[metric]) + '</textarea></label>'
+      + '<label>Valoració del professor<textarea data-review-group="' + groupKey + '" data-metric="' + metric
+      + '" data-review-field="explanation">' + esc(review.explanation[metric]) + '</textarea></label>'
+      + '<label>Proposta de millora per al curs vinent<textarea data-review-group="' + groupKey
+      + '" data-metric="' + metric + '" data-review-field="improvements">' + esc(review.improvements[metric]) + '</textarea></label>'
+      + '</fieldset>';
+  }
+
+  function renderThresholdForms(groups, stage) {
+    let html = '';
+    for (const group of groups) {
+      const summary = groupFinal(group, stage);
+      if (!summary) continue;
+      for (const metric of ['aprovats','destacats']) {
+        if (below(summary, metric, stage)) html += renderReasonForm(String(groupIndex(group)), metric, summary, stage);
+      }
+    }
+    const overall = globalFinal(groups, stage);
+    if (!overall.pending) {
+      for (const metric of ['aprovats','destacats']) {
+        if (below(overall, metric, stage)) html += renderReasonForm('global', metric, overall, stage);
+      }
+    }
+    return html ? '<h3>Valoració i millores per als indicadors sota el llindar</h3>' + html : '';
+  }
+
+  function renderAnnotations(group, index) {
+    return '<h3>8. Anotacions pel curs vinent</h3>'
+      + '<p class="hint">Selecciona les propostes que vols valorar i confirma-les abans d’incloure-les al Word.</p>'
+      + renderChecks(SeguimentModel.ANNOTATIONS, group.annotations,
+        'data-list="annotations" data-group="' + index + '"')
+      + '<label>Altres anotacions<textarea data-group="' + index + '" data-group-field="annotationsOther">'
+      + esc(group.annotationsOther) + '</textarea></label>';
+  }
+
+  function renderStudents(group, index) {
+    const checked = group.includeStudents ? ' checked' : '';
+    const rows = group.studentsNoAssolits.map((student, studentIndex) =>
+      '<div class="student-row"><input type="checkbox" data-student-selected="' + index + ':' + studentIndex + '"'
+      + (student.selected ? ' checked' : '') + ' aria-label="Inclou aquest alumne">'
+      + '<input data-student-name="' + index + ':' + studentIndex + '" value="' + esc(student.name) + '" aria-label="Nom">'
+      + '<input data-student-surname="' + index + ':' + studentIndex + '" value="' + esc(student.surname) + '" aria-label="Cognoms"></div>'
+    ).join('');
+    return '<h3>9. Llistat d’alumnes que no assoleixen</h3>'
+      + '<p class="hint">El llistat s’ha generat a partir de la nota final de l’Excel. Les dades personals queden al dispositiu.</p>'
+      + '<label class="check"><input type="checkbox" data-include-students="' + index + '"' + checked + '>'
+      + '<span>Inclou al Word els noms i cognoms seleccionats.</span></label>'
+      + '<div class="student-list" data-student-list-for="' + index + '"' + (group.includeStudents ? '' : ' hidden') + '>'
+      + (group.studentsNoAssolits.length ? rows : '<p>No hi ha alumnes classificats automàticament com a no assolits.</p>')
+      + (group.studentsNoAssolits.length ? '<label class="check"><input type="checkbox" data-students-reviewed="' + index + '"'
+        + (group.studentListReviewed ? ' checked' : '') + '><span>He revisat el llistat abans d’incloure’l.</span></label>' : '')
+      + '</div>';
+  }
+
+  function renderProposalList(title, options, selected, groupIndexValue, listName, other) {
+    const otherField = listName.replace('Selections', '') + 'Other';
+    return '<h3>' + esc(title) + '</h3>'
+      + renderChecks(options, selected, 'data-list="' + listName + '" data-group="' + groupIndexValue + '"')
+      + '<label>Altres propostes<textarea data-group="' + groupIndexValue + '" data-group-field="' + otherField + '">'
+      + esc(other) + '</textarea></label>';
+  }
+
+  function renderPoint10(group, index) {
+    return '<h3>10. Propostes de modificació</h3>'
+      + '<p class="hint">Les propostes queden pendents de valoració i consens en reunió de Departament.</p>'
+      + renderProposalList('10.1 Modificacions a la programació', SeguimentModel.PROGRAMMING_OPTIONS,
+        group.programmingSelections, index, 'programmingSelections', group.programmingOther)
+      + renderProposalList('10.2 Canvis metodològics', SeguimentModel.METHODOLOGY_OPTIONS,
+        group.methodologySelections, index, 'methodologySelections', group.methodologyOther)
+      + renderProposalList('10.3 Propostes de millora', SeguimentModel.IMPROVEMENT_OPTIONS,
+        group.improvementSelections, index, 'improvementSelections', group.improvementOther);
+  }
+
+  function renderStep5() {
+    const stage = app.project.identificacio.etapa;
+    const groups = selectedGroups();
+    const headers = stageTableHeaders(stage);
+    const rows = comparisonRows(groups, stage);
+    const groupCards = renderGroupDetails('Valoració final', groups, group => {
+      const index = groupIndex(group);
+      const summary = groupFinal(group, stage);
+      const finalPercentages = summary
+        ? '<p class="data-total">Final · Aprovats ' + esc(formatPercent(finalPercent(summary, 'aprovats', stage)))
+          + ' · Destacats ' + esc(formatPercent(finalPercent(summary, 'destacats', stage))) + '</p>'
+        : '<p class="notice warning">Resultat final pendent de revisar o sense dades.</p>';
+      return finalPercentages
+        + '<h3>6. Tendència trimestral</h3><div class="scroll">' + svgTrend(group, stage) + '</div>'
+        + '<p>El resultat Final es mostra a la taula com a tancament del curs, separat de la tendència trimestral.</p>'
+        + renderAnnotations(group, index)
+        + renderStudents(group, index)
+        + renderPoint10(group, index)
+        + '<h3>11. Altres Observacions</h3><label>Text lliure del professor<textarea data-group="' + index
+        + '" data-group-field="otherObservations">' + esc(group.otherObservations) + '</textarea></label>';
+    });
+    return '<h2>6. Valoració final</h2>'
+      + '<h3>7. Nivells d’acceptació i objectius</h3>'
+      + '<p>Llindars del document institucional · Aprovats 70% · Destacats 30%. A Batxillerat s’aprova amb 5 o més i es considera destacada una nota de 8 o més.</p>'
+      + '<div class="scroll"><table><thead><tr><th>Grup</th>' + headers.map(item => '<th>' + esc(item) + '</th>').join('')
+      + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map(cell => '<td>' + esc(cell) + '</td>').join('') + '</tr>').join('')
+      + '</tbody></table></div>'
+      + renderThresholdForms(groups, stage)
+      + groupCards;
+  }
+
+  function thresholdText(summary, metric, review, stage) {
+    const label = metric === 'aprovats' ? 'Aprovats' : 'Destacats';
+    const current = formatPercent(finalPercent(summary, metric, stage));
+    const target = metric === 'aprovats' ? '70%' : '30%';
+    const motives = review.reasonSelections[metric].join('; ');
+    const parts = [label + ' · ' + current + ' (llindar ' + target + ')'];
+    if (motives) parts.push('Motius confirmats: ' + motives);
+    if (review.reasonOther[metric].trim()) parts.push('Altres motius: ' + review.reasonOther[metric].trim());
+    if (review.explanation[metric].trim()) parts.push('Valoració: ' + review.explanation[metric].trim());
+    if (review.improvements[metric].trim()) parts.push('Proposta de millora per al curs vinent: ' + review.improvements[metric].trim());
+    return parts.join('\n');
+  }
+
+  function evaluationText(group, stage) {
+    const summary = groupFinal(group, stage);
+    if (!summary) return 'Pendent de completar la valoració dels resultats finals.';
+    const sections = [];
+    for (const metric of ['aprovats','destacats']) {
+      if (below(summary, metric, stage)) sections.push(thresholdText(summary, metric, group, stage));
+    }
+    const overall = globalFinal(selectedGroups(), stage);
+    if (overall.pending) {
+      sections.push('Resultat Global pendent de completar perquè falten recomptes finals revisats.');
+    } else {
+      for (const metric of ['aprovats','destacats']) {
+        if (below(overall, metric, stage)) sections.push('Global · ' + thresholdText(overall, metric, app.globalReview, stage));
+      }
+    }
+    if (!sections.length) return 'Els indicadors finals del grup i el Global assoleixen els llindars del document institucional.';
+    return sections.join('\n\n');
+  }
+
+  function renderReviewGroup(group) {
+    const stage = app.project.identificacio.etapa;
+    const index = groupIndex(group);
+    const summary = groupFinal(group, stage);
+    const result = summary
+      ? 'Aprovats ' + formatPercent(finalPercent(summary, 'aprovats', stage))
+        + ' · Destacats ' + formatPercent(finalPercent(summary, 'destacats', stage))
+      : 'Resultats finals pendents';
+    const timingPending = group.timing.filter(item => item.actual === '' || item.actual == null).length;
+    const linkReady = !!group.folderUrl;
+    return '<details class="group-card"><summary>' + esc(group.name + ' · ' + result) + '</summary>'
+      + '<p>Departament ' + esc(app.common.department || 'Pendent') + ' · '
+      + esc(app.common.academic || 'Pendent') + ' · ' + esc(app.common.subject || 'Pendent')
+      + ' · ' + esc(app.common.teacher || 'Pendent') + '</p>'
+      + '<p>Carpeta de Diversitat ' + (linkReady ? 'indicada' : 'pendent')
+      + ' · Hores reals pendents ' + timingPending + ' de ' + group.timing.length + ' unitats.</p>'
+      + '<p>Alumnat que no assoleix ' + (group.includeStudents ? 'inclòs segons la selecció revisada' : 'omès del Word')
+      + ' · Anotacions seleccionades ' + group.annotations.length + '.</p>'
+      + '<button type="button" data-download-group="' + index + '"'
+      + (groupErrors(group).length || commonErrors().length ? ' disabled' : '') + '>Descarrega el Word de ' + esc(group.name) + '</button>'
+      + '</details>';
+  }
+
+  function renderStep6() {
+    const errors = commonErrors();
+    const groups = selectedGroups();
+    const report = groups.map(group => {
+      const issues = groupErrors(group);
+      return '<div class="notice' + (issues.length ? ' warning' : '') + '"><strong>' + esc(group.name) + '</strong>'
+        + (issues.length ? '<ul>' + issues.map(issue => '<li>' + esc(issue) + '</li>').join('') + '</ul>'
+          : '<p>Preparat per generar el Word.</p>') + '</div>';
+    }).join('');
+    return '<h2>7. Revisió i Word</h2>'
+      + '<p>Revisa els avisos i descarrega un Word per cada pestanya seleccionada. El lot també es pot descarregar en un ZIP.</p>'
+      + (errors.length ? '<div class="notice warning"><strong>Dades comunes pendents</strong><ul>'
+        + errors.map(issue => '<li>' + esc(issue) + '</li>').join('') + '</ul></div>' : '')
+      + report
+      + '<div class="tools"><button type="button" class="primary" id="download-all"'
+      + (errors.length || groups.some(group => groupErrors(group).length) ? ' disabled' : '')
+      + '>Descarrega tots els Word en un ZIP</button></div>';
+  }
+
+  function renderPreviewTable(previews) {
+    const stage = app.project.identificacio.etapa;
+    const extraHeaders = stage === 'ESO' ? ['NA','AS','AN','AE'] : ['No aprovats','Aprovats','Destacats'];
+    const headings = ['Grup','Avaluació','Total'].concat(extraHeaders).concat(['% Aprovats','% Destacats','Pendent']);
+    const rows = previews.flatMap(preview => preview.evaluations.map(evaluation => {
+      const summary = evaluation.summary;
+      const categories = stage === 'ESO'
+        ? [summary.na,summary.as,summary.an,summary.ae]
+        : [summary.noAprovats,summary.aprovats,summary.destacats];
+      const needsReconciliation = summary.missing + summary.unclassified > 0;
+      const passed = needsReconciliation ? 'Pendent de reconciliar'
+        : formatPercent(evaluationPercent(summary, 'aprovats', stage));
+      const standoutValue = needsReconciliation ? 'Pendent de reconciliar'
+        : formatPercent(evaluationPercent(summary, 'destacats', stage));
+      const pending = needsReconciliation ? 'Sí' : '';
+      return [preview.name,evaluation.label,summary.total].concat(categories)
+        .concat([passed,standoutValue,pending]);
+    }));
+    return '<fieldset><legend>Previsualització dels agregats</legend><div class="scroll"><table><thead><tr>'
+      + headings.map(item => '<th>' + esc(item) + '</th>').join('')
+      + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map(cell => '<td>' + esc(cell) + '</td>').join('') + '</tr>').join('')
+      + '</tbody></table></div></fieldset>';
+  }
+
+  function render() {
+    renderProgress();
+    const renderers = [renderStep0,renderStep1,renderStep2,renderStep3,renderStep4,renderStep5,renderStep6];
+    screen.innerHTML = renderers[app.step]();
+    actions.innerHTML = '<button type="button" id="back"' + (app.step === 0 ? ' disabled' : '') + '>← Enrere</button>'
+      + (app.step < 6
+        ? '<button type="button" class="primary" id="next">' + (app.step === 5 ? 'Revisa i continua →' : 'Accepta i continua →') + '</button>'
+        : '<span></span>');
+  }
+
+  function commonErrors() {
+    const errors = [];
+    if (!app.project) errors.push('Carrega el JSON de la Fitxa d’inici.');
+    if (!app.workbook) errors.push('Carrega l’Excel de notes.');
+    if (!selectedSheets().length) errors.push('Selecciona almenys una pestanya de grup.');
+    if (!mappingIsValid()) errors.push('Revisa el mapatge de les columnes obligatòries.');
+    if (app.project?.identificacio.etapa === 'ESO' && !app.codeConfirmed) errors.push('Confirma el mapatge de les categories de notes d’ESO.');
+    if (!app.imported) errors.push('Previsualitza i confirma la importació dels recomptes.');
+    if (!app.common?.department.trim()) errors.push('Completa el departament.');
+    if (!app.common?.academic.trim()) errors.push('Completa el curs acadèmic.');
+    if (!app.common?.subject.trim()) errors.push('Completa la matèria.');
+    if (!app.common?.teacher.trim()) errors.push('Completa el professor.');
+    return errors;
+  }
+
+  function validHttps(value) {
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && !!url.hostname;
+    } catch {
+      return false;
+    }
+  }
+
+  function groupErrors(group) {
+    const errors = [];
+    const stage = app.project.identificacio.etapa;
+    if (!validHttps(group.folderUrl)) errors.push('Introdueix l’enllaç HTTPS de la carpeta de Diversitat.');
+    if (!group.changes.length && !group.noChangesConfirmed) errors.push('Confirma si hi ha hagut modificacions a la temporització.');
+    if (group.changes.length && group.noChangesConfirmed) errors.push('Revisa la confirmació de no modificacions.');
+    for (const change of group.changes) {
+      if (!change.description.trim()) errors.push('Descriu cada canvi de temporització.');
+      if (!change.reasons.length && !change.otherReason.trim()) errors.push('Indica el motiu de cada canvi.');
+      if (!change.meetingDate || !change.agreement.trim()) errors.push('Completa la data i la referència de l’acta per a cada canvi.');
+    }
+    if (!group.resultsReviewed) errors.push('Confirma la revisió dels resultats del grup.');
+    for (const evaluation of group.evaluations) {
+      if (!SeguimentModel.validSummary(evaluation.summary, stage)) {
+        errors.push('Els recomptes de ' + evaluation.label + ' no coincideixen amb el total.');
+        break;
+      }
+      if (evaluation.summary.missing + evaluation.summary.unclassified > 0 && !evaluation.reconciled) {
+        errors.push('Revisa i reconcilia les dades pendents de ' + evaluation.label + ' amb el recompte oficial.');
+      }
+    }
+    const summary = groupFinal(group, stage);
+    if (summary) {
+      for (const metric of ['aprovats','destacats']) {
+        if (!below(summary, metric, stage)) continue;
+        if (!hasReflection(group, metric)) errors.push('Completa la valoració i la millora de ' + metric + '.');
+      }
+    }
+    const overall = globalFinal(selectedGroups(), stage);
+    if (!overall.pending) {
+      for (const metric of ['aprovats','destacats']) {
+        if (!below(overall, metric, stage)) continue;
+        if (!hasReflection(app.globalReview, metric)) errors.push('Completa la valoració i la millora de ' + metric + ' del Global.');
+      }
+    }
+    if (group.includeStudents && group.studentsNoAssolits.length && !group.studentListReviewed) {
+      errors.push('Revisa i confirma el llistat d’alumnes abans d’incloure’l.');
+    }
+    if (group.includeStudents && group.studentsNoAssolits.some(student =>
+      student.selected && !student.name.trim() && !student.surname.trim()
+    )) errors.push('Completa el nom o els cognoms de cada alumne seleccionat.');
+    return errors;
+  }
+
+  function hasReflection(review, metric) {
+    return review.reasonSelections[metric].length > 0
+      || !!review.reasonOther[metric].trim()
+      ? !!review.explanation[metric].trim() && !!review.improvements[metric].trim()
+      : false;
+  }
+
+  function validateStep(step) {
+    if (step === 0) return commonErrors();
+    if (step === 1) {
+      return selectedGroups().some(group => !validHttps(group.folderUrl))
+        ? ['Afegeix l’enllaç HTTPS obligatori a la carpeta de Diversitat de cada grup.'] : [];
+    }
+    if (step === 2) {
+      const invalid = selectedGroups().some(group => group.timing.some(item =>
+        item.actual !== '' && (!Number.isFinite(Number(item.actual)) || Number(item.actual) < 0)
+      ));
+      return invalid ? ['Les hores realitzades han de ser nombres no negatius.'] : [];
+    }
+    if (step === 3) {
+      return selectedGroups().some(group => groupErrors(group).some(error =>
+        error.includes('modificacions') || error.includes('canvi') || error.includes('acta')
+      )) ? ['Confirma si no hi ha canvis o completa els motius i les dades d’acta de cada canvi.'] : [];
+    }
+    if (step === 4) {
+      return selectedGroups().some(group => !group.resultsReviewed
+        || group.evaluations.some(item => !SeguimentModel.validSummary(item.summary, app.project.identificacio.etapa)
+          || (item.summary.missing + item.summary.unclassified > 0 && !item.reconciled)))
+        ? ['Revisa els recomptes i reconcilia les dades pendents amb els totals oficials abans de continuar.'] : [];
+    }
+    return [];
+  }
+
+  function currentReviewState(group, metric) {
+    return group === 'global' ? app.globalReview : app.groups.get(Number(group));
+  }
+
+  function percentForColumn(evaluation, metric, stage, group) {
+    if (!evaluation || !group.resultsReviewed || !SeguimentModel.validSummary(evaluation.summary, stage)) return null;
+    if (evaluation.summary.missing + evaluation.summary.unclassified > 0 && !evaluation.reconciled) return null;
+    return evaluationPercent(evaluation.summary, metric, stage, evaluation.reconciled);
+  }
+
+  function allGroupsReadyForExport() {
+    return commonErrors().length === 0 && selectedGroups().every(group => groupErrors(group).length === 0);
+  }
+
+  function timeRows(group) {
+    const rows = group.timing.map(item => {
+      const actual = item.actual === '' || item.actual == null ? 'Pendent de completar' : item.actual;
+      const difference = SeguimentModel.hoursDifference(item);
+      const notes = [];
+      if (difference !== null) notes.push('Diferència ' + (difference > 0 ? '+' : '') + difference + ' h');
+      if (item.observations.trim()) notes.push(item.observations.trim());
+      return [item.title,item.planned ?? 'Pendent',actual,notes.join('\n')];
+    });
+    const plannedTotal = group.timing.reduce((sum, item) => sum + (Number(item.planned) || 0), 0);
+    const actualComplete = group.timing.every(item => item.actual !== '' && item.actual != null);
+    const actualTotal = actualComplete ? group.timing.reduce((sum, item) => sum + Number(item.actual), 0) : 'Pendent';
+    const totalDifference = actualComplete ? actualTotal - plannedTotal : null;
+    rows.push(['Total',plannedTotal,actualTotal,totalDifference === null ? '' : 'Diferència ' + totalDifference + ' h']);
+    return rows;
+  }
+
+  function evaluationCells(evaluation, stage, group) {
+    const summary = evaluation.summary;
+    const pending = !group.resultsReviewed || !SeguimentModel.validSummary(summary, stage)
+      || (summary.missing + summary.unclassified > 0 && !evaluation.reconciled);
+    if (pending) {
+      return [evaluation.label,'Pendent','—','—','—','—','—'];
+    }
+    if (!summary.total) {
+      return [evaluation.label,'Sense dades','—','—','—','—','—'];
+    }
+    if (stage === 'ESO') {
+      return [
+        evaluation.label,summary.total,summary.na,summary.as,(summary.an || 0) + (summary.ae || 0),
+        formatPercent(evaluationPercent(summary, 'aprovats', stage, evaluation.reconciled)),
+        formatPercent(evaluationPercent(summary, 'destacats', stage, evaluation.reconciled))
+      ];
+    }
+    return [
+      evaluation.label,summary.total,summary.noAprovats,summary.aprovats,summary.destacats,
+      formatPercent(evaluationPercent(summary, 'aprovats', stage, evaluation.reconciled)),
+      formatPercent(evaluationPercent(summary, 'destacats', stage, evaluation.reconciled))
+    ];
+  }
+
+  function evaluationRows(group, stage) {
+    const rows = group.evaluations.map(evaluation => evaluationCells(evaluation, stage, group));
+    if (stage === 'ESO') {
+      return {
+        headers:['Avaluació','Total d’alumnat','NA','AS','Destacats AN + AE','% Aprovats','% Destacats'],
+        rows:rows.map(row => [row[0],row[1],row[2],row[3],row[4],row[5],row[6]])
+      };
+    }
+    return {
+      headers:['Avaluació','Total d’alumnat','No aprovats (<5)','Aprovats (5–<8)','Destacats (≥8)','% Aprovats','% Destacats'],
+      rows
+    };
+  }
+
+  function groupTableRows(groups, stage) {
+    const rows = groups.map(group => {
+      const summary = groupFinal(group, stage);
+      return [group.name].concat(summaryCells(summary, stage));
+    });
+    const overall = globalFinal(groups, stage);
+    rows.push(['Global'].concat(overall.pending ? ['Pendent','—','—','—','—','—'] : summaryCells(overall, stage)));
+    return rows;
+  }
+
+  function selectedText(options, other) {
+    return options.concat(other.trim() ? [other.trim()] : []).join('\n');
+  }
+
+  function reportContent(group, stage) {
+    const parts = [];
+    const summary = groupFinal(group, stage);
+    if (!summary) parts.push('Pendent de completar la valoració dels resultats finals.');
+    else {
+      for (const metric of ['aprovats','destacats']) {
+        if (below(summary, metric, stage)) parts.push(thresholdText(summary, metric, group, stage));
+      }
+    }
+    const overall = globalFinal(selectedGroups(), stage);
+    if (overall.pending) parts.push('Resultat Global pendent de completar perquè falten recomptes finals revisats.');
+    else {
+      for (const metric of ['aprovats','destacats']) {
+        if (below(overall, metric, stage)) {
+          parts.push('Global\n' + thresholdText(overall, metric, app.globalReview, stage));
+        }
+      }
+    }
+    if (!parts.length) return 'Els indicadors finals del grup i el Global assoleixen els llindars del document institucional.';
+    return parts.join('\n\n');
+  }
+
+  function wordContent(group) {
+    const stage = app.project.identificacio.etapa;
+    const groupResult = evaluationRows(group, stage);
+    const groupHeaders = stageTableHeaders(stage);
+    const final = finalEntry(group);
+    const finalSummary = groupFinal(group, stage);
+    const students = group.includeStudents
+      ? group.studentsNoAssolits.filter(student => student.selected)
+        .map(student => (student.name + ' ' + student.surname).trim()).filter(Boolean).join('\n')
+      : '';
+    const changes = group.noChangesConfirmed && !group.changes.length
+      ? 'El docent confirma que no s’han fet modificacions a la temporització.'
+      : group.changes.map(change => {
+        const unit = group.timing.find(item => item.id === change.unitId);
+        const reasons = change.reasons.concat(change.otherReason.trim() ? [change.otherReason.trim()] : []).join('; ');
+        return [
+          unit ? 'Unitat: ' + unit.title : '',
+          'Canvi: ' + change.description.trim(),
+          'Motiu: ' + reasons,
+          'Data de reunió: ' + change.meetingDate,
+          'Acord o acta: ' + change.agreement.trim()
+        ].filter(Boolean).join('\n');
+      }).join('\n\n');
+    const chart = {
+      stage,
+      group:group.name,
+      points:['t1','t2','t3'].map(key => {
+        const evaluation = group.evaluations.find(item => item.key === key);
+        return {
+          approved:percentForColumn(evaluation, 'aprovats', stage, group),
+          standout:percentForColumn(evaluation, 'destacats', stage, group)
+        };
+      }),
+      final:{
+        total:finalSummary?.total ?? null,
+        approvedCount:finalSummary ? SeguimentModel.approved(finalSummary,stage) : null,
+        standoutCount:finalSummary ? SeguimentModel.standout(finalSummary,stage) : null,
+        approved:finalSummary ? finalPercent(finalSummary,'aprovats',stage) : null,
+        standout:finalSummary ? finalPercent(finalSummary,'destacats',stage) : null
+      },
+      svg:svgTrend(group,stage)
+    };
+    const finalText = !finalSummary
+      ? 'Final del curs: pendent de revisar.'
+      : !finalSummary.total
+        ? 'Final del curs: sense dades.'
+        : 'Final del curs · ' + finalSummary.total + ' alumnes · Aprovats '
+          + formatPercent(chart.final.approved) + ' · Destacats ' + formatPercent(chart.final.standout) + '.';
+    return {
+      stage,
+      identitat:[
+        'Departament: ' + app.common.department,
+        'Curs acadèmic: ' + app.common.academic,
+        'Grup: ' + group.name,
+        'Matèria: ' + app.common.subject,
+        'Professor: ' + app.common.teacher
+      ].join('\n'),
+      pi:'Carpeta de Diversitat del grup',
+      piLink:{text:'Carpeta de Diversitat del grup', url:group.folderUrl},
+      adaptacions:SeguimentModel.STANDARD_ADAPTATIONS.join('\n\n'),
+      hores:timeRows(group),
+      canvis:changes,
+      resultats:groupResult.rows,
+      headers:{
+        resultats:groupResult.headers,
+        grups:['Grup'].concat(groupHeaders)
+      },
+      grups:groupTableRows(selectedGroups(),stage),
+      valoracio:reportContent(group,stage),
+      anotacions:selectedText(group.annotations,group.annotationsOther),
+      alumnes:students,
+      programacio:selectedText(group.programmingSelections,group.programmingOther),
+      metodologia:selectedText(group.methodologySelections,group.methodologyOther),
+      millora:selectedText(group.improvementSelections,group.improvementOther),
+      observacions:group.otherObservations,
+      chart,
+      finalSummary:finalText
+    };
+  }
+
+  async function downloadGroup(index) {
+    const group = app.groups.get(Number(index));
+    if (!group || commonErrors().length || groupErrors(group).length) {
+      setStatus('Completa les dades obligatòries abans de descarregar el Word.', true);
+      return;
+    }
+    try {
+      const blob = await SeguimentWord.build(wordContent(group));
+      download(blob, fileName(group));
+      setStatus('Word preparat i descarregat al dispositiu.');
+    } catch {
+      setStatus('No s’ha pogut preparar el Word. Revisa la plantilla i els camps obligatoris.', true);
+    }
+  }
+
+  async function downloadAll() {
+    if (!allGroupsReadyForExport()) {
+      setStatus('Completa les dades obligatòries de tots els grups abans de preparar el lot.', true);
+      return;
+    }
+    try {
+      const files = [];
+      for (const group of selectedGroups()) {
+        const blob = await SeguimentWord.build(wordContent(group));
+        files.push([fileName(group),new Uint8Array(await blob.arrayBuffer())]);
+      }
+      download(FitxaProjecte.zip(files), 'Seguiments - ' + safeFileName(app.common.subject) + '.zip');
+      setStatus('Lot de Word preparat i descarregat al dispositiu.');
+    } catch {
+      setStatus('No s’ha pogut preparar el lot de Word. Revisa la plantilla i els camps obligatoris.', true);
+    }
+  }
+
+  function safeFileName(value) {
+    return String(value || 'Seguiment').replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').trim() || 'Seguiment';
+  }
+
+  function fileName(group) {
+    return 'Seguiment - ' + safeFileName(app.common.subject) + ' - ' + safeFileName(group.name) + '.docx';
+  }
+
+  function download(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = name;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+
+  function handleFileChange(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (event.target.id === 'project-file') {
+      app.project = null;
+      app.common = null;
+      app.codeConfirmed = false;
+      app.groups.clear();
+      app.globalReview = createReview();
+      app.imported = false;
+      app.previewed = false;
+      render();
+      SeguimentImport.readProject(file).then(project => {
+        app.project = project;
+        app.common = identityFromProject(project);
+        app.codeConfirmed = false;
+        app.groups.clear();
+        app.globalReview = createReview();
+        if (app.workbook) for (const sheet of selectedSheets()) ensureGroup(sheet);
+        app.imported = false;
+        app.previewed = false;
+        render();
+        setStatus('JSON de la Fitxa d’inici carregat.');
+      }).catch(error => {
+        setStatus(error instanceof SyntaxError ? 'El fitxer JSON no té un format vàlid.' : error.message, true);
+      });
+      return;
+    }
+    app.workbook = null;
+    app.selected.clear();
+    app.mapping = {};
+    app.groups.clear();
+    app.globalReview = createReview();
+    app.imported = false;
+    app.previewed = false;
+    app.codeConfirmed = false;
+    render();
+    SeguimentImport.readWorkbook(file).then(workbook => {
+      app.workbook = workbook;
+      app.selected = new Set(workbook.sheets.map(sheet => sheet.index));
+      app.mapping = {...workbook.mapping};
+      app.groups.clear();
+      app.globalReview = createReview();
+      if (app.project) for (const sheet of selectedSheets()) ensureGroup(sheet);
+      app.imported = false;
+      app.previewed = false;
+      app.codeConfirmed = false;
+      render();
+      setStatus('Excel de notes carregat en memòria. Revisa les pestanyes i les columnes.');
+    }).catch(error => {
+      setStatus(error instanceof TypeError ? 'Aquest navegador no pot llegir aquest format Excel.' : error.message, true);
+    });
+  }
+
+  function handleChange(event) {
+    const target = event.target;
+    if (target.matches('#project-file, #excel-file')) {
+      handleFileChange(event);
+      return;
+    }
+    if (target.matches('[data-common]')) {
+      app.common[target.dataset.common] = target.value;
+      return;
+    }
+    if (target.matches('[data-map]')) {
+      app.mapping[target.dataset.map] = target.value;
+      app.imported = false;
+      app.previewed = false;
+      render();
+      return;
+    }
+    if (target.matches('[data-sheet]')) {
+      const index = Number(target.dataset.sheet);
+      if (target.checked) app.selected.add(index);
+      else app.selected.delete(index);
+      app.imported = false;
+      app.previewed = false;
+      render();
+      return;
+    }
+    if (target.matches('[data-confirm-codes]')) {
+      app.codeConfirmed = target.checked;
+      app.imported = false;
+      app.previewed = false;
+      render();
+      return;
+    }
+    if (target.matches('[data-group-field]')) {
+      const group = app.groups.get(Number(target.dataset.group));
+      if (group) group[target.dataset.groupField] = target.value;
+      return;
+    }
+    if (target.matches('[data-time-field]')) {
+      const group = app.groups.get(Number(target.dataset.group));
+      const item = group?.timing[Number(target.dataset.timing)];
+      if (!item) return;
+      item[target.dataset.timeField] = target.value;
+      if (target.dataset.timeField === 'actual') {
+        const display = screen.querySelector('[data-difference="' + target.dataset.group + ':' + target.dataset.timing + '"]');
+        const difference = SeguimentModel.hoursDifference(item);
+        if (display) display.textContent = difference === null ? 'Pendent de completar'
+          : 'Diferència ' + (difference > 0 ? '+' : '') + difference + ' h';
+      }
+      return;
+    }
+    if (target.matches('[data-no-changes]')) {
+      const group = app.groups.get(Number(target.dataset.noChanges));
+      if (group) group.noChangesConfirmed = target.checked;
+      render();
+      return;
+    }
+    if (target.matches('[data-change-field]')) {
+      const group = app.groups.get(Number(target.dataset.group));
+      const change = group?.changes[Number(target.dataset.changeIndex)];
+      if (change) change[target.dataset.changeField] = target.value;
+      return;
+    }
+    if (target.matches('[data-change-reason]')) {
+      const group = app.groups.get(Number(target.dataset.group));
+      const change = group?.changes[Number(target.dataset.changeIndex)];
+      if (!change) return;
+      change.reasons = setSelection(change.reasons, target.dataset.item, target.checked);
+      return;
+    }
+    if (target.matches('[data-summary-field]')) {
+      const group = app.groups.get(Number(target.dataset.summaryGroup));
+      const evaluation = group?.evaluations.find(item => item.key === target.dataset.summaryKey);
+      if (!evaluation) return;
+      evaluation.manual = true;
+      evaluation.summary[target.dataset.summaryField] = target.value === '' ? null : Number(target.value);
+      evaluation.summary.hasData = evaluation.summary.total > 0;
+      evaluation.reconciled = false;
+      group.resultsReviewed = false;
+      const groupReview = screen.querySelector('[data-results-reviewed="' + target.dataset.summaryGroup + '"]');
+      if (groupReview) groupReview.checked = false;
+      const reconciliation = [...screen.querySelectorAll('[data-evaluation-reconciled]')]
+        .find(node => node.dataset.evaluationReconciled === target.dataset.summaryGroup + ':' + evaluation.key);
+      if (reconciliation) reconciliation.checked = false;
+      return;
+    }
+    if (target.matches('[data-evaluation-reconciled]')) {
+      const [groupIndexValue, evaluationKey] = target.dataset.evaluationReconciled.split(':');
+      const evaluation = app.groups.get(Number(groupIndexValue))?.evaluations.find(item => item.key === evaluationKey);
+      if (evaluation) evaluation.reconciled = target.checked;
+      return;
+    }
+    if (target.matches('[data-results-reviewed]')) {
+      const group = app.groups.get(Number(target.dataset.resultsReviewed));
+      if (group) group.resultsReviewed = target.checked;
+      return;
+    }
+    if (target.matches('[data-list]')) {
+      const group = app.groups.get(Number(target.dataset.group));
+      if (!group) return;
+      group[target.dataset.list] = setSelection(group[target.dataset.list], target.dataset.item, target.checked);
+      return;
+    }
+    if (target.matches('[data-include-students]')) {
+      const group = app.groups.get(Number(target.dataset.includeStudents));
+      if (!group) return;
+      group.includeStudents = target.checked;
+      const list = screen.querySelector('[data-student-list-for="' + target.dataset.includeStudents + '"]');
+      if (list) list.hidden = !target.checked;
+      return;
+    }
+    if (target.matches('[data-students-reviewed]')) {
+      const group = app.groups.get(Number(target.dataset.studentsReviewed));
+      if (group) group.studentListReviewed = target.checked;
+      return;
+    }
+    if (target.matches('[data-student-selected]')) {
+      const [groupIndexValue, studentIndex] = target.dataset.studentSelected.split(':').map(Number);
+      const student = app.groups.get(groupIndexValue)?.studentsNoAssolits[studentIndex];
+      if (student) {
+        student.selected = target.checked;
+        const group = app.groups.get(groupIndexValue);
+        group.studentListReviewed = false;
+        const confirm = screen.querySelector('[data-students-reviewed="' + groupIndexValue + '"]');
+        if (confirm) confirm.checked = false;
+      }
+      return;
+    }
+    if (target.matches('[data-student-name], [data-student-surname]')) {
+      const parts = (target.dataset.studentName || target.dataset.studentSurname).split(':').map(Number);
+      const student = app.groups.get(parts[0])?.studentsNoAssolits[parts[1]];
+      if (student) {
+        student[target.matches('[data-student-name]') ? 'name' : 'surname'] = target.value;
+        const group = app.groups.get(parts[0]);
+        group.studentListReviewed = false;
+        const confirm = screen.querySelector('[data-students-reviewed="' + parts[0] + '"]');
+        if (confirm) confirm.checked = false;
+      }
+      return;
+    }
+    if (target.matches('[data-reason-option]')) {
+      const review = currentReviewState(target.dataset.reasonGroup, target.dataset.metric);
+      if (review) review.reasonSelections[target.dataset.metric] = setSelection(
+        review.reasonSelections[target.dataset.metric], target.dataset.item, target.checked
+      );
+      return;
+    }
+    if (target.matches('[data-review-field]')) {
+      const review = currentReviewState(target.dataset.reviewGroup, target.dataset.metric);
+      if (review) review[target.dataset.reviewField][target.dataset.metric] = target.value;
+    }
+  }
+
+  function handleInput(event) {
+    const target = event.target;
+    if (target.matches('[data-common]')) {
+      app.common[target.dataset.common] = target.value;
+      return;
+    }
+    if (target.matches('[data-group-field]')) {
+      const group = app.groups.get(Number(target.dataset.group));
+      if (group) group[target.dataset.groupField] = target.value;
+      return;
+    }
+    if (target.matches('[data-time-field]')) {
+      const group = app.groups.get(Number(target.dataset.group));
+      const item = group?.timing[Number(target.dataset.timing)];
+      if (!item) return;
+      item[target.dataset.timeField] = target.value;
+      if (target.dataset.timeField === 'actual') {
+        const display = screen.querySelector('[data-difference="' + target.dataset.group + ':' + target.dataset.timing + '"]');
+        const difference = SeguimentModel.hoursDifference(item);
+        if (display) display.textContent = difference === null ? 'Pendent de completar'
+          : 'Diferència ' + (difference > 0 ? '+' : '') + difference + ' h';
+      }
+      return;
+    }
+    if (target.matches('[data-change-field]')) {
+      const change = app.groups.get(Number(target.dataset.group))?.changes[Number(target.dataset.changeIndex)];
+      if (change) change[target.dataset.changeField] = target.value;
+      return;
+    }
+    if (target.matches('[data-summary-field]')) {
+      const group = app.groups.get(Number(target.dataset.summaryGroup));
+      const evaluation = group?.evaluations.find(item => item.key === target.dataset.summaryKey);
+      if (!evaluation) return;
+      evaluation.manual = true;
+      evaluation.summary[target.dataset.summaryField] = target.value === '' ? null : Number(target.value);
+      evaluation.summary.hasData = evaluation.summary.total > 0;
+      evaluation.reconciled = false;
+      group.resultsReviewed = false;
+      const groupReview = screen.querySelector('[data-results-reviewed="' + target.dataset.summaryGroup + '"]');
+      if (groupReview) groupReview.checked = false;
+      const reconciliation = [...screen.querySelectorAll('[data-evaluation-reconciled]')]
+        .find(node => node.dataset.evaluationReconciled === target.dataset.summaryGroup + ':' + evaluation.key);
+      if (reconciliation) reconciliation.checked = false;
+      return;
+    }
+    if (target.matches('[data-student-name], [data-student-surname]')) {
+      const parts = (target.dataset.studentName || target.dataset.studentSurname).split(':').map(Number);
+      const student = app.groups.get(parts[0])?.studentsNoAssolits[parts[1]];
+      if (student) {
+        student[target.matches('[data-student-name]') ? 'name' : 'surname'] = target.value;
+        const group = app.groups.get(parts[0]);
+        group.studentListReviewed = false;
+        const confirm = screen.querySelector('[data-students-reviewed="' + parts[0] + '"]');
+        if (confirm) confirm.checked = false;
+      }
+      return;
+    }
+    if (target.matches('[data-review-field]')) {
+      const review = currentReviewState(target.dataset.reviewGroup, target.dataset.metric);
+      if (review) review[target.dataset.reviewField][target.dataset.metric] = target.value;
+    }
+  }
+
+  function setSelection(values, value, checked) {
+    const next = new Set(values || []);
+    if (checked) next.add(value);
+    else next.delete(value);
+    return [...next];
+  }
+
+  function handleClick(event) {
+    const target = event.target.closest('button');
+    if (!target) return;
+    if (target.id === 'open-project') {
+      document.getElementById('project-file').click();
+      return;
+    }
+    if (target.id === 'open-excel') {
+      document.getElementById('excel-file').click();
+      return;
+    }
+    if (target.matches('[data-preview]')) {
+      if (!canPreview()) {
+        setStatus('Completa el mapatge i confirma els codis d’ESO abans de previsualitzar.', true);
+        return;
+      }
+      app.previewed = true;
+      render();
+      setStatus('Previsualització calculada al dispositiu.');
+      return;
+    }
+    if (target.matches('[data-confirm-import]')) {
+      if (!commitImport()) {
+        setStatus('Previsualitza els recomptes abans de confirmar la importació.', true);
+        return;
+      }
+      render();
+      setStatus('Importació confirmada a la memòria del navegador.');
+      return;
+    }
+    if (target.matches('[data-copy-planned]')) {
+      const [groupIndexValue, timingIndex] = target.dataset.copyPlanned.split(':').map(Number);
+      const item = app.groups.get(groupIndexValue)?.timing[timingIndex];
+      if (item) item.actual = String(item.planned ?? '');
+      render();
+      return;
+    }
+    if (target.matches('[data-add-change]')) {
+      const group = app.groups.get(Number(target.dataset.addChange));
+      if (group) {
+        group.noChangesConfirmed = false;
+        group.changes.push({
+          unitId:'',
+          description:'',
+          reasons:[],
+          otherReason:'',
+          meetingDate:'',
+          agreement:''
+        });
+      }
+      render();
+      return;
+    }
+    if (target.matches('[data-remove-change]')) {
+      const [groupIndexValue, changeIndex] = target.dataset.removeChange.split(':').map(Number);
+      const group = app.groups.get(groupIndexValue);
+      if (group) group.changes.splice(changeIndex, 1);
+      render();
+      return;
+    }
+    if (target.matches('[data-add-extra]')) {
+      const group = app.groups.get(Number(target.dataset.addExtra));
+      if (group && !group.evaluations.some(item => item.key === 'extra')) {
+        group.evaluations.push({
+          key:'extra',
+          label:'Grup després extraordinària',
+          summary:SeguimentModel.emptyCounts(app.project.identificacio.etapa),
+          manual:true
+        });
+      }
+      render();
+      return;
+    }
+    if (target.matches('[data-remove-extra]')) {
+      const group = app.groups.get(Number(target.dataset.removeExtra));
+      if (group) group.evaluations = group.evaluations.filter(item => item.key !== 'extra');
+      render();
+      return;
+    }
+    if (target.id === 'back') {
+      app.step = Math.max(0, app.step - 1);
+      render();
+      setStatus('');
+      return;
+    }
+    if (target.id === 'next') {
+      const errors = validateStep(app.step);
+      if (errors.length) {
+        setStatus(errors[0], true);
+        return;
+      }
+      app.step = Math.min(6, app.step + 1);
+      render();
+      setStatus('');
+      return;
+    }
+    if (target.matches('[data-download-group]')) {
+      downloadGroup(target.dataset.downloadGroup);
+      return;
+    }
+    if (target.id === 'download-all') downloadAll();
+  }
+
+  screen.addEventListener('change', handleChange);
+  screen.addEventListener('input', handleInput);
+  screen.addEventListener('click', handleClick);
+  actions.addEventListener('click', handleClick);
+  render();
+})();

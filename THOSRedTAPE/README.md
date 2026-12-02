@@ -14,6 +14,12 @@ La portada és `index.html`; el tràmit Fitxa d'inici és `fitxa-inici.html` i l
 
 Tot el procés d'ús funciona localment al navegador, sense backend ni IA.
 
+## Avaluació i seguiment d’assignatura per grup
+
+El tràmit és `seguiment.html` i s’obre des de la targeta corresponent de `index.html`. Requereix el JSON de la Fitxa d’inici i el full de notes `.xlsx`. Cada pestanya seleccionada identifica un grup i genera un Word independent; totes les pestanyes d’un mateix Excel han de compartir les capçaleres de la plantilla comuna. El JSON determina si les notes s’interpreten com a ESO o Batxillerat.
+
+L’Excel es llegeix a la memòria del navegador. La previsualització mostra agregats, no noms ni qualificacions individuals. El docent revisa el mapatge i els recomptes, i decideix si inclou el llistat de no assoliment al punt 9. No s’envien dades personals a cap servidor ni es desen en persistència local.
+
 ## Manteniment
 
 Els PDF originals es guarden localment a `../Orientacions curriculras per cursos` i no són necessaris per executar la web. Per regenerar les dades, posa els nou PDF en aquesta carpeta i instal·la Python amb `pypdf` i `scikit-learn`:
