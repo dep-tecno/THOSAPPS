@@ -78,7 +78,12 @@
 
   function canPreview() {
     if (!app.project || !app.workbook || !selectedSheets().length || !mappingIsValid()) return false;
-    return app.project.identificacio.etapa !== 'ESO' || app.codeConfirmed;
+    return true;
+  }
+
+  function canConfirmImport() {
+    return canPreview() && app.previewed
+      && (app.project.identificacio.etapa !== 'ESO' || app.codeConfirmed);
   }
 
   function buildPreview() {
@@ -98,7 +103,7 @@
   }
 
   function commitImport() {
-    if (!canPreview() || !app.previewed) return false;
+    if (!canConfirmImport()) return false;
     for (const sheet of selectedSheets()) {
       const group = ensureGroup(sheet);
       SeguimentModel.importGroupRows(
@@ -177,11 +182,12 @@
       if (app.project?.identificacio.etapa === 'ESO') {
         mapping += '<label class="check"><input type="checkbox" data-confirm-codes'
           + (app.codeConfirmed ? ' checked' : '') + '><span>Confirmo que a ESO els codis NA, AS, AN i AE del full corresponen a aquestes categories.</span></label>';
+        mapping += '<p class="hint">Pots previsualitzar primer els recomptes agregats dels codis detectats. Confirma la correspondència només després de revisar-los.</p>';
       }
       mapping += '<div class="tools"><button type="button" class="primary" data-preview'
         + (canPreview() ? '' : ' disabled') + '>Previsualitza els recomptes</button>'
         + '<button type="button" data-confirm-import'
-        + (app.previewed ? '' : ' disabled') + '>Confirma la importació</button></div>';
+        + (canConfirmImport() ? '' : ' disabled') + '>Confirma la importació</button></div>';
       mapping += '</fieldset>';
     }
 
@@ -690,6 +696,7 @@
 
   function renderPreviewTable(previews) {
     const stage = app.project.identificacio.etapa;
+    if (stage === 'ESO' && !app.codeConfirmed) return renderUnconfirmedESOPreview(previews);
     const extraHeaders = stage === 'ESO' ? ['NA','AS','AN','AE'] : ['No aprovats','Aprovats','Destacats'];
     const headings = ['Grup','Avaluació','Total'].concat(extraHeaders).concat(['% Aprovats','% Destacats','Pendent']);
     const rows = previews.flatMap(preview => preview.evaluations.map(evaluation => {
@@ -707,6 +714,27 @@
         .concat([passed,standoutValue,pending]);
     }));
     return '<fieldset><legend>Previsualització dels agregats</legend><div class="scroll"><table><thead><tr>'
+      + headings.map(item => '<th>' + esc(item) + '</th>').join('')
+      + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map(cell => '<td>' + esc(cell) + '</td>').join('') + '</tr>').join('')
+      + '</tbody></table></div></fieldset>';
+  }
+
+  function renderUnconfirmedESOPreview(previews) {
+    const headings = [
+      'Grup','Avaluació','NA detectat','AS detectat','AN detectat','AE detectat',
+      'Altres valors','Cel·les buides'
+    ];
+    const rows = previews.flatMap(preview => preview.evaluations.map(evaluation => {
+      const summary = evaluation.summary;
+      const detected = summary.detectedCodes || {};
+      const recognized = ['NA','AS','AN','AE'].reduce((sum, code) => sum + (detected[code] || 0), 0);
+      return [preview.name,evaluation.label,
+        detected.NA || 0,detected.AS || 0,detected.AN || 0,detected.AE || 0,
+        Math.max(0, summary.unclassified - recognized),summary.missing];
+    }));
+    return '<fieldset><legend>Previsualització agregada dels codis detectats</legend>'
+      + '<p class="notice warning">Les notes s’han llegit, però encara no s’han assignat a categories. Revisa aquests recomptes agregats. Marca la confirmació només si els codis del teu Excel corresponen a NA, AS, AN i AE; després torna a previsualitzar per calcular els resultats. No es mostren notes individuals.</p>'
+      + '<div class="scroll"><table><thead><tr>'
       + headings.map(item => '<th>' + esc(item) + '</th>').join('')
       + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map(cell => '<td>' + esc(cell) + '</td>').join('') + '</tr>').join('')
       + '</tbody></table></div></fieldset>';
@@ -1351,12 +1379,14 @@
     }
     if (target.matches('[data-preview]')) {
       if (!canPreview()) {
-        setStatus('Completa el mapatge i confirma els codis d’ESO abans de previsualitzar.', true);
+        setStatus('Completa el mapatge de les columnes abans de previsualitzar.', true);
         return;
       }
       app.previewed = true;
       render();
-      setStatus('Previsualització calculada al dispositiu.');
+      setStatus(app.project.identificacio.etapa === 'ESO' && !app.codeConfirmed
+        ? 'Codis llegits i resumits en agregats; encara no classificats.'
+        : 'Previsualització calculada al dispositiu.');
       return;
     }
     if (target.matches('[data-confirm-import]')) {

@@ -83,7 +83,11 @@ const SeguimentModel = (() => {
   ];
 
   function emptyCounts(stage) {
-    if (stage === 'ESO') return {total:0, na:0, as:0, an:0, ae:0, missing:0, unclassified:0, hasData:false};
+    if (stage === 'ESO') return {
+      total:0, na:0, as:0, an:0, ae:0,
+      detectedCodes:{NA:0, AS:0, AN:0, AE:0},
+      missing:0, unclassified:0, hasData:false
+    };
     return {total:0, noAprovats:0, aprovats:0, destacats:0, missing:0, unclassified:0, hasData:false};
   }
 
@@ -98,10 +102,11 @@ const SeguimentModel = (() => {
     const text = String(value ?? '').trim();
     if (!text) return {bucket:null, missing:true};
     if (stage === 'ESO') {
-      if (!confirmESO) return {bucket:null, missing:false};
       const code = text.toUpperCase();
-      return ['NA','AS','AN','AE'].includes(code)
-        ? {bucket:code, missing:false}
+      const recognized = ['NA','AS','AN','AE'].includes(code);
+      if (!confirmESO) return {bucket:null, missing:false, detectedCode:recognized ? code : null};
+      return recognized
+        ? {bucket:code, missing:false, detectedCode:code}
         : {bucket:null, missing:false};
     }
     const grade = parseGrade(text);
@@ -115,6 +120,7 @@ const SeguimentModel = (() => {
     const result = emptyCounts(stage);
     for (const record of records) {
       const item = classify(record.grades[termKey], stage, confirmESO);
+      if (item.detectedCode) result.detectedCodes[item.detectedCode]++;
       if (item.missing) {
         result.missing++;
       } else if (!item.bucket) {
