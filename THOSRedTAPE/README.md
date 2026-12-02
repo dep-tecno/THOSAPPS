@@ -15,6 +15,21 @@ La portada és `index.html`; el tràmit Fitxa d'inici és `fitxa-inici.html` i l
 
 Tot el procés d'ús funciona localment al navegador, sense backend ni IA.
 
+## Religió catòlica a la Programació
+
+La Programació admet el JSON de Religió catòlica de 1r–4t d’ESO i 1r–2n de Batxillerat, també quan és la matèria mare d’una optativa d’ESO. Reutilitza les competències, els criteris i els sabers del catàleg `fitxa-cataleg-religio.js`, amb la font BOE conservada al projecte i a la bibliografia del Word. Els tres registres curriculars aporten nou perfils de contingut a `programacio-peces.js`.
+
+Les relacions de Religió entre criteris i sabers es proposen per coincidència textual; no tenen encara redacció editorial revisada. Es genera una proposta editable al Word amb més d’un objectiu per SA, tots els sabers seleccionats coberts i un criteri amb AS, AN i AE per objectiu.
+
+Per regenerar les peces didàctiques de totes les matèries, cal Python i Node.js. `llegir_cataleg_religio.py` avalua el catàleg local de Religió amb Node.js només durant la preparació; la web no necessita aquest procés ni cap servidor:
+
+```powershell
+python preparar-peces-didactiques.py
+node provar-programacio.cjs
+node provar-programacio-ui.cjs
+node provar-programacio-religio.cjs
+```
+
 ## Avaluació i seguiment d’assignatura per grup
 
 El tràmit és `seguiment.html` i s’obre des de la targeta corresponent de `index.html`. Requereix el JSON de la Fitxa d’inici i el full de notes `.xlsx`. Cada pestanya seleccionada identifica un grup i genera un Word independent; totes les pestanyes d’un mateix Excel han de compartir les capçaleres de la plantilla comuna. El JSON determina si les notes s’interpreten com a ESO o Batxillerat.
