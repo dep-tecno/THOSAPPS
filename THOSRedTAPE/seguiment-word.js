@@ -80,6 +80,14 @@ const SeguimentWord = (() => {
       setProperty(rPr, 'color', {val:color});
       setProperty(rPr, 'lang', {val:'ca-ES'});
     }
+    // Keep links recognisable after applying the body text formatting.
+    for (const link of p.getElementsByTagNameNS(W, 'hyperlink')) {
+      for (const run of link.getElementsByTagNameNS(W, 'r')) {
+        const rPr = properties(run, 'rPr');
+        setProperty(rPr, 'color', {val:'1D5CA8'});
+        setProperty(rPr, 'u', {val:'single'});
+      }
+    }
   }
 
   function pageContentWidth(doc) {
@@ -168,11 +176,11 @@ const SeguimentWord = (() => {
       const heading = section && Number(section[1]) <= 11;
       const style = children(children(p, 'pPr')[0] || p, 'pStyle')[0]?.getAttributeNS(W, 'val');
       if (first) {
-        formatParagraph(p, {size:34, bold:true, color:'155C50', after:260, keepNext:true, heading:'Title'});
+        formatParagraph(p, {size:34, bold:true, color:'155C50', after:320, keepNext:true, heading:'Title'});
       } else if (heading) {
         const subsection = !!section[2];
-        formatParagraph(p, {size:subsection ? 23 : 26, bold:true, color:'155C50', before:subsection ? 180 : 280,
-          after:140, keepNext:true, heading:subsection ? 'Heading3' : 'Heading2',
+        formatParagraph(p, {size:subsection ? 23 : 26, bold:true, color:'155C50', before:subsection ? 240 : 360,
+          after:180, keepNext:true, heading:subsection ? 'Heading3' : 'Heading2',
           breakBefore:!subsection && [4, 6, 7].includes(Number(section[1]))});
         if (!subsection) {
           const border = setProperty(properties(p, 'pPr'), 'pBdr');
@@ -312,7 +320,7 @@ const SeguimentWord = (() => {
     run.append(rPr);
     const t = create(doc, 't');
     t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
-    t.textContent = String(link.text || 'Carpeta de Diversitat del grup');
+    t.textContent = String(link.url);
     run.append(t);
     hyperlink.append(run);
     children(p, 'r').forEach(node => node.remove());
@@ -462,6 +470,16 @@ const SeguimentWord = (() => {
     }
   }
 
+  function applyPageSpacing(doc) {
+    for (const margins of doc.getElementsByTagNameNS(W, 'pgMar')) {
+      const top = Number(margins.getAttributeNS(W, 'top')) || 1440;
+      const header = Number(margins.getAttributeNS(W, 'header')) || 720;
+      // Approximately 3.2 cm above the body and 1.5 cm above the header.
+      margins.setAttributeNS(W, 'w:top', String(Math.max(top, 1800)));
+      margins.setAttributeNS(W, 'w:header', String(Math.max(header, 840)));
+    }
+  }
+
   function replacePlaceholders(doc, content, relationships) {
     const body = doc.getElementsByTagNameNS(W, 'body')[0];
     let statsTable = null;
@@ -491,7 +509,8 @@ const SeguimentWord = (() => {
           content.piLink.url,
           true
         );
-        p.before(hyperlinkParagraph(doc, p, content.piLink, relationshipId));
+        const label = paragraph(doc, content.piLink.text || 'Carpeta de Diversitat del grup', p);
+        p.before(label, hyperlinkParagraph(doc, p, content.piLink, relationshipId));
       } else {
         for (const line of String(value ?? '').split(/\r?\n/)) p.before(paragraph(doc, line, p));
       }
@@ -550,6 +569,11 @@ const SeguimentWord = (() => {
       }
     }
     layoutBody(body);
+    applyPageSpacing(doc);
+    for (const link of doc.getElementsByTagNameNS(W, 'hyperlink')) {
+      const label = link.parentNode.previousElementSibling;
+      if (label?.localName === 'p') setProperty(properties(label, 'pPr'), 'keepNext');
+    }
     // Each comparison panel may flow to the next page independently.
     for (const image of comparisonImages) setProperty(properties(image, 'pPr'), 'keepNext', {val:0});
     if (template['word/settings.xml']) {
