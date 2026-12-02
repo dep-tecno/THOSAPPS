@@ -484,6 +484,7 @@ const SeguimentWord = (() => {
     const body = doc.getElementsByTagNameNS(W, 'body')[0];
     let statsTable = null;
     let groupTable = null;
+    let timingTable = null;
     for (const p of children(body, 'p')) {
       const match = p.textContent.match(/^\{\{([\w]+)\}\}$/);
       if (!match) continue;
@@ -500,6 +501,7 @@ const SeguimentWord = (() => {
         layoutTable(table, key, pageContentWidth(doc));
         if (key === 'resultats') statsTable = table;
         if (key === 'grups') groupTable = table;
+        if (key === 'hores') timingTable = table;
       } else if (key === 'identitat') {
         p.before(identityTable(doc, value));
       } else if (key === 'pi' && content.piLink?.url) {
@@ -516,7 +518,7 @@ const SeguimentWord = (() => {
       }
       p.remove();
     }
-    return {body, statsTable, groupTable};
+    return {body, statsTable, groupTable, timingTable};
   }
 
   async function build(content) {
@@ -524,7 +526,7 @@ const SeguimentWord = (() => {
     const doc = decodeXml(template[PATH]);
     const relationships = decodeXml(template[REL_PATH]);
     const contentTypes = decodeXml(template[TYPES_PATH]);
-    const {body, statsTable, groupTable} = replacePlaceholders(doc, content, relationships);
+    const {body, statsTable, groupTable, timingTable} = replacePlaceholders(doc, content, relationships);
     normalizeSectionMeasurements(doc);
     adaptFooterStage(template, content.stage);
     ensureDrawingNamespaces(doc);
@@ -549,22 +551,29 @@ const SeguimentWord = (() => {
       extraFiles.push(['word/media/seguiment-tendencia.png', chartBytes]);
     }
 
-    const comparisonImages = [];
-    if (groupTable && content.comparisonCharts?.length) {
+    const panelImages = [];
+    const chartBlocks = [
+      {table:timingTable, charts:content.timingCharts, prefix:'seguiment-temporitzacio',
+        description:'Hores programades i realitzades de cada unitat; diferències en hores.'},
+      {table:groupTable, charts:content.comparisonCharts, prefix:'seguiment-comparativa',
+        description:'Percentatges finals d’aprovats i destacats; referències del 70% i del 30%.'}
+    ];
+    for (const block of chartBlocks) {
+      if (!block.table || !block.charts?.length) continue;
       ensureDefaultType(contentTypes, 'png', 'image/png');
-      let insertionPoint = groupTable;
-      for (const [index, chart] of content.comparisonCharts.entries()) {
-        const filename = 'seguiment-comparativa-' + (index + 1) + '.png';
+      let insertionPoint = block.table;
+      for (const [index, chart] of block.charts.entries()) {
+        const filename = block.prefix + '-' + (index + 1) + '.png';
         const png = await svgToPng(chart.svg, chart.width, chart.height);
         const relationshipId = addRelationship(relationships, R + '/image', 'media/' + filename);
         const caption = paragraph(doc, chart.caption, null);
         setProperty(properties(caption, 'pPr'), 'pStyle', {val:'Caption'});
         const imageParagraph = addImageParagraph(doc, relationshipId,
-          chart.caption + '. Percentatges finals d’aprovats i destacats; referències del 70% i del 30%.',
+          chart.caption + '. ' + block.description,
           null, {...chart, filename});
         insertionPoint.after(caption, imageParagraph);
         insertionPoint = imageParagraph;
-        comparisonImages.push(imageParagraph);
+        panelImages.push(imageParagraph);
         extraFiles.push(['word/media/' + filename, png]);
       }
     }
@@ -574,8 +583,8 @@ const SeguimentWord = (() => {
       const label = link.parentNode.previousElementSibling;
       if (label?.localName === 'p') setProperty(properties(label, 'pPr'), 'keepNext');
     }
-    // Each comparison panel may flow to the next page independently.
-    for (const image of comparisonImages) setProperty(properties(image, 'pPr'), 'keepNext', {val:0});
+    // Each chart panel may flow to the next page independently.
+    for (const image of panelImages) setProperty(properties(image, 'pPr'), 'keepNext', {val:0});
     if (template['word/settings.xml']) {
       const settings = decodeXml(template['word/settings.xml']);
       setProperty(settings.documentElement, 'updateFields', {val:'true'});

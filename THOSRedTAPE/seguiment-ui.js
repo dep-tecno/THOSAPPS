@@ -285,7 +285,8 @@
           + '<th>Hores realitzades</th><th>Observacions</th></tr></thead><tbody>'
           + rows + '<tr><th>Total</th><th>' + plannedTotal + '</th><th data-timing-actual-total="' + index + '">'
           + (actualTotal === null ? 'Pendent' : actualTotal) + '</th><th data-timing-difference-total="' + index + '">'
-          + esc(diffTotal) + '</th></tr></tbody></table></div>';
+          + esc(diffTotal) + '</th></tr></tbody></table></div>'
+          + '<div data-timing-charts="' + index + '">' + renderTimingCharts(group) + '</div>';
       });
   }
 
@@ -499,6 +500,91 @@
     const overall = globalFinal(groups, stage);
     rows.push(['Global'].concat(overall.pending ? ['Pendent','—','—','—','—','—'] : summaryCells(overall, stage)));
     return rows;
+  }
+
+  function timingCharts(group) {
+    const number = value => value == null || String(value).trim() === '' || !Number.isFinite(Number(value)) || Number(value) < 0
+      ? null : Number(value);
+    const hours = value => new Intl.NumberFormat('ca-ES', {maximumFractionDigits:2}).format(value) + ' h';
+    const delta = value => {
+      const rounded = Math.round(value * 100) / 100;
+      return rounded === 0 ? 'Igual' : (rounded > 0 ? '+' : '−') + hours(Math.abs(rounded));
+    };
+    const entries = group.timing.map((item, index) => ({
+      label:(index + 1) + '. ' + item.title, planned:number(item.planned), actual:number(item.actual)
+    }));
+    if (!entries.length) return [];
+    const maximum = Math.max(1, ...entries.flatMap(row => [row.planned ?? 0, row.actual ?? 0]));
+    const roughStep = maximum / 4;
+    const magnitude = 10 ** Math.floor(Math.log10(roughStep));
+    const step = [1,2,5,10].find(value => value * magnitude >= roughStep) * magnitude;
+    const axisMax = Math.ceil(maximum / step) * step;
+    const total = key => entries.every(row => row[key] !== null)
+      ? entries.reduce((sum, row) => sum + row[key], 0) : null;
+    const plannedTotal = total('planned');
+    const actualTotal = total('actual');
+    const charts = [];
+    for (let start = 0; start < entries.length; start += 6) {
+      const rows = entries.slice(start, start + 6);
+      const width = 760;
+      const top = 72;
+      const bottom = top + rows.length * 64;
+      const height = bottom + 104;
+      const x = value => 260 + value * 300 / axisMax;
+      let marks = '';
+      for (let tick = 0; tick <= Math.round(axisMax / step); tick++) {
+        const value = tick * step;
+        marks += '<line x1="' + x(value) + '" y1="' + top + '" x2="' + x(value) + '" y2="' + bottom
+          + '" stroke="#D8E0E2"/><text x="' + x(value) + '" y="' + (top - 12)
+          + '" text-anchor="middle" font-size="16" fill="#4B5966">' + hours(value) + '</text>';
+      }
+      rows.forEach((row, index) => {
+        const y = top + index * 64;
+        const label = row.label.length > 26 ? row.label.slice(0, 25) + '…' : row.label;
+        marks += '<text x="246" y="' + (y + 31) + '" text-anchor="end" font-size="17" fill="#202B33">'
+          + '<title>' + esc(row.label) + '</title>' + esc(label) + '</text>';
+        for (const [seriesIndex, series] of [{key:'planned', color:'#78848F'}, {key:'actual', color:'#087052'}].entries()) {
+          const value = row[series.key];
+          const barY = y + 8 + seriesIndex * 23;
+          if (value !== null) marks += '<rect x="260" y="' + barY + '" width="' + (x(value) - 260)
+            + '" height="16" rx="3" fill="' + series.color + '"/>';
+          marks += '<text x="' + (value === null ? 268 : x(value) + 8) + '" y="' + (barY + 14)
+            + '" font-size="17" fill="#202B33">' + (value === null ? 'Pendent' : hours(value)) + '</text>';
+        }
+        const difference = row.planned === null || row.actual === null ? null : row.actual - row.planned;
+        marks += '<text x="740" y="' + (y + 31) + '" text-anchor="end" font-size="17" fill="#202B33">'
+          + (difference === null ? 'Pendent' : delta(difference)) + '</text>';
+      });
+      const caption = 'Hores programades i realitzades per unitat'
+        + (entries.length > 6 ? ' (' + (charts.length + 1) + '/' + Math.ceil(entries.length / 6) + ')' : '');
+      const totals = 'Total programat: ' + (plannedTotal === null ? 'pendent' : hours(plannedTotal))
+        + '. Total realitzat: ' + (actualTotal === null ? 'pendent' : hours(actualTotal)) + '.';
+      const totalDelta = plannedTotal === null || actualTotal === null ? 'pendent' : delta(actualTotal - plannedTotal);
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="' + height + '" viewBox="0 0 760 '
+        + height + '" font-family="Arial, sans-serif" role="img" aria-label="' + esc(caption) + '"><title>'
+        + esc(caption) + '</title><rect width="760" height="' + height + '" fill="#FFFFFF"/>'
+        + '<text x="16" y="28" font-size="17" fill="#4B5966">Unitat / SA</text>'
+        + '<text x="740" y="28" text-anchor="end" font-size="17" fill="#4B5966">Diferència</text>'
+        + marks + '<rect x="260" y="' + (bottom + 14) + '" width="22" height="14" fill="#78848F"/>'
+        + '<text x="290" y="' + (bottom + 27) + '" font-size="17" fill="#202B33">Programades</text>'
+        + '<rect x="460" y="' + (bottom + 14) + '" width="22" height="14" fill="#087052"/>'
+        + '<text x="490" y="' + (bottom + 27) + '" font-size="17" fill="#202B33">Realitzades</text>'
+        + '<text x="16" y="' + (bottom + 62) + '" font-size="17" fill="#202B33">' + esc(totals) + '</text>'
+        + '<text x="16" y="' + (bottom + 87) + '" font-size="17" fill="#202B33">Diferència total: '
+        + esc(totalDelta) + '</text></svg>';
+      charts.push({svg, width, height, caption});
+    }
+    return charts;
+  }
+
+  function renderTimingCharts(group) {
+    return timingCharts(group).map(chart => '<figure class="scroll"><figcaption>' + esc(chart.caption)
+      + '</figcaption>' + chart.svg + '</figure>').join('');
+  }
+
+  function updateTimingCharts(group, index) {
+    const container = screen.querySelector('[data-timing-charts="' + index + '"]');
+    if (container) container.innerHTML = renderTimingCharts(group);
   }
 
   function comparisonCharts(groups, stage) {
@@ -1175,6 +1261,7 @@
       millora:selectedText(group.improvementSelections,group.improvementOther),
       observacions:group.otherObservations,
       chart,
+      timingCharts:timingCharts(group),
       comparisonCharts:comparisonCharts(selectedGroups(),stage),
       finalSummary:finalText
     };
@@ -1487,6 +1574,7 @@
         if (display) display.textContent = difference === null ? 'Pendent de completar'
           : 'Diferència ' + (difference > 0 ? '+' : '') + difference + ' h';
       }
+      if (target.dataset.timeField === 'actual') updateTimingCharts(group, target.dataset.group);
       return;
     }
     if (target.matches('[data-change-field]')) {
@@ -1580,6 +1668,7 @@
       const differenceNode = screen.querySelector('[data-timing-difference-total="' + groupIndexValue + '"]');
       if (actualNode) actualNode.textContent = actualTotal === null ? 'Pendent' : String(actualTotal);
       if (differenceNode) differenceNode.textContent = actualTotal === null ? 'Pendent' : (actualTotal - plannedTotal) + ' h';
+      updateTimingCharts(group, groupIndexValue);
       setStatus('Hores de ' + group.name + ' confirmades com a iguals que les programades.');
       return;
     }
