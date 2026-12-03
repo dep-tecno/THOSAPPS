@@ -1,6 +1,6 @@
 import { readWorkbook } from './xlsx.mjs';
-import { importEso, levelNames, summarizeEso } from './eso-grades.mjs?v=eso-5';
-import { createEsoActa } from './eso-acta-export.mjs?v=eso-7';
+import { importEso, levelNames, summarizeEso } from './eso-grades.mjs?v=eso-6';
+import { createEsoActa } from './eso-acta-export.mjs?v=eso-8';
 
 const root = document.querySelector('#main');
 const actions = document.querySelector('#session-actions');
@@ -86,6 +86,9 @@ const shortSubjectNames = {
   lc2: 'Ll. Cat.', ls2: 'Ll. Cast.', ia2: 'Ll. Estr.', ma2: 'Mat.',
   bg2: 'BG', fq2: 'FQ', td2: 'TD', cs2: 'CS:GH', mu2: 'Mús.', ep2: 'EPVA', ef2: 'Ed. Fís.',
   op2: 'Opt.', stem2: 'STEAM2', vip2opt: 'EVP', rc2: 'Rel.', cd2: 'CD', cp2: 'CP', cc2: 'CC', ce2: 'CE',
+  lc3: 'Ll. Cat.', ls3: 'Ll. Cast.', ia3: 'Ll. Estr.', ma3: 'Mat.',
+  bg3: 'BG', fq3: 'FQ', td3: 'TD', cs3: 'CS:GH', mu3: 'Mús.', ep3: 'EPVA', ef3: 'Ed. Fís.',
+  op3: 'Opt.', ccl3r: 'C. Clàss.', deut3: 'DEUT3', rc3: 'Rel.',
   llcat: 'Ll. Cat.', lcat: 'Ll. Cat.', lcl: 'Ll. Cat.', llenguacatalanaieliteratura: 'Ll. Cat.',
   llcast: 'Ll. Cast.', lcast: 'Ll. Cast.', llenguacastellanaieliteratura: 'Ll. Cast.',
   llestr: 'Ll. Estr.', le: 'Ll. Estr.', llenguaestrangera: 'Ll. Estr.',
@@ -764,7 +767,7 @@ function subjectArea(grade) {
   if (/^(mat|mata|matb|rmat)$/.test(code) || /matematiques/.test(name)) return 'Matemàtic';
   if (/^(cn|bg|fq|tec|td|stem)$/.test(code) || /biologia|geologia|fisica|quimica|tecnologia|ciencies de la naturalesa|steam|robotica/.test(name)) return 'Cientificotecnològic';
   if (/^(cs|gh)$/.test(code) || /geografia i historia|ciencies socials/.test(name)) return 'Social';
-  if (/^(mu|mus|ev|evp|vip|vip-opt|epva|opvip)$/.test(code) || name === 'art' || name === 'arts' ||
+  if (/^(mu|mus|ev|evp|vip|vip-opt|epva|opvip|inst)$/.test(code) || name === 'art' || name === 'arts' ||
       /musica|visual i plastica|audiovisual|teatre/.test(name)) return 'Artístic';
   if (/^(ef|edfis|des|enfi)$/.test(code) || /educacio fisica/.test(name)) return 'Educació física';
   if (/^(cve|evce|rel|rc|rm|rj|rv)$/.test(code) || /cultura i valors|religio/.test(name)) return 'Cultura i valors';
