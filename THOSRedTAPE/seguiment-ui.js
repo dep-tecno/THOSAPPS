@@ -268,8 +268,7 @@
           + '<th>Hores realitzades</th><th>Observacions</th></tr></thead><tbody>'
           + rows + '<tr><th>Total</th><th>' + plannedTotal + '</th><th data-timing-actual-total="' + index + '">'
           + (actualTotal === null ? 'Pendent' : actualTotal) + '</th><th data-timing-difference-total="' + index + '">'
-          + esc(diffTotal) + '</th></tr></tbody></table></div>'
-          + '<div data-timing-charts="' + index + '">' + renderTimingCharts(group) + '</div>';
+          + esc(diffTotal) + '</th></tr></tbody></table></div>';
       });
   }
 
@@ -619,16 +618,6 @@
     return charts;
   }
 
-  function renderTimingCharts(group) {
-    return timingCharts(group).map(chart => '<figure class="scroll"><figcaption>' + esc(chart.caption)
-      + '</figcaption>' + chart.svg + '</figure>').join('');
-  }
-
-  function updateTimingCharts(group, index) {
-    const container = screen.querySelector('[data-timing-charts="' + index + '"]');
-    if (container) container.innerHTML = renderTimingCharts(group);
-  }
-
 
   function svgTrend(group, stage, forWord = false) {
     const evaluations = ['t1','t2','t3'].map(key =>
@@ -800,8 +789,6 @@
           + ' · Destacats ' + esc(formatPercent(finalPercent(summary, 'destacats', stage))) + '</p>'
         : '<p class="notice warning">Resultat final pendent de revisar o sense dades.</p>';
       return finalPercentages
-        + '<h3>6. Tendència trimestral</h3><div class="scroll">' + svgTrend(group, stage) + '</div>'
-        + '<p>El resultat Final es mostra a la taula com a tancament del curs, separat de la tendència trimestral.</p>'
         + renderAnnotations(group, index)
         + renderStudents(group, index)
         + renderPoint10(group, index)
@@ -812,7 +799,6 @@
       + '<h3>7. Nivells d’acceptació i objectius</h3>'
       + '<p>Llindars del document institucional · Aprovats 70% · Destacats 30%. A Batxillerat s’aprova amb 5 o més i es considera destacada una nota de 8 o més.</p>'
       + renderDataTable(OBJECTIVE_HEADERS, objectiveRows(group, stage))
-      + goalCharts(group, stage).map(chart => '<figure class="scroll"><figcaption>' + esc(chart.caption) + '</figcaption>' + chart.svg + '</figure>').join('')
       + '<h3>Cobertura de les dades i estadístiques finals</h3>'
       + renderDataTable(['Dada','Valor'], tables.coverage)
       + '<h3>Distribució de les qualificacions finals</h3>'
@@ -1467,7 +1453,6 @@
         if (display) display.textContent = difference === null ? 'Pendent de completar'
           : 'Diferència ' + (difference > 0 ? '+' : '') + difference + ' h';
       }
-      if (target.dataset.timeField === 'actual') updateTimingCharts(group, target.dataset.group);
       return;
     }
     if (target.matches('[data-change-field]')) {
@@ -1561,7 +1546,6 @@
       const differenceNode = screen.querySelector('[data-timing-difference-total="' + groupIndexValue + '"]');
       if (actualNode) actualNode.textContent = actualTotal === null ? 'Pendent' : String(actualTotal);
       if (differenceNode) differenceNode.textContent = actualTotal === null ? 'Pendent' : (actualTotal - plannedTotal) + ' h';
-      updateTimingCharts(group, groupIndexValue);
       setStatus('Hores de ' + group.name + ' confirmades com a iguals que les programades.');
       return;
     }

@@ -37,7 +37,7 @@ El tràmit és `seguiment.html` i s’obre des de la targeta corresponent de `in
 
 L’Excel es llegeix a la memòria del navegador. La previsualització mostra agregats, no noms ni qualificacions individuals. El docent revisa el mapatge i els recomptes, i decideix si inclou el llistat de no assoliment al punt 9. No s’envien dades personals a cap servidor ni es desen en persistència local.
 
-El punt 7 valora el resultat final del grup respecte dels objectius de 70% d’aprovats i 30% de destacats: taula amb distància en punts percentuals, gràfica amb els objectius marcats, cobertura de les dades i distribució final. A Batxillerat també mostra mitjana, mediana i nombre de notes finals vàlides de l’Excel. A ESO es mantenen les categories sense conversió numèrica.
+El punt 7 valora el resultat final del grup respecte dels objectius de 70% d’aprovats i 30% de destacats: taula amb distància en punts percentuals, gràfica amb els objectius marcats, cobertura de les dades i distribució final. A Batxillerat també mostra mitjana, mediana i nombre de notes finals vàlides de l’Excel. A ESO es mantenen les categories sense conversió numèrica. Les gràfiques de temporització, evolució trimestral i objectius es mostren exclusivament al Word; els passos 3 i 6 del web conserven les taules i els camps de revisió.
 
 ## Manteniment
 
