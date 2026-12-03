@@ -9,25 +9,17 @@
     step:0,
     project:null,
     workbook:null,
-    selected:new Set(),
+
     mapping:{},
     codeConfirmed:false,
     previewed:false,
     imported:false,
     groups:new Map(),
     common:null,
-    globalReview:createReview(),
+
     renderedStep:null
   };
 
-  function createReview() {
-    return {
-      reasonSelections:{aprovats:[], destacats:[]},
-      reasonOther:{aprovats:'', destacats:''},
-      explanation:{aprovats:'', destacats:''},
-      improvements:{aprovats:'', destacats:''}
-    };
-  }
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
@@ -51,8 +43,7 @@
   }
 
   function selectedSheets() {
-    if (!app.workbook) return [];
-    return app.workbook.sheets.filter(sheet => app.selected.has(sheet.index));
+    return app.workbook?.sheets.length === 1 ? app.workbook.sheets : [];
   }
 
   function ensureGroup(sheet) {
@@ -149,10 +140,10 @@
     const workbookCard = '<article class="file-card' + (app.workbook ? ' is-loaded' : '') + '">'
       + '<div class="file-card-top"><span class="file-icon" aria-hidden="true">XLSX</span>'
       + '<span class="file-state">' + (app.workbook ? 'Carregat' : 'Obligatori') + '</span></div>'
-      + '<h3>Full de notes</h3><p>Cada pestanya representa un grup. Revisa les columnes i els recomptes abans d’importar.</p>'
+      + '<h3>Full de notes</h3><p>Un Excel per a un únic grup, amb una sola pestanya. Revisa les columnes i els recomptes abans d’importar.</p>'
       + '<button type="button" id="open-excel">' + (app.workbook ? 'Canvia l’Excel' : 'Selecciona l’Excel') + '</button>'
       + '<input id="excel-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>'
-      + (app.workbook ? '<p class="file-detail">' + app.workbook.sheets.length + ' pestanyes detectades · dades en memòria</p>'
+      + (app.workbook ? '<p class="file-detail">' + 'Una sola pestanya · dades en memòria</p>'
         : '<p class="file-detail">Encara no has seleccionat el fitxer.</p>') + '</article>';
 
     let identity = '';
@@ -163,19 +154,11 @@
         + renderField('Matèria', app.common.subject, 'subject')
         + renderField('Professor', app.common.teacher, 'teacher')
         + '<label>Etapa i nivell<input value="' + esc(app.common.level + ' ' + app.common.stage) + '" disabled></label>'
-        + '</div><p class="hint">El nom de cada pestanya identifica el grup. Cada grup seleccionat tindrà el seu Word.</p></fieldset>';
+        + '</div><p class="hint">El nom de l’única pestanya identifica el grup del seguiment.</p></fieldset>';
     }
 
-    let sheets = '';
-    if (app.workbook) {
-      sheets = '<fieldset><legend>Pestanyes de grup</legend><div class="sheet-list">'
-        + app.workbook.sheets.map(sheet => {
-          const checked = app.selected.has(sheet.index) ? ' checked' : '';
-          return '<label class="check"><input type="checkbox" data-sheet="' + sheet.index + '"' + checked + '>'
-            + '<span>' + esc(sheet.name) + '</span></label>';
-        }).join('')
-        + '</div><p class="hint">Les pestanyes estan seleccionades per defecte. Desmarca les que no formin part d’aquest seguiment.</p></fieldset>';
-    }
+    const sheets = app.workbook
+      ? '<p class="notice">Grup del seguiment: <strong>' + esc(app.workbook.sheets[0].name) + '</strong>. Un únic Word.</p>' : '';
 
     let mapping = '';
     if (app.workbook) {
@@ -198,7 +181,7 @@
         mapping += '<label class="check"><input type="checkbox" data-confirm-codes'
           + (app.codeConfirmed ? ' checked' : '') + '><span>Confirmo que a ESO els codis NA, AS, AN i AE del full corresponen a aquestes categories.</span></label>';
       } else if (app.project?.identificacio.etapa === 'BATX') {
-        mapping += '<p class="notice">Batxillerat · Les qualificacions són numèriques. Es classifiquen com a no aprovades (&lt;5), aprovades (5–&lt;8) i destacades (≥8). Els valors buits o no numèrics queden pendents de revisió.</p>';
+        mapping += '<p class="notice">Batxillerat · Les qualificacions són numèriques, de 0 a 10. Es classifiquen com a no aprovades (&lt;5), aprovades (5–&lt;8) i destacades (≥8). Els valors buits, no numèrics o fora de rang queden pendents de revisió.</p>';
       }
       mapping += '<div class="tools"><button type="button" class="primary" data-preview'
         + (canPreview() ? '' : ' disabled') + '>'
@@ -214,7 +197,7 @@
       : '';
 
     return '<h2>1. Identificació</h2>'
-      + '<p>Carrega els dos fitxers obligatoris per començar. El JSON aporta les dades comunes; l’Excel, els grups i els resultats.</p>'
+      + '<p>Carrega els dos fitxers obligatoris per començar. El JSON aporta les dades comunes; l’Excel amb una sola pestanya, el grup i els resultats.</p>'
       + '<div class="file-cards">' + projectCard + workbookCard + '</div>'
       + identity + sheets + mapping + preview + confirmation;
   }
@@ -228,7 +211,7 @@
   }
 
   function renderGroupDetails(title, groups, renderBody) {
-    if (!groups.length) return '<p class="notice warning">Selecciona almenys un grup al primer pas.</p>';
+    if (!groups.length) return '<p class="notice warning">Carrega l’Excel del grup al primer pas.</p>';
     return groups.map((group, index) =>
       '<details class="group-card" data-group-card="' + groupIndex(group) + '"' + (index === 0 ? ' open' : '') + '>'
       + '<summary>' + esc(title + ' · ' + group.name) + '</summary>'
@@ -238,7 +221,7 @@
 
   function renderStep1() {
     return '<h2>2. Seguiment pedagògic</h2>'
-      + '<p>Introdueix l’enllaç obligatori a la carpeta de Diversitat de cada grup.</p>'
+      + '<p>Introdueix l’enllaç obligatori a la carpeta de Diversitat del grup.</p>'
       + renderGroupDetails('Grup', selectedGroups(), group =>
         '<label>Enllaç a la carpeta de Diversitat'
         + '<input type="url" data-group="' + groupIndex(group) + '" data-group-field="folderUrl"'
@@ -337,7 +320,7 @@
 
   function renderStep3() {
     return '<h2>4. Canvis de temporització</h2>'
-      + '<p>Respon per separat per a cada grup. Si hi ha canvis, indica la unitat afectada i tria un únic motiu.</p>'
+      + '<p>Si hi ha canvis en aquest grup, indica la unitat afectada i tria un únic motiu.</p>'
       + renderGroupDetails('Canvis de temporització', selectedGroups(), group => {
         const index = groupIndex(group);
         const noSelected = group.noChangesConfirmed;
@@ -456,12 +439,6 @@
     return percent !== null && percent < (metric === 'aprovats' ? 70 : 30);
   }
 
-  function globalFinal(groups, stage) {
-    const result = SeguimentModel.tallyForGroups(groups, stage);
-    const pending = groups.some(group => !groupFinal(group, stage));
-    result.pending = result.pending || pending;
-    return result;
-  }
 
   function stageTableHeaders(stage) {
     return stage === 'ESO'
@@ -492,14 +469,79 @@
     ];
   }
 
-  function comparisonRows(groups, stage) {
-    const rows = groups.map(group => {
-      const summary = groupFinal(group, stage);
-      return [group.name].concat(summaryCells(summary, stage));
+
+  const OBJECTIVE_HEADERS = ['Indicador','Resultat final','Objectiu','Distància a l’objectiu','Valoració'];
+
+  function objectiveIndicators(group, stage) {
+    const summary = groupFinal(group, stage);
+    const number = value => new Intl.NumberFormat('ca-ES', {maximumFractionDigits:1}).format(value);
+    return [{key:'aprovats', label:'Alumnat aprovat', target:70, color:'#087052'},
+      {key:'destacats', label:'Alumnat destacat', target:30, color:'#245AAF'}].map(item => {
+      const value = finalPercent(summary, item.key, stage);
+      const distance = value === null ? null : value - item.target;
+      const pending = summary && !summary.total ? 'Sense dades' : 'Pendent';
+      return {...item, value, result:value === null ? pending : formatPercent(value),
+        gap:distance === null ? '—' : (distance > 0 ? '+' : '') + number(distance) + ' punts percentuals',
+        status:value === null ? pending : value >= item.target ? 'Assolit' : 'Cal millorar'};
     });
-    const overall = globalFinal(groups, stage);
-    rows.push(['Global'].concat(overall.pending ? ['Pendent','—','—','—','—','—'] : summaryCells(overall, stage)));
-    return rows;
+  }
+
+  function objectiveRows(group, stage) {
+    return objectiveIndicators(group, stage).map(item => [item.label,item.result,'≥' + item.target + '%',item.gap,item.status]);
+  }
+
+  function finalDataTables(group, stage) {
+    const stats = SeguimentModel.finalStatistics(group, stage);
+    const summary = groupFinal(group, stage);
+    const number = value => value === null ? 'Sense dades' : new Intl.NumberFormat('ca-ES', {maximumFractionDigits:2}).format(value);
+    const coverage = [
+      ['Alumnat total de l’Excel',stats.enrolled],
+      ['Amb nota final vàlida a l’Excel',stats.valid],
+      ['Sense nota final a l’Excel',stats.missing],
+      ['Nota final no interpretable a l’Excel',stats.unclassified],
+      ['Cobertura de notes finals vàlides',formatPercent(SeguimentModel.percent(stats.valid, stats.enrolled))],
+      ['Total avaluat del recompte revisat',summary ? summary.total : 'Pendent']
+    ];
+    if (stage === 'BATX') coverage.push(['Notes vàlides utilitzades en el càlcul',stats.numericCount],
+      ['Mitjana de la nota final (Excel)',number(stats.mean)], ['Mediana de la nota final (Excel)',number(stats.median)]);
+    const categories = stage === 'ESO' ? [['NA','na'],['AS','as'],['AN','an'],['AE','ae']]
+      : [['No aprovats (<5)','noAprovats'],['Aprovats (5 ≤ nota < 8)','aprovats'],['Destacats (nota ≥ 8)','destacats']];
+    const distribution = categories.map(([label, key]) => [label,summary ? summary[key] : 'Pendent',
+      summary ? formatPercent(SeguimentModel.percent(summary[key], summary.total)) : 'Pendent']);
+    return {coverage, distribution, note:'La cobertura descriu les notes finals de l’Excel. La distribució i els objectius fan servir els recomptes revisats pel docent.'
+      + (stage === 'BATX' ? ' La mitjana i la mediana es calculen només sobre les notes numèriques vàlides de l’Excel; les correccions manuals dels recomptes no modifiquen aquestes notes.' : '')};
+  }
+
+  function goalCharts(group, stage) {
+    const indicators = objectiveIndicators(group, stage);
+    const width = 760, height = 300;
+    const x = value => 190 + value * 4.4;
+    let marks = '';
+    for (const tick of [0,20,40,60,80,100]) marks += '<line x1="' + x(tick) + '" y1="70" x2="' + x(tick)
+      + '" y2="244" stroke="#D8E0E2"/><text x="' + x(tick) + '" y="56" text-anchor="middle" font-size="17" fill="#4B5966">' + tick + '%</text>';
+    indicators.forEach((item, index) => {
+      const y = 88 + index * 90;
+      marks += '<text x="174" y="' + (y + 22) + '" text-anchor="end" font-size="18" fill="#202B33">'
+        + esc(item.label) + '</text>';
+      if (item.value !== null) marks += '<rect x="190" y="' + y + '" width="' + (item.value * 4.4)
+        + '" height="28" rx="4" fill="' + item.color + '"/>';
+      marks += '<text x="' + (item.value === null ? 200 : x(item.value) + 10) + '" y="' + (y + 21)
+        + '" font-size="18" fill="#202B33">' + esc(item.result) + '</text>'
+        + '<line x1="' + x(item.target) + '" y1="' + (y - 10) + '" x2="' + x(item.target) + '" y2="' + (y + 36)
+        + '" stroke="#202B33" stroke-width="3" stroke-dasharray="5 3"/>'
+        + '<text x="190" y="' + (y + 57) + '" font-size="16" fill="#4B5966">Objectiu: ' + item.target
+        + '%. ' + esc(item.gap) + '. ' + esc(item.status) + '.</text>';
+    });
+    const caption = 'Resultat final del grup respecte dels objectius';
+    return [{width,height,caption,svg:'<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300" viewBox="0 0 760 300" font-family="Arial, sans-serif" role="img" aria-label="'
+      + esc(caption) + '"><title>' + esc(caption) + '</title><rect width="760" height="300" fill="#FFFFFF"/>'
+      + marks + '<text x="190" y="286" font-size="16" fill="#4B5966">La marca discontínua indica l’objectiu de cada indicador.</text></svg>'}];
+  }
+
+  function renderDataTable(headers, rows) {
+    return '<div class="scroll"><table><thead><tr>' + headers.map(value => '<th>' + esc(value) + '</th>').join('')
+      + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map(value => '<td>' + esc(value) + '</td>').join('') + '</tr>').join('')
+      + '</tbody></table></div>';
   }
 
   function timingCharts(group) {
@@ -587,69 +629,6 @@
     if (container) container.innerHTML = renderTimingCharts(group);
   }
 
-  function comparisonCharts(groups, stage) {
-    const overall = globalFinal(groups, stage);
-    const entries = groups.map(group => ({name:group.name, summary:groupFinal(group, stage)}));
-    entries.push({name:'Global', summary:overall.pending ? null : overall, global:true});
-    const charts = [];
-    // Keep labels readable on paper without imposing a limit on selected groups.
-    for (let start = 0; start < entries.length; start += 6) {
-      const rows = entries.slice(start, start + 6);
-      const width = 760;
-      const top = 76;
-      const bottom = top + rows.length * 64;
-      const height = bottom + 62;
-      const left = 178;
-      const plotWidth = 486;
-      const x = value => left + value * plotWidth / 100;
-      let marks = '';
-      rows.forEach((row, index) => {
-        if (row.global) marks += '<rect x="12" y="' + (top + index * 64) + '" width="736" height="60" rx="6" fill="#EFF4F2"/>';
-      });
-      for (const tick of [0,20,40,60,80,100]) {
-        marks += '<line x1="' + x(tick) + '" y1="' + top + '" x2="' + x(tick) + '" y2="' + bottom
-          + '" stroke="#D8E0E2"/><text x="' + x(tick) + '" y="' + (top - 12)
-          + '" text-anchor="middle" font-size="17" fill="#4B5966">' + tick + '%</text>';
-      }
-      for (const metric of [{key:'aprovats', target:70, color:'#087052'}, {key:'destacats', target:30, color:'#245AAF'}]) {
-        marks += '<line x1="' + x(metric.target) + '" y1="' + top + '" x2="' + x(metric.target)
-          + '" y2="' + bottom + '" stroke="' + metric.color + '" stroke-width="2" stroke-dasharray="6 5"/>';
-      }
-      rows.forEach((row, index) => {
-        const rowY = top + index * 64;
-        const label = row.name.length > 17 ? row.name.slice(0, 16) + '…' : row.name;
-        marks += '<text x="164" y="' + (rowY + 31) + '" text-anchor="end" font-size="18"'
-          + (row.global ? ' font-weight="bold"' : '') + ' fill="#202B33"><title>' + esc(row.name)
-          + '</title>' + esc(label) + '</text>';
-        const metrics = [{key:'aprovats', color:'#087052'}, {key:'destacats', color:'#245AAF'}];
-        metrics.forEach((metric, metricIndex) => {
-          const value = finalPercent(row.summary, metric.key, stage);
-          const barY = rowY + 8 + metricIndex * 23;
-          if (value === null) return;
-          marks += '<rect x="' + left + '" y="' + barY + '" width="' + (value * plotWidth / 100)
-            + '" height="16" rx="3" fill="' + metric.color + '"/>'
-            + '<text x="' + (x(value) + 8) + '" y="' + (barY + 14)
-            + '" font-size="17" fill="#202B33">' + esc(formatPercent(value)) + '</text>';
-        });
-        if (!row.summary || !row.summary.total) marks += '<text x="' + (left + 10) + '" y="' + (rowY + 31)
-          + '" font-size="17" fill="#4B5966">' + (!row.summary ? 'Pendent de revisió' : 'Sense dades') + '</text>';
-      });
-      const caption = 'Resultats finals per grup i Global'
-        + (entries.length > 6 ? ' (' + (charts.length + 1) + '/' + Math.ceil(entries.length / 6) + ')' : '');
-      const legendY = height - 19;
-      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height
-        + '" viewBox="0 0 ' + width + ' ' + height + '" font-family="Arial, sans-serif" role="img" aria-label="'
-        + esc(caption) + '"><title>' + esc(caption) + '</title><rect width="760" height="' + height + '" fill="#FFFFFF"/>'
-        + '<text x="178" y="25" font-size="17" fill="#087052">Referència aprovats: 70%</text>'
-        + '<text x="455" y="25" font-size="17" fill="#245AAF">Referència destacats: 30%</text>'
-        + marks + '<rect x="178" y="' + (legendY - 13) + '" width="23" height="14" rx="2" fill="#087052"/>'
-        + '<text x="210" y="' + legendY + '" font-size="18" fill="#202B33">Aprovats</text>'
-        + '<rect x="385" y="' + (legendY - 13) + '" width="23" height="14" rx="2" fill="#245AAF"/>'
-        + '<text x="417" y="' + legendY + '" font-size="18" fill="#202B33">Destacats</text></svg>';
-      charts.push({svg, width, height, caption});
-    }
-    return charts;
-  }
 
   function svgTrend(group, stage, forWord = false) {
     const evaluations = ['t1','t2','t3'].map(key =>
@@ -725,8 +704,7 @@
     return svg;
   }
 
-  function reviewFor(group, metric) {
-    if (group === 'global') return app.globalReview;
+  function reviewFor(group) {
     return app.groups.get(Number(group));
   }
 
@@ -756,12 +734,6 @@
       if (!summary) continue;
       for (const metric of ['aprovats','destacats']) {
         if (below(summary, metric, stage)) html += renderReasonForm(String(groupIndex(group)), metric, summary, stage);
-      }
-    }
-    const overall = globalFinal(groups, stage);
-    if (!overall.pending) {
-      for (const metric of ['aprovats','destacats']) {
-        if (below(overall, metric, stage)) html += renderReasonForm('global', metric, overall, stage);
       }
     }
     return html ? '<h3>Valoració i millores per als indicadors sota el llindar</h3>' + html : '';
@@ -817,8 +789,9 @@
   function renderStep5() {
     const stage = app.project.identificacio.etapa;
     const groups = selectedGroups();
-    const headers = stageTableHeaders(stage);
-    const rows = comparisonRows(groups, stage);
+    const group = groups[0];
+    if (!group) return '<p class="notice warning">Carrega les dades del grup.</p>';
+    const tables = finalDataTables(group, stage);
     const groupCards = renderGroupDetails('Valoració final', groups, group => {
       const index = groupIndex(group);
       const summary = groupFinal(group, stage);
@@ -838,11 +811,13 @@
     return '<h2>6. Valoració final</h2>'
       + '<h3>7. Nivells d’acceptació i objectius</h3>'
       + '<p>Llindars del document institucional · Aprovats 70% · Destacats 30%. A Batxillerat s’aprova amb 5 o més i es considera destacada una nota de 8 o més.</p>'
-      + '<div class="scroll"><table><thead><tr><th>Grup</th>' + headers.map(item => '<th>' + esc(item) + '</th>').join('')
-      + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map(cell => '<td>' + esc(cell) + '</td>').join('') + '</tr>').join('')
-      + '</tbody></table></div>'
-      + comparisonCharts(groups, stage).map(chart => '<figure class="scroll"><figcaption>' + esc(chart.caption)
-        + '</figcaption>' + chart.svg + '</figure>').join('')
+      + renderDataTable(OBJECTIVE_HEADERS, objectiveRows(group, stage))
+      + goalCharts(group, stage).map(chart => '<figure class="scroll"><figcaption>' + esc(chart.caption) + '</figcaption>' + chart.svg + '</figure>').join('')
+      + '<h3>Cobertura de les dades i estadístiques finals</h3>'
+      + renderDataTable(['Dada','Valor'], tables.coverage)
+      + '<h3>Distribució de les qualificacions finals</h3>'
+      + renderDataTable(['Qualificació','Alumnat','Percentatge'], tables.distribution)
+      + '<p class="hint">' + esc(tables.note) + '</p>'
       + renderThresholdForms(groups, stage)
       + groupCards;
   }
@@ -863,20 +838,10 @@
   function evaluationText(group, stage) {
     const summary = groupFinal(group, stage);
     if (!summary) return 'Pendent de completar la valoració dels resultats finals.';
-    const sections = [];
-    for (const metric of ['aprovats','destacats']) {
-      if (below(summary, metric, stage)) sections.push(thresholdText(summary, metric, group, stage));
-    }
-    const overall = globalFinal(selectedGroups(), stage);
-    if (overall.pending) {
-      sections.push('Resultat Global pendent de completar perquè falten recomptes finals revisats.');
-    } else {
-      for (const metric of ['aprovats','destacats']) {
-        if (below(overall, metric, stage)) sections.push('Global · ' + thresholdText(overall, metric, app.globalReview, stage));
-      }
-    }
-    if (!sections.length) return 'Els indicadors finals del grup i el Global assoleixen els llindars del document institucional.';
-    return sections.join('\n\n');
+    if (!summary.total) return 'Sense dades finals per valorar els objectius.';
+    const sections = ['aprovats','destacats'].filter(metric => below(summary, metric, stage))
+      .map(metric => thresholdText(summary, metric, group, stage));
+    return sections.length ? sections.join('\n\n') : 'Els indicadors finals del grup assoleixen els objectius del document institucional.';
   }
 
   function renderReviewGroup(group) {
@@ -889,7 +854,7 @@
       : 'Resultats finals pendents';
     const timingPending = group.timing.filter(item => item.actual === '' || item.actual == null).length;
     const linkReady = !!group.folderUrl;
-    return '<details class="group-card"><summary>' + esc(group.name + ' · ' + result) + '</summary>'
+    return '<details class="group-card" open><summary>' + esc(group.name + ' · ' + result) + '</summary>'
       + '<p>Departament ' + esc(app.common.department || 'Pendent') + ' · '
       + esc(app.common.academic || 'Pendent') + ' · ' + esc(app.common.subject || 'Pendent')
       + ' · ' + esc(app.common.teacher || 'Pendent') + '</p>'
@@ -903,22 +868,13 @@
   }
 
   function renderStep6() {
-    const errors = commonErrors();
-    const groups = selectedGroups();
-    const report = groups.map(group => {
-      const issues = groupErrors(group);
-      return '<div class="notice' + (issues.length ? ' warning' : '') + '"><strong>' + esc(group.name) + '</strong>'
-        + (issues.length ? '<ul>' + issues.map(issue => '<li>' + esc(issue) + '</li>').join('') + '</ul>'
-          : '<p>Preparat per generar el Word.</p>') + '</div>';
-    }).join('');
-    return '<h2>7. Revisió i Word</h2>'
-      + '<p>Revisa els avisos i descarrega un Word per cada pestanya seleccionada. El lot també es pot descarregar en un ZIP.</p>'
-      + (errors.length ? '<div class="notice warning"><strong>Dades comunes pendents</strong><ul>'
-        + errors.map(issue => '<li>' + esc(issue) + '</li>').join('') + '</ul></div>' : '')
-      + report
-      + '<div class="tools"><button type="button" class="primary" id="download-all"'
-      + (errors.length || groups.some(group => groupErrors(group).length) ? ' disabled' : '')
-      + '>Descarrega tots els Word en un ZIP</button></div>';
+    const group = selectedGroups()[0];
+    const errors = commonErrors().concat(group ? groupErrors(group) : []);
+    return '<h2>7. Revisió i Word</h2><p>Revisa el seguiment del grup i descarrega el seu Word editable.</p>'
+      + (errors.length ? '<div class="notice warning"><ul>'
+        + errors.map(issue => '<li>' + esc(issue) + '</li>').join('') + '</ul></div>'
+        : '<p class="notice">Preparat per generar el Word.</p>')
+      + (group ? renderReviewGroup(group) : '');
   }
 
   function renderPreviewTable(previews) {
@@ -983,7 +939,7 @@
     const errors = [];
     if (!app.project) errors.push('Carrega el JSON de la Fitxa d’inici.');
     if (!app.workbook) errors.push('Carrega l’Excel de notes.');
-    if (!selectedSheets().length) errors.push('Selecciona almenys una pestanya de grup.');
+    if (selectedSheets().length !== 1) errors.push('Cal un Excel d’un únic grup amb una sola pestanya.');
     if (!mappingIsValid()) errors.push('Revisa el mapatge de les columnes obligatòries.');
     if (app.project?.identificacio.etapa === 'ESO' && !app.codeConfirmed) errors.push('Confirma el mapatge de les categories de notes d’ESO.');
     if (!app.imported) errors.push('Revisa la previsualització i continua per importar els recomptes.');
@@ -1034,13 +990,6 @@
         if (!hasReflection(group, metric)) errors.push('Completa la valoració i la millora de ' + metric + '.');
       }
     }
-    const overall = globalFinal(selectedGroups(), stage);
-    if (!overall.pending) {
-      for (const metric of ['aprovats','destacats']) {
-        if (!below(overall, metric, stage)) continue;
-        if (!hasReflection(app.globalReview, metric)) errors.push('Completa la valoració i la millora de ' + metric + ' del Global.');
-      }
-    }
     if (group.includeStudents && group.studentsNoAssolits.length && !group.studentListReviewed) {
       errors.push('Revisa i confirma el llistat d’alumnes abans d’incloure’l.');
     }
@@ -1061,7 +1010,7 @@
     if (step === 0) return commonErrors();
     if (step === 1) {
       return selectedGroups().some(group => !validHttps(group.folderUrl))
-        ? ['Afegeix l’enllaç HTTPS obligatori a la carpeta de Diversitat de cada grup.'] : [];
+        ? ['Afegeix l’enllaç HTTPS obligatori a la carpeta de Diversitat del grup.'] : [];
     }
     if (step === 2) {
       const invalid = selectedGroups().some(group => group.timing.some(item =>
@@ -1083,8 +1032,8 @@
     return [];
   }
 
-  function currentReviewState(group, metric) {
-    return group === 'global' ? app.globalReview : app.groups.get(Number(group));
+  function currentReviewState(group) {
+    return app.groups.get(Number(group));
   }
 
   function percentForColumn(evaluation, metric, stage, group) {
@@ -1093,9 +1042,6 @@
     return evaluationPercent(evaluation.summary, metric, stage, evaluation.reconciled);
   }
 
-  function allGroupsReadyForExport() {
-    return commonErrors().length === 0 && selectedGroups().every(group => groupErrors(group).length === 0);
-  }
 
   function timeRows(group) {
     const rows = group.timing.map(item => {
@@ -1152,46 +1098,18 @@
     };
   }
 
-  function groupTableRows(groups, stage) {
-    const rows = groups.map(group => {
-      const summary = groupFinal(group, stage);
-      return [group.name].concat(summaryCells(summary, stage));
-    });
-    const overall = globalFinal(groups, stage);
-    rows.push(['Global'].concat(overall.pending ? ['Pendent','—','—','—','—','—'] : summaryCells(overall, stage)));
-    return rows;
-  }
 
   function selectedText(options, other) {
     return options.concat(other.trim() ? [other.trim()] : []).join('\n');
   }
 
   function reportContent(group, stage) {
-    const parts = [];
-    const summary = groupFinal(group, stage);
-    if (!summary) parts.push('Pendent de completar la valoració dels resultats finals.');
-    else {
-      for (const metric of ['aprovats','destacats']) {
-        if (below(summary, metric, stage)) parts.push(thresholdText(summary, metric, group, stage));
-      }
-    }
-    const overall = globalFinal(selectedGroups(), stage);
-    if (overall.pending) parts.push('Resultat Global pendent de completar perquè falten recomptes finals revisats.');
-    else {
-      for (const metric of ['aprovats','destacats']) {
-        if (below(overall, metric, stage)) {
-          parts.push('Global\n' + thresholdText(overall, metric, app.globalReview, stage));
-        }
-      }
-    }
-    if (!parts.length) return 'Els indicadors finals del grup i el Global assoleixen els llindars del document institucional.';
-    return parts.join('\n\n');
+    return evaluationText(group, stage);
   }
 
   function wordContent(group) {
     const stage = app.project.identificacio.etapa;
     const groupResult = evaluationRows(group, stage);
-    const groupHeaders = stageTableHeaders(stage);
     const final = finalEntry(group);
     const finalSummary = groupFinal(group, stage);
     const students = group.includeStudents
@@ -1250,9 +1168,9 @@
       resultats:groupResult.rows,
       headers:{
         resultats:groupResult.headers,
-        grups:['Grup'].concat(groupHeaders)
+        grups:OBJECTIVE_HEADERS
       },
-      grups:groupTableRows(selectedGroups(),stage),
+      grups:objectiveRows(group,stage),
       valoracio:reportContent(group,stage),
       anotacions:selectedText(group.annotations,group.annotationsOther),
       alumnes:students,
@@ -1262,7 +1180,8 @@
       observacions:group.otherObservations,
       chart,
       timingCharts:timingCharts(group),
-      comparisonCharts:comparisonCharts(selectedGroups(),stage),
+      goalCharts:goalCharts(group,stage),
+      finalStatistics:finalDataTables(group,stage),
       finalSummary:finalText
     };
   }
@@ -1282,23 +1201,6 @@
     }
   }
 
-  async function downloadAll() {
-    if (!allGroupsReadyForExport()) {
-      setStatus('Completa les dades obligatòries de tots els grups abans de preparar el lot.', true);
-      return;
-    }
-    try {
-      const files = [];
-      for (const group of selectedGroups()) {
-        const blob = await SeguimentWord.build(wordContent(group));
-        files.push([fileName(group),new Uint8Array(await blob.arrayBuffer())]);
-      }
-      download(FitxaProjecte.zip(files), 'Seguiments - ' + safeFileName(app.common.subject) + '.zip');
-      setStatus('Lot de Word preparat i descarregat al dispositiu.');
-    } catch {
-      setStatus('No s’ha pogut preparar el lot de Word. Revisa la plantilla i els camps obligatoris.', true);
-    }
-  }
 
   function safeFileName(value) {
     return String(value || 'Seguiment').replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').trim() || 'Seguiment';
@@ -1328,7 +1230,7 @@
       app.common = null;
       app.codeConfirmed = false;
       app.groups.clear();
-      app.globalReview = createReview();
+
       app.imported = false;
       app.previewed = false;
       render();
@@ -1337,7 +1239,7 @@
         app.common = identityFromProject(project);
         app.codeConfirmed = false;
         app.groups.clear();
-        app.globalReview = createReview();
+
         if (app.workbook) for (const sheet of selectedSheets()) ensureGroup(sheet);
         app.imported = false;
         app.previewed = canPreview();
@@ -1351,20 +1253,20 @@
       return;
     }
     app.workbook = null;
-    app.selected.clear();
+
     app.mapping = {};
     app.groups.clear();
-    app.globalReview = createReview();
+
     app.imported = false;
     app.previewed = false;
     app.codeConfirmed = false;
     render();
     SeguimentImport.readWorkbook(file).then(workbook => {
       app.workbook = workbook;
-      app.selected = new Set(workbook.sheets.map(sheet => sheet.index));
+
       app.mapping = {...workbook.mapping};
       app.groups.clear();
-      app.globalReview = createReview();
+
       if (app.project) for (const sheet of selectedSheets()) ensureGroup(sheet);
       app.imported = false;
       app.previewed = canPreview();
@@ -1390,15 +1292,6 @@
     }
     if (target.matches('[data-map]')) {
       app.mapping[target.dataset.map] = target.value;
-      app.imported = false;
-      app.previewed = canPreview();
-      render();
-      return;
-    }
-    if (target.matches('[data-sheet]')) {
-      const index = Number(target.dataset.sheet);
-      if (target.checked) app.selected.add(index);
-      else app.selected.delete(index);
       app.imported = false;
       app.previewed = canPreview();
       render();
@@ -1748,7 +1641,6 @@
       downloadGroup(target.dataset.downloadGroup);
       return;
     }
-    if (target.id === 'download-all') downloadAll();
   }
 
   screen.addEventListener('change', handleChange);

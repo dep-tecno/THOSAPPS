@@ -107,6 +107,9 @@ const SeguimentWord = (() => {
     // room for the longer Batxillerat labels as well as ESO categories.
     const weights = key === 'identitat' ? [25, 75] : key === 'hores' ? [34, 13, 13, 40]
       : key === 'resultats' ? [23, 12, 13, 13, 15, 12, 12]
+      : key === 'grups' ? [22, 17, 14, 25, 22]
+      : key === 'coverage' ? [70, 30]
+      : key === 'distribution' ? [54, 23, 23]
       : [15, 13, 14, 14, 18, 13, 13];
     const total = weights.slice(0, count).reduce((sum, value) => sum + value, 0);
     const widths = weights.slice(0, count).map(value => Math.floor(availableWidth * value / total));
@@ -144,7 +147,7 @@ const SeguimentWord = (() => {
       if (row.textContent.length < 650) setProperty(rowPr, 'cantSplit');
       const cells = children(row, 'tc');
       const label = cells[0]?.textContent.trim();
-      const summary = !header && ['Total', 'Final', 'Global'].includes(label);
+      const summary = !header && ['Total', 'Final'].includes(label);
       cells.forEach((cell, cellIndex) => {
         const cellPr = properties(cell, 'tcPr');
         for (const tag of ['tcBorders', 'tcMar', 'noWrap', 'tcFitText']) children(cellPr, tag).forEach(node => node.remove());
@@ -240,6 +243,11 @@ const SeguimentWord = (() => {
   }
 
   function setTableHeaders(header, labels) {
+    if (labels?.length) {
+      const current = children(header, 'tc');
+      current.slice(labels.length).forEach(cell => cell.remove());
+      for (let index = current.length; index < labels.length; index++) header.append(current.at(-1).cloneNode(true));
+    }
     const cells = children(header, 'tc');
     cells.forEach((cell, index) => {
       if (labels?.[index] !== undefined) replaceCellText(cell, labels[index]);
@@ -276,6 +284,20 @@ const SeguimentWord = (() => {
     const sampleParagraph = cells[0] && children(cells[0], 'p')[0];
     cells.forEach((cell, index) => tr.append(dataCell(doc, cell, values[index], sampleParagraph)));
     return tr;
+  }
+
+  function statisticsTable(doc, key, headers, rows) {
+    const table = create(doc, 'tbl');
+    const header = create(doc, 'tr');
+    for (const label of headers) {
+      const cell = create(doc, 'tc');
+      cell.append(paragraph(doc, label, null));
+      header.append(cell);
+    }
+    table.append(header);
+    rows.forEach(values => table.append(dataRow(doc, header, values)));
+    layoutTable(table, key, pageContentWidth(doc));
+    return table;
   }
 
   function nextRelationshipId(rels) {
@@ -496,6 +518,17 @@ const SeguimentWord = (() => {
         const header = children(table, 'tr')[0];
         if (!header) throw new Error('La taula de la plantilla no té cap capçalera.');
         if (key !== 'hores') setTableHeaders(header, content.headers?.[key]);
+        if (key === 'grups') {
+          // Objectives are explicit in the new table; drop the old repeated
+          // threshold introduction from the retained institutional template.
+          let previous = p.previousElementSibling;
+          while (previous?.localName === 'p'
+            && /^(?:S.han establert els següents nivells d.acceptació|Aprovats\s*[≥>=]|Destacats\s*[≥>=])/i.test(previous.textContent.trim())) {
+            const earlier = previous.previousElementSibling;
+            previous.remove();
+            previous = earlier;
+          }
+        }
         for (const row of children(table, 'tr').slice(1)) row.remove();
         for (const row of value) table.append(dataRow(doc, header, row));
         layoutTable(table, key, pageContentWidth(doc));
@@ -555,8 +588,9 @@ const SeguimentWord = (() => {
     const chartBlocks = [
       {table:timingTable, charts:content.timingCharts, prefix:'seguiment-temporitzacio',
         description:'Hores programades i realitzades de cada unitat; diferències en hores.'},
-      {table:groupTable, charts:content.comparisonCharts, prefix:'seguiment-comparativa',
-        description:'Percentatges finals d’aprovats i destacats; referències del 70% i del 30%.'}
+      {table:groupTable, charts:content.goalCharts, prefix:'seguiment-objectius',
+        description:'Resultats finals del grup respecte dels objectius del 70% d’aprovats i del 30% de destacats.',
+        statistics:content.finalStatistics}
     ];
     for (const block of chartBlocks) {
       if (!block.table || !block.charts?.length) continue;
@@ -575,6 +609,22 @@ const SeguimentWord = (() => {
         insertionPoint = imageParagraph;
         panelImages.push(imageParagraph);
         extraFiles.push(['word/media/' + filename, png]);
+      }
+      if (block.statistics) {
+        const statistics = block.statistics;
+        const sections = [
+          {key:'coverage', caption:'Cobertura de les dades i estadístiques finals', headers:['Dada','Valor'], rows:statistics.coverage},
+          {key:'distribution', caption:'Distribució de les qualificacions finals',
+            headers:['Qualificació','Alumnat','Percentatge'], rows:statistics.distribution}
+        ];
+        for (const section of sections) {
+          const caption = paragraph(doc, section.caption, null);
+          setProperty(properties(caption, 'pPr'), 'pStyle', {val:'Caption'});
+          const table = statisticsTable(doc, section.key, section.headers, section.rows);
+          insertionPoint.after(caption, table);
+          insertionPoint = table;
+        }
+        insertionPoint.after(paragraph(doc, statistics.note, null));
       }
     }
     layoutBody(body);

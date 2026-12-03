@@ -54,6 +54,9 @@ const SeguimentImport = (() => {
   async function readWorkbook(file) {
     if (!file) throw Error('Selecciona el full de càlcul de notes.');
     const workbook = await SeguimentExcel.open(file);
+    if (workbook.sheets.length !== 1) {
+      throw Error('Cal un Excel d’un únic grup amb una sola pestanya. Separa els grups en fitxers diferents i carrega el del grup que vols seguir.');
+    }
     const sheets = [];
     for (let index = 0; index < workbook.sheets.length; index++) {
       sheets.push({
@@ -66,15 +69,6 @@ const SeguimentImport = (() => {
     if (!firstSheet) throw Error('No s’han trobat dades als fulls de càlcul.');
     const header = firstSheet.rows[0];
     const detected = inferMapping(header);
-    const headerSignature = row => Object.keys(row || {})
-      .filter(column => normalize(row[column]))
-      .sort((a, b) => columnNumber(a) - columnNumber(b))
-      .map(column => column + ':' + normalize(row[column]))
-      .join('|');
-    const expectedHeader = headerSignature(header);
-    if (sheets.some(sheet => !sheet.rows.length || headerSignature(sheet.rows[0]) !== expectedHeader)) {
-      throw Error('Les pestanyes del mateix Excel han de compartir les capçaleres de la plantilla comuna.');
-    }
     return {
       sheets,
       header,

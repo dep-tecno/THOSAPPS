@@ -95,7 +95,7 @@ const SeguimentModel = (() => {
     const text = String(value ?? '').trim().replace(/\s/g, '').replace(',', '.');
     if (!/^\d+(?:\.\d+)?$/.test(text)) return null;
     const grade = Number(text);
-    return Number.isFinite(grade) && grade >= 0 ? grade : null;
+    return Number.isFinite(grade) && grade >= 0 && grade <= 10 ? grade : null;
   }
 
   function classify(value, stage, confirmESO) {
@@ -195,6 +195,7 @@ const SeguimentModel = (() => {
   }
 
   function importGroupRows(group, rows, mapping, stage, confirmESO) {
+    group.codesConfirmed = !!confirmESO;
     group.records = recordsFromRows(rows, mapping);
     group.evaluations = summarizeRecords(group.records, stage, confirmESO);
     group.resultsReviewed = false;
@@ -213,27 +214,20 @@ const SeguimentModel = (() => {
     group.studentListReviewed = false;
   }
 
-  function tallyForGroups(groups, stage) {
-    const summary = emptyCounts(stage);
-    let pending = false;
-    for (const group of groups) {
-      const entry = group.evaluations.find(item => item.key === 'final');
-      if (!group.resultsReviewed || !entry || !entry.summary.hasData || entry.summary.total <= 0
-        || (entry.summary.missing + entry.summary.unclassified > 0 && !entry.reconciled)) {
-        pending = true;
-      }
-      if (!entry) continue;
-      const counts = entry.summary;
-      summary.total += counts.total || 0;
-      if (stage === 'ESO') {
-        for (const key of ['na','as','an','ae']) summary[key] += counts[key] || 0;
-      } else {
-        for (const key of ['noAprovats','aprovats','destacats']) summary[key] += counts[key] || 0;
-      }
-    }
-    summary.hasData = summary.total > 0;
-    summary.pending = pending || !summary.hasData;
-    return summary;
+  function finalStatistics(group, stage) {
+    const raw = summarize(group.records, 'final', stage, group.codesConfirmed);
+    const grades = stage === 'BATX' ? group.records.map(record => parseGrade(record.grades.final))
+      .filter(value => value !== null).sort((a, b) => a - b) : [];
+    const middle = Math.floor(grades.length / 2);
+    return {
+      enrolled:group.records.length,
+      valid:raw.total,
+      missing:raw.missing,
+      unclassified:raw.unclassified,
+      numericCount:grades.length,
+      mean:grades.length ? grades.reduce((sum, value) => sum + value, 0) / grades.length : null,
+      median:grades.length ? (grades.length % 2 ? grades[middle] : (grades[middle - 1] + grades[middle]) / 2) : null
+    };
   }
 
   function approved(summary, stage) {
@@ -282,7 +276,7 @@ const SeguimentModel = (() => {
     importGroupRows,
     summarize,
     updateStudentList,
-    tallyForGroups,
+    finalStatistics,
     approved,
     standout,
     percent,
