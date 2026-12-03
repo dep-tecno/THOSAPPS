@@ -494,21 +494,21 @@
     const summary = groupFinal(group, stage);
     const number = value => value === null ? 'Sense dades' : new Intl.NumberFormat('ca-ES', {maximumFractionDigits:2}).format(value);
     const coverage = [
-      ['Alumnat total de l’Excel',stats.enrolled],
-      ['Amb nota final vàlida a l’Excel',stats.valid],
-      ['Sense nota final a l’Excel',stats.missing],
-      ['Nota final no interpretable a l’Excel',stats.unclassified],
+      ['Alumnat total',stats.enrolled],
+      ['Amb nota final vàlida',stats.valid],
+      ['Sense nota final',stats.missing],
+      ['Nota final no interpretable',stats.unclassified],
       ['Cobertura de notes finals vàlides',formatPercent(SeguimentModel.percent(stats.valid, stats.enrolled))],
       ['Total avaluat del recompte revisat',summary ? summary.total : 'Pendent']
     ];
     if (stage === 'BATX') coverage.push(['Notes vàlides utilitzades en el càlcul',stats.numericCount],
-      ['Mitjana de la nota final (Excel)',number(stats.mean)], ['Mediana de la nota final (Excel)',number(stats.median)]);
+      ['Mitjana de la nota final',number(stats.mean)], ['Mediana de la nota final',number(stats.median)]);
     const categories = stage === 'ESO' ? [['NA','na'],['AS','as'],['AN','an'],['AE','ae']]
       : [['No aprovats (<5)','noAprovats'],['Aprovats (5 ≤ nota < 8)','aprovats'],['Destacats (nota ≥ 8)','destacats']];
     const distribution = categories.map(([label, key]) => [label,summary ? summary[key] : 'Pendent',
       summary ? formatPercent(SeguimentModel.percent(summary[key], summary.total)) : 'Pendent']);
-    return {coverage, distribution, note:'La cobertura descriu les notes finals de l’Excel. La distribució i els objectius fan servir els recomptes revisats pel docent.'
-      + (stage === 'BATX' ? ' La mitjana i la mediana es calculen només sobre les notes numèriques vàlides de l’Excel; les correccions manuals dels recomptes no modifiquen aquestes notes.' : '')};
+    return {coverage, distribution, note:'La cobertura descriu les notes finals del grup. La distribució i els objectius fan servir els recomptes revisats pel docent.'
+      + (stage === 'BATX' ? ' La mitjana i la mediana es calculen només sobre les notes finals numèriques vàlides; les correccions manuals dels recomptes no modifiquen aquestes notes.' : '')};
   }
 
   function goalCharts(group, stage) {
