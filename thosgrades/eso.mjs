@@ -1,6 +1,6 @@
 import { readWorkbook } from './xlsx.mjs';
-import { importEso, levelNames, summarizeEso } from './eso-grades.mjs?v=eso-4';
-import { createEsoActa } from './eso-acta-export.mjs?v=eso-6';
+import { importEso, levelNames, summarizeEso } from './eso-grades.mjs?v=eso-5';
+import { createEsoActa } from './eso-acta-export.mjs?v=eso-7';
 
 const root = document.querySelector('#main');
 const actions = document.querySelector('#session-actions');
@@ -83,6 +83,9 @@ const shortSubjectNames = {
   lc1: 'Ll. Cat.', ls1: 'Ll. Cast.', ia1: 'Ll. Estr.', ma1: 'Mat.',
   bg1: 'BG', fq1: 'FQ', td1: 'TD', cs1: 'CS:GH', mu1: 'Mús.', ep1: 'EPVA', ef1: 'Ed. Fís.',
   op1: 'Opt.', stem1: 'STEAM1', rc1: 'Rel.', cd1: 'CD', cp1: 'CP', cc1: 'CC', ce1: 'CE',
+  lc2: 'Ll. Cat.', ls2: 'Ll. Cast.', ia2: 'Ll. Estr.', ma2: 'Mat.',
+  bg2: 'BG', fq2: 'FQ', td2: 'TD', cs2: 'CS:GH', mu2: 'Mús.', ep2: 'EPVA', ef2: 'Ed. Fís.',
+  op2: 'Opt.', stem2: 'STEAM2', vip2opt: 'EVP', rc2: 'Rel.', cd2: 'CD', cp2: 'CP', cc2: 'CC', ce2: 'CE',
   llcat: 'Ll. Cat.', lcat: 'Ll. Cat.', lcl: 'Ll. Cat.', llenguacatalanaieliteratura: 'Ll. Cat.',
   llcast: 'Ll. Cast.', lcast: 'Ll. Cast.', llenguacastellanaieliteratura: 'Ll. Cast.',
   llestr: 'Ll. Estr.', le: 'Ll. Estr.', llenguaestrangera: 'Ll. Estr.',
@@ -761,9 +764,9 @@ function subjectArea(grade) {
   if (/^(mat|mata|matb|rmat)$/.test(code) || /matematiques/.test(name)) return 'Matemàtic';
   if (/^(cn|bg|fq|tec|td|stem)$/.test(code) || /biologia|geologia|fisica|quimica|tecnologia|ciencies de la naturalesa|steam|robotica/.test(name)) return 'Cientificotecnològic';
   if (/^(cs|gh)$/.test(code) || /geografia i historia|ciencies socials/.test(name)) return 'Social';
-  if (/^(mu|mus|ev|evp|vip|epva|opvip)$/.test(code) || name === 'art' || name === 'arts' ||
+  if (/^(mu|mus|ev|evp|vip|vip-opt|epva|opvip)$/.test(code) || name === 'art' || name === 'arts' ||
       /musica|visual i plastica|audiovisual|teatre/.test(name)) return 'Artístic';
-  if (/^(ef|edfis|des)$/.test(code) || /educacio fisica/.test(name)) return 'Educació física';
+  if (/^(ef|edfis|des|enfi)$/.test(code) || /educacio fisica/.test(name)) return 'Educació física';
   if (/^(cve|evce|rel|rc|rm|rj|rv)$/.test(code) || /cultura i valors|religio/.test(name)) return 'Cultura i valors';
   if (/^(comp|cd|cp|cc|ce|t)$/.test(code) || /competències transversals|àmbit personal|transversal/.test(name)) return 'Transversal';
   return grade.optative ? 'Optatives' : 'Altres matèries';

@@ -8,6 +8,8 @@ const text = value => String(value ?? '').normalize('NFC').replaceAll('’', "'"
 const key = value => text(value).toLocaleLowerCase('ca').normalize('NFD')
   .replace(/\p{M}/gu, '').replace(/[.'’]/g, '').replace(/\s+/g, ' ');
 const isLevel = value => levels.has(text(value).toUpperCase());
+const codedLevelPattern = /^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*[-–—]\s*(NA|AS|AN|AE)$/i;
+const codeMarkerPattern = /^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*[-–—]\s*$/i;
 
 function locateTable(sheet) {
   for (let index = 0; index < sheet.rows.length; index++) {
@@ -61,6 +63,16 @@ function subjectName(header) {
     stem1: 'STEAM1', tea11: 'Teatre 1', rc1: 'Religió: Catòlica 1r',
     cd1: 'Competència digital 1r', cp1: 'Competència personal, social i d’aprendre a aprendre 1r',
     cc1: 'Competència ciutadana 1r', ce1: 'Competència emprenedora 1r',
+    lc2: 'Llengua Catalana i Literatura 2n', ls2: 'Llengua Castellana i Literatura 2n',
+    ia2: 'Llengua Estrangera: Anglès 2n', ma2: 'Matemàtiques 2n',
+    bg2: 'Biologia i Geologia 2n', fq2: 'Física i Química 2n',
+    td2: 'Tecnologia i Digitalització 2n', cs2: 'Ciències Socials: Geografia i Història 2n',
+    mu2: 'Música 2n', ep2: 'Educació Plàstica, Visual i Audiovisual 2n', ef2: 'Educació Física 2n',
+    op2: 'Optativa de Centre 2n', deut2: 'Deutsche2', eco2: 'Ecologia, escola verda 2',
+    enfi: 'Entrenament Físic', imp: 'IMPLICA’T', stem2: 'STEAM2',
+    tea12: 'Teatre 2', 'vip2-opt': 'Visual i Plàstica', rc2: 'Religió: Catòlica 2n',
+    cd2: 'Competència digital 2n', cp2: 'Competència personal, social i d’aprendre a aprendre 2n',
+    cc2: 'Competència ciutadana 2n', ce2: 'Competència emprenedora 2n',
     llcat: 'Llengua Catalana i Literatura', lcat: 'Llengua Catalana i Literatura', lcl: 'Llengua Catalana i Literatura',
     llenguacatalanaieliteratura: 'Llengua Catalana i Literatura',
     llara: 'Llengua Aranesa', aran: 'Llengua Aranesa',
@@ -149,12 +161,13 @@ function readOptatives(raw, student, source, incidents) {
   const grades = [];
   for (const line of lines) {
     const upper = line.toUpperCase();
-    const match = /^([A-Z][A-Z0-9]*)\s*[-–—]\s*(NA|AS|AN|AE)$/i.exec(upper);
+    const match = codedLevelPattern.exec(upper);
+    const marker = codeMarkerPattern.exec(upper);
     if (match) {
       grades.push({ code: match[1], level: match[2], subject: subjectName(match[1]) || `Optativa (${match[1]})`, source });
-    } else if (/^[A-Z][A-Z0-9]*\s*[-–—]\s*$/.test(upper)) {
+    } else if (marker) {
       incidents.markers++;
-      incidents.markerCodes.add(upper.split(/\s*[-–—]/)[0]);
+      incidents.markerCodes.add(marker[1]);
     } else if (isLevel(upper)) {
       incidents.orphanOptativeLevels++;
       student.unassignedOptatives.push({ code: '', level: upper, subject: 'Optativa sense codi', source });
@@ -221,7 +234,7 @@ export function importEso(book) {
           continue;
         }
         const value = raw.toUpperCase();
-        const codedLevel = /^([A-Z][A-Z0-9]*)\s*[-–—]\s*(NA|AS|AN|AE)$/i.exec(raw);
+        const codedLevel = codedLevelPattern.exec(raw);
         const result = codedLevel ? codedLevel[2].toUpperCase() : value;
         if (isLevel(result)) {
           const qualifier = codedLevel?.[1]?.toUpperCase() || '';
