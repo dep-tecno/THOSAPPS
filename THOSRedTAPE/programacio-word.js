@@ -111,10 +111,18 @@ const ProgramacioWord = (() => {
     for (const ceId of sa.competenciaIds) {
       const ce = allCE.get(ceId);
       content += shadeSaRow(fillTemplateRow(template.rows[3], [cellParagraph(`${ceId}. ${ce.enunciat}`, true, '20465E')]), ['E8F0F6']);
-      content += shadeSaRow(template.rows[4], ['F1F2F3']) + shadeSaRow(template.rows[5], ['F1F2F3']);
       for (const [rowIndex, row] of rows.filter(item => item.ceId === ceId).entries()) {
         const criterionRow = template.rows[4].replace(/<w:vMerge(?:\s[^>]*)?\/>/g, '');
-        content += shadeSaRow(fillTemplateRow(criterionRow, ['<w:p/>', cellParagraph(`Criteri d’avaluació ${row.criteriId}: ${row.criteri}`)]), [rowIndex % 2 ? 'F4F6F7' : 'F7F8F9']);
+        const keepWithNext = rowXml => rowXml.replace(/<w:p\/>/g, '<w:p><w:pPr><w:keepNext/></w:pPr></w:p>').replace(/<w:pPr>(?!<w:keepNext\/>)/g, '<w:pPr><w:keepNext/>');
+        content += shadeSaRow(keepWithNext(fillTemplateRow(criterionRow, ['<w:p/>', cellParagraph(`Criteri d’avaluació ${row.criteriId}: ${row.criteri}`)])), [rowIndex % 2 ? 'F4F6F7' : 'F7F8F9']);
+        // Cada criteri té una capçalera pròpia, sense continuar la fusió vertical de la plantilla.
+        const levelsRow = template.rows[5].replace(/<w:vMerge(?:\s[^>]*)?\/>/g, '');
+        content += shadeSaRow(keepWithNext(fillTemplateRow(levelsRow, [
+          cellParagraph('Objectius d’aprenentatge', true) + cellParagraph('CAPACITAT + SABER + FINALITAT'),
+          cellParagraph('ASSOLIMENT SATISFACTORI', true),
+          cellParagraph('ASSOLIMENT NOTABLE', true),
+          cellParagraph('ASSOLIMENT EXCEL·LENT', true)
+        ])), ['F1F2F3']);
         content += shadeSaRow(fillTemplateRow(template.rows[6], [
           cellParagraph(row.objectiu), cellParagraph(row.nivells.AS), cellParagraph(row.nivells.AN), cellParagraph(row.nivells.AE)
         ]), [rowIndex % 2 ? 'FCFCFC' : 'FFFFFF']);
