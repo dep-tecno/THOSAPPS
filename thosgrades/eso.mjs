@@ -1,6 +1,6 @@
 import { readWorkbook } from './xlsx.mjs';
-import { importEso, levelNames, summarizeEso } from './eso-grades.mjs?v=eso-6';
-import { createEsoActa } from './eso-acta-export.mjs?v=eso-8';
+import { importEso, levelNames, summarizeEso } from './eso-grades.mjs?v=eso-7';
+import { createEsoActa } from './eso-acta-export.mjs?v=eso-9';
 
 const root = document.querySelector('#main');
 const actions = document.querySelector('#session-actions');
@@ -89,6 +89,10 @@ const shortSubjectNames = {
   lc3: 'Ll. Cat.', ls3: 'Ll. Cast.', ia3: 'Ll. Estr.', ma3: 'Mat.',
   bg3: 'BG', fq3: 'FQ', td3: 'TD', cs3: 'CS:GH', mu3: 'Mús.', ep3: 'EPVA', ef3: 'Ed. Fís.',
   op3: 'Opt.', ccl3r: 'C. Clàss.', deut3: 'DEUT3', rc3: 'Rel.',
+  lc4: 'Ll. Cat.', ls4: 'Ll. Cast.', ia4: 'Ll. Estr.', ma4: 'Mat.', cs4: 'CS:GH', ef4: 'Ed. Fís.',
+  vc4: 'Valors', la4: 'Llatí', bg4: 'BG', fq4: 'FQ', te4: 'Tecn.', di4: 'Digit.', ci4: 'C. Cient.',
+  em4: 'Empren.', eb4: 'Econ.', mu4: 'Mús.', ea4: 'E. Art.', ae4: 'Arts Esc.', fi4: 'Filo.',
+  sl4: '2a Ll. Estr.', rc4: 'Rel.', cd4: 'CD', cp4: 'CP', cc4: 'CC', ce4: 'CE', sc4: 'SC',
   llcat: 'Ll. Cat.', lcat: 'Ll. Cat.', lcl: 'Ll. Cat.', llenguacatalanaieliteratura: 'Ll. Cat.',
   llcast: 'Ll. Cast.', lcast: 'Ll. Cast.', llenguacastellanaieliteratura: 'Ll. Cast.',
   llestr: 'Ll. Estr.', le: 'Ll. Estr.', llenguaestrangera: 'Ll. Estr.',
@@ -762,16 +766,16 @@ function studentRing(counts, total) {
 function subjectArea(grade) {
   const code = normalized(grade.code).replace(/[\s\d:.]/g, '');
   const name = normalized(gradeName(grade));
-  if (/^(llcat|lcat|lcl|llcast|lcast|lestr|le|2allestr|ia|if|il|ii|deut|sa|sf|sl|si|sb|sp|sr|sx|st|sz)$/.test(code) ||
+  if (/^(llcat|lcat|lcl|llcast|lcast|lestr|le|la|2allestr|ia|if|il|ii|deut|sa|sf|sl|si|sb|sp|sr|sx|st|sz)$/.test(code) ||
       /llengua catalana|llengua castellana|llengua estrangera|llengua aranesa|segona llengua/.test(name)) return 'Lingüístic';
   if (/^(mat|mata|matb|rmat)$/.test(code) || /matematiques/.test(name)) return 'Matemàtic';
-  if (/^(cn|bg|fq|tec|td|stem)$/.test(code) || /biologia|geologia|fisica|quimica|tecnologia|ciencies de la naturalesa|steam|robotica/.test(name)) return 'Cientificotecnològic';
-  if (/^(cs|gh)$/.test(code) || /geografia i historia|ciencies socials/.test(name)) return 'Social';
-  if (/^(mu|mus|ev|evp|vip|vip-opt|epva|opvip|inst)$/.test(code) || name === 'art' || name === 'arts' ||
+  if (/^(cn|bg|fq|tec|td|di|ci|stem)$/.test(code) || /biologia|geologia|fisica|quimica|tecnologia|ciencies de la naturalesa|steam|robotica/.test(name)) return 'Cientificotecnològic';
+  if (/^(cs|gh|em|eb|fi)$/.test(code) || /geografia i historia|ciencies socials/.test(name)) return 'Social';
+  if (/^(mu|mus|ev|evp|vip|vip-opt|epva|opvip|inst|ea|ae)$/.test(code) || name === 'art' || name === 'arts' ||
       /musica|visual i plastica|audiovisual|teatre/.test(name)) return 'Artístic';
   if (/^(ef|edfis|des|enfi)$/.test(code) || /educacio fisica/.test(name)) return 'Educació física';
-  if (/^(cve|evce|rel|rc|rm|rj|rv)$/.test(code) || /cultura i valors|religio/.test(name)) return 'Cultura i valors';
-  if (/^(comp|cd|cp|cc|ce|t)$/.test(code) || /competències transversals|àmbit personal|transversal/.test(name)) return 'Transversal';
+  if (/^(cve|evce|vc|rel|rc|rm|rj|rv)$/.test(code) || /cultura i valors|religio/.test(name)) return 'Cultura i valors';
+  if (/^(comp|cd|cp|cc|ce|sc|t)$/.test(code) || /competències transversals|àmbit personal|transversal/.test(name)) return 'Transversal';
   return grade.optative ? 'Optatives' : 'Altres matèries';
 }
 function areaRows(student) {
