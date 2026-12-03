@@ -50,6 +50,17 @@ function subjectLabels(sheet, table) {
 function subjectName(header) {
   const normalized = key(header).replace(/[\s:.]/g, '');
   const exact = {
+    lc1: 'Llengua Catalana i Literatura 1r', ls1: 'Llengua Castellana i Literatura 1r',
+    ia1: 'Llengua Estrangera: Anglès 1r', ma1: 'Matemàtiques 1r',
+    bg1: 'Biologia i Geologia 1r', fq1: 'Física i Química 1r',
+    td1: 'Tecnologia i Digitalització 1r', cs1: 'Ciències Socials: Geografia i Història 1r',
+    mu1: 'Música 1r', ep1: 'Educació Plàstica, Visual i Audiovisual 1r', ef1: 'Educació Física 1r',
+    op1: 'Optativa de Centre 1r', des: 'Descobrim els esports', deut1: 'Deutsche1',
+    eco1: 'Ecologia, escola verda 1', opvip1: 'A tot color!',
+    orie1: 'Orientació i habilitats socials 1', rmat1: 'Treu-li suc a les mates',
+    stem1: 'STEAM1', tea11: 'Teatre 1', rc1: 'Religió: Catòlica 1r',
+    cd1: 'Competència digital 1r', cp1: 'Competència personal, social i d’aprendre a aprendre 1r',
+    cc1: 'Competència ciutadana 1r', ce1: 'Competència emprenedora 1r',
     llcat: 'Llengua Catalana i Literatura', lcat: 'Llengua Catalana i Literatura', lcl: 'Llengua Catalana i Literatura',
     llenguacatalanaieliteratura: 'Llengua Catalana i Literatura',
     llara: 'Llengua Aranesa', aran: 'Llengua Aranesa',
@@ -86,6 +97,7 @@ function subjectName(header) {
     st: 'Segona Llengua Estrangera · Altres', sz: 'Segona Llengua Estrangera · Altres',
     rc: 'Religió · Catòlica', rm: 'Religió · Islàmica', rj: 'Religió · Jueva', rv: 'Religió · Evangèlica',
   };
+  if (Object.hasOwn(exact, normalized)) return exact[normalized];
   if (/^tea\d+$/.test(normalized)) return 'Teatre';
   if (/^orie\d+$/.test(normalized)) return 'Orientació i habilitats socials';
   if (/^rmat\d*$/.test(normalized)) return 'Matemàtiques 3.0';
@@ -93,7 +105,7 @@ function subjectName(header) {
   if (/^eco\d*$/.test(normalized)) return 'Ecologia, escola verda';
   if (/^opvip\d*$/.test(normalized)) return 'A tot color!';
   if (/^llau\d*$/.test(normalized)) return 'Audiovisual-Media';
-  return Object.hasOwn(exact, normalized) ? exact[normalized] : '';
+  return '';
 }
 
 function qualifierName(field, code) {
@@ -291,4 +303,3 @@ function addGrade(map, keyName, name, student, level, optative) {
 }
 
 export { levelNames };
-
