@@ -50,12 +50,6 @@ function addBlock(type, position = program.length) {
 function pictogram(command) {
   const icon = document.createElement('span');
   icon.className = 'pictogram';
-  const robot = document.createElement('span');
-  robot.className = 'mini-robot';
-  const symbol = document.createElement('span');
-  symbol.className = 'command-symbol';
-  symbol.textContent = command.icon;
-  icon.append(robot, symbol);
   icon.setAttribute('aria-hidden', 'true');
   return icon;
 }
