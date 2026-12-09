@@ -4,23 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>THOSROBOT · Tecno-Apps</title>
-  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="app.css?v=20261209-3">
   <script src="model.js" defer></script>
   <script src="edison.js?v=20261209-2" defer></script>
-  <script src="app.js?v=20261209-2" defer></script>
+  <script src="app.js?v=20261209-3" defer></script>
 </head>
 <body>
   <header class="topbar">
     <div class="brand"><span class="brand-icon" aria-hidden="true">⌁</span><h1>THOSROBOT</h1></div>
+    <nav id="families" aria-label="Famílies de blocs"></nav>
     <div class="top-actions">
       <button id="show-track" type="button" hidden>Mostra la pista</button>
       <button id="show-edison" type="button">Envia a l’Edison</button>
     </div>
   </header>
+  <div id="palette" aria-label="Blocs disponibles"></div>
   <main id="workspace">
     <section class="editor" aria-label="Editor de blocs">
-      <nav id="families" aria-label="Famílies de blocs"></nav>
-      <div id="palette" aria-label="Blocs disponibles"></div>
       <section class="program" aria-labelledby="program-title">
         <div class="program-header">
           <h2 id="program-title">Programa</h2>
