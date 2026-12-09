@@ -470,6 +470,64 @@ handleDrag(byId('track-header'), () => track.dataset.mode === 'floating' && { le
   track.style.top = `${Math.max(0, Math.min(position.top + dy, innerHeight - 42))}px`;
 });
 
+const edisonDialog = byId('edison-dialog');
+const edisonStatus = byId('edison-status');
+const sendLed = byId('send-led');
+const sendProgram = byId('send-program');
+const closeEdison = byId('close-edison');
+const turnSpeedField = byId('turn-speed-field');
+const turnSpeed = byId('turn-speed');
+let movementCode;
+
+function prepareMovementCode() {
+  movementCode = undefined;
+  turnSpeedField.hidden = !navigator.usb || !program.some(({type}) => type === 'left' || type === 'right');
+  sendLed.disabled = !navigator.usb;
+  sendProgram.disabled = true;
+  if (!navigator.usb) {
+    edisonStatus.textContent = 'Obre THOSROBOT en Chrome o Edge per connectar l’Edison per USB.';
+    return;
+  }
+  try {
+    movementCode = window.thosEdison.movementSource(program, commands, turnSpeed.value);
+    edisonStatus.textContent = 'Programa de moviment a punt per enviar.';
+    sendProgram.disabled = false;
+  } catch (error) {
+    edisonStatus.textContent = error.message;
+  }
+}
+
+byId('show-edison').addEventListener('click', () => {
+  edisonDialog.showModal();
+  prepareMovementCode();
+});
+turnSpeed.addEventListener('change', prepareMovementCode);
+closeEdison.addEventListener('click', () => edisonDialog.close());
+edisonDialog.addEventListener('cancel', (event) => {
+  if (closeEdison.disabled) event.preventDefault();
+});
+async function sendToEdison(source, successMessage) {
+  sendLed.disabled = sendProgram.disabled = closeEdison.disabled = turnSpeed.disabled = true;
+  try {
+    await window.thosEdison.sendEdison(navigator.usb, source, (message) => { edisonStatus.textContent = message; });
+    edisonStatus.textContent = successMessage;
+  } catch (error) {
+    edisonStatus.textContent = error.name === 'NotFoundError'
+      ? 'No s’ha seleccionat cap Edison V3.'
+      : `No s’ha pogut enviar el programa. ${error.message}`;
+  } finally {
+    sendLed.disabled = closeEdison.disabled = turnSpeed.disabled = false;
+    sendProgram.disabled = !movementCode;
+  }
+}
+
+sendLed.addEventListener('click', () => {
+  sendToEdison(window.thosEdison.ledProgram, 'Prova desada. Desconnecta l’USB i prem el botó triangular de l’Edison. El LED esquerre s’ha d’encendre durant dos segons.');
+});
+sendProgram.addEventListener('click', () => {
+  sendToEdison(movementCode, 'Programa desat. Desconnecta l’USB, posa el robot a la pista i prem el botó triangular per executar-lo.');
+});
+
 showPalette();
 renderProgram();
 changeScene();

@@ -6,12 +6,16 @@
   <title>THOSROBOT · Tecno-Apps</title>
   <link rel="stylesheet" href="app.css">
   <script src="model.js" defer></script>
+  <script src="edison.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <div class="brand"><span class="brand-icon" aria-hidden="true">⌁</span><h1>THOSROBOT</h1></div>
-    <button id="show-track" type="button" hidden>Mostra la pista</button>
+    <div class="top-actions">
+      <button id="show-track" type="button" hidden>Mostra la pista</button>
+      <button id="show-edison" type="button">Envia a l’Edison</button>
+    </div>
   </header>
   <main id="workspace">
     <section class="editor" aria-label="Editor de blocs">
@@ -61,5 +65,22 @@
   <div id="drop-guide" aria-hidden="true" hidden>
     <span>Encaixa aquí</span>
   </div>
+  <dialog id="edison-dialog" aria-labelledby="edison-title">
+    <h2 id="edison-title">Envia a l’Edison V3</h2>
+    <p>La càrrega substitueix el programa desat al robot. Per provar la connexió, pots enviar la prova del LED esquerre de dos segons.</p>
+    <label id="turn-speed-field" hidden>
+      Velocitat dels girs de l’Edison
+      <select id="turn-speed">
+        <option value="slow">Lenta (1)</option>
+        <option value="normal">Normal (5)</option>
+      </select>
+    </label>
+    <p id="edison-status" role="status"></p>
+    <div class="dialog-actions">
+      <button id="close-edison" type="button">Tanca</button>
+      <button id="send-led" type="button">Prova del LED</button>
+      <button id="send-program" type="button">Envia el programa</button>
+    </div>
+  </dialog>
 </body>
 </html>

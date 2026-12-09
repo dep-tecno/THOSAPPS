@@ -1,0 +1,151 @@
+(() => {
+  const compiler = 'https://api.edisonrobotics.net/ep/compile/ep_compile_usb_v3';
+  const edisonV3 = { vendorId: 0x16d0, productId: 0x1207 };
+  const packetPrefix = 0x58;
+  const firmwareCommand = 0x10;
+  const uploadCommand = 0x14;
+  const eventCommands = [0x18, 0x19];
+  const maxProgramBytes = 2048;
+  const directions = { forward: 'FORWARD', backward: 'BACKWARD', left: 'SPIN_LEFT', right: 'SPIN_RIGHT' };
+  const turnSpeeds = { slow: 'SPEED_1', normal: 'SPEED_5' };
+  const setup = [
+    'import Ed',
+    'Ed.EdisonVersion = Ed.V3',
+    'Ed.DistanceUnits = Ed.CM',
+    'Ed.Tempo = Ed.TEMPO_MEDIUM',
+  ];
+  const ledProgram = [
+    ...setup,
+    'Ed.LeftLed(Ed.ON)',
+    'Ed.TimeWait(2000, Ed.TIME_MILLISECONDS)',
+    'Ed.LeftLed(Ed.OFF)',
+    '',
+  ].join('\n');
+
+  function movementSource(program, commands, turnSpeed = 'slow') {
+    if (!program.length) throw new Error('Afegeix un bloc de moviment al programa.');
+    if (!Object.hasOwn(turnSpeeds, turnSpeed)) throw new Error('Tria una velocitat de gir vàlida.');
+    const instructions = [];
+    for (const [index, block] of program.entries()) {
+      const command = commands[block.type];
+      if (!Object.hasOwn(directions, block.type)) {
+        throw new Error(`El bloc ${index + 1} (${command?.label ?? block.type}) encara no es pot enviar a l’Edison. Aquesta prova admet els blocs de moviment.`);
+      }
+      if (!Number.isFinite(block.value) || block.value < command.min || block.value > command.max) {
+        throw new Error(`El valor del bloc ${index + 1} (${command.label}) és fora del rang permès.`);
+      }
+      if (command.unit === 's') {
+        instructions.push(
+          `Ed.Drive(Ed.${directions[block.type]}, Ed.SPEED_5, Ed.DISTANCE_UNLIMITED)`,
+          `Ed.TimeWait(${Math.round(block.value * 1000)}, Ed.TIME_MILLISECONDS)`,
+          'Ed.Drive(Ed.STOP, Ed.SPEED_5, 0)',
+        );
+      } else {
+        instructions.push(`Ed.Drive(Ed.${directions[block.type]}, Ed.${turnSpeeds[turnSpeed]}, ${Math.round(block.value)})`);
+      }
+    }
+    return [...setup, '', ...instructions, ''].join('\n');
+  }
+
+  function decodeProgram(hex) {
+    if (typeof hex !== 'string' || !hex.length || hex.length % 2 || !/^[0-9a-f]+$/i.test(hex)) {
+      throw new Error('El compilador no ha retornat un programa vàlid.');
+    }
+    if (hex.length / 2 > maxProgramBytes) throw new Error('El programa és massa gran per a l’Edison.');
+    return Uint8Array.from(hex.match(/../g), (pair) => Number.parseInt(pair, 16));
+  }
+
+  async function compileProgram(source, fetchProgram = fetch) {
+    const response = await fetchProgram(compiler, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: source,
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok) throw new Error(`El compilador ha retornat HTTP ${response.status}.`);
+    const result = await response.json();
+    if (result.error !== false) throw new Error('El compilador d’EdPy ha rebutjat el programa.');
+    return decodeProgram(result.hex);
+  }
+
+  function withinUsbTimeout(transfer) {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('L’Edison no ha respost a temps. Torna’l a connectar i reintenta-ho.')), 8000);
+    });
+    return Promise.race([transfer, timeout]).finally(() => clearTimeout(timer));
+  }
+
+  async function writePacket(device, bytes) {
+    const result = await withinUsbTimeout(device.transferOut(1, bytes));
+    if (result.status !== 'ok' || result.bytesWritten !== bytes.length) {
+      throw new Error('No s’han pogut enviar totes les dades a l’Edison.');
+    }
+  }
+
+  async function readReply(device, command) {
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const { status, data } = await withinUsbTimeout(device.transferIn(1, 64));
+      if (status !== 'ok' || !data || data.byteLength < 2 || data.getUint8(0) !== packetPrefix) break;
+      const replyCommand = data.getUint8(1);
+      if (replyCommand === command) return data;
+      if (!eventCommands.includes(replyCommand)) break;
+    }
+    throw new Error('L’Edison ha retornat una resposta USB inesperada.');
+  }
+
+  function uploadHeader(program) {
+    let checksum = 0;
+    for (const [index, byte] of program.entries()) checksum ^= byte << (index % 2 * 8);
+    const header = new Uint8Array([packetPrefix, uploadCommand, 0, 0, 0, 0, 0, 0]);
+    const fields = new DataView(header.buffer);
+    fields.setUint16(2, program.length, true);
+    fields.setUint16(5, checksum, true);
+    return header;
+  }
+
+  async function uploadProgram(device, prepareProgram) {
+    try {
+      await device.open();
+      if (device.configuration?.configurationValue !== 1) await device.selectConfiguration(1);
+      try {
+        await device.claimInterface(0);
+      } catch (error) {
+        if (error.name !== 'NetworkError') throw error;
+        throw new Error('El navegador ha trobat l’Edison, però no ha pogut reservar l’USB. Tanca les altres pestanyes o finestres que puguin estar connectades al robot, desconnecta’l i torna’l a endollar. Després, reintenta la prova.', { cause: error });
+      }
+      await writePacket(device, Uint8Array.of(packetPrefix, firmwareCommand, 0, 0, 0, 0, 0, 0));
+      const firmware = await readReply(device, firmwareCommand);
+      if (firmware.byteLength < 4 || ![1, 2].includes(firmware.getUint8(2))) {
+        throw new Error('L’Edison no està en mode de programació normal.');
+      }
+
+      const program = await prepareProgram();
+      await writePacket(device, uploadHeader(program));
+      await readReply(device, uploadCommand);
+      await writePacket(device, program);
+      const reply = await readReply(device, uploadCommand);
+      if (reply.byteLength < 3 || reply.getUint8(2) !== 1) {
+        throw new Error('L’Edison no ha confirmat que el programa s’hagi desat.');
+      }
+    } finally {
+      if (device.opened) await withinUsbTimeout(device.close()).catch(() => {});
+    }
+  }
+
+  async function sendEdison(usb, source, updateStatus) {
+    updateStatus('Tria l’Edison V3 a la finestra USB.');
+    const device = await usb.requestDevice({ filters: [edisonV3] });
+    updateStatus('Connectant amb l’Edison…');
+    await uploadProgram(device, async () => {
+      updateStatus('Compilant el programa…');
+      const program = await compileProgram(source);
+      updateStatus('Enviant el programa al robot…');
+      return program;
+    });
+  }
+
+  const edison = { movementSource, sendEdison, ledProgram, compileProgram, uploadProgram };
+  if (typeof module !== 'undefined') module.exports = edison;
+  else window.thosEdison = edison;
+})();

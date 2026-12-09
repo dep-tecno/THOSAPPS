@@ -34,6 +34,21 @@ button:disabled { opacity: .48; cursor: default; }
   background: #182b26;
 }
 .topbar button { color: #172635; }
+.top-actions, .dialog-actions { display: flex; gap: 6px; justify-content: flex-end; }
+#edison-dialog {
+  width: min(440px, calc(100vw - 24px));
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--paper);
+  color: inherit;
+}
+#edison-dialog::backdrop { background: #182b2670; }
+#edison-dialog p { margin: 10px 0; }
+#turn-speed-field { display: grid; gap: 4px; max-width: 290px; font-size: .9rem; }
+#turn-speed { padding: 0 7px; }
+#edison-status { font-weight: 650; }
+.dialog-actions { flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: .55rem; }
 .brand-icon { display: grid; place-items: center; width: 30px; height: 30px; color: #14251c; background: #bcdf85; border-radius: 8px; font-size: 1.55rem; }
 #workspace { display: flex; align-items: stretch; height: calc(100dvh - 54px); padding: 10px; }
