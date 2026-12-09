@@ -39,7 +39,7 @@
 
   function initialPose(map) {
     const [x, y, angle] = map.start;
-    return { x, y, angle, led: false };
+    return { x, y, angle, led: false, leftWheel: 0, rightWheel: 0 };
   }
 
   function detectsLine(pose, map) {
@@ -71,7 +71,11 @@
     }
     if (block.type === 'ledOn') led = true;
     if (block.type === 'ledOff') led = false;
-    const next = { x, y, angle, led };
+    const distance = (x - pose.x) * Math.cos(pose.angle) + (y - pose.y) * Math.sin(pose.angle);
+    const rotation = angle - pose.angle;
+    const leftWheel = (pose.leftWheel ?? 0) + (distance + rotation * 20) / 10;
+    const rightWheel = (pose.rightWheel ?? 0) + (distance - rotation * 20) / 10;
+    const next = { x, y, angle, led, leftWheel, rightWheel };
     return { pose: next, finished: block.type === 'untilLine' && detectsLine(next, map) };
   }
 

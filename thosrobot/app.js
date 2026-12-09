@@ -267,6 +267,22 @@ function marker(x, y, label, fill, radius) {
 }
 
 function draw() {
+  const canvas = byId('canvas');
+  const bounds = canvas.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(bounds.width * ratio);
+  canvas.height = Math.round(bounds.height * ratio);
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  if (byId('camera-view').getAttribute('aria-pressed') === 'true') {
+    window.drawChase(context, bounds.width, bounds.height, { pose, map, mission, trail, showTrail: byId('trail').checked });
+    return;
+  }
+  context.fillStyle = '#d4dfd0';
+  context.fillRect(0, 0, bounds.width, bounds.height);
+  const scale = Math.min(bounds.width / width, bounds.height / height);
+  context.translate((bounds.width - width * scale) / 2, (bounds.height - height * scale) / 2);
+  context.scale(scale, scale);
   context.fillStyle = '#eff5e9';
   context.fillRect(0, 0, width, height);
   context.strokeStyle = '#d6e5d7';
@@ -527,6 +543,14 @@ sendProgram.addEventListener('click', () => {
   sendToEdison(edisonCode, 'Programa desat. Desconnecta l’USB, posa el robot a la pista i prem el botó triangular per executar-lo.');
 });
 
+byId('camera-view').addEventListener('click', () => {
+  const control = byId('camera-view');
+  const active = control.getAttribute('aria-pressed') !== 'true';
+  control.setAttribute('aria-pressed', String(active));
+  control.title = active ? 'Torna a la vista superior 2D' : 'Activa la càmera darrere del robot';
+  draw();
+});
+new ResizeObserver(() => { if (pose) draw(); }).observe(byId('canvas'));
 showPalette();
 renderProgram();
 changeScene();
