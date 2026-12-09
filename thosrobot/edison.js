@@ -31,30 +31,87 @@
     if (!program.length) throw new Error('Afegeix un bloc al programa.');
     if (!Object.hasOwn(turnSpeeds, turnSpeed)) throw new Error('Tria una velocitat de gir vàlida.');
     const instructions = [];
-    for (const [index, block] of program.entries()) {
-      const command = commands[block.type];
-      if (Object.hasOwn(ledInstructions, block.type)) {
-        instructions.push(ledInstructions[block.type]);
-        continue;
-      }
-      if (block.type !== 'wait' && !Object.hasOwn(directions, block.type)) {
-        throw new Error(`El bloc ${index + 1} (${command?.label ?? block.type}) encara no es pot enviar a l’Edison. Pots enviar els blocs de moviment, Espera i els blocs del LED.`);
-      }
-      if (!Number.isFinite(block.value) || block.value < command.min || block.value > command.max) {
-        throw new Error(`El valor del bloc ${index + 1} (${command.label}) és fora del rang permès.`);
-      }
-      if (block.type === 'wait') {
-        instructions.push(waitInstruction(block.value));
-      } else if (command.unit === 's') {
-        instructions.push(
-          `Ed.Drive(Ed.${directions[block.type]}, Ed.SPEED_5, Ed.DISTANCE_UNLIMITED)`,
-          waitInstruction(block.value),
-          'Ed.Drive(Ed.STOP, Ed.SPEED_5, 0)',
-        );
-      } else {
-        instructions.push(`Ed.Drive(Ed.${directions[block.type]}, Ed.${turnSpeeds[turnSpeed]}, ${Math.round(block.value)})`);
+    function emit(sequence, depth = 0) {
+      for (const [index, block] of sequence.entries()) {
+        if (block.type === 'repeat') {
+          if (!Number.isInteger(block.value) || block.value < 1 || block.value > 20) throw new Error('El nombre de repeticions ha de ser entre 1 i 20.');
+          instructions.push(`for repeat${depth} in range(${block.value}):`);
+          const bodyStart = instructions.length;
+          emit(block.children ?? [], depth + 1);
+          if (bodyStart === instructions.length) instructions.push('pass');
+          for (let line = bodyStart; line < instructions.length; line++) instructions[line] = '    ' + instructions[line];
+          continue;
+        }
+        const command = commands[block.type];
+        if (Object.hasOwn(ledInstructions, block.type)) {
+          const target = block.target ?? 'left';
+          if (!['left', 'right', 'both'].includes(target)) throw new Error('Tria un LED vàlid.');
+          const state = block.type === 'ledOn' ? 'ON' : 'OFF';
+          if (target === 'left' || target === 'both') instructions.push(`Ed.LeftLed(Ed.${state})`);
+          if (target === 'right' || target === 'both') instructions.push(`Ed.RightLed(Ed.${state})`);
+          continue;
+        }
+        if (block.type === 'beep') {
+          instructions.push('Ed.PlayBeep()', waitInstruction(0.24));
+          continue;
+        }
+        if (block.type === 'untilLine' || block.type === 'untilObstacle') {
+          const line = block.type === 'untilLine';
+          instructions.push(
+            line ? 'Ed.LineTrackerLed(Ed.ON)' : 'Ed.ObstacleDetectionBeam(Ed.ON)',
+          );
+          if (!line) instructions.push('Ed.ReadObstacleDetection()');
+          instructions.push(
+            'Ed.StartCountDown(6000, Ed.TIME_MILLISECONDS)',
+            'Ed.Drive(Ed.FORWARD, Ed.SPEED_5, Ed.DISTANCE_UNLIMITED)',
+            'sensorFound = 0',
+            'while Ed.ReadCountDown(Ed.TIME_MILLISECONDS) > 0 and sensorFound == 0:',
+            `    if ${line ? 'Ed.ReadLineState() == Ed.LINE_ON_BLACK' : 'Ed.ReadObstacleDetection() == Ed.OBSTACLE_AHEAD'}:`,
+            '        sensorFound = 1',
+            'Ed.Drive(Ed.STOP, Ed.SPEED_5, 0)',
+            line ? 'Ed.LineTrackerLed(Ed.OFF)' : 'Ed.ObstacleDetectionBeam(Ed.OFF)',
+            'if sensorFound == 0:',
+            '    Ed.Exit()',
+          );
+          continue;
+        }
+        if (block.type === 'followLine') {
+          if (!Number.isFinite(block.value) || block.value < command.min || block.value > command.max) {
+            throw new Error(`El valor del bloc ${index + 1} (${command.label}) és fora del rang permès.`);
+          }
+          instructions.push(
+            'Ed.LineTrackerLed(Ed.ON)',
+            `Ed.StartCountDown(${Math.round(block.value * 1000)}, Ed.TIME_MILLISECONDS)`,
+            'while Ed.ReadCountDown(Ed.TIME_MILLISECONDS) > 0:',
+            '    if Ed.ReadLineState() == Ed.LINE_ON_BLACK:',
+            '        Ed.Drive(Ed.FORWARD_RIGHT, Ed.SPEED_3, Ed.DISTANCE_UNLIMITED)',
+            '    else:',
+            '        Ed.Drive(Ed.FORWARD_LEFT, Ed.SPEED_3, Ed.DISTANCE_UNLIMITED)',
+            'Ed.Drive(Ed.STOP, Ed.SPEED_3, 0)',
+            'Ed.LineTrackerLed(Ed.OFF)',
+          );
+          continue;
+        }
+        if (block.type !== 'wait' && !Object.hasOwn(directions, block.type)) {
+          throw new Error(`El bloc ${index + 1} (${command?.label ?? block.type}) encara no es pot enviar a l’Edison.`);
+        }
+        if (!Number.isFinite(block.value) || block.value < command.min || block.value > command.max) {
+          throw new Error(`El valor del bloc ${index + 1} (${command.label}) és fora del rang permès.`);
+        }
+        if (block.type === 'wait') {
+          instructions.push(waitInstruction(block.value));
+        } else if (command.unit === 's') {
+          instructions.push(
+            `Ed.Drive(Ed.${directions[block.type]}, Ed.SPEED_5, Ed.DISTANCE_UNLIMITED)`,
+            waitInstruction(block.value),
+            'Ed.Drive(Ed.STOP, Ed.SPEED_5, 0)',
+          );
+        } else {
+          instructions.push(`Ed.Drive(Ed.${directions[block.type]}, Ed.${turnSpeeds[turnSpeed]}, ${Math.round(block.value)})`);
+        }
       }
     }
+    emit(program);
     return [...setup, '', ...instructions, ''].join('\n');
   }
 

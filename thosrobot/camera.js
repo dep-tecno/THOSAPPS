@@ -52,7 +52,20 @@
     if (map.lineX !== null) {
       for (let y = 0; y < 440; y += 10) polygon([[map.lineX-8,y],[map.lineX+8,y],[map.lineX+8,y+10],[map.lineX-8,y+10]], '#263b32');
     }
-    if (mission?.id === 'turn') {
+    if (map.lineY !== null) {
+      for (let x = 0; x < 640; x += 10) polygon([[x,map.lineY-8],[x+10,map.lineY-8],[x+10,map.lineY+8],[x,map.lineY+8]], '#263b32');
+    }
+    if (map.obstacle) {
+      const { x, y, width, height } = map.obstacle;
+      const l = x - width / 2, r = x + width / 2;
+      const t = y - height / 2, b = y + height / 2;
+      polygon([[l,t,0],[r,t,0],[r,t,48],[l,t,48]], '#526575');
+      polygon([[r,t,0],[r,b,0],[r,b,48],[r,t,48]], '#405361');
+      polygon([[r,b,0],[l,b,0],[l,b,48],[r,b,48]], '#6d7f8e');
+      polygon([[l,b,0],[l,t,0],[l,t,48],[l,b,48]], '#526575');
+      polygon([[l,t,48],[r,t,48],[r,b,48],[l,b,48]], '#8b9dab');
+    }
+    if (mission?.id === 'turn' || mission?.id === 'follow') {
       const [x,y] = mission.goal;
       const circle = Array.from({length:32}, (_,i)=>[x+27*Math.cos(i*Math.PI/16),y+27*Math.sin(i*Math.PI/16),.2]);
       polygon(circle, '#a7d95f');
@@ -134,12 +147,14 @@
     shell(21,16,8,12,17,'#ffb05c','#e78430');
     shell(18,13,6,17,18,'#ffce87','#f3a150');
     shell(14,10,5,18,19,'#31474d','#1b3037');
-    const light=project(...local(10,-6,20));
-    if(light) {
-      context.beginPath();
-      context.ellipse(light[0],light[1],4,2.5,0,0,Math.PI*2);
-      context.fillStyle=pose.led?'#fff5a0':'#ed7951';
-      context.fill();
+    for (const [y, on] of [[-6, pose.led], [6, pose.rightLed]]) {
+      const light=project(...local(10,y,20));
+      if(light) {
+        context.beginPath();
+        context.ellipse(light[0],light[1],4,2.5,0,0,Math.PI*2);
+        context.fillStyle=on?'#fff5a0':'#ed7951';
+        context.fill();
+      }
     }
     const label=project(...local(-6,0,19.5));
     if(label) {

@@ -18,6 +18,7 @@ const moveType = 'application/x-thosrobot-position';
 
 let family = 'motion';
 let program = [];
+let execution = [];
 let mission = missions[0];
 let map = maps[0];
 let pose;
@@ -41,10 +42,18 @@ function button(label, listener, className = '') {
   return element;
 }
 
-function addBlock(type, position = program.length) {
+function sequenceAt(path) {
+  let sequence = program;
+  for (const index of path) sequence = sequence[index].children;
+  return sequence;
+}
+
+function addBlock(type, position = program.length, parent = []) {
   if (playing || !Object.hasOwn(commands, type)) return;
-  program.splice(position, 0, { type, value: commands[type].value });
-  editProgram(position);
+  const block = { type, value: commands[type].value };
+  if (type === 'repeat') block.children = [];
+  sequenceAt(parent).splice(position, 0, block);
+  editProgram([...parent, position].join('.'));
 }
 
 function pictogram(command) {
@@ -88,22 +97,24 @@ function showPalette() {
   updateControls();
 }
 
-function renderProgram() {
-  blocks.replaceChildren(startBlock);
-  program.forEach((block, index) => {
+function renderProgram(sequence = program, container = blocks, parent = []) {
+  if (container === blocks) blocks.replaceChildren(startBlock);
+  sequence.forEach((block, index) => {
+    const path = [...parent, index].join('.');
     const command = commands[block.type];
     const row = document.createElement('li');
     row.className = `block ${command.family} ${block.type}`;
-    row.dataset.position = index;
+    row.dataset.position = path;
     row.title = command.label;
     row.setAttribute('aria-label', command.label);
     row.append(pictogram(command));
     row.addEventListener('dragstart', (event) => {
-      if (playing) {
+      if (event.target.closest('.block') !== row) return;
+      if (playing || event.target.closest('input, select, button')) {
         event.preventDefault();
         return;
       }
-      event.dataTransfer.setData(moveType, String(index));
+      event.dataTransfer.setData(moveType, path);
       event.dataTransfer.effectAllowed = 'move';
     });
     if (command.unit) {
@@ -126,24 +137,51 @@ function renderProgram() {
       parameter.append(input, command.unit);
       row.append(parameter);
     }
+    if (block.type === 'ledOn' || block.type === 'ledOff') {
+      const target = document.createElement('select');
+      target.className = 'led-target';
+      target.setAttribute('aria-label', 'LED que controla el bloc');
+      for (const [value, label] of [['left', 'Esquerre'], ['right', 'Dret'], ['both', 'Tots dos']]) {
+        target.add(new Option(label, value));
+      }
+      target.value = block.target ?? 'left';
+      target.addEventListener('change', () => { block.target = target.value; reset(); });
+      row.append(target);
+    }
     const actions = document.createElement('span');
     actions.className = 'block-actions';
     for (const [label, offset, description] of [['←', -1, 'Mou enrere'], ['→', 1, 'Mou endavant'], ['×', 0, 'Elimina']]) {
       const action = button(label, () => {
-        if (offset) [program[index], program[index + offset]] = [program[index + offset], program[index]];
-        else program.splice(index, 1);
+        if (offset) [sequence[index], sequence[index + offset]] = [sequence[index + offset], sequence[index]];
+        else sequence.splice(index, 1);
         editProgram();
-        const newPosition = Math.min(index + offset, program.length - 1);
-        const newRow = blocks.querySelector(`[data-position="${newPosition}"]`);
+        const newPosition = Math.min(index + offset, sequence.length - 1);
+        const newRow = blocks.querySelector(`[data-position="${[...parent, newPosition].join('.')}"]`);
         (newRow?.querySelector('button:not(:disabled)') ?? byId('example')).focus();
       });
       action.setAttribute('aria-label', `${description} el bloc ${index + 1}`);
-      action.disabled = !!offset && !program[index + offset];
+      action.disabled = !!offset && !sequence[index + offset];
       if (action.disabled) action.dataset.boundary = '';
       actions.append(action);
     }
     row.append(actions);
-    blocks.append(row);
+    if (block.type === 'repeat') {
+      const body = document.createElement('ol');
+      body.className = 'repeat-body';
+      body.dataset.parent = path;
+      body.setAttribute('aria-label', 'Blocs dins de Repeteix');
+      renderProgram(block.children ??= [], body, [...parent, index]);
+      if (!block.children.length) {
+        const hint = document.createElement('li');
+        hint.className = 'repeat-hint';
+        hint.textContent = 'Arrossega blocs aquí';
+        body.append(hint);
+      }
+      const progress = document.createElement('span');
+      progress.className = 'repeat-progress';
+      row.append(body, progress);
+    }
+    container.append(row);
   });
   byId('empty').hidden = program.length > 0;
 }
@@ -151,30 +189,41 @@ function renderProgram() {
 function editProgram(connectedPosition) {
   renderProgram();
   reset();
-  if (Number.isInteger(connectedPosition)) blocks.querySelector(`[data-position="${connectedPosition}"]`)?.classList.add('just-connected');
+  if (connectedPosition !== undefined) blocks.querySelector(`[data-position="${connectedPosition}"]`)?.classList.add('just-connected');
 }
 
 function updateControls() {
   stopButton.disabled = !playing;
-  runButton.disabled = stepButton.disabled = playing || !program.length;
+  runButton.disabled = stepButton.disabled = playing || !execution.length;
   byId('example').disabled = playing;
-  for (const control of blocks.querySelectorAll('input, button:not([data-boundary])')) control.disabled = playing;
+  for (const control of blocks.querySelectorAll('input, select, button:not([data-boundary])')) control.disabled = playing;
   for (const block of blocks.querySelectorAll('.block')) block.draggable = !playing;
   for (const control of byId('palette').querySelectorAll('button')) control.disabled = playing;
 }
 
 function highlight(index) {
-  for (const row of blocks.querySelectorAll('.block')) row.classList.toggle('active', Number(row.dataset.position) === index);
+  const entry = execution[index];
+  for (const row of blocks.querySelectorAll('.block')) {
+    row.classList.toggle('active', row.dataset.position === entry?.path);
+    const repeat = entry?.repetitions.find((item) => item.path === row.dataset.position);
+    row.classList.toggle('running-repeat', !!repeat);
+    const progress = row.querySelector(':scope > .repeat-progress');
+    if (progress) progress.textContent = repeat ? `${repeat.count} / ${repeat.total}` : '';
+  }
 }
 
 function reset() {
+  execution = [];
+  let executionError;
+  try { execution = model.executionEntries(program); }
+  catch (error) { executionError = error.message; }
   halt();
   cursor = 0;
   elapsed = 0;
   pose = model.initialPose(map);
   trail = [{ x: pose.x, y: pose.y }];
   highlight(-1);
-  status(program.length ? 'A punt per executar.' : 'Afegeix un bloc per començar.');
+  status(executionError ?? (execution.length ? 'A punt per executar.' : 'Afegeix un bloc per començar.'));
   draw();
 }
 
@@ -185,7 +234,8 @@ function halt() {
 }
 
 function status(message) {
-  byId('status').textContent = message;
+  const repeats = playing ? execution[cursor]?.repetitions ?? [] : [];
+  byId('status').textContent = message + repeats.map(({count,total}) => ` · Repetició ${count}/${total}`).join('');
 }
 
 function sound() {
@@ -200,9 +250,9 @@ function sound() {
 }
 
 function start(singleStep) {
-  if (!program.length || playing) return;
-  if (cursor >= program.length) reset();
-  if (program.some((block) => block.type === 'beep') && window.AudioContext) {
+  if (!execution.length || playing) return;
+  if (cursor >= execution.length) reset();
+  if (execution.some(({block}) => block.type === 'beep') && window.AudioContext) {
     audio ??= new AudioContext();
     audio.resume().catch(() => {});
   }
@@ -211,12 +261,12 @@ function start(singleStep) {
   stepOnly = singleStep;
   updateControls();
   highlight(cursor);
-  status(`Bloc ${cursor + 1} de ${program.length} · ${commands[program[cursor].type].label}`);
+  status(`Bloc ${cursor + 1} de ${execution.length} · ${commands[execution[cursor].block.type].label}`);
   frame = requestAnimationFrame(tick);
 }
 
 function tick(time) {
-  const block = program[cursor];
+  const block = execution[cursor].block;
   const duration = model.duration(block);
   const dt = Math.min((time - (previousTime ?? time)) / 1000, 0.05, duration - elapsed);
   previousTime = time;
@@ -228,26 +278,26 @@ function tick(time) {
   elapsed += dt;
   draw();
   if (result.finished || elapsed >= duration - 0.00001) {
-    if (block.type === 'untilLine' && !result.finished) {
-      cursor = program.length;
+    if (['untilLine', 'untilObstacle'].includes(block.type) && !result.finished) {
+      cursor = execution.length;
       halt();
-      status('El robot s’ha aturat perquè no ha detectat la línia en 6 segons.');
+      status(`El robot s’ha aturat perquè no ha detectat ${block.type === 'untilLine' ? 'la línia' : 'l’obstacle'} en 6 segons.`);
       return;
     }
     elapsed = 0;
     cursor += 1;
-    if (cursor >= program.length) {
+    if (cursor >= execution.length) {
       halt();
       status(model.succeeds(pose, mission, map) ? 'Missió assolida.' : 'Programa acabat.');
       return;
     }
     if (stepOnly) {
       halt();
-      status(`Pas completat. Següent bloc · ${commands[program[cursor].type].label}`);
+      status(`Pas completat. Següent bloc · ${commands[execution[cursor].block.type].label}`);
       return;
     }
     highlight(cursor);
-    status(`Bloc ${cursor + 1} de ${program.length} · ${commands[program[cursor].type].label}`);
+    status(`Bloc ${cursor + 1} de ${execution.length} · ${commands[execution[cursor].block.type].label}`);
   }
   frame = requestAnimationFrame(tick);
 }
@@ -297,8 +347,20 @@ function draw() {
     context.fillStyle = '#23352e';
     context.fillRect(map.lineX - 8, 0, 16, height);
   }
+  if (map.lineY !== null) {
+    context.fillStyle = '#23352e';
+    context.fillRect(0, map.lineY - 8, width, 16);
+  }
+  if (map.obstacle) {
+    const { x, y, width: obstacleWidth, height: obstacleHeight } = map.obstacle;
+    context.fillStyle = '#6d7f8e';
+    context.fillRect(x - obstacleWidth / 2, y - obstacleHeight / 2, obstacleWidth, obstacleHeight);
+    context.strokeStyle = '#273744';
+    context.lineWidth = 3;
+    context.strokeRect(x - obstacleWidth / 2, y - obstacleHeight / 2, obstacleWidth, obstacleHeight);
+  }
   marker(map.start[0], map.start[1], 'Sortida', '#cde4d2', 23);
-  if (mission?.id === 'turn') marker(...mission.goal, 'Meta', '#c4e77e', goalRadius);
+  if (mission?.id === 'turn' || mission?.id === 'follow') marker(...mission.goal, 'Meta', '#c4e77e', goalRadius);
   if (byId('trail').checked && trail.length > 1) {
     context.beginPath();
     context.moveTo(trail[0].x, trail[0].y);
@@ -327,10 +389,12 @@ function draw() {
   context.lineTo(5, 6);
   context.fillStyle = '#4b2813';
   context.fill();
-  context.beginPath();
-  context.arc(-7, 0, 4, 0, Math.PI * 2);
-  context.fillStyle = pose.led ? '#fffaa0' : '#aa552b';
-  context.fill();
+  for (const [y, on] of [[-7, pose.led], [7, pose.rightLed]]) {
+    context.beginPath();
+    context.arc(10, y, 3, 0, Math.PI * 2);
+    context.fillStyle = on ? '#fffaa0' : '#aa552b';
+    context.fill();
+  }
   context.restore();
 }
 
@@ -385,11 +449,18 @@ function clearDropTarget() {
 
 function dropLocation(event) {
   const row = event.target.closest('.block, .start-block');
-  if (row === startBlock) return { position: 0, anchor: row, after: true };
-  if (!row) return { position: program.length, anchor: blocks.lastElementChild, after: true };
+  if (row === startBlock) return { position: 0, parent: [], anchor: row, after: true };
+  const body = event.target.closest('.repeat-body');
+  if (body && (!row || row.contains(body))) {
+    const parent = body.dataset.parent.split('.').map(Number);
+    return { position: sequenceAt(parent).length, parent, anchor: body, after: true };
+  }
+  if (!row) return { position: program.length, parent: [], anchor: blocks.lastElementChild, after: true };
+  const path = row.dataset.position.split('.').map(Number);
+  const position = path.pop();
   const bounds = row.getBoundingClientRect();
   const after = event.clientX >= bounds.left + bounds.width / 2;
-  return { position: Number(row.dataset.position) + Number(after), anchor: row, after };
+  return { position: position + Number(after), parent: path, anchor: row, after };
 }
 
 function showDropTarget(location) {
@@ -423,18 +494,28 @@ editor.addEventListener('drop', (event) => {
   const source = event.dataTransfer.getData(moveType);
   if (!type && source === '') return;
   event.preventDefault();
-  const { position } = dropLocation(event);
+  const { position, parent } = dropLocation(event);
   if (type) {
-    addBlock(type, position);
+    addBlock(type, position, parent);
     return;
   }
-  const index = Number(source);
-  if (!Number.isInteger(index) || !program[index]) return;
-  const destination = position > index ? position - 1 : position;
-  if (index === destination) return;
-  const [block] = program.splice(index, 1);
-  program.splice(destination, 0, block);
-  editProgram(destination);
+  const sourcePath = source.split('.').map(Number);
+  if (sourcePath.some((value) => !Number.isInteger(value) || value < 0)) return;
+  if (parent.slice(0, sourcePath.length).join('.') === sourcePath.join('.')) return;
+  const index = sourcePath.pop();
+  let sourceSequence;
+  let targetSequence;
+  try {
+    sourceSequence = sequenceAt(sourcePath);
+    targetSequence = sequenceAt(parent);
+  } catch { return; }
+  if (!sourceSequence?.[index] || !targetSequence) return;
+  const destination = sourceSequence === targetSequence && position > index ? position - 1 : position;
+  if (sourceSequence === targetSequence && index === destination) return;
+  const [block] = sourceSequence.splice(index, 1);
+  targetSequence.splice(destination, 0, block);
+  editProgram();
+
 });
 
 for (const item of [...missions, { id: 'free', label: 'Mode lliure' }]) missionSelect.add(new Option(item.label, item.id));
@@ -496,7 +577,7 @@ let edisonCode;
 
 function prepareEdisonCode() {
   edisonCode = undefined;
-  turnSpeedField.hidden = !navigator.usb || !program.some(({type}) => type === 'left' || type === 'right');
+  turnSpeedField.hidden = !navigator.usb || !execution.some(({block}) => block.type === 'left' || block.type === 'right');
   sendLed.disabled = !navigator.usb;
   sendProgram.disabled = true;
   if (!navigator.usb) {
@@ -505,7 +586,9 @@ function prepareEdisonCode() {
   }
   try {
     edisonCode = window.thosEdison.programSource(program, commands, turnSpeed.value);
-    edisonStatus.textContent = 'Programa a punt per enviar.';
+    edisonStatus.textContent = execution.some(({ block }) => block.type === 'untilLine' || block.type === 'followLine')
+      ? 'Programa a punt. Per detectar la línia, inicia el robot sobre una superfície blanca.'
+      : 'Programa a punt per enviar.';
     sendProgram.disabled = false;
   } catch (error) {
     edisonStatus.textContent = error.message;
