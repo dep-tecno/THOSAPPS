@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>THOSROBOT · Tecno-Apps</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="model.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">⌁</span><h1>THOSROBOT</h1></div>
+    <button id="show-track" type="button" hidden>Mostra la pista</button>
+  </header>
+  <main id="workspace">
+    <section class="editor" aria-label="Editor de blocs">
+      <nav id="families" aria-label="Famílies de blocs"></nav>
+      <div id="palette" aria-label="Blocs disponibles"></div>
+      <section class="program" aria-labelledby="program-title">
+        <div class="program-header">
+          <h2 id="program-title">Programa</h2>
+          <button type="button" id="example">Carrega l’exemple</button>
+        </div>
+        <ol id="blocks" aria-label="Seqüència del programa">
+          <li id="start-block" class="start-block" title="Inici" aria-label="Inici">
+            <span class="pictogram" aria-hidden="true">⚑</span>
+          </li>
+        </ol>
+        <p id="empty">Arrossega una icona aquí o clica-la per afegir-la.</p>
+      </section>
+    </section>
+    <div id="divider" role="separator" aria-label="Amplada de la pista" aria-orientation="vertical" aria-valuemin="320" aria-valuemax="680" aria-valuenow="400" tabindex="0"></div>
+    <section id="track" data-mode="docked" aria-labelledby="track-title">
+      <header id="track-header">
+        <h2 id="track-title">Pista 2D</h2>
+        <div class="track-actions">
+          <button type="button" id="float-track">Desacobla</button>
+          <button type="button" id="expand-track">Amplia</button>
+          <button type="button" id="hide-track">Plega</button>
+        </div>
+      </header>
+      <div class="selectors">
+        <label>Missió<select id="mission"></select></label>
+        <label>Mapa<select id="map"></select></label>
+      </div>
+      <p id="objective"></p>
+      <div class="viewport">
+        <canvas id="canvas" width="640" height="440" aria-label="Mapa amb la posició del robot i el seu recorregut"></canvas>
+      </div>
+      <div class="run-controls">
+        <button type="button" id="run">▶ Executa</button>
+        <button type="button" id="stop" disabled>Atura</button>
+        <button type="button" id="step">Pas a pas</button>
+        <button type="button" id="reset">Reinicia</button>
+        <label class="trail"><input type="checkbox" id="trail" checked> Rastre</label>
+      </div>
+      <p id="status" role="status"></p>
+    </section>
+  </main>
+  <div id="drop-guide" aria-hidden="true" hidden>
+    <span>Encaixa aquí</span>
+  </div>
+</body>
+</html>
