@@ -7,6 +7,7 @@
   const eventCommands = [0x18, 0x19];
   const maxProgramBytes = 2048;
   const directions = { forward: 'FORWARD', backward: 'BACKWARD', left: 'SPIN_LEFT', right: 'SPIN_RIGHT' };
+  const ledInstructions = { ledOn: 'Ed.LeftLed(Ed.ON)', ledOff: 'Ed.LeftLed(Ed.OFF)' };
   const turnSpeeds = { slow: 'SPEED_1', normal: 'SPEED_5' };
   const setup = [
     'import Ed',
@@ -16,28 +17,38 @@
   ];
   const ledProgram = [
     ...setup,
-    'Ed.LeftLed(Ed.ON)',
-    'Ed.TimeWait(2000, Ed.TIME_MILLISECONDS)',
-    'Ed.LeftLed(Ed.OFF)',
+    ledInstructions.ledOn,
+    waitInstruction(2),
+    ledInstructions.ledOff,
     '',
   ].join('\n');
 
-  function movementSource(program, commands, turnSpeed = 'slow') {
-    if (!program.length) throw new Error('Afegeix un bloc de moviment al programa.');
+  function waitInstruction(seconds) {
+    return `Ed.TimeWait(${Math.round(seconds * 1000)}, Ed.TIME_MILLISECONDS)`;
+  }
+
+  function programSource(program, commands, turnSpeed = 'slow') {
+    if (!program.length) throw new Error('Afegeix un bloc al programa.');
     if (!Object.hasOwn(turnSpeeds, turnSpeed)) throw new Error('Tria una velocitat de gir vàlida.');
     const instructions = [];
     for (const [index, block] of program.entries()) {
       const command = commands[block.type];
-      if (!Object.hasOwn(directions, block.type)) {
-        throw new Error(`El bloc ${index + 1} (${command?.label ?? block.type}) encara no es pot enviar a l’Edison. Aquesta prova admet els blocs de moviment.`);
+      if (Object.hasOwn(ledInstructions, block.type)) {
+        instructions.push(ledInstructions[block.type]);
+        continue;
+      }
+      if (block.type !== 'wait' && !Object.hasOwn(directions, block.type)) {
+        throw new Error(`El bloc ${index + 1} (${command?.label ?? block.type}) encara no es pot enviar a l’Edison. Pots enviar els blocs de moviment, Espera i els blocs del LED.`);
       }
       if (!Number.isFinite(block.value) || block.value < command.min || block.value > command.max) {
         throw new Error(`El valor del bloc ${index + 1} (${command.label}) és fora del rang permès.`);
       }
-      if (command.unit === 's') {
+      if (block.type === 'wait') {
+        instructions.push(waitInstruction(block.value));
+      } else if (command.unit === 's') {
         instructions.push(
           `Ed.Drive(Ed.${directions[block.type]}, Ed.SPEED_5, Ed.DISTANCE_UNLIMITED)`,
-          `Ed.TimeWait(${Math.round(block.value * 1000)}, Ed.TIME_MILLISECONDS)`,
+          waitInstruction(block.value),
           'Ed.Drive(Ed.STOP, Ed.SPEED_5, 0)',
         );
       } else {
@@ -145,7 +156,7 @@
     });
   }
 
-  const edison = { movementSource, sendEdison, ledProgram, compileProgram, uploadProgram };
+  const edison = { programSource, sendEdison, ledProgram, compileProgram, uploadProgram };
   if (typeof module !== 'undefined') module.exports = edison;
   else window.thosEdison = edison;
 })();

@@ -477,10 +477,10 @@ const sendProgram = byId('send-program');
 const closeEdison = byId('close-edison');
 const turnSpeedField = byId('turn-speed-field');
 const turnSpeed = byId('turn-speed');
-let movementCode;
+let edisonCode;
 
-function prepareMovementCode() {
-  movementCode = undefined;
+function prepareEdisonCode() {
+  edisonCode = undefined;
   turnSpeedField.hidden = !navigator.usb || !program.some(({type}) => type === 'left' || type === 'right');
   sendLed.disabled = !navigator.usb;
   sendProgram.disabled = true;
@@ -489,8 +489,8 @@ function prepareMovementCode() {
     return;
   }
   try {
-    movementCode = window.thosEdison.movementSource(program, commands, turnSpeed.value);
-    edisonStatus.textContent = 'Programa de moviment a punt per enviar.';
+    edisonCode = window.thosEdison.programSource(program, commands, turnSpeed.value);
+    edisonStatus.textContent = 'Programa a punt per enviar.';
     sendProgram.disabled = false;
   } catch (error) {
     edisonStatus.textContent = error.message;
@@ -499,9 +499,9 @@ function prepareMovementCode() {
 
 byId('show-edison').addEventListener('click', () => {
   edisonDialog.showModal();
-  prepareMovementCode();
+  prepareEdisonCode();
 });
-turnSpeed.addEventListener('change', prepareMovementCode);
+turnSpeed.addEventListener('change', prepareEdisonCode);
 closeEdison.addEventListener('click', () => edisonDialog.close());
 edisonDialog.addEventListener('cancel', (event) => {
   if (closeEdison.disabled) event.preventDefault();
@@ -517,7 +517,7 @@ async function sendToEdison(source, successMessage) {
       : `No s’ha pogut enviar el programa. ${error.message}`;
   } finally {
     sendLed.disabled = closeEdison.disabled = turnSpeed.disabled = false;
-    sendProgram.disabled = !movementCode;
+    sendProgram.disabled = !edisonCode;
   }
 }
 
@@ -525,7 +525,7 @@ sendLed.addEventListener('click', () => {
   sendToEdison(window.thosEdison.ledProgram, 'Prova desada. Desconnecta l’USB i prem el botó triangular de l’Edison. El LED esquerre s’ha d’encendre durant dos segons.');
 });
 sendProgram.addEventListener('click', () => {
-  sendToEdison(movementCode, 'Programa desat. Desconnecta l’USB, posa el robot a la pista i prem el botó triangular per executar-lo.');
+  sendToEdison(edisonCode, 'Programa desat. Desconnecta l’USB, posa el robot a la pista i prem el botó triangular per executar-lo.');
 });
 
 showPalette();
