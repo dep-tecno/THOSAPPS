@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>THOSROBOT · Tecno-Apps</title>
-  <link rel="stylesheet" href="app.css?v=20261210-1">
+  <link rel="stylesheet" href="app.css?v=20261210-4">
   <script src="model.js?v=20261209-6" defer></script>
+  <script src="project.js?v=20261210-1" defer></script>
   <script src="camera.js?v=20261209-6" defer></script>
   <script src="edison.js?v=20261209-3" defer></script>
-  <script src="app.js?v=20261209-6" defer></script>
+  <script src="app.js?v=20261210-4" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -28,19 +29,32 @@
       <h1>THOSROBOT</h1>
     </a>
     <nav id="families" aria-label="Famílies de blocs"></nav>
+    <div class="project-actions" aria-label="Projecte">
+      <button id="save-project" type="button" aria-label="Desa el projecte" title="Descarrega una còpia del projecte">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4zM7 3v6h9V3M7 21v-8h10v8"/></svg>
+        <span class="action-label">Desa</span>
+      </button>
+      <button id="load-project" type="button" aria-label="Carrega un projecte" title="Obre un projecte desat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5h6l2 2h10v14H3zM12 10v7m-3-3 3 3 3-3"/></svg>
+        <span class="action-label">Carrega</span>
+      </button>
+      <button id="clear-program" type="button" aria-label="Neteja el programa" title="Esborra tots els blocs i comença de zero">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 10v7M14 10v7"/></svg>
+        <span class="action-label">Neteja</span>
+      </button>
+    </div>
     <div class="top-actions">
       <button id="show-track" type="button" hidden>Mostra la pista</button>
       <button id="show-edison" type="button">Envia a l’Edison</button>
     </div>
   </header>
+  <input id="project-file" type="file" accept=".thosrobot,.json,application/json" hidden>
+  <p id="project-status" role="status" hidden></p>
   <div id="palette" aria-label="Blocs disponibles"></div>
   <main id="workspace">
     <section class="editor" aria-label="Editor de blocs">
       <section class="program" aria-labelledby="program-title">
-        <div class="program-header">
-          <h2 id="program-title">Programa</h2>
-          <button type="button" id="example">Carrega l’exemple</button>
-        </div>
+        <div class="program-header"><h2 id="program-title">Programa</h2></div>
         <ol id="blocks" aria-label="Seqüència del programa">
           <li id="start-block" class="start-block" title="Inici" aria-label="Inici">
             <span class="pictogram" aria-hidden="true">⚑</span>

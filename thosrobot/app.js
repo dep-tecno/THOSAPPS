@@ -13,6 +13,9 @@ const stopButton = byId('stop');
 const runButton = byId('run');
 const stepButton = byId('step');
 const dropGuide = byId('drop-guide');
+const projectFile = byId('project-file');
+const projectStatus = byId('project-status');
+const projectStorageKey = 'thosrobot.project.v1';
 const dragType = 'application/x-thosrobot-block';
 const moveType = 'application/x-thosrobot-position';
 
@@ -32,6 +35,51 @@ let stepOnly = false;
 let audio;
 let expandedFrom = 'docked';
 let trackWidth;
+let projectStatusTimer;
+let canAutosave = true;
+let storageWarningShown = false;
+
+function showProjectStatus(message, error = false) {
+  clearTimeout(projectStatusTimer);
+  projectStatus.textContent = message;
+  projectStatus.dataset.error = String(error);
+  projectStatus.hidden = false;
+  projectStatusTimer = setTimeout(() => { projectStatus.hidden = true; }, error ? 7000 : 4500);
+}
+
+function persistProject() {
+  if (!canAutosave) return;
+  const data = window.robotProject.snapshot(program, mission, map);
+  try { window.robotProject.read(data, model); }
+  catch (error) {
+    showProjectStatus(`No s’ha pogut desar automàticament: ${error.message}`, true);
+    return;
+  }
+  try {
+    localStorage.setItem(projectStorageKey, JSON.stringify(data));
+  } catch {
+    canAutosave = false;
+    if (!storageWarningShown) {
+      storageWarningShown = true;
+      showProjectStatus('Aquest navegador no pot desar automàticament. Fes servir Desa per guardar una còpia.', true);
+    }
+  }
+}
+
+function restoreProject() {
+  try {
+    const saved = localStorage.getItem(projectStorageKey);
+    if (!saved) return;
+    const restored = window.robotProject.read(JSON.parse(saved), model);
+    program = restored.program;
+    missionSelect.value = restored.missionId ?? 'free';
+    mapSelect.value = restored.mapId;
+    if (program.length) showProjectStatus('Programa recuperat en aquest navegador.');
+  } catch {
+    canAutosave = false;
+    showProjectStatus('No s’ha pogut recuperar el projecte del navegador. Pots carregar-ne una còpia.', true);
+  }
+}
 
 function button(label, listener, className = '') {
   const element = document.createElement('button');
@@ -157,9 +205,10 @@ function renderProgram(sequence = program, container = blocks, parent = []) {
         editProgram();
         const newPosition = Math.min(index + offset, sequence.length - 1);
         const newRow = blocks.querySelector(`[data-position="${[...parent, newPosition].join('.')}"]`);
-        (newRow?.querySelector('button:not(:disabled)') ?? byId('example')).focus();
+        (newRow?.querySelector('button:not(:disabled)') ?? byId('clear-program')).focus();
       });
       action.setAttribute('aria-label', `${description} el bloc ${index + 1}`);
+      action.title = `${description} el bloc ${index + 1}`;
       action.disabled = !!offset && !sequence[index + offset];
       if (action.disabled) action.dataset.boundary = '';
       actions.append(action);
@@ -187,6 +236,7 @@ function renderProgram(sequence = program, container = blocks, parent = []) {
 }
 
 function editProgram(connectedPosition) {
+  canAutosave = true;
   renderProgram();
   reset();
   if (connectedPosition !== undefined) blocks.querySelector(`[data-position="${connectedPosition}"]`)?.classList.add('just-connected');
@@ -195,7 +245,8 @@ function editProgram(connectedPosition) {
 function updateControls() {
   stopButton.disabled = !playing;
   runButton.disabled = stepButton.disabled = playing || !execution.length;
-  byId('example').disabled = playing;
+  byId('clear-program').disabled = playing;
+  byId('load-project').disabled = playing;
   for (const control of blocks.querySelectorAll('input, select, button:not([data-boundary])')) control.disabled = playing;
   for (const block of blocks.querySelectorAll('.block')) block.draggable = !playing;
   for (const control of byId('palette').querySelectorAll('button')) control.disabled = playing;
@@ -225,6 +276,7 @@ function reset() {
   highlight(-1);
   status(executionError ?? (execution.length ? 'A punt per executar.' : 'Afegeix un bloc per començar.'));
   draw();
+  if (!executionError) persistProject();
 }
 
 function halt() {
@@ -520,9 +572,53 @@ editor.addEventListener('drop', (event) => {
 
 for (const item of [...missions, { id: 'free', label: 'Mode lliure' }]) missionSelect.add(new Option(item.label, item.id));
 for (const item of maps) mapSelect.add(new Option(item.label, item.id));
+byId('save-project').addEventListener('click', () => {
+  try {
+    const data = window.robotProject.snapshot(program, mission, map);
+    window.robotProject.read(data, model);
+    const file = new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: 'application/json' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'thosrobot-projecte.thosrobot';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showProjectStatus('Còpia del projecte descarregada.');
+  } catch {
+    showProjectStatus('No s’ha pogut descarregar el projecte.', true);
+  }
+});
+byId('load-project').addEventListener('click', () => projectFile.click());
+projectFile.addEventListener('change', async () => {
+  const file = projectFile.files?.[0];
+  if (!file) return;
+  try {
+    if (file.size > 256 * 1024) throw new Error('El fitxer és massa gran per a un projecte de THOSROBOT.');
+    const restored = window.robotProject.read(JSON.parse(await file.text()), model);
+    program = restored.program;
+    missionSelect.value = restored.missionId ?? 'free';
+    mapSelect.value = restored.mapId;
+    renderProgram();
+    changeScene();
+    canAutosave = true;
+    persistProject();
+    showProjectStatus('Projecte carregat.');
+  } catch (error) {
+    showProjectStatus(error instanceof SyntaxError ? 'El fitxer no conté un projecte JSON vàlid.' : error.message, true);
+  } finally {
+    projectFile.value = '';
+  }
+});
 missionSelect.addEventListener('change', changeScene);
 mapSelect.addEventListener('change', changeScene);
-byId('example').addEventListener('click', () => { program = model.example(mission); editProgram(); });
+byId('clear-program').addEventListener('click', () => {
+  if (!program.length) { reset(); return; }
+  if (!confirm('Vols esborrar tots els blocs del programa i començar de zero?')) return;
+  program = [];
+  editProgram();
+});
 runButton.addEventListener('click', () => start(false));
 stepButton.addEventListener('click', () => start(true));
 stopButton.addEventListener('click', () => { halt(); status('Execució aturada.'); });
@@ -635,5 +731,6 @@ byId('camera-view').addEventListener('click', () => {
 });
 new ResizeObserver(() => { if (pose) draw(); }).observe(byId('canvas'));
 showPalette();
+restoreProject();
 renderProgram();
 changeScene();
