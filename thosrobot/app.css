@@ -52,8 +52,9 @@ button:disabled { opacity: .48; cursor: default; }
 #turn-speed { padding: 0 7px; }
 #edison-status { font-weight: 650; }
 .dialog-actions { flex-wrap: wrap; }
-.brand { display: flex; align-items: center; gap: .55rem; }
-.brand-icon { display: grid; place-items: center; width: 30px; height: 30px; color: #0f1117; background: #00e676; border-radius: 8px; font-size: 1.55rem; }
+.brand { display: flex; align-items: center; flex: 0 0 auto; gap: .55rem; color: inherit; text-decoration: none; white-space: nowrap; }
+.brand-icon { display: block; width: 36px; height: 36px; flex: 0 0 36px; }
+.brand:hover h1 { color: #00e676; }
 #workspace { display: flex; align-items: stretch; min-height: 0; padding: 10px; }
 .editor {
   display: grid;
