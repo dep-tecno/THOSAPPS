@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>THOSROBOT · Tecno-Apps</title>
-  <link rel="stylesheet" href="app.css?v=20261210-4">
+  <link rel="stylesheet" href="app.css?v=20261210-5">
   <script src="model.js?v=20261209-6" defer></script>
   <script src="project.js?v=20261210-1" defer></script>
   <script src="camera.js?v=20261209-6" defer></script>
   <script src="edison.js?v=20261209-3" defer></script>
-  <script src="app.js?v=20261210-4" defer></script>
+  <script src="app.js?v=20261210-5" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -64,9 +64,9 @@
       </section>
     </section>
     <div id="divider" role="separator" aria-label="Amplada de la pista" aria-orientation="vertical" aria-valuemin="320" aria-valuemax="680" aria-valuenow="400" tabindex="0"></div>
-    <section id="track" data-mode="docked" aria-labelledby="track-title">
+    <section id="track" data-mode="docked" aria-label="Pista 2D">
       <header id="track-header">
-        <h2 id="track-title">Pista</h2>
+        <label class="mission-header">Missió<select id="mission"></select></label>
         <div class="track-actions">
           <button type="button" id="float-track">Desacobla</button>
           <button type="button" id="camera-view" aria-pressed="false" title="Activa la càmera darrere del robot">Càmera</button>
@@ -74,10 +74,6 @@
           <button type="button" id="hide-track">Plega</button>
         </div>
       </header>
-      <div class="selectors">
-        <label>Missió<select id="mission"></select></label>
-        <label>Mapa<select id="map"></select></label>
-      </div>
       <p id="objective"></p>
       <div class="viewport">
         <canvas id="canvas" width="640" height="440" aria-label="Mapa amb la posició del robot i el seu recorregut"></canvas>

@@ -7,7 +7,6 @@ const divider = byId('divider');
 const blocks = byId('blocks');
 const startBlock = byId('start-block');
 const missionSelect = byId('mission');
-const mapSelect = byId('map');
 const context = byId('canvas').getContext('2d');
 const stopButton = byId('stop');
 const runButton = byId('run');
@@ -72,8 +71,7 @@ function restoreProject() {
     if (!saved) return;
     const restored = window.robotProject.read(JSON.parse(saved), model);
     program = restored.program;
-    missionSelect.value = restored.missionId ?? 'free';
-    mapSelect.value = restored.mapId;
+    missionSelect.value = restored.missionId ?? `free:${restored.mapId}`;
     if (program.length) showProjectStatus('Programa recuperat en aquest navegador.');
   } catch {
     canAutosave = false;
@@ -452,10 +450,12 @@ function draw() {
 
 function changeScene() {
   mission = missions.find((item) => item.id === missionSelect.value);
-  if (mission) mapSelect.value = mission.map;
-  map = maps.find((item) => item.id === mapSelect.value);
-  mapSelect.disabled = !!mission;
-  byId('objective').textContent = mission?.objective ?? 'Tria una pista per provar el programa.';
+  const mapId = mission?.map ?? missionSelect.value.slice(5);
+  map = maps.find((item) => item.id === mapId) ?? maps[0];
+  const objective = byId('objective');
+  objective.hidden = !mission;
+  objective.textContent = mission?.objective ?? '';
+  missionSelect.title = missionSelect.selectedOptions[0]?.textContent ?? 'Missió';
   reset();
 }
 
@@ -480,7 +480,7 @@ function resizeTrack(value) {
 
 function handleDrag(element, onStart, onMove) {
   element.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || event.target.closest('button')) return;
+    if (event.button !== 0 || event.target.closest('button, select, input, label')) return;
     const position = onStart();
     if (!position) return;
     element.setPointerCapture(event.pointerId);
@@ -570,8 +570,13 @@ editor.addEventListener('drop', (event) => {
 
 });
 
-for (const item of [...missions, { id: 'free', label: 'Mode lliure' }]) missionSelect.add(new Option(item.label, item.id));
-for (const item of maps) mapSelect.add(new Option(item.label, item.id));
+const missionOptions = document.createElement('optgroup');
+missionOptions.label = 'Missions';
+for (const item of missions) missionOptions.append(new Option(item.label, item.id));
+const freeOptions = document.createElement('optgroup');
+freeOptions.label = 'Mode lliure';
+for (const item of maps) freeOptions.append(new Option(`Lliure · ${item.label}`, `free:${item.id}`));
+missionSelect.append(missionOptions, freeOptions);
 byId('save-project').addEventListener('click', () => {
   try {
     const data = window.robotProject.snapshot(program, mission, map);
@@ -598,8 +603,7 @@ projectFile.addEventListener('change', async () => {
     if (file.size > 256 * 1024) throw new Error('El fitxer és massa gran per a un projecte de THOSROBOT.');
     const restored = window.robotProject.read(JSON.parse(await file.text()), model);
     program = restored.program;
-    missionSelect.value = restored.missionId ?? 'free';
-    mapSelect.value = restored.mapId;
+    missionSelect.value = restored.missionId ?? `free:${restored.mapId}`;
     renderProgram();
     changeScene();
     canAutosave = true;
@@ -612,7 +616,6 @@ projectFile.addEventListener('change', async () => {
   }
 });
 missionSelect.addEventListener('change', changeScene);
-mapSelect.addEventListener('change', changeScene);
 byId('clear-program').addEventListener('click', () => {
   if (!program.length) { reset(); return; }
   if (!confirm('Vols esborrar tots els blocs del programa i començar de zero?')) return;
