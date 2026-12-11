@@ -79,17 +79,31 @@
           if (!Number.isFinite(block.value) || block.value < command.min || block.value > command.max) {
             throw new Error(`El valor del bloc ${index + 1} (${command.label}) és fora del rang permès.`);
           }
-          instructions.push(
-            'Ed.LineTrackerLed(Ed.ON)',
-            `Ed.StartCountDown(${Math.round(block.value * 1000)}, Ed.TIME_MILLISECONDS)`,
-            'while Ed.ReadCountDown(Ed.TIME_MILLISECONDS) > 0:',
+          const milliseconds = Math.round(block.value * 1000);
+          const followWhile = (unit) => instructions.push(
+            `while Ed.ReadCountDown(Ed.${unit}) > 0:`,
             '    if Ed.ReadLineState() == Ed.LINE_ON_BLACK:',
             '        Ed.Drive(Ed.FORWARD_RIGHT, Ed.SPEED_3, Ed.DISTANCE_UNLIMITED)',
             '    else:',
             '        Ed.Drive(Ed.FORWARD_LEFT, Ed.SPEED_3, Ed.DISTANCE_UNLIMITED)',
-            'Ed.Drive(Ed.STOP, Ed.SPEED_3, 0)',
-            'Ed.LineTrackerLed(Ed.OFF)',
           );
+          instructions.push('Ed.LineTrackerLed(Ed.ON)');
+          if (milliseconds <= 10000) {
+            instructions.push(`Ed.StartCountDown(${milliseconds}, Ed.TIME_MILLISECONDS)`);
+            followWhile('TIME_MILLISECONDS');
+          } else {
+            const seconds = Math.floor(milliseconds / 1000);
+            const remainder = milliseconds % 1000;
+            instructions.push(`Ed.StartCountDown(${seconds}, Ed.TIME_SECONDS)`);
+            followWhile('TIME_SECONDS');
+            // Read the final second in milliseconds; seconds are returned as whole numbers.
+            followWhile('TIME_MILLISECONDS');
+            if (remainder) {
+              instructions.push(`Ed.StartCountDown(${remainder}, Ed.TIME_MILLISECONDS)`);
+              followWhile('TIME_MILLISECONDS');
+            }
+          }
+          instructions.push('Ed.Drive(Ed.STOP, Ed.SPEED_3, 0)', 'Ed.LineTrackerLed(Ed.OFF)');
           continue;
         }
         if (block.type !== 'wait' && !Object.hasOwn(directions, block.type)) {

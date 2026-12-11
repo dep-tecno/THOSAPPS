@@ -95,7 +95,7 @@
     wait: { family: 'control', label: 'Espera', icon: '◷', unit: 's', value: 1, min: 0.1, max: 10, step: 0.1 },
     repeat: { family: 'control', label: 'Repeteix', icon: '↻', unit: '×', value: 4, min: 1, max: 20, step: 1 },
     untilLine: { family: 'sensor', label: 'Avança fins a la línia', icon: '⇥' },
-    followLine: { family: 'sensor', label: 'Segueix la línia', icon: '〰', unit: 's', value: 4, min: 0.5, max: 10, step: 0.1 },
+    followLine: { family: 'sensor', label: 'Segueix la línia', icon: '〰', unit: 's', value: 4, min: 0.5, max: 1000, step: 0.1 },
     untilObstacle: { family: 'sensor', label: 'Avança fins a un obstacle', icon: '▣' },
     ledOn: { family: 'light', label: 'Encén el LED', icon: '☀' },
     ledOff: { family: 'light', label: 'Apaga el LED', icon: '☼' },
