@@ -294,8 +294,8 @@ button:disabled { opacity: .48; cursor: default; }
 }
 #track-header, .run-controls { display: flex; align-items: center; gap: 6px; padding: 8px 10px; }
 #track-header { justify-content: space-between; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
-.mission-header { display: grid; flex: 1 1 180px; min-width: 0; gap: 2px; font-size: .78rem; font-weight: 650; }
-.mission-header select { width: 100%; padding: 0 .25rem; font-weight: 400; }
+#mission-picker { flex: 1 1 160px; min-width: 0; max-width: 245px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; color: #dcffe9; border-color: #3c8767; background: #19382e; }
+#mission-picker:hover { background: #24513e; }
 .track-actions { display: flex; gap: 4px; margin-left: auto; }
 .track-actions button { padding: .2rem .4rem; font-size: .81rem; }
 #objective, #status { padding: 0 10px 6px; font-size: .83rem; }
@@ -323,6 +323,35 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 }
 #track[data-mode="floating"] #track-header { cursor: move; touch-action: none; }
 #track[data-mode="expanded"] { position: fixed; inset: 0 !important; z-index: 2; width: auto !important; height: auto !important; border-radius: 0; }
+#mission-catalog { width: min(900px, calc(100vw - 24px)); height: min(650px, calc(100dvh - 24px)); max-width: none; max-height: none; padding: 0; overflow: hidden; border: 1px solid #47755f; border-radius: 14px; background: #171d25; color: #e2e8f0; box-shadow: 0 20px 70px #000b; }
+#mission-catalog[open] { display: flex; flex-direction: column; }
+#mission-catalog::backdrop { background: #050b12b8; }
+.catalog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.catalog-header h2 { font-size: 1.1rem; }
+.catalog-header p { margin-top: 3px; color: #b7c8c0; font-size: .82rem; }
+#close-catalog { flex: 0 0 36px; font-size: 1.5rem; line-height: 1; }
+.catalog-content { display: grid; flex: 1; grid-template-columns: minmax(210px, 42%) minmax(0, 1fr); min-height: 0; }
+.catalog-boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 8px; padding: 12px; overflow: auto; border-right: 1px solid var(--border); }
+.catalog-group { grid-column: 1 / -1; margin: 3px 0 0; color: #b7c8c0; font-size: .79rem; }
+.catalog-board { display: grid; align-content: start; gap: 3px; min-height: 120px; padding: 0 0 8px; overflow: hidden; text-align: left; border: 2px solid #3b4658; background: #212a36; }
+.catalog-board[aria-pressed="true"] { border-color: #67e6ab; background: #254034; }
+.catalog-board img, .catalog-board .board-placeholder { display: block; width: 100%; height: 66px; object-fit: cover; object-position: center 54%; background: #405447; }
+.catalog-board .board-placeholder { background: radial-gradient(circle at 22% 58%, #f6a05b 0 8px, transparent 9px), linear-gradient(90deg, transparent 48%, #54736a 49% 51%, transparent 52%), linear-gradient(#819a8d 1px, transparent 1px), linear-gradient(90deg, #819a8d 1px, transparent 1px), #405447; background-size: auto, auto, 18px 18px, 18px 18px, auto; }
+.catalog-board strong, .catalog-board small { padding: 0 7px; line-height: 1.15; }
+.catalog-board strong { font-size: .8rem; }
+.catalog-board small { color: #b7c8c0; font-size: .69rem; }
+.catalog-missions { min-width: 0; padding: 14px; overflow: auto; }
+.catalog-missions h3 { margin: 0 0 10px; font-size: 1rem; }
+#catalog-mission-list { display: grid; align-content: start; gap: 8px; }
+.catalog-mission { display: grid; gap: 4px; width: 100%; padding: 10px 12px; text-align: left; border-color: #48566b; background: #222c39; }
+.catalog-mission:hover, .catalog-mission[aria-current="true"] { border-color: #67e6ab; background: #254034; }
+.catalog-mission strong { font-size: .9rem; }
+.catalog-mission span { color: #c4d2c9; font-size: .78rem; line-height: 1.3; }
+@media (max-width: 600px) {
+  .catalog-content { grid-template-columns: 1fr; grid-template-rows: minmax(120px, 42%) minmax(0, 1fr); }
+  .catalog-boards { grid-template-columns: repeat(3, minmax(0, 1fr)); border-right: 0; border-bottom: 1px solid var(--border); }
+  .catalog-header { padding: 10px 12px; }
+}
 @media (max-width: 1200px) {
   .project-actions .action-label { display: none; }
 }

@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>THOSROBOT · Tecno-Apps</title>
-  <link rel="stylesheet" href="app.css?v=20261210-5">
-  <script src="model.js?v=20261209-6" defer></script>
+  <link rel="stylesheet" href="app.css?v=20261211-1">
+  <script src="model.js?v=20261211-1" defer></script>
   <script src="project.js?v=20261210-1" defer></script>
-  <script src="camera.js?v=20261209-6" defer></script>
+  <script src="playground-art.js?v=20261211-1" defer></script>
+  <script src="camera.js?v=20261211-2" defer></script>
   <script src="edison.js?v=20261209-3" defer></script>
-  <script src="app.js?v=20261210-5" defer></script>
+  <script src="app.js?v=20261211-2" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -66,7 +67,7 @@
     <div id="divider" role="separator" aria-label="Amplada de la pista" aria-orientation="vertical" aria-valuemin="320" aria-valuemax="680" aria-valuenow="400" tabindex="0"></div>
     <section id="track" data-mode="docked" aria-label="Pista 2D">
       <header id="track-header">
-        <label class="mission-header">Missió<select id="mission"></select></label>
+        <button type="button" id="mission-picker" aria-haspopup="dialog" aria-controls="mission-catalog" title="Tria un tauler i una missió">Missió</button>
         <div class="track-actions">
           <button type="button" id="float-track">Desacobla</button>
           <button type="button" id="camera-view" aria-pressed="false" title="Activa la càmera darrere del robot">Càmera</button>
@@ -91,6 +92,19 @@
   <div id="drop-guide" aria-hidden="true" hidden>
     <span>Encaixa aquí</span>
   </div>
+  <dialog id="mission-catalog" aria-labelledby="catalog-title">
+    <header class="catalog-header">
+      <div><h2 id="catalog-title">Tria un tauler i una missió</h2><p>Un tauler pot tenir diverses missions o servir per experimentar en mode lliure.</p></div>
+      <button type="button" id="close-catalog" aria-label="Tanca el catàleg">×</button>
+    </header>
+    <div class="catalog-content">
+      <div id="catalog-boards" class="catalog-boards" aria-label="Taulers"></div>
+      <section class="catalog-missions" aria-labelledby="catalog-board-title">
+        <h3 id="catalog-board-title"></h3>
+        <div id="catalog-mission-list"></div>
+      </section>
+    </div>
+  </dialog>
   <dialog id="edison-dialog" aria-labelledby="edison-title">
     <h2 id="edison-title">Envia a l’Edison V3</h2>
     <p>La càrrega substitueix el programa desat al robot. Per provar la connexió, pots enviar la prova del LED esquerre de dos segons.</p>

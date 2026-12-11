@@ -6,7 +6,9 @@ const track = byId('track');
 const divider = byId('divider');
 const blocks = byId('blocks');
 const startBlock = byId('start-block');
-const missionSelect = byId('mission');
+const missionPicker = byId('mission-picker');
+const missionCatalog = byId('mission-catalog');
+const basicBoard = { id: 'basic', label: 'Pista bàsica', shortLabel: 'Pista bàsica' };
 const context = byId('canvas').getContext('2d');
 const stopButton = byId('stop');
 const runButton = byId('run');
@@ -23,6 +25,8 @@ let program = [];
 let execution = [];
 let mission = missions[0];
 let map = maps[0];
+let selectedScene = missions[0].id;
+let catalogBoardId = maps[0].id;
 let pose;
 let trail;
 let cursor;
@@ -71,7 +75,7 @@ function restoreProject() {
     if (!saved) return;
     const restored = window.robotProject.read(JSON.parse(saved), model);
     program = restored.program;
-    missionSelect.value = restored.missionId ?? `free:${restored.mapId}`;
+    selectedScene = restored.missionId ?? `free:${restored.mapId}`;
     if (program.length) showProjectStatus('Programa recuperat en aquest navegador.');
   } catch {
     canAutosave = false;
@@ -269,7 +273,7 @@ function reset() {
   halt();
   cursor = 0;
   elapsed = 0;
-  pose = model.initialPose(map);
+  pose = model.initialPose(map, mission);
   trail = [{ x: pose.x, y: pose.y }];
   highlight(-1);
   status(executionError ?? (execution.length ? 'A punt per executar.' : 'Afegeix un bloc per començar.'));
@@ -338,7 +342,11 @@ function tick(time) {
     cursor += 1;
     if (cursor >= execution.length) {
       halt();
-      status(model.succeeds(pose, mission, map) ? 'Missió assolida.' : 'Programa acabat.');
+      if (model.succeeds(pose, mission, map, trail)) status('Missió assolida.');
+      else if (mission?.avoidWalls && pose.hitWall) status('Has tocat un mur. Reinicia i prova un altre recorregut.');
+      else if (mission?.route) status(`Has completat ${model.routeProgress(trail, mission)} de ${mission.route.length} fites. Continua provant!`);
+      else if (mission?.discGoal) status('El disc encara no és dins del cercle verd.');
+      else status('Programa acabat.');
       return;
     }
     if (stepOnly) {
@@ -378,26 +386,30 @@ function draw() {
     window.drawChase(context, bounds.width, bounds.height, { pose, map, mission, trail, showTrail: byId('trail').checked });
     return;
   }
-  context.fillStyle = '#d4dfd0';
+  const theme = model.themeFor(map);
+  context.fillStyle = theme.surround;
   context.fillRect(0, 0, bounds.width, bounds.height);
   const scale = Math.min(bounds.width / width, bounds.height / height);
   context.translate((bounds.width - width * scale) / 2, (bounds.height - height * scale) / 2);
   context.scale(scale, scale);
-  context.fillStyle = '#eff5e9';
-  context.fillRect(0, 0, width, height);
-  context.strokeStyle = '#d6e5d7';
-  context.lineWidth = 1;
-  context.beginPath();
-  for (let x = 20; x < width; x += 20) { context.moveTo(x, 0); context.lineTo(x, height); }
-  for (let y = 20; y < height; y += 20) { context.moveTo(0, y); context.lineTo(width, y); }
-  context.stroke();
-  context.strokeStyle = '#8ea798';
-  context.strokeRect(1, 1, width - 2, height - 2);
-  if (map.lineX !== null) {
+  if (map.image) window.playgroundArt.drawTopDown(context, map);
+  else {
+    context.fillStyle = theme.floor;
+    context.fillRect(0, 0, width, height);
+    context.strokeStyle = theme.grid;
+    context.lineWidth = 1;
+    context.beginPath();
+    for (let x = 20; x < width; x += 20) { context.moveTo(x, 0); context.lineTo(x, height); }
+    for (let y = 20; y < height; y += 20) { context.moveTo(0, y); context.lineTo(width, y); }
+    context.stroke();
+    context.strokeStyle = '#8ea798';
+    context.strokeRect(1, 1, width - 2, height - 2);
+  }
+  if (map.lineX != null) {
     context.fillStyle = '#23352e';
     context.fillRect(map.lineX - 8, 0, 16, height);
   }
-  if (map.lineY !== null) {
+  if (map.lineY != null) {
     context.fillStyle = '#23352e';
     context.fillRect(0, map.lineY - 8, width, 16);
   }
@@ -409,8 +421,53 @@ function draw() {
     context.lineWidth = 3;
     context.strokeRect(x - obstacleWidth / 2, y - obstacleHeight / 2, obstacleWidth, obstacleHeight);
   }
-  marker(map.start[0], map.start[1], 'Sortida', '#cde4d2', 23);
-  if (mission?.id === 'turn' || mission?.id === 'follow') marker(...mission.goal, 'Meta', '#c4e77e', goalRadius);
+  for (const wall of map.walls ?? []) {
+    context.fillStyle = '#0003';
+    context.fillRect(wall.x - wall.width / 2 + 5, wall.y - wall.height / 2 + 5, wall.width, wall.height);
+    context.fillStyle = theme.wall;
+    context.fillRect(wall.x - wall.width / 2, wall.y - wall.height / 2, wall.width, wall.height);
+    context.strokeStyle = theme.edge;
+    context.lineWidth = 3;
+    context.strokeRect(wall.x - wall.width / 2, wall.y - wall.height / 2, wall.width, wall.height);
+  }
+  if (map.target) {
+    context.beginPath();
+    context.arc(map.target.x, map.target.y, map.target.radius, 0, Math.PI * 2);
+    context.lineWidth = 7;
+    context.strokeStyle = '#38a85d';
+    context.stroke();
+  }
+  if (mission?.trace) {
+    context.beginPath();
+    const [startX, startY] = model.startFor(map, mission);
+    context.moveTo(startX, startY);
+    for (const [x, y] of mission.route) context.lineTo(x, y);
+    context.setLineDash([8, 8]);
+    context.lineWidth = 3;
+    context.strokeStyle = '#b059a5';
+    context.stroke();
+    context.setLineDash([]);
+  }
+  const [startX, startY] = model.startFor(map, mission);
+  marker(startX, startY, 'Sortida', '#cde4d2', 23);
+  if (mission?.goal && !['line', 'obstacle'].includes(mission.id)) marker(...mission.goal, 'Meta', '#c4e77e', goalRadius);
+  if (mission?.route) {
+    const progress = model.routeProgress(trail, mission);
+    mission.route.forEach(([x, y, label], index) => marker(x, y, label, index < progress ? '#a1e4b7' : '#f5dd86', 19));
+  }
+  if (pose.disc) {
+    context.beginPath();
+    context.arc(pose.disc.x, pose.disc.y, pose.disc.radius, 0, Math.PI * 2);
+    context.fillStyle = '#458ccd';
+    context.fill();
+    context.lineWidth = 4;
+    context.strokeStyle = '#174a7a';
+    context.stroke();
+    context.beginPath();
+    context.arc(pose.disc.x, pose.disc.y, 5, 0, Math.PI * 2);
+    context.fillStyle = '#d8eefa';
+    context.fill();
+  }
   if (byId('trail').checked && trail.length > 1) {
     context.beginPath();
     context.moveTo(trail[0].x, trail[0].y);
@@ -449,14 +506,83 @@ function draw() {
 }
 
 function changeScene() {
-  mission = missions.find((item) => item.id === missionSelect.value);
-  const mapId = mission?.map ?? missionSelect.value.slice(5);
+  mission = missions.find((item) => item.id === selectedScene);
+  const mapId = mission?.map ?? selectedScene.slice(5);
   map = maps.find((item) => item.id === mapId) ?? maps[0];
   const objective = byId('objective');
   objective.hidden = !mission;
   objective.textContent = mission?.objective ?? '';
-  missionSelect.title = missionSelect.selectedOptions[0]?.textContent ?? 'Missió';
+  const boardLabel = map.image ? map.label : basicBoard.label;
+  const sceneName = `${boardLabel} · ${mission?.label ?? 'Mode lliure'}`;
+  missionPicker.textContent = `▦ ${map.image ? map.shortLabel ?? map.label : basicBoard.shortLabel} · ${mission?.shortLabel ?? mission?.label ?? 'Mode lliure'}`;
+  missionPicker.title = `Tria un tauler i una missió. Actual: ${sceneName}`;
+  missionPicker.setAttribute('aria-label', missionPicker.title);
   reset();
+}
+
+function showCatalogMissions() {
+  const board = catalogBoardId === 'basic' ? basicBoard : maps.find((item) => item.id === catalogBoardId);
+  byId('catalog-board-title').textContent = board.label;
+  for (const control of byId('catalog-boards').querySelectorAll('button')) {
+    control.setAttribute('aria-pressed', String(control.dataset.board === board.id));
+  }
+  const list = byId('catalog-mission-list');
+  list.replaceChildren();
+  const choices = [{ id: `free:${board.id === 'basic' ? 'open' : board.id}`, label: 'Mode lliure', objective: 'Explora el tauler i prova qualsevol programa sense un objectiu.' },
+    ...missions.filter((item) => board.id === 'basic' ? !maps.find((mapItem) => mapItem.id === item.map)?.image : item.map === board.id)];
+  for (const choice of choices) {
+    const option = button('', () => {
+      selectedScene = choice.id;
+      changeScene();
+      missionCatalog.close();
+      missionPicker.focus();
+    }, 'catalog-mission');
+    const title = document.createElement('strong');
+    title.textContent = choice.label;
+    const description = document.createElement('span');
+    description.textContent = choice.objective;
+    option.append(title, description);
+    option.setAttribute('aria-current', String(selectedScene === choice.id));
+    list.append(option);
+  }
+}
+
+function buildCatalog() {
+  const boards = byId('catalog-boards');
+  let groupName = '';
+  for (const board of [basicBoard, ...maps.filter((item) => item.image)]) {
+    const nextGroup = board.image ? 'Playgrounds' : 'Primers passos';
+    if (nextGroup !== groupName) {
+      const heading = document.createElement('h4');
+      heading.className = 'catalog-group';
+      heading.textContent = nextGroup;
+      boards.append(heading);
+      groupName = nextGroup;
+    }
+    const control = button('', () => {
+      catalogBoardId = board.id;
+      showCatalogMissions();
+    }, 'catalog-board');
+    control.dataset.board = board.id;
+    if (board.image) {
+      const preview = document.createElement('img');
+      preview.src = `assets/playgrounds/${board.image}`;
+      preview.alt = '';
+      preview.loading = 'lazy';
+      control.append(preview);
+    } else {
+      const preview = document.createElement('span');
+      preview.className = 'board-placeholder';
+      control.append(preview);
+    }
+    const name = document.createElement('strong');
+    name.textContent = board.label;
+    const count = document.createElement('small');
+    const total = missions.filter((item) => board.id === 'basic' ? !maps.find((mapItem) => mapItem.id === item.map)?.image : item.map === board.id).length;
+    count.textContent = `${total} ${total === 1 ? 'missió' : 'missions'}`;
+    control.append(name, count);
+    boards.append(control);
+  }
 }
 
 function setTrackMode(mode) {
@@ -570,13 +696,15 @@ editor.addEventListener('drop', (event) => {
 
 });
 
-const missionOptions = document.createElement('optgroup');
-missionOptions.label = 'Missions';
-for (const item of missions) missionOptions.append(new Option(item.label, item.id));
-const freeOptions = document.createElement('optgroup');
-freeOptions.label = 'Mode lliure';
-for (const item of maps) freeOptions.append(new Option(`Lliure · ${item.label}`, `free:${item.id}`));
-missionSelect.append(missionOptions, freeOptions);
+buildCatalog();
+missionPicker.addEventListener('click', () => {
+  catalogBoardId = map.image ? map.id : 'basic';
+  showCatalogMissions();
+  missionCatalog.showModal();
+  byId('catalog-boards').querySelector('[aria-pressed="true"]')?.focus();
+});
+byId('close-catalog').addEventListener('click', () => missionCatalog.close());
+missionCatalog.addEventListener('close', () => missionPicker.focus());
 byId('save-project').addEventListener('click', () => {
   try {
     const data = window.robotProject.snapshot(program, mission, map);
@@ -603,7 +731,7 @@ projectFile.addEventListener('change', async () => {
     if (file.size > 256 * 1024) throw new Error('El fitxer és massa gran per a un projecte de THOSROBOT.');
     const restored = window.robotProject.read(JSON.parse(await file.text()), model);
     program = restored.program;
-    missionSelect.value = restored.missionId ?? `free:${restored.mapId}`;
+    selectedScene = restored.missionId ?? `free:${restored.mapId}`;
     renderProgram();
     changeScene();
     canAutosave = true;
@@ -615,7 +743,6 @@ projectFile.addEventListener('change', async () => {
     projectFile.value = '';
   }
 });
-missionSelect.addEventListener('change', changeScene);
 byId('clear-program').addEventListener('click', () => {
   if (!program.length) { reset(); return; }
   if (!confirm('Vols esborrar tots els blocs del programa i començar de zero?')) return;

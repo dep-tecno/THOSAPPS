@@ -1,5 +1,8 @@
 (() => {
   function drawChase(context, viewWidth, viewHeight, { pose, map, mission, trail, showTrail }) {
+    const model = window.robotModel;
+    const theme = model.themeFor(map);
+    const art = map.image ? window.playgroundArt.layout(map) : null;
     const focal = Math.min(viewWidth, viewHeight) * 1.3;
     const horizon = viewHeight * .28;
     const cosine = Math.cos(pose.angle);
@@ -22,15 +25,15 @@
       context.fill();
     }
     const sky = context.createLinearGradient(0, 0, 0, viewHeight);
-    sky.addColorStop(0, '#d7e6f4');
-    sky.addColorStop(.4, '#f4f6ef');
-    sky.addColorStop(1, '#c6d3c4');
+    sky.addColorStop(0, art?.sky[0] ?? '#d7e6f4');
+    sky.addColorStop(.4, art?.sky[1] ?? '#f4f6ef');
+    sky.addColorStop(1, art?.sky[2] ?? '#c6d3c4');
     context.fillStyle = sky;
     context.fillRect(0, 0, viewWidth, viewHeight);
     // Small floor cells stay clipped at the camera's near plane.
-    for (let x = 0; x < 640; x += 20) {
+    if (!art) for (let x = 0; x < 640; x += 20) {
       for (let y = 0; y < 440; y += 20) {
-        polygon([[x,y],[x+20,y],[x+20,y+20],[x,y+20]], (x+y)%40 ? '#e5eee1' : '#f2f6ec');
+        polygon([[x,y],[x+20,y],[x+20,y+20],[x,y+20]], (x+y)%40 ? theme.floor : theme.surround);
       }
     }
     function stroke(points, color, lineWidth) {
@@ -47,12 +50,15 @@
       }
       context.stroke();
     }
-    for (let x = 0; x <= 640; x += 20) stroke(Array.from({length:45}, (_,i)=>[x,i*10]), '#b9cbb9', 1);
-    for (let y = 0; y <= 440; y += 20) stroke(Array.from({length:65}, (_,i)=>[i*10,y]), '#b9cbb9', 1);
-    if (map.lineX !== null) {
+    if (art) window.playgroundArt.drawPerspective(polygon, stroke, map);
+    else {
+      for (let x = 0; x <= 640; x += 20) stroke(Array.from({length:45}, (_,i)=>[x,i*10]), theme.grid, 1);
+      for (let y = 0; y <= 440; y += 20) stroke(Array.from({length:65}, (_,i)=>[i*10,y]), theme.grid, 1);
+    }
+    if (map.lineX != null) {
       for (let y = 0; y < 440; y += 10) polygon([[map.lineX-8,y],[map.lineX+8,y],[map.lineX+8,y+10],[map.lineX-8,y+10]], '#263b32');
     }
-    if (map.lineY !== null) {
+    if (map.lineY != null) {
       for (let x = 0; x < 640; x += 10) polygon([[x,map.lineY-8],[x+10,map.lineY-8],[x+10,map.lineY+8],[x,map.lineY+8]], '#263b32');
     }
     if (map.obstacle) {
@@ -65,11 +71,26 @@
       polygon([[l,b,0],[l,t,0],[l,t,48],[l,b,48]], '#526575');
       polygon([[l,t,48],[r,t,48],[r,b,48],[l,b,48]], '#8b9dab');
     }
-    if (mission?.id === 'turn' || mission?.id === 'follow') {
-      const [x,y] = mission.goal;
-      const circle = Array.from({length:32}, (_,i)=>[x+27*Math.cos(i*Math.PI/16),y+27*Math.sin(i*Math.PI/16),.2]);
-      polygon(circle, '#a7d95f');
+    for (const wall of map.walls ?? []) {
+      const l = wall.x - wall.width / 2, r = wall.x + wall.width / 2;
+      const t = wall.y - wall.height / 2, b = wall.y + wall.height / 2;
+      polygon([[l,t,0],[r,t,0],[r,t,38],[l,t,38]], theme.edge);
+      polygon([[r,t,0],[r,b,0],[r,b,38],[r,t,38]], theme.edge);
+      polygon([[r,b,0],[l,b,0],[l,b,38],[r,b,38]], theme.wall);
+      polygon([[l,b,0],[l,t,0],[l,t,38],[l,b,38]], theme.wall);
+      polygon([[l,t,38],[r,t,38],[r,b,38],[l,b,38]], theme.wall);
     }
+    function floorCircle(x, y, radius, color) {
+      polygon(Array.from({length:32}, (_,i) => [x + radius * Math.cos(i * Math.PI / 16), y + radius * Math.sin(i * Math.PI / 16), .3]), color);
+    }
+    if (map.target) floorCircle(map.target.x, map.target.y, map.target.radius, '#58bd72');
+    if (mission?.goal && !['line', 'obstacle'].includes(mission.id)) floorCircle(...mission.goal, 27, '#a7d95f');
+    if (mission?.trace) stroke([model.startFor(map, mission), ...mission.route].map(([x,y]) => [x,y,.4]), '#b059a5', 3);
+    if (mission?.route) {
+      const progress = model.routeProgress(trail, mission);
+      mission.route.forEach(([x,y], index) => floorCircle(x, y, 19, index < progress ? '#74ca9a' : '#f0d477'));
+    }
+    if (pose.disc) floorCircle(pose.disc.x, pose.disc.y, pose.disc.radius, '#458ccd');
     if (showTrail) stroke(trail.map(({x,y})=>[x,y,.5]), '#127e69', 3);
 
     function local(x, y, z) {

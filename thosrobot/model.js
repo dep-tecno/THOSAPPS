@@ -23,6 +23,63 @@
       goal: [420, 255], objective: 'Fes avançar el robot i atura’l quan detecti l’obstacle.',
     },
   ];
+  // Each playground owns its geometry. Missions only add a start and a goal or ordered stops.
+  maps.push(
+    { id: 'maze', label: 'Laberint de murs', shortLabel: 'Laberint', image: 'maze.jpeg', theme: 'stone', start: [65, 340, 0], walls: [
+      { x: 180, y: 120, width: 18, height: 240 },
+      { x: 330, y: 320, width: 18, height: 240 },
+      { x: 480, y: 120, width: 18, height: 240 },
+    ] },
+    { id: 'shape', label: 'Traçador de figures', shortLabel: 'Figures', image: 'shape.jpeg', theme: 'paper', start: [120, 330, 0] },
+    { id: 'art', label: 'Llenç artístic', shortLabel: 'Art', image: 'art.jpeg', theme: 'paper', start: [120, 330, 0] },
+    { id: 'rover', label: 'Rescat del rover', shortLabel: 'Rover', image: 'rover.jpeg', theme: 'moon', start: [75, 345, 0], walls: [
+      { x: 255, y: 190, width: 65, height: 65 }, { x: 430, y: 295, width: 70, height: 65 },
+    ] },
+    { id: 'mars', label: 'Expedició a Mart', shortLabel: 'Mart', image: 'mars.jpeg', theme: 'mars', start: [75, 345, 0], walls: [
+      { x: 255, y: 250, width: 70, height: 55 }, { x: 455, y: 155, width: 65, height: 65 },
+    ] },
+    { id: 'coral', label: 'Escull de corall', shortLabel: 'Corall', image: 'coral.jpeg', theme: 'sea', start: [75, 345, 0], walls: [
+      { x: 240, y: 250, width: 75, height: 65 }, { x: 415, y: 185, width: 80, height: 75 },
+    ] },
+    { id: 'castle', label: 'Castell en ruïnes', shortLabel: 'Castell', image: 'castle.jpeg', theme: 'stone', start: [75, 345, 0], walls: [
+      { x: 200, y: 160, width: 25, height: 230 }, { x: 355, y: 305, width: 25, height: 230 },
+      { x: 495, y: 160, width: 25, height: 230 },
+    ] },
+    { id: 'disk', label: 'Transport de discos', shortLabel: 'Discos', image: 'disk.jpeg', theme: 'paper', start: [80, 220, 0], disc: { x: 265, y: 220, radius: 16 }, target: { x: 535, y: 220, radius: 34, label: 'Meta' } },
+    { id: 'tipping', label: 'Camp de plataformes', shortLabel: 'Plataformes', image: 'tipping.jpeg', theme: 'arena', start: [75, 350, 0], walls: [
+      { x: 320, y: 220, width: 120, height: 75 },
+    ] },
+    { id: 'spin', label: 'Camp de discos', shortLabel: 'Camp de discos', image: 'spin.jpeg', theme: 'arena', start: [75, 350, 0] },
+    { id: 'slapshot', label: 'Camp de zones', shortLabel: 'Zones', image: 'slapshot.jpeg', theme: 'arena', start: [75, 350, 0], walls: [
+      { x: 220, y: 220, width: 100, height: 20 }, { x: 435, y: 220, width: 100, height: 20 },
+    ] },
+    { id: 'pitching', label: 'Camp de cistelles', shortLabel: 'Cistelles', image: 'pitching.jpeg', theme: 'arena', start: [75, 350, 0] },
+  );
+  missions.push(
+    { id: 'maze-numbers', map: 'maze', label: 'Laberint de nombres', shortLabel: 'Nombres', objective: 'Passa per 1, 2 i 3 en aquest ordre, sense tocar els murs.', route: [[245, 345, '1'], [395, 80, '2'], [560, 345, '3']], avoidWalls: true },
+    { id: 'maze-letters', map: 'maze', label: 'Laberint de lletres', shortLabel: 'Lletres', objective: 'Troba les lletres C, A i T en aquest ordre, sense tocar els murs.', route: [[245, 345, 'C'], [395, 80, 'A'], [560, 345, 'T']], avoidWalls: true },
+    { id: 'shape-triangle', map: 'shape', label: 'Traça un triangle', objective: 'Passa pels tres vèrtexs en ordre i torna a la sortida. Activa Rastre per veure la figura.', route: [[320, 95, '1'], [515, 330, '2'], [120, 330, '3']], trace: true },
+    { id: 'shape-square', map: 'shape', label: 'Traça un quadrat', objective: 'Passa pels quatre vèrtexs en ordre i torna a la sortida.', route: [[120, 100, '1'], [480, 100, '2'], [480, 330, '3'], [120, 330, '4']], trace: true },
+    { id: 'art-house', map: 'art', label: 'Dibuixa una casa', objective: 'Uneix els punts en ordre per dibuixar el contorn d’una casa.', route: [[120, 125, '1'], [300, 45, '2'], [480, 125, '3'], [480, 330, '4'], [120, 330, '5']], trace: true },
+    { id: 'art-stars', map: 'art', label: 'Mapa de constel·lacions', objective: 'Uneix les estrelles numerades i observa el dibuix del rastre.', route: [[220, 95, '1'], [390, 125, '2'], [535, 75, '3'], [470, 315, '4']], trace: true },
+    { id: 'rover-beacons', map: 'rover', label: 'Revisa les balises', objective: 'Visita les tres balises en ordre i evita les roques.', route: [[165, 115, '1'], [370, 75, '2'], [540, 345, '3']], avoidWalls: true },
+    { id: 'rover-base', map: 'rover', label: 'Torna a la base', objective: 'Arriba a la base sense topar amb les roques.', goal: [555, 95], avoidWalls: true },
+    { id: 'mars-samples', map: 'mars', label: 'Mostres dels cràters', objective: 'Visita els cràters 1 i 2 i arriba al laboratori.', route: [[185, 90, '1'], [380, 330, '2'], [560, 75, 'Lab']], avoidWalls: true },
+    { id: 'mars-lab', map: 'mars', label: 'Cap al laboratori', objective: 'Troba el camí fins al laboratori sense tocar els obstacles.', goal: [555, 75], avoidWalls: true },
+    { id: 'coral-route', map: 'coral', label: 'Inspecciona el corall', objective: 'Visita els punts 1 i 2 sense tocar l’escull.', route: [[180, 95, '1'], [525, 335, '2']], avoidWalls: true },
+    { id: 'coral-exit', map: 'coral', label: 'Sortida de l’escull', objective: 'Travessa l’escull i arriba a la sortida.', goal: [555, 90], avoidWalls: true },
+    { id: 'castle-cross', map: 'castle', label: 'Travessa les ruïnes', objective: 'Troba el camí fins a la torre sense tocar els murs.', goal: [560, 345], avoidWalls: true },
+    { id: 'castle-towers', map: 'castle', label: 'Les tres torres', objective: 'Passa per les torres 1, 2 i 3 en ordre.', route: [[265, 345, '1'], [425, 80, '2'], [560, 345, '3']], avoidWalls: true },
+    { id: 'disk-push', map: 'disk', label: 'Empeny el disc', objective: 'Empeny el disc fins al cercle verd. L’Edison pot reproduir aquesta prova amb un disc lleuger.', discGoal: true },
+    { id: 'tipping-cross', map: 'tipping', label: 'Volta a la plataforma', objective: 'Arriba a la meta sense tocar la plataforma central.', goal: [555, 90], avoidWalls: true },
+    { id: 'tipping-points', map: 'tipping', label: 'Tres zones de puntuació', objective: 'Visita les tres zones numerades en ordre.', route: [[170, 95, '1'], [455, 345, '2'], [555, 95, '3']], avoidWalls: true },
+    { id: 'spin-start', map: 'spin', label: 'Per on començar?', objective: 'Arriba a la zona blava amb un programa curt.', goal: [550, 95] },
+    { id: 'spin-circuit', map: 'spin', label: 'Circuit de discos', objective: 'Passa per les tres zones numerades en ordre.', route: [[180, 100, '1'], [375, 320, '2'], [550, 95, '3']] },
+    { id: 'slapshot-zones', map: 'slapshot', label: 'De zona en zona', objective: 'Visita les tres zones sense tocar les barreres.', route: [[170, 90, '1'], [370, 330, '2'], [550, 95, '3']], avoidWalls: true },
+    { id: 'slapshot-goal', map: 'slapshot', label: 'A la zona final', objective: 'Troba un recorregut fins a la zona final.', goal: [550, 95], avoidWalls: true },
+    { id: 'pitching-low', map: 'pitching', label: 'Objectiu proper', objective: 'Arriba a la zona vermella propera.', goal: [220, 90] },
+    { id: 'pitching-high', map: 'pitching', label: 'Objectiu llunyà', objective: 'Arriba a la zona blava llunyana.', goal: [550, 90] },
+  );
   const families = [
     { id: 'motion', label: 'Moviment', icon: '↗' },
     { id: 'control', label: 'Control', icon: '◷' },
@@ -49,6 +106,26 @@
   const width = 640;
   const height = 440;
   const goalRadius = 27;
+  const themes = {
+    default: { surround: '#d4dfd0', floor: '#eff5e9', grid: '#d6e5d7', wall: '#6d7f8e', edge: '#273744' },
+    stone: { surround: '#69727b', floor: '#e5e9e9', grid: '#c4cbd0', wall: '#8b949a', edge: '#3e4c57' },
+    paper: { surround: '#d8dfe7', floor: '#fffefa', grid: '#d7e1e9', wall: '#71879a', edge: '#354659' },
+    moon: { surround: '#323941', floor: '#78828b', grid: '#67727b', wall: '#414c55', edge: '#26323b' },
+    mars: { surround: '#603a30', floor: '#be7351', grid: '#a86649', wall: '#75483d', edge: '#513127' },
+    sea: { surround: '#146582', floor: '#d3e5de', grid: '#b6d2cf', wall: '#af7279', edge: '#624c70' },
+    arena: { surround: '#566271', floor: '#838c97', grid: '#727d89', wall: '#506171', edge: '#2c3c4c' },
+  };
+
+  function themeFor(map) { return themes[map.theme] ?? themes.default; }
+
+  function routeProgress(trail, mission) {
+    if (!mission?.route) return 0;
+    let next = 0;
+    for (const point of trail) {
+      if (next < mission.route.length && Math.hypot(point.x - mission.route[next][0], point.y - mission.route[next][1]) <= goalRadius) next++;
+    }
+    return next;
+  }
 
   function executionEntries(program) {
     const entries = [];
@@ -72,31 +149,40 @@
     return entries;
   }
 
-  function initialPose(map) {
-    const [x, y, angle] = map.start;
-    return { x, y, angle, led: false, rightLed: false, leftWheel: 0, rightWheel: 0 };
+  function startFor(map, mission) {
+    return mission?.start ?? map.start;
+  }
+
+  function initialPose(map, mission) {
+    const [x, y, angle] = startFor(map, mission);
+    return { x, y, angle, led: false, rightLed: false, leftWheel: 0, rightWheel: 0,
+      hitWall: false, disc: map.disc ? { ...map.disc } : null };
   }
 
   function detectsLine(pose, map) {
     const x = pose.x + sensorOffset * Math.cos(pose.angle);
     const y = pose.y + sensorOffset * Math.sin(pose.angle);
-    return (map.lineX !== null && Math.abs(x - map.lineX) <= 8) ||
-      (map.lineY !== null && Math.abs(y - map.lineY) <= 8);
+    return (map.lineX != null && Math.abs(x - map.lineX) <= 8) ||
+      (map.lineY != null && Math.abs(y - map.lineY) <= 8);
   }
 
   function detectsObstacle(pose, map) {
-    const obstacle = map.obstacle;
-    if (!obstacle) return false;
-    const left = obstacle.x - obstacle.width / 2;
-    const right = obstacle.x + obstacle.width / 2;
-    const top = obstacle.y - obstacle.height / 2;
-    const bottom = obstacle.y + obstacle.height / 2;
+    const obstacles = [...(map.walls ?? []), ...(map.obstacle ? [map.obstacle] : [])];
     for (let distance = sensorOffset; distance <= sensorOffset + 48; distance += 4) {
       const x = pose.x + distance * Math.cos(pose.angle);
       const y = pose.y + distance * Math.sin(pose.angle);
-      if (x >= left && x <= right && y >= top && y <= bottom) return true;
+      if (obstacles.some((wall) => x >= wall.x - wall.width / 2 && x <= wall.x + wall.width / 2 &&
+        y >= wall.y - wall.height / 2 && y <= wall.y + wall.height / 2)) return true;
     }
     return false;
+  }
+
+  function touchesWall(x, y, radius, map) {
+    return (map.walls ?? []).some((wall) => {
+      const closestX = Math.max(wall.x - wall.width / 2, Math.min(x, wall.x + wall.width / 2));
+      const closestY = Math.max(wall.y - wall.height / 2, Math.min(y, wall.y + wall.height / 2));
+      return Math.hypot(x - closestX, y - closestY) < radius;
+    });
   }
 
   function duration(block) {
@@ -116,6 +202,8 @@
   function advance(pose, block, dt, map) {
     let { x, y, angle, led } = pose;
     let rightLed = pose.rightLed ?? false;
+    let hitWall = pose.hitWall ?? false;
+    let disc = pose.disc ? { ...pose.disc } : null;
     if (block.type === 'left' || block.type === 'right') {
       angle += (block.type === 'left' ? -1 : 1) * dt * 140 * Math.PI / 180;
     }
@@ -126,6 +214,22 @@
       const distance = dt * (block.type === 'followLine' ? 95 : speed) * (block.type === 'backward' ? -1 : 1);
       x = Math.max(19, Math.min(width - 19, x + Math.cos(angle) * distance));
       y = Math.max(19, Math.min(height - 19, y + Math.sin(angle) * distance));
+      if (touchesWall(x, y, 19, map)) {
+        x = pose.x;
+        y = pose.y;
+        hitWall = true;
+      } else if (disc && Math.hypot(x - disc.x, y - disc.y) < 19 + disc.radius) {
+        const nextX = disc.x + x - pose.x;
+        const nextY = disc.y + y - pose.y;
+        if (nextX < disc.radius || nextX > width - disc.radius ||
+          nextY < disc.radius || nextY > height - disc.radius || touchesWall(nextX, nextY, disc.radius, map)) {
+          x = pose.x;
+          y = pose.y;
+        } else {
+          disc.x = nextX;
+          disc.y = nextY;
+        }
+      }
     }
     if (block.type === 'ledOn' || block.type === 'ledOff') {
       const target = block.target ?? 'left';
@@ -136,13 +240,18 @@
     const rotation = angle - pose.angle;
     const leftWheel = (pose.leftWheel ?? 0) + (distance + rotation * 20) / 10;
     const rightWheel = (pose.rightWheel ?? 0) + (distance - rotation * 20) / 10;
-    const next = { x, y, angle, led, rightLed, leftWheel, rightWheel };
+    const next = { x, y, angle, led, rightLed, leftWheel, rightWheel, hitWall, disc };
     return { pose: next, finished: (block.type === 'untilLine' && detectsLine(next, map)) ||
       (block.type === 'untilObstacle' && detectsObstacle(next, map)) };
   }
 
-  function succeeds(pose, mission, map) {
+  function succeeds(pose, mission, map, trail = []) {
     if (!mission) return false;
+    if (mission.avoidWalls && pose.hitWall) return false;
+    if (mission.discGoal) return !!pose.disc && Math.hypot(pose.disc.x - map.target.x, pose.disc.y - map.target.y) <= map.target.radius - pose.disc.radius;
+    if (mission.route) {
+      return routeProgress([...trail, pose], mission) === mission.route.length;
+    }
     if (mission.id === 'line') return detectsLine(pose, map);
     if (mission.id === 'obstacle') return detectsObstacle(pose, map);
     return Math.hypot(pose.x - mission.goal[0], pose.y - mission.goal[1]) <= goalRadius;
@@ -155,7 +264,7 @@
     return [{ type: 'forward', value: 2 }, { type: 'left', value: 90 }, { type: 'forward', value: 1.5 }];
   }
 
-  const model = { maps, missions, families, commands, width, height, goalRadius, executionEntries, initialPose, detectsLine, detectsObstacle, duration, advance, succeeds, example };
+  const model = { maps, missions, families, commands, width, height, goalRadius, executionEntries, startFor, initialPose, detectsLine, detectsObstacle, themeFor, routeProgress, duration, advance, succeeds, example };
   if (typeof module !== 'undefined') module.exports = model;
   else window.robotModel = model;
 })();
