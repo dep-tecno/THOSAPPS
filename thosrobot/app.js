@@ -20,7 +20,10 @@ const projectStorageKey = 'thosrobot.project.v1';
 const dragType = 'application/x-thosrobot-block';
 const moveType = 'application/x-thosrobot-position';
 
-let family = 'motion';
+const navigation = byId('families');
+const palette = byId('palette');
+let activeFamily;
+let closePaletteTimer;
 let program = [];
 let execution = [];
 let mission = missions[0];
@@ -113,23 +116,64 @@ function pictogram(command) {
   return icon;
 }
 
-function showPalette() {
-  const navigation = byId('families');
-  navigation.replaceChildren();
+function positionPalette() {
+  if (!activeFamily) return;
+  const tab = activeFamily.getBoundingClientRect();
+  const header = navigation.parentElement.getBoundingClientRect();
+  const center = tab.left + tab.width / 2 - header.left;
+  const left = Math.min(center - palette.offsetWidth / 2, header.width - palette.offsetWidth - 8);
+  palette.style.left = Math.max(8, left) + 'px';
+}
+
+function closePalette(restoreFocus = false) {
+  clearTimeout(closePaletteTimer);
+  if (!activeFamily) return;
+  const tab = activeFamily;
+  activeFamily = undefined;
+  tab.setAttribute('aria-expanded', 'false');
+  palette.hidden = true;
+  if (restoreFocus) tab.focus({ preventScroll: true });
+}
+
+function buildFamilies() {
   for (const item of families) {
-    const tab = button(item.label, () => {
-      family = item.id;
-      showPalette();
-      navigation.querySelector('[aria-pressed="true"]').focus();
+    const tab = button(item.label, (event) => {
+      if (activeFamily === tab) return closePalette();
+      openPalette(tab, item);
+      if (event.detail === 0) palette.querySelector('button:enabled')?.focus();
     }, `family-button ${item.id}`);
     const icon = document.createElement('span');
     icon.textContent = item.icon;
     icon.setAttribute('aria-hidden', 'true');
     tab.prepend(icon);
-    tab.setAttribute('aria-pressed', String(family === item.id));
+    tab.setAttribute('aria-controls', 'palette');
+    tab.setAttribute('aria-expanded', 'false');
     navigation.append(tab);
   }
-  const palette = byId('palette');
+  for (const area of [navigation, palette]) {
+    area.addEventListener('pointerenter', () => clearTimeout(closePaletteTimer));
+    area.addEventListener('pointerleave', (event) => {
+      if (!activeFamily || event.pointerType === 'touch') return;
+      clearTimeout(closePaletteTimer);
+      closePaletteTimer = setTimeout(() => closePalette(palette.contains(document.activeElement)), 250);
+    });
+  }
+  function dismissOutside(event) {
+    if (!navigation.contains(event.target) && !palette.contains(event.target)) closePalette();
+  }
+  document.addEventListener('pointerdown', dismissOutside, true);
+  document.addEventListener('focusin', dismissOutside);
+  navigation.addEventListener('scroll', positionPalette);
+  window.addEventListener('resize', positionPalette);
+}
+
+function openPalette(tab, item) {
+  closePalette();
+  activeFamily = tab;
+  tab.setAttribute('aria-expanded', 'true');
+  const family = item.id;
+  palette.className = family;
+  palette.setAttribute('aria-label', item.label);
   palette.replaceChildren();
   for (const [type, command] of Object.entries(commands)) {
     if (command.family !== family) continue;
@@ -141,9 +185,16 @@ function showPalette() {
     block.addEventListener('dragstart', (event) => {
       event.dataTransfer.setData(dragType, type);
       event.dataTransfer.effectAllowed = 'copy';
+      // Let the browser capture the drag image before hiding the source.
+      requestAnimationFrame(() => {
+        if (palette.contains(block)) closePalette();
+      });
     });
     palette.append(block);
   }
+  palette.hidden = false;
+  palette.scrollLeft = 0;
+  positionPalette();
   updateControls();
 }
 
@@ -251,7 +302,7 @@ function updateControls() {
   byId('load-project').disabled = playing;
   for (const control of blocks.querySelectorAll('input, select, button:not([data-boundary])')) control.disabled = playing;
   for (const block of blocks.querySelectorAll('.block')) block.draggable = !playing;
-  for (const control of byId('palette').querySelectorAll('button')) control.disabled = playing;
+  for (const control of palette.querySelectorAll('button')) control.disabled = playing;
 }
 
 function highlight(index) {
@@ -821,6 +872,10 @@ byId('expand-track').addEventListener('click', () => {
   else { expandedFrom = track.dataset.mode; setTrackMode('expanded'); }
 });
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && activeFamily) {
+    closePalette(true);
+    return;
+  }
   if (event.key === 'Escape' && track.dataset.mode === 'expanded') setTrackMode(expandedFrom);
 });
 window.addEventListener('resize', () => {
@@ -909,7 +964,7 @@ byId('camera-view').addEventListener('click', () => {
   draw();
 });
 new ResizeObserver(() => { if (pose) draw(); }).observe(byId('canvas'));
-showPalette();
+buildFamilies();
 restoreProject();
 renderProgram();
 changeScene();

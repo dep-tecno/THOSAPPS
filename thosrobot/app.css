@@ -8,7 +8,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; height: 100dvh; display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+body { margin: 0; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 h1, h2, p { margin: 0; }
 h1 { font-size: 1.15rem; }
 h2 { font-size: 1rem; }
@@ -88,14 +88,34 @@ button:disabled { opacity: .48; cursor: default; }
   font-weight: 700;
 }
 .family-button span { color: var(--tone); font-size: 1.3rem; line-height: 1; }
-.family-button[aria-pressed="true"] { border-color: var(--tone); background: var(--tint); }
+.family-button:hover:enabled { border-color: var(--tone); background: var(--tint); }
+.topbar .family-button[aria-expanded="true"] {
+  border-color: var(--tint);
+  color: white;
+  background: var(--tone);
+}
+.family-button[aria-expanded="true"] span { color: inherit; }
 #palette {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  left: 0;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  max-height: 60dvh;
   display: flex;
   gap: 12px;
-  padding: 8px 18px 10px;
-  min-height: 75px;
-  border-bottom: 1px solid var(--border);
+  padding: 10px 12px;
+  border: 2px solid var(--tint);
+  border-radius: 12px;
   background: #1a1d27;
+  box-shadow: 0 8px 24px #0008;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #palette { animation: palette-open 120ms ease-out; }
+}
+@keyframes palette-open {
+  from { opacity: 0; transform: translateY(-4px); }
 }
 .motion { --tone: #087c68; --tint: #a9edcc; }
 .control { --tone: #9c5b0d; --tint: #ffe198; }
@@ -375,7 +395,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .project-actions { position: static; grid-column: 2; grid-row: 2; }
 }
 @media (max-width: 650px) {
-  body { height: auto; min-height: 100dvh; grid-template-rows: auto auto 1fr; }
+  body { height: auto; min-height: 100dvh; grid-template-rows: auto 1fr; }
   #workspace { display: grid; height: auto; gap: 8px; }
   .editor { min-height: 260px; }
   #divider { display: none; }

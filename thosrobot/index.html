@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>THOSROBOT · Tecno-Apps</title>
-  <link rel="stylesheet" href="app.css?v=20261211-1">
+  <link rel="stylesheet" href="app.css?v=20261213-2">
   <script src="model.js?v=20261213-1" defer></script>
   <script src="assets/three.min.js" defer></script>
   <script src="mars.js?v=20261213-1" defer></script>
@@ -12,7 +12,7 @@
   <script src="playground-art.js?v=20261213-1" defer></script>
   <script src="camera.js?v=20261211-2" defer></script>
   <script src="edison.js?v=20261211-1" defer></script>
-  <script src="app.js?v=20261213-1" defer></script>
+  <script src="app.js?v=20261213-2" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -32,6 +32,7 @@
       <h1>THOSROBOT</h1>
     </a>
     <nav id="families" aria-label="Famílies de blocs"></nav>
+    <div id="palette" role="group" aria-label="Blocs disponibles" hidden></div>
     <div class="project-actions" aria-label="Projecte">
       <button id="save-project" type="button" aria-label="Desa el projecte" title="Descarrega una còpia del projecte">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4zM7 3v6h9V3M7 21v-8h10v8"/></svg>
@@ -53,7 +54,6 @@
   </header>
   <input id="project-file" type="file" accept=".thosrobot,.json,application/json" hidden>
   <p id="project-status" role="status" hidden></p>
-  <div id="palette" aria-label="Blocs disponibles"></div>
   <main id="workspace">
     <section class="editor" aria-label="Editor de blocs">
       <section class="program" aria-labelledby="program-title">
