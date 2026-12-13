@@ -28,6 +28,21 @@
       objective: 'Segueix la línia negra fins que detectis la barrera. Atura’t i encén els dos LED.',
       bothLeds: true, requireSensor: true,
     },
+    { id: 'clap-race', map: 'open', label: 'Sortida de cursa', goal: [350,330],
+      objective: 'Espera una picada de mans a la sortida. Després avança fins a la meta.',
+      checks: [{type:'waitClap', at:[126,330]}] },
+    { id: 'double-clap', map: 'open', label: 'El codi secret',
+      objective: 'Espera dues picades de mans amb els LED apagats. Després encén tots dos LED.',
+      checks: [{type:'waitDoubleClap', dark:true}], bothLeds:true },
+    { id: 'crossing', map: 'line', label: 'El pas de vianants',
+      objective: 'Avança en moviment continu. Detecta el negre i després el blanc. Atura els motors just en sortir de la franja.',
+      checks: [{type:'waitBlack', moving:true},{type:'waitWhite', moving:true},{type:'stopDrive'}] },
+    { id: 'lighthouse', map: 'open', label: 'El far de la costa',
+      objective: 'Espera llum a l’esquerra i encén el LED esquerre. Després espera llum a la dreta i encén també el dret.',
+      checks: [{type:'waitLight',option:'left'}, {type:'ledOn',target:'left'}, {type:'waitLight',option:'right'}, {type:'ledOn',target:'right'}], bothLeds:true },
+    { id: 'patrol', map: 'open', label: 'Alarma de patrulla',
+      objective: 'Espera el triangle. Repeteix un bip fins que es premi el botó rodó. Acaba amb «Finalitza el programa».',
+      checks: [{type:'waitButton',option:'triangle'}, {type:'beep', inRoundLoop:true}, {type:'repeatUntilButton',option:'round'}, {type:'endProgram'}] },
   ];
   // Seven columns and five rows. Wall coordinates also drive collision and IR sensing.
   const mazeWalls = [
@@ -109,6 +124,7 @@
     { id: 'light', label: 'Llums', icon: '☼' },
     { id: 'sound', label: 'So', icon: '♪' },
   ];
+  const buttons = { round:'Rodó', triangle:'Triangle' };
   const commands = {
     forward: { family: 'motion', label: 'Avança', icon: '↑', unit: 's', value: 2, min: 0.1, max: 10, step: 0.1 },
     backward: { family: 'motion', label: 'Recula', icon: '↓', unit: 's', value: 1, min: 0.1, max: 10, step: 0.1 },
@@ -126,12 +142,20 @@
     repeat: { family: 'control', label: 'Repeteix', icon: '↻', unit: '×', value: 4, min: 1, max: 20, step: 1, loop: true },
     forever: { family: 'control', label: 'Repeteix sempre', loop: true, caption: 'Sempre', badge: '∞' },
     repeatUntilObstacle: { family: 'control', label: 'Repeteix fins a detectar un obstacle', loop: true, caption: 'Fins a un obstacle', badge: '↻' },
+    repeatUntilButton: { family: 'control', label: 'Repeteix fins a prémer un botó', loop: true, field: 'Botó per sortir del bucle', options: buttons, badge:'↻' },
+    endProgram: { family:'control', label:'Finalitza el programa', caption:'Finalitza', badge:'FI' },
     untilLine: { family: 'sensor', label: 'Avança fins a la línia', icon: '⇥' },
     followLine: { family: 'sensor', label: 'Segueix la línia', icon: '〰', unit: 's', value: 4, min: 0.5, max: 1000, step: 0.1 },
     untilObstacle: { family: 'sensor', label: 'Avança fins a un obstacle', icon: '▣' },
     followUntilObstacle: { family: 'sensor', label: 'Segueix la línia fins a un obstacle', caption: 'Fins a un obstacle', badge: '▥' },
     waitObstacle: { family: 'sensor', label: 'Espera fins a detectar un obstacle', caption: 'Espera obstacle',
       help: 'Espera sense canviar el moviment dels motors. Per frenar, afegeix «Atura els motors».' },
+    waitBlack: { family:'sensor', label:'Espera superfície negra', caption:'Espera negre', badge:'●' },
+    waitWhite: { family:'sensor', label:'Espera superfície blanca', caption:'Espera blanc', badge:'●' },
+    waitClap: { family:'sensor', label:'Espera una picada de mans', caption:'Una picada', badge:'1' },
+    waitDoubleClap: { family:'sensor', label:'Espera dues picades de mans', caption:'Dues picades', badge:'2' },
+    waitLight: { family:'sensor', label:'Espera llum més intensa', field:'Costat més il·luminat', options:{left:'Esquerra',right:'Dreta'}, badge:'☀' },
+    waitButton: { family:'sensor', label:'Espera que es premi un botó', field:'Botó de l’Edison', options:buttons },
     ledOn: { family: 'light', label: 'Encén el LED', icon: '☀' },
     ledOff: { family: 'light', label: 'Apaga el LED', icon: '☼' },
     beep: { family: 'sound', label: 'Fes un bip', icon: '♪' },
@@ -178,18 +202,20 @@
           const fixed = block.type === 'repeat';
           if (fixed && (!Number.isInteger(block.value) || block.value < 1 || block.value > 20)) throw new Error('El nombre de repeticions ha de ser entre 1 i 20.');
           const total = fixed ? block.value : null;
+          const button = block.type === 'repeatUntilButton' ? {option:block.option, pressed:false} : null;
           for (let count = 1; !fixed || count <= total; count++) {
-            const nested = [...repetitions, { path: key, count, total }];
+            const nested = [...repetitions, { path: key, count, total, button }];
             if (!fixed) {
               const found = yield { block, path: key, repetitions: nested, test: true };
-              if (block.type === 'repeatUntilObstacle' && found) break;
+              if ((block.type === 'repeatUntilObstacle' || button) && found) break;
             }
-            yield* visit(block.children ?? [], path, nested);
+            if (yield* visit(block.children ?? [], path, nested)) return true;
             if (!fixed && preview) break;
           }
         } else {
           if (preview && ++steps > 10000) throw new Error('Aquest programa té massa passos. Redueix les repeticions.');
           yield { block, path: key, repetitions };
+          if (!preview && block.type === 'endProgram') return true;
         }
       }
     }
@@ -245,11 +271,19 @@
       case 'right': return block.value / 140;
       case 'pivot': return block.value / 70;
       case 'forever':
+      case 'repeatUntilButton':
       case 'repeatUntilObstacle': return 0.02;
+      case 'endProgram':
       case 'drive':
       case 'setSpeed':
       case 'stopDrive': return 0;
       case 'waitObstacle':
+      case 'waitClap':
+      case 'waitDoubleClap':
+      case 'waitBlack':
+      case 'waitWhite':
+      case 'waitLight':
+      case 'waitButton':
       case 'followUntilObstacle': return Infinity;
       case 'untilLine': return 6;
       case 'untilObstacle': return 6;
@@ -260,21 +294,53 @@
     }
   }
 
-  function advance(pose, block, dt, map) {
+  function signal(entry, input) {
+    if (!entry) return;
+    if (input === 'clap') {
+      if (['waitClap','waitDoubleClap'].includes(entry.block.type)) entry.claps = (entry.claps ?? 0) + 1;
+    } else if (entry.block.type === 'waitButton') {
+      entry.pressed = input === entry.block.option;
+    } else {
+      const button = entry.repetitions.findLast(r => r.button)?.button;
+      if (button && input === button.option) button.pressed = true;
+    }
+  }
+
+  function lightSide(pose) {
+    if (!pose.lamp) return null;
+    const side = (pose.lamp.y-pose.y)*Math.cos(pose.angle) - (pose.lamp.x-pose.x)*Math.sin(pose.angle);
+    return Math.abs(side) < 1 ? null : side < 0 ? 'left' : 'right';
+  }
+
+  function inputReady(pose, block, map, entry) {
+    switch (block.type) {
+      case 'waitBlack': return detectsLine(pose,map);
+      case 'waitWhite': return !detectsLine(pose,map);
+      case 'waitClap': return entry?.claps >= 1;
+      case 'waitDoubleClap': return entry?.claps >= 2;
+      case 'waitLight': return lightSide(pose) === block.option;
+      case 'waitButton': return !!entry?.pressed;
+      case 'repeatUntilButton': return !!entry?.repetitions.at(-1)?.button?.pressed;
+      default: return false;
+    }
+  }
+
+  function advance(pose, block, dt, map, entry) {
     let { x, y, angle, led } = pose;
     let rightLed = pose.rightLed ?? false;
     let hitWall = pose.hitWall ?? false;
     let disc = pose.disc ? { ...pose.disc } : null;
     const speedMode = block.type === 'setSpeed' ? block.option : pose.speedMode;
     const follows = block.type === 'followLine' || block.type === 'followUntilObstacle';
-    const moves = follows || ['forward','backward','untilLine','untilObstacle','left','right','pivot','stopDrive'].includes(block.type);
+    const moves = follows || ['forward','backward','untilLine','untilObstacle','left','right','pivot','stopDrive','endProgram'].includes(block.type);
     const drive = block.type === 'drive' ? block.option : moves ? null : pose.drive;
     const driveMode = block.type === 'drive' ? speedMode : pose.driveMode;
     const factor = { slow: 0.55, medium: 1, fast: 1.5 }[drive ? driveMode : speedMode] ?? 1;
     const pivot = block.type === 'pivot' ? block.option : (drive === 'left' || drive === 'right') ? drive : null;
     const watches = ['waitObstacle', 'followUntilObstacle', 'repeatUntilObstacle', 'untilObstacle'].includes(block.type);
     const alreadyFound = watches && detectsObstacle(pose, map);
-    if (alreadyFound) dt = 0;
+    const ready = inputReady(pose, block, map, entry);
+    if (alreadyFound || ready) dt = 0;
     if (block.type === 'left' || block.type === 'right') {
       angle += (block.type === 'left' ? -1 : 1) * dt * 140 * Math.PI / 180;
     }
@@ -317,7 +383,7 @@
     const leftWheel = (pose.leftWheel ?? 0) + (distance + rotation * 20) / 10;
     const rightWheel = (pose.rightWheel ?? 0) + (distance - rotation * 20) / 10;
     const next = { x, y, angle, led, rightLed, leftWheel, rightWheel, hitWall, disc, drive, driveMode, speedMode,
-      seconds: (pose.seconds ?? 0) + dt };
+      seconds: (pose.seconds ?? 0) + dt, lamp:pose.lamp, checks:pose.checks ?? 0 };
     const found = watches && (alreadyFound || detectsObstacle(next, map));
     next.sensorStop = found || (!!pose.sensorStop && !drive && (!moves || block.type === 'stopDrive'));
     next.followed = pose.followed || (follows && detectsLine(next, map));
@@ -327,13 +393,31 @@
       if (mineral && block.type === 'beep' && Math.hypot(x-mineral[0],y-mineral[1]) <= goalRadius) next.samples++;
     }
     return { pose: next, finished: (block.type === 'untilLine' && detectsLine(next, map)) ||
-      found };
+      found || ready || inputReady(next, block, map, entry) };
+  }
+
+  function recordStep(pose, mission, entry, finished) {
+    const check = mission?.checks?.[pose.checks];
+    const {block} = entry;
+    if (!check || check.type !== block.type || (entry.test && !finished)) return;
+    if (check.option && check.option !== block.option) return;
+    if (check.target && check.target !== (block.target ?? 'left')) return;
+    if (check.at && Math.hypot(pose.x-check.at[0],pose.y-check.at[1]) > 5) return;
+    if (check.dark && (pose.led || pose.rightLed)) return;
+    if (check.moving && pose.drive !== 'forward') return;
+    if (check.inRoundLoop && !entry.repetitions.some(r => r.button?.option === 'round')) return;
+    pose.checks++;
   }
 
   function succeeds(pose, mission, map, trail = []) {
     if (!mission) return false;
     if (mission.requireSensor && !(pose.sensorStop && detectsObstacle(pose,map))) return false;
     if (mission.bothLeds && !(pose.led && pose.rightLed)) return false;
+    if (mission.checks) {
+      if (pose.checks !== mission.checks.length) return false;
+      if (mission.id === 'crossing') return pose.x > map.lineX-8 && pose.x < map.lineX+20 && !detectsLine(pose,map);
+      if (!mission.goal) return true;
+    }
     if (mission.id === 'line-stop') return !!pose.followed && !pose.hitWall;
     if (mission.map === 'maze' && mission.route) {
       const [x,y] = mission.route.at(-1);
@@ -358,7 +442,7 @@
     return [{ type: 'forward', value: 2 }, { type: 'left', value: 90 }, { type: 'forward', value: 1.5 }];
   }
 
-  const model = { maps, missions, families, commands, width, height, goalRadius, executionEntries, executionSteps, startFor, initialPose, detectsLine, detectsObstacle, themeFor, routeProgress, duration, advance, succeeds, example };
+  const model = { maps, missions, families, commands, width, height, goalRadius, executionEntries, executionSteps, startFor, initialPose, detectsLine, detectsObstacle, themeFor, routeProgress, duration, advance, signal, lightSide, recordStep, succeeds, example };
   if (typeof module !== 'undefined') module.exports = model;
   else window.robotModel = model;
 })();

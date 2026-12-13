@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>THOSROBOT · Tecno-Apps</title>
-  <link rel="stylesheet" href="app.css?v=20261213-4">
-  <script src="model.js?v=20261213-4" defer></script>
+  <link rel="stylesheet" href="app.css?v=20261213-5">
+  <script src="model.js?v=20261213-5" defer></script>
   <script src="assets/three.min.js" defer></script>
   <script src="edison-3d.js?v=20261213-3" defer></script>
   <script src="maze.js?v=20261213-3" defer></script>
@@ -13,8 +13,8 @@
   <script src="project.js?v=20261213-4" defer></script>
   <script src="playground-art.js?v=20261213-3" defer></script>
   <script src="camera.js?v=20261211-2" defer></script>
-  <script src="edison.js?v=20261213-4" defer></script>
-  <script src="app.js?v=20261213-4" defer></script>
+  <script src="edison.js?v=20261213-5" defer></script>
+  <script src="app.js?v=20261213-5" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -82,6 +82,17 @@
       <p id="objective"></p>
       <div class="viewport">
         <canvas id="canvas" width="640" height="440" aria-label="Mapa amb la posició del robot i el seu recorregut"></canvas>
+        <div id="sensor-pad" role="group" aria-label="Sensors del robot virtual" hidden>
+          <button type="button" id="clap" hidden>👏 Picada</button>
+          <span id="virtual-keys" hidden>
+            <button type="button" id="key-round" aria-label="Botó rodó de l’Edison" title="Botó rodó">●</button>
+            <button type="button" id="key-triangle" aria-label="Botó triangular de l’Edison" title="Botó triangular">▲</button>
+          </span>
+          <span id="lamp-keys" hidden>
+            <button type="button" id="lamp-left" aria-label="Llum a l’esquerra del robot">← ☀</button>
+            <button type="button" id="lamp-right" aria-label="Llum a la dreta del robot">☀ →</button>
+          </span>
+        </div>
       </div>
       <div class="run-controls">
         <button type="button" id="run">▶ Executa</button>

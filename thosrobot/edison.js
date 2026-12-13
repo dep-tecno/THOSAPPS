@@ -44,6 +44,7 @@
         const command = commands[block.type];
         if (command?.options && !Object.hasOwn(command.options, block.option)) throw new Error(`Revisa el bloc «${command.label}».`);
         const obstacleLoop = block.type === 'repeatUntilObstacle';
+        const key = block.option === 'triangle' ? 'Ed.KEYPAD_TRIANGLE' : 'Ed.KEYPAD_ROUND';
         const needsBeam = obstacleLoop || ['untilObstacle','waitObstacle','followUntilObstacle'].includes(block.type);
         const ownBeam = needsBeam && !watching;
         if (ownBeam) instructions.push('Ed.ObstacleDetectionBeam(Ed.ON)', 'Ed.ReadObstacleDetection()');
@@ -51,6 +52,8 @@
           if (block.type === 'repeat') {
             if (!Number.isInteger(block.value) || block.value < 1 || block.value > 20) throw new Error('El nombre de repeticions ha de ser entre 1 i 20.');
             instructions.push(`for repeat${depth} in range(${block.value}):`);
+          } else if (block.type === 'repeatUntilButton') {
+            instructions.push('Ed.ReadKeypad()', `while Ed.ReadKeypad() != ${key}:`);
           } else {
             instructions.push(obstacleLoop ? 'while Ed.ReadObstacleDetection() == Ed.OBSTACLE_NONE:' : 'while True:');
           }
@@ -59,6 +62,30 @@
           if (bodyStart === instructions.length) instructions.push('pass');
           for (let line = bodyStart; line < instructions.length; line++) instructions[line] = '    ' + instructions[line];
           if (ownBeam) instructions.push('Ed.ObstacleDetectionBeam(Ed.OFF)');
+          continue;
+        }
+        if (block.type === 'endProgram') {
+          instructions.push(stop, 'Ed.Exit()');
+          break;
+        }
+        if (block.type === 'waitButton') {
+          instructions.push('Ed.ReadKeypad()', `while Ed.ReadKeypad() != ${key}:`, '    pass');
+          continue;
+        }
+        if (block.type === 'waitClap' || block.type === 'waitDoubleClap') {
+          const clap = ['Ed.ReadClapSensor()', 'while Ed.ReadClapSensor() == Ed.CLAP_NOT_DETECTED:', '    pass'];
+          instructions.push(...clap);
+          if (block.type === 'waitDoubleClap') instructions.push(waitInstruction(0.15), ...clap);
+          continue;
+        }
+        if (block.type === 'waitBlack' || block.type === 'waitWhite') {
+          const colour = block.type === 'waitBlack' ? 'BLACK' : 'WHITE';
+          instructions.push('Ed.LineTrackerLed(Ed.ON)', `while Ed.ReadLineState() != Ed.LINE_ON_${colour}:`, '    pass', 'Ed.LineTrackerLed(Ed.OFF)');
+          continue;
+        }
+        if (block.type === 'waitLight') {
+          const comparison = block.option === 'left' ? '<=' : '>=';
+          instructions.push(`while Ed.ReadLeftLightLevel() ${comparison} Ed.ReadRightLightLevel():`, '    pass');
           continue;
         }
         if (block.type === 'setSpeed') {

@@ -104,6 +104,8 @@ button:disabled { opacity: .48; cursor: default; }
   max-width: calc(100vw - 16px);
   max-height: 60dvh;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
   padding: 10px 12px;
   border: 2px solid var(--tint);
@@ -111,6 +113,7 @@ button:disabled { opacity: .48; cursor: default; }
   background: #1a1d27;
   box-shadow: 0 8px 24px #0008;
 }
+#palette.sensor { width: min(760px, calc(100vw - 16px)); }
 @media (prefers-reduced-motion: no-preference) {
   #palette { animation: palette-open 120ms ease-out; }
 }
@@ -171,6 +174,23 @@ button:disabled { opacity: .48; cursor: default; }
 .ledOff .pictogram { background-image: url('assets/imatges_llums.jpeg'); background-position: -479.96px -211.25px; }
 .repeat > .pictogram, .forever > .pictogram { background-position: -491.79px -209.56px; }
 .waitObstacle > .pictogram, .repeatUntilObstacle > .pictogram { background-image: url('assets/imatges_altres.jpeg'); background-position: -491.79px -209.56px; }
+.waitClap > .pictogram, .waitDoubleClap > .pictogram { background-image: url('assets/imatges_altres.jpeg'); background-position: -324.48px -209.56px; }
+.waitBlack > .pictogram, .waitWhite > .pictogram { background-position: -657.41px -359.97px; }
+.waitLight > .pictogram { background-position: -491.79px -359.97px; }
+.endProgram > .pictogram { background-position: -158.86px -209.56px; }
+.waitButton > .pictogram, .repeatUntilButton > .pictogram { background-position: -657.41px -209.56px; }
+.waitButton > .pictogram::before, .repeatUntilButton > .pictogram::before {
+  content: '● ▲';
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: #ff9a51;
+  border: 2px solid #6f311a;
+  border-radius: 9px;
+  padding: 3px 6px;
+  color: #281e29;
+  font-size: 15px;
+}
 .pictogram[data-badge]::after {
   content: attr(data-badge);
   position: absolute;
@@ -187,6 +207,9 @@ button:disabled { opacity: .48; cursor: default; }
 }
 .pivot .pictogram[data-badge]::after { font-size: 15px; padding: 3px 6px; }
 .followUntilObstacle .pictogram[data-badge]::after { background: #a32736; }
+.waitBlack .pictogram[data-badge]::after { color: #15191e; background: white; }
+.waitWhite .pictogram[data-badge]::after { color: white; background: #15191e; }
+.endProgram .pictogram[data-badge]::after { background: #a32736; font-size: 17px; }
 .block-caption { align-self: center; text-align: center; color: #172635; font: 700 .83rem/1.1 system-ui, sans-serif; max-width: 90%; }
 .forward .pictogram, .backward .pictogram { font-size: 31px; }
 .ledOn .pictogram, .ledOff .pictogram { font-size: 26px; }
@@ -344,6 +367,29 @@ button:disabled { opacity: .48; cursor: default; }
 #objective, #status { padding: 0 10px 6px; font-size: .83rem; }
 .viewport { position: relative; flex: 1; min-height: 115px; margin: 0 6px; overflow: hidden; border-radius: 6px; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#canvas.place-lamp { cursor: crosshair; touch-action: none; }
+#sensor-pad {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  background: #121b2ef2;
+  box-shadow: 0 3px 10px #0005;
+  border: 1px solid #91abc6;
+  border-radius: 15px;
+  white-space: nowrap;
+}
+#sensor-pad span { display: flex; gap: 5px; }
+#sensor-pad button { min-width: 39px; color: #182035; background: #ff9e59; font-size: 1rem; font-weight: 750; border-radius: 10px; touch-action: manipulation; }
+#sensor-pad #clap { background: #b6e5ff; font-size: .86rem; }
+#sensor-pad #lamp-keys button { background: #ffe892; }
+#sensor-pad button:hover { filter: brightness(1.12); }
+#sensor-pad button:active { transform: translateY(2px); }
+#sensor-pad button[aria-pressed="true"] { background: #7effc2; }
 #camera-view { color: #b6c4d9; background: #222b3d; border-color: #506078; }
 #camera-view[aria-pressed="true"] { color: #09271b; background: #64e6ac; border-color: #20be7a; }
 .run-controls { flex-wrap: wrap; }
@@ -399,6 +445,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .project-actions .action-label { display: none; }
 }
 @media (max-width: 1100px), (max-height: 700px) {
+  #palette.sensor { width: min(670px, calc(100vw - 16px)); }
   .palette-block { flex-basis: 96px; height: 86px; }
   .palette-block .pictogram, .block .pictogram { zoom: .85; }
   .block, .start-block { grid-template-rows: 72px 32px; width: 96px; height: 116px; flex-basis: 96px; }

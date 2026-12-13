@@ -320,6 +320,7 @@ function editProgram(connectedPosition) {
 }
 
 function updateControls() {
+  if (!playing) syncInputs();
   stopButton.disabled = !playing;
   runButton.disabled = stepButton.disabled = playing || !execution.length;
   byId('clear-program').disabled = playing;
@@ -403,9 +404,18 @@ function sound() {
 
 function showCurrent() {
   highlight(current);
+  syncInputs();
   const { type, option } = current.block;
   const command = commands[type];
   const label = command.label + (option ? ' · ' + command.options[option] : '');
+  if (type === 'waitLight') {
+    status(label + '. Situa la llum a la pista o fes servir les fletxes.');
+    return;
+  }
+  if (type === 'waitBlack' && map.lineX == null && map.lineY == null) {
+    status('Aquesta pista no té línia negra. Prem Atura i tria «El pas de vianants».');
+    return;
+  }
   if (['waitObstacle','followUntilObstacle','repeatUntilObstacle'].includes(type) && !map.obstacle && !map.walls?.length) {
     status('Aquesta pista no té obstacles. Prem Atura i tria una pista amb obstacles.');
     return;
@@ -434,7 +444,7 @@ function tick(time) {
   const dt = Math.min((time - (previousTime ?? time)) / 1000, 0.05, duration - elapsed);
   previousTime = time;
   if (elapsed === 0 && dt > 0 && block.type === 'beep') sound();
-  const result = model.advance(pose, block, dt, map);
+  const result = model.advance(pose, block, dt, map, current);
   pose = result.pose;
   const last = trail[trail.length - 1];
   if (Math.hypot(last.x - pose.x, last.y - pose.y) >= 1.5) {
@@ -456,6 +466,7 @@ function tick(time) {
       status(`El robot s’ha aturat perquè no ha detectat ${block.type === 'untilLine' ? 'la línia' : 'l’obstacle'} en 6 segons.`);
       return;
     }
+    model.recordStep(pose, mission, current, result.finished);
     elapsed = 0;
     cursor += 1;
     current = steps.next(result.finished).value;
@@ -466,6 +477,7 @@ function tick(time) {
         if (mission.budget) finishChallenge();
         else status('Missió assolida.');
       }
+      else if (mission?.checks) status(`Has completat ${pose.checks} de ${mission.checks.length} passos. Revisa l’ordre i l’estat final del robot.`);
       else if (block.type === 'drive') status('Afegeix una espera després de «Moviment continu» perquè el robot tingui temps de moure’s.');
       else if (mission?.id === 'line-stop') status('Segueix la línia, atura’t davant la barrera i encén tots dos LED.');
       else if (mission?.sensorFinish) status('Recull les tres mostres i acaba amb el sensor davant la roca.');
@@ -489,6 +501,51 @@ function tick(time) {
   }
   frame = requestAnimationFrame(tick);
 }
+
+function syncInputs() {
+  const entry = playing ? current : null;
+  const type = entry?.block.type;
+  const claps = type === 'waitDoubleClap' ? 2 : type === 'waitClap' ? 1 : 0;
+  const keys = type === 'waitButton' || entry?.repetitions.some(r => r.button);
+  const lamp = type === 'waitLight';
+  byId('sensor-pad').hidden = !(claps || keys || lamp);
+  byId('virtual-keys').hidden = !keys;
+  byId('lamp-keys').hidden = !lamp;
+  byId('canvas').classList.toggle('place-lamp', lamp);
+  byId('clap').hidden = !claps;
+  if (claps) byId('clap').textContent = '👏 Picada ' + Math.min(entry.claps ?? 0, claps) + '/' + claps;
+}
+
+for (const input of ['clap','round','triangle']) {
+  byId(input === 'clap' ? input : 'key-' + input).addEventListener('click', () => {
+    if (!playing) return;
+    model.signal(current, input);
+    syncInputs();
+  });
+}
+
+function placeLight(side) {
+  if (!playing || current.block.type !== 'waitLight') return;
+  pose.lamp = {x:pose.x - side*100*Math.sin(pose.angle), y:pose.y + side*100*Math.cos(pose.angle)};
+  draw();
+}
+byId('lamp-left').addEventListener('click', () => placeLight(-1));
+byId('lamp-right').addEventListener('click', () => placeLight(1));
+byId('canvas').addEventListener('pointerdown', event => {
+  if (!playing || current.block.type !== 'waitLight' || event.button !== 0) return;
+  const bounds = event.currentTarget.getBoundingClientRect();
+  const dx = event.clientX - bounds.left - bounds.width/2;
+  const dy = event.clientY - bounds.top - bounds.height/2;
+  if (byId('camera-view').getAttribute('aria-pressed') === 'true') {
+    placeLight(dx < 0 ? -1 : 1);
+    return;
+  }
+  const scale = Math.min(bounds.width/width, bounds.height/height);
+  const x = width/2 + dx/scale, y = height/2 + dy/scale;
+  if (x < 0 || y < 0 || x > width || y > height) return;
+  pose.lamp = {x,y};
+  draw();
+});
 
 function marker(x, y, label, fill, radius) {
   context.beginPath();
@@ -522,6 +579,10 @@ function draw() {
     if (byId('objective').textContent !== message) byId('objective').textContent = message;
   }
   const chase = byId('camera-view').getAttribute('aria-pressed') === 'true';
+  if (playing && current?.block.type === 'waitLight') {
+    const side = model.lightSide(pose);
+    for (const key of ['left','right']) byId('lamp-'+key).setAttribute('aria-pressed',String(side === key));
+  }
   if (chase && customView) {
     if (customView.chase(context,bounds.width,bounds.height,pose,mission,byId('trail').checked ? trail : [],progress)) return;
     byId('camera-view').setAttribute('aria-pressed','false');
@@ -648,6 +709,28 @@ function draw() {
     context.fill();
   }
   context.restore();
+  if (pose.lamp) {
+    const {x,y} = pose.lamp;
+    const glow = context.createRadialGradient(x,y,4,x,y,58);
+    glow.addColorStop(0,'#fff7b2');
+    glow.addColorStop(1,'#ffb30000');
+    context.fillStyle = glow;
+    context.fillRect(x-58,y-58,116,116);
+    context.beginPath();
+    context.arc(x,y,11,0,Math.PI*2);
+    context.fillStyle = '#fff191';
+    context.fill();
+    context.strokeStyle = '#ab5d00';
+    context.lineWidth = 3;
+    context.stroke();
+    for (let i=0;i<8;i++) {
+      const a = i*Math.PI/4;
+      context.beginPath();
+      context.moveTo(x+16*Math.cos(a),y+16*Math.sin(a));
+      context.lineTo(x+23*Math.cos(a),y+23*Math.sin(a));
+      context.stroke();
+    }
+  }
 }
 
 function changeScene() {
@@ -964,10 +1047,13 @@ function prepareEdisonCode() {
   }
   try {
     edisonCode = window.thosEdison.programSource(program, commands, turnSpeed.value);
-    edisonStatus.textContent = execution.some(({ block }) => ['untilLine', 'followLine', 'followUntilObstacle'].includes(block.type))
+    edisonStatus.textContent = execution.some(({ block }) => ['untilLine', 'followLine', 'followUntilObstacle','waitBlack','waitWhite'].includes(block.type))
       ? 'Programa a punt. Per detectar la línia, inicia el robot sobre una superfície blanca.'
       : 'Programa a punt per enviar.';
-    if (execution.some(({block}) => ['forever','waitObstacle','followUntilObstacle','repeatUntilObstacle'].includes(block.type))) {
+    if (execution.some(({block}) => ['waitClap','waitDoubleClap'].includes(block.type))) {
+      edisonStatus.textContent += ' Atura els motors abans d’esperar picades per evitar falses deteccions.';
+    }
+    if (execution.some(({block}) => (commands[block.type].loop && block.type !== 'repeat') || model.duration(block) === Infinity)) {
       edisonStatus.textContent += ' Pot continuar indefinidament. Prem el botó quadrat de l’Edison per aturar-lo.';
     }
     sendProgram.disabled = false;
