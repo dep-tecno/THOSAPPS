@@ -31,13 +31,6 @@
           circle(65,350,18,'#f8cb73'), circle(570,220,13,'#a5d69c'),
           text(320,412,'LLENÇ CREATIU','#b7aa9c'));
         break;
-      case 'rover':
-        floor = '#77828c'; tile = '#697681'; sky = ['#262b36','#5c6574','#8995a0'];
-        for (const [x,y] of [[85,75],[520,70],[550,340],[145,390]]) {
-          add(polygon([[x,y-22],[x+15,y-2],[x+8,y+18],[x-12,y+16],[x-18,y-5]],'#7ce47a','#278d63',3));
-        }
-        add(rect(540,125,62,54,'#384b54','#6ce5d2',4), circle(370,75,25,'#4d6870','#6ce5d2',4),
-          path([[0,220],[640,220]],'#93a1a8',3,[14,10]));
         break;
       case 'disk':
         style = 'paper'; floor = '#f7fafb'; tile = '#dce8ee';

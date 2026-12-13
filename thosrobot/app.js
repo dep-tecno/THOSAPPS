@@ -507,6 +507,8 @@ function tick(time) {
         if (mission.budget) finishChallenge();
         else status('Missió assolida.');
       }
+      else if (mission?.id==='rover-dock' && pose.disc.roll>1e-6) status('Has desplaçat el rover. Escurça una mica el primer avanç.');
+      else if (mission?.discGoal && map.id==='rover' && pose.completed>=mission.tasks.length && !model.delivered(pose,map)) status('El rover ha de quedar dins del taller verd.');
       else if (mission?.checks) status(`Has completat ${pose.checks} de ${mission.checks.length} passos. Revisa l’ordre i l’estat final del robot.`);
       else if (mission?.tasks) status(mission.tasks[pose.completed]?.hint ??
         (mission.bothLeds ? 'Acaba a la segona balisa amb els dos LED encesos.' : 'Atura’t al centre de l’última fita.'));
@@ -518,6 +520,7 @@ function tick(time) {
       else if (mission?.avoidWalls && pose.hitWall) status('Has tocat un mur. Reinicia i prova un altre recorregut.');
       else if (map.id==='castle' && mission) status('Atura’t dins del cercle de la bandera.');
       else if (mission?.requireSensor) status('Acaba dins la balisa amb «Avança fins a un obstacle».');
+      else if (map.id==='rover' && mission) status('Atura’t dins del cercle de la bandera.');
       else if (map.id==='coral' && mission) status('Segueix les fites en ordre i atura’t dins del cercle de la boia.');
       else if (map.id === 'maze' && mission?.route && model.routeProgress([...trail,pose],mission) === mission.route.length) {
         status(mission.bothLeds ? 'Acaba a la T amb tots dos LED encesos.' : 'Atura’t dins de l’última fita.');
@@ -597,15 +600,16 @@ function marker(x, y, label, fill, radius) {
   context.fillText(label, x, y - radius - 7);
 }
 
-// Animate marine life independently of program execution and the oxygen clock.
-let seaFrame=0, lastSeaFrame=0;
-const stillWater=matchMedia('(prefers-reduced-motion: reduce)');
-function animateSea(time) {
-  seaFrame=0;
-  if (playing || map.id!=='coral' || track.hidden || document.hidden || stillWater.matches ||
-      byId('camera-view').getAttribute('aria-pressed')!=='true') return;
-  if (time-lastSeaFrame<50) seaFrame=requestAnimationFrame(animateSea);
-  else {lastSeaFrame=time;draw();}
+// Decorative motion and the rover distress light never advance the program.
+let ambientFrame=0, lastAmbientFrame=0;
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function animateScenery(time) {
+  ambientFrame=0;
+  if (playing || track.hidden || document.hidden || reducedMotion.matches) return;
+  const moon=map.id==='rover' && !model.delivered(pose,map);
+  if (!moon && (map.id!=='coral' || byId('camera-view').getAttribute('aria-pressed')!=='true')) return;
+  if (time-lastAmbientFrame<(moon?120:50)) ambientFrame=requestAnimationFrame(animateScenery);
+  else {lastAmbientFrame=time;draw();}
 }
 
 function draw() {
@@ -619,7 +623,8 @@ function draw() {
   const maze = map.id === 'maze';
   const castle = map.id === 'castle';
   const coral = map.id === 'coral';
-  const customView = maze ? window.mazeView : castle ? window.castleView : coral ? window.coralView : map.id === 'mars' ? window.marsView : null;
+  const moon = map.id === 'rover';
+  const customView = {maze:window.mazeView,castle:window.castleView,coral:window.coralView,rover:window.moonView,mars:window.marsView}[map.id];
   const progress = mission?.tasks ? pose.completed : mission?.sensorFinish ? pose.samples ?? 0 :
     customView && mission?.route ? model.routeProgress([...trail,pose],mission) : 0;
   if (customView && mission) {
@@ -630,9 +635,10 @@ function draw() {
   }
   const chase = byId('camera-view').getAttribute('aria-pressed') === 'true';
   const compass = byId('maze-compass');
-  compass.hidden = !(maze || castle || coral) || !mission || chase;
+  compass.hidden = !(maze || castle || coral || moon) || !mission || chase;
   if (!compass.hidden) {
-    const [x,y] = mission.route?.[Math.min(progress,mission.route.length-1)] ?? mission.goal;
+    const [x,y] = moon ? window.moonView.aim(mission,progress,pose) :
+      mission.route?.[Math.min(progress,mission.route.length-1)] ?? mission.goal;
     const distance = Math.hypot(x-pose.x,y-pose.y);
     const arrow = compass.firstElementChild;
     arrow.textContent = distance < 1 ? '✓' : '➜';
@@ -643,9 +649,9 @@ function draw() {
     const side = model.lightSide(pose);
     for (const key of ['left','right']) byId('lamp-'+key).setAttribute('aria-pressed',String(side === key));
   }
+  if ((moon || (coral && chase)) && !ambientFrame && !reducedMotion.matches) ambientFrame=requestAnimationFrame(animateScenery);
   if (chase && customView) {
     if (customView.chase(context,bounds.width,bounds.height,pose,mission,byId('trail').checked ? trail : [],progress,map)) {
-      if(coral && !seaFrame && !stillWater.matches) seaFrame=requestAnimationFrame(animateSea);
       return;
     }
     byId('camera-view').setAttribute('aria-pressed','false');
@@ -699,7 +705,7 @@ function draw() {
     context.lineWidth = 3;
     context.strokeRect(wall.x - wall.width / 2, wall.y - wall.height / 2, wall.width, wall.height);
   }
-  if (map.target) {
+  if (map.target && !moon) {
     context.beginPath();
     context.arc(map.target.x, map.target.y, map.target.radius, 0, Math.PI * 2);
     context.lineWidth = 7;
@@ -718,13 +724,13 @@ function draw() {
     context.setLineDash([]);
   }
   const [startX, startY] = model.startFor(map, mission);
-  if (!maze && !castle && !coral) marker(startX, startY, 'Sortida', '#cde4d2', 23);
+  if (!maze && !castle && !coral && !moon) marker(startX, startY, 'Sortida', '#cde4d2', 23);
   if (!customView && mission?.goal && !['line', 'obstacle'].includes(mission.id)) marker(...mission.goal, 'Meta', '#c4e77e', goalRadius);
   if (!customView && mission?.route) {
     const progress = model.routeProgress(trail, mission);
     mission.route.forEach(([x, y, label], index) => marker(x, y, label, index < progress ? '#a1e4b7' : '#f5dd86', 19));
   }
-  if (pose.disc) {
+  if (pose.disc && !moon) {
     context.beginPath();
     context.arc(pose.disc.x, pose.disc.y, pose.disc.radius, 0, Math.PI * 2);
     context.fillStyle = '#458ccd';
@@ -742,7 +748,7 @@ function draw() {
     context.moveTo(trail[0].x, trail[0].y);
     for (const point of trail.slice(1)) context.lineTo(point.x, point.y);
     context.lineTo(pose.x, pose.y);
-    context.strokeStyle = maze ? '#55f4cd' : castle ? '#60267e' : coral ? '#94256c' : '#127e69';
+    context.strokeStyle = maze || moon ? '#55f4cd' : castle ? '#60267e' : coral ? '#94256c' : '#127e69';
     context.lineWidth = 4;
     context.stroke();
   }
@@ -890,7 +896,8 @@ function buildCatalog() {
     if (board.image) {
       const preview = document.createElement('img');
       preview.src = board.id==='castle' ? window.castleView.preview() :
-        board.id==='coral' ? window.coralView.preview() : `assets/playgrounds/${board.image}`;
+        board.id==='coral' ? window.coralView.preview() :
+        board.id==='rover' ? window.moonView.preview() : `assets/playgrounds/${board.image}`;
       preview.alt = '';
       preview.loading = 'lazy';
       control.append(preview);
@@ -1194,8 +1201,8 @@ byId('camera-view').addEventListener('click', () => {
   control.title = active ? 'Torna a la vista superior 2D' : 'Activa la càmera darrere del robot';
   draw();
 });
-stillWater.addEventListener('change',()=>{if(map.id==='coral')draw();});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden && map.id==='coral')draw();});
+reducedMotion.addEventListener('change',()=>{if(['coral','rover'].includes(map.id))draw();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && ['coral','rover'].includes(map.id))draw();});
 new ResizeObserver(() => { if (pose) draw(); }).observe(byId('canvas'));
 buildFamilies();
 restoreProject();

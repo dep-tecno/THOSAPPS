@@ -61,8 +61,11 @@
     { id: 'maze', label: 'Laberint de murs', shortLabel: 'Laberint', image: 'maze.jpeg', theme: 'maze', start: [50,400,0], walls: mazeWalls },
     { id: 'shape', label: 'Traçador de figures', shortLabel: 'Figures', image: 'shape.jpeg', theme: 'paper', start: [120, 330, 0] },
     { id: 'art', label: 'Llenç artístic', shortLabel: 'Art', image: 'art.jpeg', theme: 'paper', start: [120, 330, 0] },
-    { id: 'rover', label: 'Rescat del rover', shortLabel: 'Rover', image: 'rover.jpeg', theme: 'moon', start: [75, 345, 0], walls: [
-      { x: 255, y: 190, width: 65, height: 65 }, { x: 430, y: 295, width: 70, height: 65 },
+    { id:'rover', label:'Rescat del rover', shortLabel:'Rover', image:true, theme:'moon', start:[80,220,0],
+      disc:{x:360,y:220,radius:21,angle:0,roll:0},target:{x:560,y:220,radius:38},walls:[
+      {x:92,y:88,radius:42,feature:'lander'}, {x:542,y:92,radius:55,feature:'habitat'},
+      {x:350,y:104,radius:58,feature:'crater'}, {x:196,y:292,radius:42,feature:'crater'},
+      {x:438,y:304,radius:46,feature:'crater'}, {x:222,y:118,radius:31,feature:'rocks'},
     ] },
     { id: 'mars', label: 'Expedició a Mart', shortLabel: 'Mart', image: 'mars.jpeg', theme: 'mars', start: [96, 344, 0], walls: [
       { x: 320, y: 232, radius: 61 }, { x: 520, y: 120, radius: 24 },
@@ -104,6 +107,7 @@
   const reefDock={type:'park',hint:'Atura’t dins del cercle de destinació.'};
   const reefBeacon={type:'ledOn',hint:'Encén els dos LED al far per obrir el pas.'};
   const reefGate=(x,y,unlock,vertical=true)=>({x,y,unlock,width:vertical?12:48,height:vertical?52:12});
+  const deliverRover={type:'deliver',hint:'Empeny el rover fins que quedi sencer dins del taller verd.'};
   missions.push(
     { id: 'maze-turn', map: 'maze', label: '1 · El primer revolt', objective: 'Gira al final del passadís i atura’t a la bandera.', goal: [230,310], budget: 3 },
     { id: 'maze-sensor', map: 'maze', label: '2 · Fre automàtic', start: [50,40,0], objective: 'Atura’t a la balisa amb «Avança fins a un obstacle».', goal: [206,40], requireSensor: true, budget: 1 },
@@ -134,8 +138,38 @@
     { id: 'shape-square', map: 'shape', label: 'Traça un quadrat', objective: 'Traça un quadrat de 60 cm de costat. Passa pels quatre vèrtexs en ordre i torna a la sortida.', route: [[120, 90, '1'], [360, 90, '2'], [360, 330, '3'], [120, 330, '4']], trace: true },
     { id: 'art-house', map: 'art', label: 'Dibuixa una casa', objective: 'Uneix els punts en ordre per dibuixar el contorn d’una casa.', route: [[120, 125, '1'], [300, 45, '2'], [480, 125, '3'], [480, 330, '4'], [120, 330, '5']], trace: true },
     { id: 'art-stars', map: 'art', label: 'Mapa de constel·lacions', objective: 'Uneix les estrelles numerades i observa el dibuix del rastre.', route: [[220, 95, '1'], [390, 125, '2'], [535, 75, '3'], [470, 315, '4']], trace: true },
-    { id: 'rover-beacons', map: 'rover', label: 'Revisa les balises', objective: 'Visita les tres balises en ordre i evita les roques.', route: [[165, 115, '1'], [370, 75, '2'], [540, 345, '3']], avoidWalls: true },
-    { id: 'rover-base', map: 'rover', label: 'Torna a la base', objective: 'Arriba a la base sense topar amb les roques.', goal: [555, 95], avoidWalls: true },
+    {id:'rover-landing',map:'rover',label:'1 · Allunatge',budget:1,goal:[240,220],
+      objective:'Avança 40 cm des de la base lunar i atura’t a la bandera.'},
+    {id:'rover-craters',map:'rover',label:'2 · Camp de cràters',budget:5,start:[80,380,0],avoidWalls:true,
+      route:[[304,380,'1'],[304,220,'2'],[80,220,'flag']],
+      objective:'Passa per 1 i 2 i atura’t a la bandera sense tocar cap cràter.'},
+    {id:'rover-sos',map:'rover',label:'3 · Senyal de socors',budget:1,goal:[276,220],requireSensor:true,
+      objective:'Localitza el rover que parpelleja. Atura’t davant seu amb «Avança fins a un obstacle».'},
+    {id:'rover-network',map:'rover',label:'4 · Xarxa de comunicacions',shortLabel:'4 · Xarxa',budget:3,start:[80,380,0],
+      route:[[240,380,'1'],[400,380,'2'],[560,380,'3']],
+      objective:'Envia un bip a cadascuna de les tres antenes en ordre. Busca el patró que es repeteix.',
+      tasks:[1,2,3].map(n=>({type:'beep',hint:'Fes un bip a l’antena '+n+'. Estan separades 40 cm.'}))},
+    {id:'rover-solar',map:'rover',label:'5 · Energia solar',budget:4,start:[80,380,-Math.PI/2],
+      route:[[80,300,'sun'],[80,220,'led']],
+      objective:'Al sol, espera llum més intensa a la dreta. Fes servir el control de llum. A la base, encén els dos LED.',
+      tasks:[{type:'waitLight',option:'right',hint:'Al sol, espera llum a la dreta i prem el control de llum dret.'},
+        {type:'ledOn',hint:'Encén tots dos LED al centre de la base.'}],bothLeds:true},
+    {id:'rover-dock',map:'rover',label:'6 · Acoblament lunar',budget:2,tolerance:4,
+      route:[[320,220,'1'],[260,220,'2']],
+      objective:'Avança fins al rover sense desplaçar-lo i recula fins a 2. Usa centímetres. Marge d’1 cm.',
+      tasks:[{type:'distance',option:'forward',hint:'Avança en cm fins al punt 1, just darrere del rover.'},
+        {type:'distance',option:'backward',hint:'Recula en cm fins al centre del punt 2.'}]},
+    {id:'rover-rescue',map:'rover',label:'7 · Rescat del rover',budget:4,
+      route:[[280,220,'signal'],[560,220,'bay']],discGoal:true,
+      objective:'A la balisa, si detectes el rover, fes un bip. Empeny-lo fins al taller verd.',
+      tasks:[{type:'beep',obstacle:true,hint:'A la balisa, comprova si hi ha un obstacle i fes el bip dins d’«Aleshores».'},deliverRover]},
+    {id:'rover-return',map:'rover',label:'8 · Retorn a la base',budget:7,start:[80,380,-Math.PI/2],battery:12,
+      route:[[80,300,'led'],[276,220,'signal'],[560,220,'bay'],[80,220,'flag']],discGoal:true,
+      objective:'Encén els dos LED a la fita, detecta el rover amb el sensor, empeny-lo al taller i recula fins a la bandera en 12 s.',
+      gates:[{x:192,y:220,width:12,height:54,unlock:1}],
+      tasks:[{type:'ledOn',hint:'Encén els dos LED a la primera fita per obrir la barrera.'},
+        {type:'untilObstacle',hint:'Encara el rover i utilitza «Avança fins a un obstacle».'},deliverRover,
+        {type:'distance',option:'backward',hint:'Deixa el rover al taller i recula en cm fins a la bandera.'}]},
     { id: 'mars-lab', map: 'mars', label: '1 · Arriba a la base', objective: 'Atura’t al cercle de la base.', goal: [544,344], budget: 1 },
     { id: 'mars-crater', map: 'mars', label: '2 · Evita el cràter', objective: 'Voreja el cràter sense tocar-lo i atura’t a la meta.', start: [96,232,0], goal: [544,232], avoidWalls: true, budget: 6 },
     { id: 'mars-solar', map: 'mars', label: '3 · Inspecciona les plaques', objective: 'Passa pels punts 1, 2 i 3 en ordre per revisar les plaques.', route: [[208,344,'1'],[208,120,'2'],[432,120,'3']], budget: 5 },
@@ -442,6 +476,7 @@
 
   function detectsObstacle(pose, map) {
     const obstacles = [...(map.walls ?? []), ...(map.obstacle ? [map.obstacle] : []), ...(pose.gates ?? [])];
+    if(map.id==='rover' && pose.disc)obstacles.push(pose.disc);
     for (let distance = sensorOffset; distance <= sensorOffset + 48; distance += 4) {
       const x = pose.x + distance * Math.cos(pose.angle);
       const y = pose.y + distance * Math.sin(pose.angle);
@@ -573,13 +608,21 @@
         y = pose.y;
         hitWall = true;
       } else if (disc && Math.hypot(x - disc.x, y - disc.y) < 19 + disc.radius) {
-        const nextX = disc.x + x - pose.x;
-        const nextY = disc.y + y - pose.y;
+        // Only transfer the motion beyond contact, along the normal to the rover.
+        const rover=map.id==='rover';
+        const a=Math.atan2(disc.y-y,disc.x-x);
+        const nextX = rover ? x+(19+disc.radius)*Math.cos(a) : disc.x + x - pose.x;
+        const nextY = rover ? y+(19+disc.radius)*Math.sin(a) : disc.y + y - pose.y;
         if (nextX < disc.radius || nextX > width - disc.radius ||
-          nextY < disc.radius || nextY > height - disc.radius || touchesWall(nextX, nextY, disc.radius, map)) {
+          nextY < disc.radius || nextY > height - disc.radius || touchesWall(nextX, nextY, disc.radius, map, pose.gates)) {
           x = pose.x;
           y = pose.y;
+          if(rover)hitWall=true;
         } else {
+          if(rover){
+            disc.angle=a;
+            disc.roll+=Math.hypot(nextX-disc.x,nextY-disc.y)/6;
+          }
           disc.x = nextX;
           disc.y = nextY;
         }
@@ -622,12 +665,21 @@
     }
   }
 
+  function delivered(pose,map){
+    return !!pose.disc && Math.hypot(pose.disc.x-map.target.x,pose.disc.y-map.target.y)<=map.target.radius-pose.disc.radius;
+  }
+
   function checkStation(pose, mission, entry, finished) {
     const task = mission.tasks[pose.completed];
     if (!task) return;
     const [x,y] = mission.route[pose.completed];
     const inside = Math.hypot(pose.x-x,pose.y-y) <= (mission.tolerance ?? goalRadius) + 1e-6;
     const {block,path} = entry;
+    if(task.type==='deliver'){
+      if(delivered(pose,maps.find(m=>m.id===mission.map)))completeStation(pose);
+      return;
+    }
+    if(task.type==='untilObstacle' && !finished)return;
     if (task.obstacle !== undefined && block.type === 'ifElse' && block.option === 'obstacle') {
       const testHere=task.testAt ? Math.hypot(pose.x-task.testAt[0],pose.y-task.testAt[1]) <= goalRadius : inside;
       pose.decision = testHere && task.obstacle === finished ? path + (finished ? '.0.' : '.1.') : null;
@@ -655,12 +707,14 @@
 
   function succeeds(pose, mission, map, trail = []) {
     if (!mission) return false;
+    if (mission.discGoal && !delivered(pose,map))return false;
+    if (mission.id==='rover-dock' && pose.disc.roll>1e-6)return false;
     if (mission.requireSensor && !(pose.sensorStop && detectsObstacle(pose,map))) return false;
     if (mission.bothLeds && !(pose.led && pose.rightLed)) return false;
     if (mission.tasks) {
       const [x,y] = mission.route.at(-1);
       return pose.completed === mission.tasks.length && (!mission.battery || pose.seconds <= mission.battery) &&
-        Math.hypot(pose.x-x,pose.y-y) <= (mission.tolerance ?? goalRadius) + 1e-6;
+        (mission.tasks.at(-1).type==='deliver' || Math.hypot(pose.x-x,pose.y-y) <= (mission.tolerance ?? goalRadius) + 1e-6);
     }
     if (mission.checks) {
       if (pose.checks !== mission.checks.length) return false;
@@ -668,14 +722,14 @@
       if (!mission.goal) return true;
     }
     if (mission.id === 'line-stop') return !!pose.followed && !pose.hitWall;
-    if ((mission.map === 'maze' || mission.map === 'coral') && mission.route) {
+    if (['maze','coral','rover'].includes(mission.map) && mission.route) {
       const [x,y] = mission.route.at(-1);
       if (Math.hypot(pose.x-x,pose.y-y) > goalRadius) return false;
     }
     if (mission.avoidWalls && pose.hitWall) return false;
     if (mission.battery && (pose.seconds > mission.battery || Math.hypot(pose.x-mission.route.at(-1)[0],pose.y-mission.route.at(-1)[1])>goalRadius)) return false;
     if (mission.sensorFinish && (!pose.sensorStop || !detectsObstacle(pose,map) || Math.hypot(pose.x-mineralRoute.at(-1)[0],pose.y-mineralRoute.at(-1)[1])>goalRadius)) return false;
-    if (mission.discGoal) return !!pose.disc && Math.hypot(pose.disc.x - map.target.x, pose.disc.y - map.target.y) <= map.target.radius - pose.disc.radius;
+    if (mission.discGoal) return true;
     if (mission.route) {
       return routeProgress([...trail, pose], mission) === mission.route.length;
     }
@@ -691,7 +745,7 @@
     return [{ type: 'forward', value: 2 }, { type: 'left', value: 90 }, { type: 'forward', value: 1.5 }];
   }
 
-  const model = { maps, missions, families, commands, width, height, goalRadius, pixelsPerCm, mazeLevels, randomMaze, executionEntries, executionSteps, startFor, initialPose, detectsLine, detectsObstacle, themeFor, routeProgress, duration, advance, signal, lightSide, recordStep, succeeds, example };
+  const model = { maps, missions, families, commands, width, height, goalRadius, pixelsPerCm, mazeLevels, randomMaze, executionEntries, executionSteps, startFor, initialPose, detectsLine, detectsObstacle, delivered, themeFor, routeProgress, duration, advance, signal, lightSide, recordStep, succeeds, example };
   if (typeof module !== 'undefined') module.exports = model;
   else window.robotModel = model;
 })();
