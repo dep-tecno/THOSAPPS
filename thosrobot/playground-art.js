@@ -39,14 +39,6 @@
         add(rect(540,125,62,54,'#384b54','#6ce5d2',4), circle(370,75,25,'#4d6870','#6ce5d2',4),
           path([[0,220],[640,220]],'#93a1a8',3,[14,10]));
         break;
-      case 'coral':
-        style = 'sea'; floor = '#d7e4d7'; tile = '#b7d8d1'; sky = ['#125575','#3da1b3','#9bdad7'];
-        add(rect(320,220,590,395,'#e8e4c9','#8ec9c2',6));
-        for (const [x,y,color] of [[70,100,'#e48788'],[150,75,'#906ab7'],[545,100,'#efad77'],[550,370,'#ac78a5'],[85,380,'#74ad91']]) {
-          add(circle(x,y,24,color,'#6b8d84',3),path([[x,y+15],[x-13,y-12],[x-24,y-25]],color,5),path([[x,y+12],[x+17,y-13],[x+24,y-21]],color,5));
-        }
-        for (const [x,y] of [[100,180],[505,240],[345,390]]) add(circle(x,y,5,'#b4edf0','#5ba8b5'));
-        break;
       case 'disk':
         style = 'paper'; floor = '#f7fafb'; tile = '#dce8ee';
         for (const [x,y,color] of [[100,95,'#df5f6c'],[100,345,'#df5f6c'],[335,95,'#57b679'],[545,95,'#57b679'],[335,345,'#4f91d0'],[545,345,'#4f91d0']]) add(ring(x,y,33,color,8));
@@ -131,15 +123,9 @@
         context.beginPath();context.ellipse(x,y,4+index%7,2+index%3,index*.7,0,Math.PI*2);
         context.fillStyle=index%2?'#e7a47a55':'#7b483c33';context.fill();
       }
-    } else if (art.style === 'sea') {
-      for(let y=20;y<440;y+=46) {
-        context.beginPath();context.moveTo(0,y);
-        for(let x=0;x<=640;x+=20) context.lineTo(x,y+5*Math.sin(x/35+y/23));
-        context.strokeStyle='#78bdc566';context.lineWidth=4;context.stroke();
-      }
     }
     art.shapes.forEach((shape) => drawShape2D(context,shape));
-    context.strokeStyle = map.theme === 'sea' ? '#3c919d' : '#71818c';
+    context.strokeStyle = '#71818c';
     context.lineWidth = 4;
     context.strokeRect(2,2,636,436);
   }
@@ -148,7 +134,6 @@
     const art=layout(map);
     for(let x=0;x<640;x+=55) for(let y=0;y<440;y+=55) {
       const color=art.style==='sand' ? ((x/55+y/55)%2 ? art.floor : art.tile) :
-        art.style==='sea' ? (y/55%2 ? art.floor : art.tile) :
           art.style==='paper' ? art.floor : ((x/55+y/55)%2 ? art.floor : art.tile);
       polygon3D([[x,y],[x+55,y],[x+55,y+55],[x,y+55]],color);
     }

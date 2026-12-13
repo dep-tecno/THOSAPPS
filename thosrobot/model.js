@@ -68,8 +68,10 @@
       { x: 320, y: 232, radius: 61 }, { x: 520, y: 120, radius: 24 },
       { x: 100, y: 55, radius: 25 }, { x: 465, y: 270, radius: 21 },
     ] },
-    { id: 'coral', label: 'Escull de corall', shortLabel: 'Corall', image: 'coral.jpeg', theme: 'sea', start: [75, 345, 0], walls: [
-      { x: 240, y: 250, width: 75, height: 65 }, { x: 415, y: 185, width: 80, height: 75 },
+    { id:'coral', label:'Escull de corall', shortLabel:'Corall', image:true, theme:'sea', start:[80,360,0], walls:[
+      {x:124,y:128,radius:34,feature:'fan'}, {x:312,y:144,radius:40,feature:'garden'},
+      {x:176,y:288,radius:40,feature:'sponge'}, {x:552,y:80,radius:48,feature:'cave'},
+      {x:484,y:296,radius:46,feature:'wreck'},
     ] },
     { id: 'castle', label: 'Castell medieval', shortLabel: 'Castell', image: true, theme: 'castle', start: [76,348,-Math.PI/2], walls: [
       {x:320,y:8,width:640,height:16},{x:320,y:432,width:640,height:16},
@@ -99,6 +101,9 @@
   const lowerBridge={type:'beep',hint:'Fes un bip a la nota musical per abaixar el pont.'};
   const takeKey={type:'pickup',hint:'Passa per damunt de la clau daurada per obrir la porta.'};
   const finishCastle={type:'park',hint:'Atura’t dins del cercle final.'};
+  const reefDock={type:'park',hint:'Atura’t dins del cercle de destinació.'};
+  const reefBeacon={type:'ledOn',hint:'Encén els dos LED al far per obrir el pas.'};
+  const reefGate=(x,y,unlock,vertical=true)=>({x,y,unlock,width:vertical?12:48,height:vertical?52:12});
   missions.push(
     { id: 'maze-turn', map: 'maze', label: '1 · El primer revolt', objective: 'Gira al final del passadís i atura’t a la bandera.', goal: [230,310], budget: 3 },
     { id: 'maze-sensor', map: 'maze', label: '2 · Fre automàtic', start: [50,40,0], objective: 'Atura’t a la balisa amb «Avança fins a un obstacle».', goal: [206,40], requireSensor: true, budget: 1 },
@@ -159,8 +164,35 @@
         {type:'ledOn',hint:'Encén tots dos LED dins la segona fita.'},
         {type:'park',hint:'Amb les dues barreres obertes, atura’t al cercle de la base.'},
       ] },
-    { id: 'coral-route', map: 'coral', label: 'Inspecciona el corall', objective: 'Visita els punts 1 i 2 sense tocar l’escull.', route: [[180, 95, '1'], [525, 335, '2']], avoidWalls: true },
-    { id: 'coral-exit', map: 'coral', label: 'Sortida de l’escull', objective: 'Travessa l’escull i arriba a la sortida.', goal: [555, 90], avoidWalls: true },
+    {id:'coral-dive',map:'coral',label:'1 · Primera immersió',budget:1,goal:[240,360],
+      objective:'Surt de la base i avança 40 cm fins a la boia.'},
+    {id:'coral-reef',map:'coral',label:'2 · Entre coralls',budget:5,avoidWalls:true,
+      route:[[240,360,'1'],[240,220,'2'],[400,220,'buoy']],
+      objective:'Passa per 1 i 2 en ordre i atura’t a la boia sense tocar els esculls.'},
+    {id:'coral-cave',map:'coral',label:'3 · La cova submarina',budget:1,start:[240,80,0],goal:[440,80],requireSensor:true,
+      objective:'Atura’t davant de la cova amb «Avança fins a un obstacle».'},
+    {id:'coral-samples',map:'coral',label:'4 · Mostres del fons marí',shortLabel:'4 · Mostres',budget:3,start:[80,220,0],
+      objective:'Pren tres mostres en ordre amb un bip a cada petxina. Busca el patró que es repeteix.',
+      route:[[240,220,'1'],[400,220,'2'],[560,220,'3']],
+      tasks:[1,2,3].map(n=>({type:'beep',hint:'Fes un bip a la petxina '+n+'. Entre petxines hi ha 40 cm.'}))},
+    {id:'coral-light',map:'coral',label:'5 · El far submarí',budget:4,start:[560,360,-Math.PI/2],
+      objective:'Encén els dos LED al far per obrir la barrera. Atura’t a la boia.',
+      route:[[560,220,'light'],[240,220,'buoy']],tasks:[reefBeacon,reefDock],gates:[reefGate(440,220,1)]},
+    {id:'coral-wreck',map:'coral',label:'6 · El vaixell enfonsat',budget:2,start:[400,80,Math.PI/2],tolerance:4,
+      objective:'Avança fins al cofre i recula fins a l’àncora. Fes servir centímetres. Marge d’1 cm a cada centre.',
+      route:[[400,300,'chest'],[400,220,'anchor']],tasks:[
+        {type:'distance',option:'forward',hint:'Avança en cm fins al centre del cofre.'},
+        {type:'distance',option:'backward',hint:'Recula en cm fins al centre de l’àncora.'}]},
+    {id:'coral-turtle',map:'coral',label:'7 · Rescat de la tortuga',shortLabel:'7 · Rescat',budget:4,start:[240,220,0],
+      objective:'A la tortuga, si detectes la xarxa, fes un bip per alliberar-la. Acompanya-la fins a la boia.',
+      route:[[400,220,'turtle'],[560,220,'buoy']],gates:[reefGate(456,220,1)],
+      tasks:[{type:'beep',obstacle:true,hint:'Davant la xarxa, comprova si hi ha un obstacle i fes el bip dins d’«Aleshores».'},reefDock]},
+    {id:'coral-oxygen',map:'coral',label:'8 · Oxigen limitat',budget:9,battery:9,start:[400,80,Math.PI/2],
+      objective:'Fes un bip a la petxina, encén els dos LED al far i recull la bombona. Torna a la base en 9 s.',
+      route:[[400,220,'shell'],[240,220,'light'],[240,360,'air'],[80,360,'base']],
+      gates:[reefGate(320,220,1),reefGate(240,292,2,false)],
+      tasks:[{type:'beep',hint:'Fes un bip a la petxina per obrir el primer pas.'},reefBeacon,
+        {type:'pickup',hint:'Passa per damunt de la bombona abans de tornar a la base.'},reefDock]},
     {id:'castle-arrival',map:'castle',label:'1 · El primer portal',budget:1,start:[76,220,0],goal:[236,220],
       objective:'Travessa el portal obert i atura’t a la bandera, abans del fossat.'},
     {id:'castle-light',map:'castle',label:'2 · La reixa del sol',budget:4,
@@ -636,7 +668,7 @@
       if (!mission.goal) return true;
     }
     if (mission.id === 'line-stop') return !!pose.followed && !pose.hitWall;
-    if (mission.map === 'maze' && mission.route) {
+    if ((mission.map === 'maze' || mission.map === 'coral') && mission.route) {
       const [x,y] = mission.route.at(-1);
       if (Math.hypot(pose.x-x,pose.y-y) > goalRadius) return false;
     }

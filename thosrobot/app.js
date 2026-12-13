@@ -486,7 +486,8 @@ function tick(time) {
   if (expired) {
     current = undefined;
     halt();
-    status(map.id==='castle' ? 'S’ha acabat el temps. Prova un recorregut més curt.' : 'Bateria esgotada. Prova un camí més curt.');
+    status(map.id==='coral' ? 'S’ha acabat l’oxigen. Prova un camí més curt.' :
+      map.id==='castle' ? 'S’ha acabat el temps. Prova un recorregut més curt.' : 'Bateria esgotada. Prova un camí més curt.');
     return;
   }
   if (stepDone) {
@@ -517,6 +518,7 @@ function tick(time) {
       else if (mission?.avoidWalls && pose.hitWall) status('Has tocat un mur. Reinicia i prova un altre recorregut.');
       else if (map.id==='castle' && mission) status('Atura’t dins del cercle de la bandera.');
       else if (mission?.requireSensor) status('Acaba dins la balisa amb «Avança fins a un obstacle».');
+      else if (map.id==='coral' && mission) status('Segueix les fites en ordre i atura’t dins del cercle de la boia.');
       else if (map.id === 'maze' && mission?.route && model.routeProgress([...trail,pose],mission) === mission.route.length) {
         status(mission.bothLeds ? 'Acaba a la T amb tots dos LED encesos.' : 'Atura’t dins de l’última fita.');
       }
@@ -595,6 +597,17 @@ function marker(x, y, label, fill, radius) {
   context.fillText(label, x, y - radius - 7);
 }
 
+// Animate marine life independently of program execution and the oxygen clock.
+let seaFrame=0, lastSeaFrame=0;
+const stillWater=matchMedia('(prefers-reduced-motion: reduce)');
+function animateSea(time) {
+  seaFrame=0;
+  if (playing || map.id!=='coral' || track.hidden || document.hidden || stillWater.matches ||
+      byId('camera-view').getAttribute('aria-pressed')!=='true') return;
+  if (time-lastSeaFrame<50) seaFrame=requestAnimationFrame(animateSea);
+  else {lastSeaFrame=time;draw();}
+}
+
 function draw() {
   const canvas = byId('canvas');
   const bounds = canvas.getBoundingClientRect();
@@ -605,18 +618,19 @@ function draw() {
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   const maze = map.id === 'maze';
   const castle = map.id === 'castle';
-  const customView = maze ? window.mazeView : castle ? window.castleView : map.id === 'mars' ? window.marsView : null;
+  const coral = map.id === 'coral';
+  const customView = maze ? window.mazeView : castle ? window.castleView : coral ? window.coralView : map.id === 'mars' ? window.marsView : null;
   const progress = mission?.tasks ? pose.completed : mission?.sensorFinish ? pose.samples ?? 0 :
     customView && mission?.route ? model.routeProgress([...trail,pose],mission) : 0;
   if (customView && mission) {
     const goals = mission.route ? ' · ' + progress + '/' + mission.route.length : '';
-    const battery = mission.battery ? (castle ? ' · ⏳ ' : ' · 🔋 ') + Math.max(0,mission.battery-(pose.seconds||0)).toFixed(1) + ' s' : '';
+    const battery = mission.battery ? (coral ? ' · O₂ ' : castle ? ' · ⏳ ' : ' · 🔋 ') + Math.max(0,mission.battery-(pose.seconds||0)).toFixed(1) + ' s' : '';
     const message = mission.objective + goals + battery;
     if (byId('objective').textContent !== message) byId('objective').textContent = message;
   }
   const chase = byId('camera-view').getAttribute('aria-pressed') === 'true';
   const compass = byId('maze-compass');
-  compass.hidden = !(maze || castle) || !mission || chase;
+  compass.hidden = !(maze || castle || coral) || !mission || chase;
   if (!compass.hidden) {
     const [x,y] = mission.route?.[Math.min(progress,mission.route.length-1)] ?? mission.goal;
     const distance = Math.hypot(x-pose.x,y-pose.y);
@@ -630,7 +644,10 @@ function draw() {
     for (const key of ['left','right']) byId('lamp-'+key).setAttribute('aria-pressed',String(side === key));
   }
   if (chase && customView) {
-    if (customView.chase(context,bounds.width,bounds.height,pose,mission,byId('trail').checked ? trail : [],progress,map)) return;
+    if (customView.chase(context,bounds.width,bounds.height,pose,mission,byId('trail').checked ? trail : [],progress,map)) {
+      if(coral && !seaFrame && !stillWater.matches) seaFrame=requestAnimationFrame(animateSea);
+      return;
+    }
     byId('camera-view').setAttribute('aria-pressed','false');
     showProjectStatus('La càmera 3D necessita WebGL. Pots continuar en vista superior.',true);
   } else if (chase) {
@@ -701,7 +718,7 @@ function draw() {
     context.setLineDash([]);
   }
   const [startX, startY] = model.startFor(map, mission);
-  if (!maze && !castle) marker(startX, startY, 'Sortida', '#cde4d2', 23);
+  if (!maze && !castle && !coral) marker(startX, startY, 'Sortida', '#cde4d2', 23);
   if (!customView && mission?.goal && !['line', 'obstacle'].includes(mission.id)) marker(...mission.goal, 'Meta', '#c4e77e', goalRadius);
   if (!customView && mission?.route) {
     const progress = model.routeProgress(trail, mission);
@@ -725,7 +742,7 @@ function draw() {
     context.moveTo(trail[0].x, trail[0].y);
     for (const point of trail.slice(1)) context.lineTo(point.x, point.y);
     context.lineTo(pose.x, pose.y);
-    context.strokeStyle = maze ? '#55f4cd' : castle ? '#60267e' : '#127e69';
+    context.strokeStyle = maze ? '#55f4cd' : castle ? '#60267e' : coral ? '#94256c' : '#127e69';
     context.lineWidth = 4;
     context.stroke();
   }
@@ -846,7 +863,7 @@ function showCatalogMissions() {
     const description = document.createElement('span');
     description.textContent = choice.objective;
     if (choice.budget) description.textContent += '  ★★ Sense topar · ★★★ ' + choice.budget + (choice.budget === 1 ? ' bloc' : ' blocs o menys') +
-      (choice.battery && board.id!=='castle' ? ' · Bateria de '+choice.battery+' s' : '');
+      (choice.battery && !['castle','coral'].includes(board.id) ? ' · Bateria de '+choice.battery+' s' : '');
     option.append(title, description);
     option.setAttribute('aria-current', String(selectedScene === choice.id));
     list.append(option);
@@ -872,7 +889,8 @@ function buildCatalog() {
     control.dataset.board = board.id;
     if (board.image) {
       const preview = document.createElement('img');
-      preview.src = board.id==='castle' ? window.castleView.preview() : `assets/playgrounds/${board.image}`;
+      preview.src = board.id==='castle' ? window.castleView.preview() :
+        board.id==='coral' ? window.coralView.preview() : `assets/playgrounds/${board.image}`;
       preview.alt = '';
       preview.loading = 'lazy';
       control.append(preview);
@@ -1176,6 +1194,8 @@ byId('camera-view').addEventListener('click', () => {
   control.title = active ? 'Torna a la vista superior 2D' : 'Activa la càmera darrere del robot';
   draw();
 });
+stillWater.addEventListener('change',()=>{if(map.id==='coral')draw();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && map.id==='coral')draw();});
 new ResizeObserver(() => { if (pose) draw(); }).observe(byId('canvas'));
 buildFamilies();
 restoreProject();

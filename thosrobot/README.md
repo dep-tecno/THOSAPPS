@@ -11,13 +11,13 @@ THOSROBOT permet a l’alumnat de 1r d’ESO programar amb blocs, simular el rec
 | Àmbit | Estat actual |
 | --- | --- |
 | Editor | 30 blocs en 5 famílies, projectes desables i execució pas a pas |
-| Catàleg | 51 missions fixes. La pista bàsica n’agrupa 10 i els 12 taulers temàtics en sumen 41. Els laberints generats es compten a part. |
-| Taulers ampliats | Laberint de murs, Expedició a Mart i Castell medieval. Cadascun té 8 missions progressives, estrelles i càmera 3D pròpia. |
-| Altres 9 taulers | Ja es poden jugar. Queda ampliar-ne les missions i treballar els gràfics de les dues vistes. |
+| Catàleg | 57 missions fixes. La pista bàsica n’agrupa 10 i els 12 taulers temàtics en sumen 47. Els laberints generats es compten a part. |
+| Taulers ampliats | Laberint de murs, Expedició a Mart, Castell medieval i Escull de corall. Cadascun té 8 missions progressives, estrelles i càmera 3D pròpia. |
+| Altres 8 taulers | Ja es poden jugar. Queda ampliar-ne les missions i treballar els gràfics de les dues vistes. |
 | Robot físic | L’enviament habitual per USB necessita Internet per compilar. S’han provat el LED esquerre i els moviments bàsics amb l’Edison V3. |
 | Lones | S’han definit l’escala i les coordenades. Queden pendents els originals d’impremta i la prova física a l’aula. |
 
-**Prioritat acordada.** Continuar amb els nou taulers pendents, les missions i els gràfics. Aprofitar els blocs actuals i dissenyar cada tauler perquè una sola lona serveixi per a totes les seves missions. La calibració automàtica queda ajornada.
+**Prioritat acordada.** Continuar amb els vuit taulers pendents, les missions i els gràfics. Aprofitar els blocs actuals i dissenyar cada tauler perquè una sola lona serveixi per a totes les seves missions. La calibració automàtica queda ajornada.
 
 ## Primera pràctica a l’aula
 
@@ -59,7 +59,7 @@ El navegador desa automàticament el programa i la pista a l’emmagatzematge lo
 | **Carrega** | Valida el fitxer abans de substituir el projecte. El format actual és la versió 1. Els límits de lectura són 256 KiB, 500 blocs i 20 nivells d’imbricació. |
 | **Neteja** | Demana confirmació, buida el programa i torna el robot a la sortida. |
 
-La posició a mitja execució, el rastre i les estrelles queden fora del fitxer. Les millors puntuacions es desen per missió al navegador. Els dos reptes provisionals de l’antic castell es van retirar amb els seus identificadors. Els fitxers vinculats a aquelles missions ja no es poden carregar.
+La posició a mitja execució, el rastre i les estrelles queden fora del fitxer. Les millors puntuacions es desen per missió al navegador. Els reptes provisionals del castell i l’escull es van retirar amb els seus identificadors. Els fitxers vinculats a aquelles missions ja no es poden carregar.
 
 ## Pista en portàtils d’11 o 12 polzades
 
@@ -69,7 +69,7 @@ La pista s’obre acoblada a la dreta, en vista superior, amb el rastre activat.
 | --- | --- |
 | **Missió** | Primer tria el tauler i després una missió o el mode lliure. Es conserva el programa i es recupera la sortida corresponent. |
 | **Desacobla** | Fa flotar la pista dins la pàgina. Es mou des de la capçalera i es redimensiona des de la cantonada. |
-| **Càmera** | Alterna el plànol i la vista baixa darrere del robot. Les càmeres de Mart, el laberint i el castell utilitzen Three.js i WebGL. Si WebGL falla, es pot continuar en 2D. |
+| **Càmera** | Alterna el plànol i la vista baixa darrere del robot. Les càmeres de Mart, el laberint, el castell i l’escull utilitzen Three.js i WebGL. Si WebGL falla, es pot continuar en 2D. |
 | **Amplia** | Ocupa la finestra. Amb `Esc` es recupera la vista anterior. |
 | **Plega** | Allibera espai per editar. **Mostra la pista** recupera el panell. |
 
@@ -93,7 +93,7 @@ Per provar el moviment continu, obre **Atura’t davant l’obstacle** i encaden
 | Llenç artístic | 2 | Casa i mapa de constel·lacions. |
 | Rescat del rover | 2 | Revisió de balises i retorn a la base. |
 | Expedició a Mart | 8 | Cràters, minerals, radar i rescat. |
-| Escull de corall | 2 | Inspecció i sortida de l’escull. |
+| Escull de corall | 8 | Mostres marines, cova, vaixell enfonsat, rescat i oxigen. |
 | Castell medieval | 8 | Reixes, pont llevadís, clau, cofres i corona. |
 | Transport de discos | 1 | Empènyer un disc fins al cercle verd. |
 | Camp de plataformes | 2 | Volta a la plataforma i tres zones de puntuació. |
@@ -103,7 +103,7 @@ Per provar el moviment continu, obre **Atura’t davant l’obstacle** i encaden
 
 Les activitats de dibuix comproven el pas pels vèrtexs en ordre. La forma dels segments es pot revisar amb **Rastre**. A Transport de discos el robot empeny el disc per contacte.
 
-### Regles dels tres taulers ampliats
+### Regles dels quatre taulers ampliats
 
 S’obté **★** per assolir la missió, **★★** per fer-ho sense topar i **★★★** si també es respecta el límit de blocs. Un bucle compta com una peça i els blocs interiors es compten una sola vegada. En un condicional es compten totes dues branques. La brúixola indica la distància en línia recta a la fita pendent, encara que calgui fer una volta. Els límits de temps corresponen a segons de simulació.
 
@@ -146,11 +146,26 @@ El plànol i la càmera comparteixen dos patis, torres, fossat i portes. La mini
 7. **El passadís secret** demana detectar la reixa i fer el bip a la branca correcta del condicional.
 8. **La corona perduda** combina els dos LED, el bip i la clau en un repte de 10 segons.
 
+### Escull de corall
+
+La base és al sud-oest. Els tres esculls, la cova i el vaixell són obstacles fixos. A la càmera submarina, els peixos, les algues i les bombolles es mouen sense activar els sensors ni consumir temps de missió. L’animació decorativa respecta la preferència de moviment reduït.
+
+1. **Primera immersió** introdueix un avanç de 40 cm fins a la boia.
+2. **Entre coralls** demana passar per dues fites en ordre i acabar a la boia sense tocar els esculls.
+3. **La cova submarina** requereix aturar-se amb el sensor d’obstacles.
+4. **Mostres del fons marí** proposa repetir un avanç i un bip per recollir tres mostres.
+5. **El far submarí** obre una barrera quan s’encenen els dos LED al far.
+6. **El vaixell enfonsat** demana avançar fins al cofre i recular fins a l’àncora amb un marge d’1 cm.
+7. **Rescat de la tortuga** requereix detectar la xarxa amb un condicional i fer el bip a la branca «Aleshores» abans d’arribar a la boia.
+8. **Oxigen limitat** combina un bip, els dos LED i la recollida d’una bombona. Cal tornar a la base en 9 segons de simulació.
+
+En una lona, les fites són mòbils. Situa les barreres a les marques de la missió i retira-les quan el robot faci el senyal corresponent.
+
 ## Lones a escala real
 
 **Una lona per tauler temàtic.** Cada superfície útil fa **160 × 110 cm** en horitzontal. Les 12 lones sumen **21,12 m²**. Al simulador, 640 × 440 unitats equivalen a 4 unitats per centímetre. Cada quadrat de la pista bàsica fa 5 cm. El zoom i la mida del panell només afecten la visualització.
 
-La guia de muntatge indica les sortides, orientacions, fites i obstacles de les 41 missions temàtiques. El centre de cada element es mesura en centímetres des de l’esquerra i des de dalt. Per exemple, els tres cofres del castell estan a 59, 99 i 139 cm de l’esquerra, tots a 55 cm del marge superior. Això permet repetir tres vegades el mateix avanç de 40 cm des de la sortida situada a 19 cm.
+La guia de muntatge indica les sortides, orientacions, fites i obstacles de les 47 missions temàtiques. El centre de cada element es mesura en centímetres des de l’esquerra i des de dalt. Per exemple, els tres cofres del castell estan a 59, 99 i 139 cm de l’esquerra, tots a 55 cm del marge superior. Això permet repetir tres vegades el mateix avanç de 40 cm des de la sortida situada a 19 cm.
 
 | Part | Preparació |
 | --- | --- |
@@ -191,7 +206,7 @@ La compilació sense Internet és experimental. La prova del LED està pendent d
 | [model.js](model.js) | Blocs, geometria, missions, generador de laberints, sensors, moviment i condicions d’èxit. |
 | [project.js](project.js) | Format dels projectes i validació de les dades. |
 | [playground-art.js](playground-art.js) i [camera.js](camera.js) | Gràfics i perspectiva dels taulers amb representació general. |
-| [maze.js](maze.js), [mars.js](mars.js), [castle.js](castle.js) i [castle-3d.js](castle-3d.js) | Plànols, mecanismes i càmeres dels tres taulers ampliats. |
+| [maze.js](maze.js), [mars.js](mars.js), [castle.js](castle.js), [castle-3d.js](castle-3d.js), [coral.js](coral.js) i [coral-3d.js](coral-3d.js) | Plànols, mecanismes i càmeres dels quatre taulers ampliats. |
 | [edison-3d.js](edison-3d.js) | Model compartit del robot, rodes i LED. |
 | [edison.js](edison.js) | Generació d’EdPy, compilació externa i transferència per USB. |
 
@@ -199,13 +214,13 @@ La compilació sense Internet és experimental. La prova del LED està pendent d
 
 1. Definir els elements permanents i les peces mòbils abans de dibuixar. Mantenir l’àrea útil de 160 × 110 cm.
 2. Fer coincidir la geometria de les dues vistes, les col·lisions, el sensor virtual i la futura lona. Separar les accions del robot de les que simula la pista.
-3. Preparar missions progressives amb sortida, orientació, enunciat, condició d’èxit i pistes per corregir els errors. Els tres taulers ampliats ofereixen un model de vuit reptes.
+3. Preparar missions progressives amb sortida, orientació, enunciat, condició d’èxit i pistes per corregir els errors. Els quatre taulers ampliats ofereixen un model de vuit reptes.
 4. Comprovar una solució amb els blocs disponibles i casos que han de fallar. Revisar **Reinicia**, **Pas a pas**, el mode lliure i el projecte desat.
 5. Actualitzar els recomptes, les proves, la guia de muntatge i la documentació del projecte.
 
 ### Proves locals
 
-**Resultat del 13 de desembre de 2026.** Les set proves locals han passat. Cobreixen els blocs, la generació d’EdPy, els projectes, les missions, les escenes 3D sense GPU i la simulació de la càrrega USB del LED. Als portàtils d’aula queda comprovar l’ús del ratolí tàctil, la visibilitat del tauler sencer al costat dels blocs i la fluïdesa de la càmera.
+**Resultat del 13 de desembre de 2026.** Les vuit proves locals han passat. Cobreixen els blocs, la generació d’EdPy, els projectes, les missions, les escenes 3D sense GPU i la simulació de la càrrega USB del LED. Als portàtils d’aula queda comprovar l’ús del ratolí tàctil, la visibilitat del tauler sencer al costat dels blocs i la fluïdesa de la càmera.
 
 ## Referències del projecte
 
