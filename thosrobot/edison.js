@@ -34,15 +34,50 @@
     if (!program.length) throw new Error('Afegeix un bloc al programa.');
     if (!Object.hasOwn(turnSpeeds, turnSpeed)) throw new Error('Tria una velocitat de gir vàlida.');
     const instructions = [];
-    const contains = (sequence, type) => sequence.some(b => b.type === type || (b.children && contains(b.children, type)));
+    const contains = (sequence, type) => sequence.some(b => b.type === type ||
+      (b.children && contains(b.children, type)) || (b.otherwise && contains(b.otherwise, type)));
     const variableSpeed = contains(program, 'setSpeed');
     const speed = variableSpeed ? 'driveSpeed' : 'Ed.SPEED_5';
     const lineSpeed = variableSpeed ? 'lineSpeed' : 'Ed.SPEED_3';
     if (variableSpeed) instructions.push('driveSpeed = Ed.SPEED_5', 'lineSpeed = Ed.SPEED_3');
+    function body(sequence, depth, watching) {
+      const start = instructions.length;
+      emit(sequence, depth + 1, watching);
+      if (start === instructions.length) instructions.push('pass');
+      for (let i = start; i < instructions.length; i++) instructions[i] = '    ' + instructions[i];
+    }
     function emit(sequence, depth = 0, watching = false) {
       for (const [index, block] of sequence.entries()) {
         const command = commands[block.type];
         if (command?.options && !Object.hasOwn(command.options, block.option)) throw new Error(`Revisa el bloc «${command.label}».`);
+        if (block.type === 'distance') {
+          if (!Number.isInteger(block.value) || block.value < command.min || block.value > command.max) {
+            throw new Error('Revisa la distància en centímetres.');
+          }
+          instructions.push(`Ed.Drive(Ed.${directions[block.option]}, ${speed}, ${block.value})`);
+          continue;
+        }
+        if (block.type === 'ifElse') {
+          let condition;
+          if (block.option === 'obstacle') {
+            if (!watching) instructions.push('Ed.ObstacleDetectionBeam(Ed.ON)', 'Ed.ReadObstacleDetection()', waitInstruction(0.05));
+            instructions.push('sensorValue = Ed.ReadObstacleDetection()');
+            if (!watching) instructions.push('Ed.ObstacleDetectionBeam(Ed.OFF)');
+            condition = 'sensorValue == Ed.OBSTACLE_AHEAD';
+          } else if (block.option === 'black' || block.option === 'white') {
+            instructions.push('Ed.LineTrackerLed(Ed.ON)', waitInstruction(0.02), 'sensorValue = Ed.ReadLineState()', 'Ed.LineTrackerLed(Ed.OFF)');
+            condition = 'sensorValue == Ed.LINE_ON_' + (block.option === 'black' ? 'BLACK' : 'WHITE');
+          } else {
+            condition = 'Ed.ReadLeftLightLevel() ' + (block.option === 'lightLeft' ? '>' : '<') + ' Ed.ReadRightLightLevel()';
+          }
+          instructions.push(`if ${condition}:`);
+          body(block.children, depth, watching);
+          if (block.otherwise.length) {
+            instructions.push('else:');
+            body(block.otherwise, depth, watching);
+          }
+          continue;
+        }
         const obstacleLoop = block.type === 'repeatUntilObstacle';
         const key = block.option === 'triangle' ? 'Ed.KEYPAD_TRIANGLE' : 'Ed.KEYPAD_ROUND';
         const needsBeam = obstacleLoop || ['untilObstacle','waitObstacle','followUntilObstacle'].includes(block.type);
@@ -57,10 +92,7 @@
           } else {
             instructions.push(obstacleLoop ? 'while Ed.ReadObstacleDetection() == Ed.OBSTACLE_NONE:' : 'while True:');
           }
-          const bodyStart = instructions.length;
-          emit(block.children ?? [], depth + 1, watching || obstacleLoop);
-          if (bodyStart === instructions.length) instructions.push('pass');
-          for (let line = bodyStart; line < instructions.length; line++) instructions[line] = '    ' + instructions[line];
+          body(block.children ?? [], depth, watching || obstacleLoop);
           if (ownBeam) instructions.push('Ed.ObstacleDetectionBeam(Ed.OFF)');
           continue;
         }

@@ -29,6 +29,7 @@ let execution = [];
 let steps;
 let current;
 let dynamic;
+let lightCondition = false;
 let mission = missions[0];
 let map = maps[0];
 let selectedScene = missions[0].id;
@@ -100,14 +101,23 @@ function button(label, listener, className = '') {
 
 function sequenceAt(path) {
   let sequence = program;
-  for (const index of path) sequence = sequence[index].children;
+  for (let i=0; i<path.length; i++) {
+    const block = sequence[path[i]];
+    if (block.type !== 'ifElse') sequence = block.children;
+    else {
+      const branch = path[++i];
+      if (branch !== 0 && branch !== 1) throw new Error('Branca desconeguda.');
+      sequence = branch === 0 ? block.children : block.otherwise;
+    }
+  }
   return sequence;
 }
 
 function addBlock(type, position = program.length, parent = []) {
   if (playing || !Object.hasOwn(commands, type)) return;
   const block = { type, value: commands[type].value };
-  if (commands[type].loop) block.children = [];
+  if (commands[type].loop || type === 'ifElse') block.children = [];
+  if (type === 'ifElse') block.otherwise = [];
   if (commands[type].options) block.option = commands[type].initial ?? Object.keys(commands[type].options)[0];
   sequenceAt(parent).splice(position, 0, block);
   editProgram([...parent, position].join('.'));
@@ -210,7 +220,7 @@ function renderProgram(sequence = program, container = blocks, parent = []) {
     const command = commands[block.type];
     const row = document.createElement('li');
     row.className = `block ${command.family} ${block.type}`;
-    if (command.loop) row.classList.add('repeat');
+    if (command.loop || block.type === 'ifElse') row.classList.add('repeat');
     row.dataset.position = path;
     row.title = command.help ? command.label + '. ' + command.help : command.label;
     row.setAttribute('aria-label', command.label);
@@ -291,21 +301,29 @@ function renderProgram(sequence = program, container = blocks, parent = []) {
       actions.append(action);
     }
     row.append(actions);
-    if (command.loop) {
+    function appendBody(items, address, branch) {
       const body = document.createElement('ol');
       body.className = 'repeat-body';
-      body.dataset.parent = path;
-      body.setAttribute('aria-label', `Blocs dins de «${command.label}»`);
-      renderProgram(block.children ??= [], body, [...parent, index]);
-      if (!block.children.length) {
+      body.dataset.parent = address.join('.');
+      if (branch) body.dataset.branch = branch;
+      body.setAttribute('aria-label', branch ?? `Blocs dins de «${command.label}»`);
+      renderProgram(items, body, address);
+      if (!items.length) {
         const hint = document.createElement('li');
         hint.className = 'repeat-hint';
         hint.textContent = 'Arrossega blocs aquí';
         body.append(hint);
       }
+      row.append(body);
+    }
+    if (block.type === 'ifElse') {
+      appendBody(block.children, [...parent,index,0], 'Aleshores');
+      appendBody(block.otherwise, [...parent,index,1], 'Si no');
+    } else if (command.loop) {
+      appendBody(block.children, [...parent,index]);
       const progress = document.createElement('span');
       progress.className = 'repeat-progress';
-      row.append(body, progress);
+      row.append(progress);
     }
     container.append(row);
   });
@@ -331,6 +349,9 @@ function updateControls() {
 }
 
 function highlight(entry) {
+  for (const body of blocks.querySelectorAll('[data-branch]')) {
+    body.classList.toggle('chosen', !!entry?.path.startsWith(body.dataset.parent + '.'));
+  }
   for (const row of blocks.querySelectorAll('.block')) {
     row.classList.toggle('active', row.dataset.position === entry?.path);
     const repeat = entry?.repetitions.find((item) => item.path === row.dataset.position);
@@ -348,7 +369,7 @@ function bestScore(id) {
 }
 function stars(n) { return '★'.repeat(n) + '☆'.repeat(3-n); }
 function countBlocks(items) {
-  return items.reduce((total,b) => total + 1 + countBlocks(b.children ?? []), 0);
+  return items.reduce((total,b) => total + 1 + countBlocks(b.children ?? []) + countBlocks(b.otherwise ?? []), 0);
 }
 function finishChallenge() {
   const score = pose.hitWall ? 1 : countBlocks(program) <= mission.budget ? 3 : 2;
@@ -369,13 +390,14 @@ function reset() {
   steps = model.executionSteps(program);
   current = execution.length ? steps.next().value : undefined;
   dynamic = execution.some(entry => entry.test);
+  lightCondition = execution.some(({block}) => block.type === 'ifElse' && block.option.startsWith('light'));
   halt();
   cursor = 0;
   elapsed = 0;
   pose = model.initialPose(map, mission);
   trail = [{ x: pose.x, y: pose.y }];
   highlight();
-  status(executionError ?? (execution.length ? 'A punt per executar.' : 'Afegeix un bloc per començar.'));
+  status(executionError ?? (lightCondition ? 'Situa la llum a la pista abans d’executar.' : execution.length ? 'A punt per executar.' : 'Afegeix un bloc per començar.'));
   draw();
   if (!executionError) persistProject();
 }
@@ -407,7 +429,8 @@ function showCurrent() {
   syncInputs();
   const { type, option } = current.block;
   const command = commands[type];
-  const label = command.label + (option ? ' · ' + command.options[option] : '');
+  const label = type === 'distance' ? `${command.options[option]} ${current.block.value} cm` :
+    command.label + (option ? ' · ' + command.options[option] : '');
   if (type === 'waitLight') {
     status(label + '. Situa la llum a la pista o fes servir les fletxes.');
     return;
@@ -494,7 +517,8 @@ function tick(time) {
     }
     if (stepOnly) {
       halt();
-      status(`Pas completat. Següent bloc · ${commands[current.block.type].label}`);
+      const feedback = block.type === 'ifElse' ? (result.finished ? 'Sí → Aleshores' : 'No → Si no') : 'Pas completat';
+      status(`${feedback}. Següent bloc · ${commands[current.block.type].label}`);
       return;
     }
     showCurrent();
@@ -507,7 +531,7 @@ function syncInputs() {
   const type = entry?.block.type;
   const claps = type === 'waitDoubleClap' ? 2 : type === 'waitClap' ? 1 : 0;
   const keys = type === 'waitButton' || entry?.repetitions.some(r => r.button);
-  const lamp = type === 'waitLight';
+  const lamp = type === 'waitLight' || (lightCondition && !!current);
   byId('sensor-pad').hidden = !(claps || keys || lamp);
   byId('virtual-keys').hidden = !keys;
   byId('lamp-keys').hidden = !lamp;
@@ -525,14 +549,14 @@ for (const input of ['clap','round','triangle']) {
 }
 
 function placeLight(side) {
-  if (!playing || current.block.type !== 'waitLight') return;
+  if (byId('lamp-keys').hidden) return;
   pose.lamp = {x:pose.x - side*100*Math.sin(pose.angle), y:pose.y + side*100*Math.cos(pose.angle)};
   draw();
 }
 byId('lamp-left').addEventListener('click', () => placeLight(-1));
 byId('lamp-right').addEventListener('click', () => placeLight(1));
 byId('canvas').addEventListener('pointerdown', event => {
-  if (!playing || current.block.type !== 'waitLight' || event.button !== 0) return;
+  if (byId('lamp-keys').hidden || event.button !== 0) return;
   const bounds = event.currentTarget.getBoundingClientRect();
   const dx = event.clientX - bounds.left - bounds.width/2;
   const dy = event.clientY - bounds.top - bounds.height/2;
@@ -579,7 +603,7 @@ function draw() {
     if (byId('objective').textContent !== message) byId('objective').textContent = message;
   }
   const chase = byId('camera-view').getAttribute('aria-pressed') === 'true';
-  if (playing && current?.block.type === 'waitLight') {
+  if (!byId('lamp-keys').hidden) {
     const side = model.lightSide(pose);
     for (const key of ['left','right']) byId('lamp-'+key).setAttribute('aria-pressed',String(side === key));
   }
@@ -1047,7 +1071,8 @@ function prepareEdisonCode() {
   }
   try {
     edisonCode = window.thosEdison.programSource(program, commands, turnSpeed.value);
-    edisonStatus.textContent = execution.some(({ block }) => ['untilLine', 'followLine', 'followUntilObstacle','waitBlack','waitWhite'].includes(block.type))
+    edisonStatus.textContent = execution.some(({ block }) => ['untilLine', 'followLine', 'followUntilObstacle','waitBlack','waitWhite'].includes(block.type) ||
+      (block.type === 'ifElse' && ['black','white'].includes(block.option)))
       ? 'Programa a punt. Per detectar la línia, inicia el robot sobre una superfície blanca.'
       : 'Programa a punt per enviar.';
     if (execution.some(({block}) => ['waitClap','waitDoubleClap'].includes(block.type))) {

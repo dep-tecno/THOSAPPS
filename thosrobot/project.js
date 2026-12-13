@@ -21,7 +21,7 @@
     let count = 0;
     function clean(sequence, depth) {
       if (!Array.isArray(sequence)) throw new Error('La seqüència de blocs no és vàlida.');
-      if (depth > 20) throw new Error('Hi ha massa blocs Repeteix imbricats.');
+      if (depth > 20) throw new Error('Hi ha massa blocs de control imbricats.');
       return sequence.map((block) => {
         if (++count > 500) throw new Error('El projecte conté massa blocs.');
         if (!block || typeof block !== 'object' || !Object.hasOwn(model.commands, block.type)) {
@@ -43,11 +43,15 @@
           }
           result.option = block.option;
         }
-        if (command.loop) {
+        if (block.type === 'ifElse') {
+          result.children = clean(block.children, depth + 1);
+          result.otherwise = clean(block.otherwise, depth + 1);
+        } else if (command.loop) {
           result.children = clean(block.children, depth + 1);
         } else if (block.children !== undefined) {
           throw new Error('El projecte conté un grup de blocs no vàlid.');
         }
+        if (block.type !== 'ifElse' && block.otherwise !== undefined) throw new Error('Branca «Si no» fora de lloc.');
         if (block.type === 'ledOn' || block.type === 'ledOff') {
           const target = block.target ?? 'left';
           if (!['left', 'right', 'both'].includes(target)) throw new Error('El projecte conté un LED no vàlid.');

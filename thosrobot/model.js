@@ -128,6 +128,9 @@
   const commands = {
     forward: { family: 'motion', label: 'Avança', icon: '↑', unit: 's', value: 2, min: 0.1, max: 10, step: 0.1 },
     backward: { family: 'motion', label: 'Recula', icon: '↓', unit: 's', value: 1, min: 0.1, max: 10, step: 0.1 },
+    distance: { family:'motion', label:'Avança o recula en cm', field:'Direcció', badge:'cm',
+      options:{forward:'Avança',backward:'Recula'}, unit:'cm', value:10, min:1, max:1000, step:1,
+      help:'Cada quadrat de la pista bàsica fa 5 cm. La velocitat canvia el temps del trajecte.' },
     left: { family: 'motion', label: 'Gira a l’esquerra', icon: '↶', unit: '°', value: 90, min: 1, max: 360, step: 1 },
     right: { family: 'motion', label: 'Gira a la dreta', icon: '↷', unit: '°', value: 90, min: 1, max: 360, step: 1 },
     pivot: { family: 'motion', label: 'Gira sobre una roda', unit: '°', value: 90, min: 1, max: 360, step: 1,
@@ -140,6 +143,9 @@
     stopDrive: { family: 'motion', label: 'Atura els motors', caption: 'Atura' },
     wait: { family: 'control', label: 'Espera', icon: '◷', unit: 's', value: 1, min: 0.1, max: 10, step: 0.1 },
     repeat: { family: 'control', label: 'Repeteix', icon: '↻', unit: '×', value: 4, min: 1, max: 20, step: 1, loop: true },
+    ifElse: { family:'control', label:'Si… aleshores… si no…', field:'Condició', badge:'Si…',
+      options:{obstacle:'Obstacle', black:'Negre', white:'Blanc', lightLeft:'Llum esq.', lightRight:'Llum dreta'},
+      help:'Comprova el sensor una vegada i executa només la branca que correspon. Pots deixar-ne una de buida.' },
     forever: { family: 'control', label: 'Repeteix sempre', loop: true, caption: 'Sempre', badge: '∞' },
     repeatUntilObstacle: { family: 'control', label: 'Repeteix fins a detectar un obstacle', loop: true, caption: 'Fins a un obstacle', badge: '↻' },
     repeatUntilButton: { family: 'control', label: 'Repeteix fins a prémer un botó', loop: true, field: 'Botó per sortir del bucle', options: buttons, badge:'↻' },
@@ -161,6 +167,8 @@
     beep: { family: 'sound', label: 'Fes un bip', icon: '♪' },
   };
   const speed = 112;
+  const pixelsPerCm = 4;
+  const speedFactor = mode => ({ slow:0.55, medium:1, fast:1.5 }[mode] ?? 1);
   const sensorOffset = 16;
   const width = 640;
   const height = 440;
@@ -198,7 +206,15 @@
       for (const [index, block] of sequence.entries()) {
         const path = [...prefix, index];
         const key = path.join('.');
-        if (commands[block.type].loop) {
+        if (block.type === 'ifElse') {
+          const yes = yield {block, path:key, repetitions, test:true};
+          if (preview || yes) {
+            if (yield* visit(block.children, [...path,0], repetitions)) return true;
+          }
+          if (preview || !yes) {
+            if (yield* visit(block.otherwise, [...path,1], repetitions)) return true;
+          }
+        } else if (commands[block.type].loop) {
           const fixed = block.type === 'repeat';
           if (fixed && (!Number.isInteger(block.value) || block.value < 1 || block.value > 20)) throw new Error('El nombre de repeticions ha de ser entre 1 i 20.');
           const total = fixed ? block.value : null;
@@ -264,6 +280,8 @@
 
   function duration(block, pose) {
     switch (block.type) {
+      case 'distance': return block.value * pixelsPerCm / (speed * speedFactor(pose?.speedMode));
+      case 'ifElse': return 0;
       case 'forward':
       case 'backward':
       case 'wait': return block.value;
@@ -314,6 +332,15 @@
 
   function inputReady(pose, block, map, entry) {
     switch (block.type) {
+      case 'ifElse':
+        switch (block.option) {
+          case 'obstacle': return detectsObstacle(pose,map);
+          case 'black': return detectsLine(pose,map);
+          case 'white': return !detectsLine(pose,map);
+          case 'lightLeft': return lightSide(pose) === 'left';
+          case 'lightRight': return lightSide(pose) === 'right';
+          default: throw new Error('Condició desconeguda.');
+        }
       case 'waitBlack': return detectsLine(pose,map);
       case 'waitWhite': return !detectsLine(pose,map);
       case 'waitClap': return entry?.claps >= 1;
@@ -332,10 +359,11 @@
     let disc = pose.disc ? { ...pose.disc } : null;
     const speedMode = block.type === 'setSpeed' ? block.option : pose.speedMode;
     const follows = block.type === 'followLine' || block.type === 'followUntilObstacle';
-    const moves = follows || ['forward','backward','untilLine','untilObstacle','left','right','pivot','stopDrive','endProgram'].includes(block.type);
+    const straight = ['forward','backward','distance','untilLine','untilObstacle'].includes(block.type);
+    const moves = follows || straight || ['left','right','pivot','stopDrive','endProgram'].includes(block.type);
     const drive = block.type === 'drive' ? block.option : moves ? null : pose.drive;
     const driveMode = block.type === 'drive' ? speedMode : pose.driveMode;
-    const factor = { slow: 0.55, medium: 1, fast: 1.5 }[drive ? driveMode : speedMode] ?? 1;
+    const factor = speedFactor(drive ? driveMode : speedMode);
     const pivot = block.type === 'pivot' ? block.option : (drive === 'left' || drive === 'right') ? drive : null;
     const watches = ['waitObstacle', 'followUntilObstacle', 'repeatUntilObstacle', 'untilObstacle'].includes(block.type);
     const alreadyFound = watches && detectsObstacle(pose, map);
@@ -347,8 +375,9 @@
     if (follows) {
       angle += (detectsLine(pose, map) ? 1 : -1) * dt * 0.75 * factor;
     }
-    if (pivot || drive || follows || ['forward', 'backward', 'untilLine', 'untilObstacle'].includes(block.type)) {
-      let distance = dt * (follows ? 95 : speed) * factor * ((drive ?? block.type) === 'backward' ? -1 : 1);
+    if (pivot || drive || follows || straight) {
+      const direction = block.type === 'distance' ? block.option : drive ?? block.type;
+      let distance = dt * (follows ? 95 : speed) * factor * (direction === 'backward' ? -1 : 1);
       if (pivot) {
         angle += (pivot === 'left' ? -1 : 1) * dt * 70 * Math.PI / 180 * (drive ? factor : 1);
         distance = 40 * Math.sin(Math.abs(angle - pose.angle) / 2);
