@@ -72,6 +72,14 @@
   const cargo=(bay,x=240,required=true)=>({bay,x,y:bays[bay].y,radius:17,required});
   const barrier=(bay,x,unlock)=>({x,y:bays[bay].y,width:12,height:82,unlock});
   const lightGate={type:'ledOn',hint:'Encén els dos LED al senyal groc per obrir el pas.'};
+  const trench={x:430,y:220,width:68,height:88,kind:'deck',unlock:Infinity};
+  const siteLoad={x:160,y:360,radius:17,bay:'M',required:true};
+  const craneRoute=[[320,220,'led'],[430,220,'bridge'],[560,220,'flag']];
+  const craneTasks=[
+    {type:'ledOn',hint:'Encén els dos LED al punt groc de la grua.'},
+    {type:'pickup',hint:'Espera 1 s al comandament de la grua i travessa el pont.'},
+    {type:'park',hint:'Acaba a la bandera de l’edifici.'}
+  ];
   maps.push(
     { id: 'maze', label: 'Laberint de murs', shortLabel: 'Laberint', image: 'maze.jpeg', theme: 'maze', start: [50,400,0], walls: mazeWalls },
     { id: 'shape', label: 'Figures i art', shortLabel: 'Figures i art', image: true, theme: 'paper', start: [120, 330, 0] },
@@ -107,9 +115,19 @@
         {x:620,y:220,width:40,height:360,feature:'shelf'},
         {x:8,y:220,width:16,height:360,feature:'wall'},
       ]},
-    { id: 'tipping', label: 'Camp de plataformes', shortLabel: 'Plataformes', image: 'tipping.jpeg', theme: 'arena', start: [75, 350, 0], walls: [
-      { x: 320, y: 220, width: 120, height: 75 },
-    ] },
+    {id:'tipping',label:'Zona d’obres',shortLabel:'Obres',image:true,theme:'site',start:[60,360,0],
+      trench,bays:{M:{x:276,y:360,radius:36}},walls:[
+        {x:430,y:88,width:68,height:176,feature:'trench'},
+        {x:430,y:352,width:68,height:176,feature:'trench'},
+        {x:138,y:139,radius:42,feature:'sand'},
+        {x:92,y:287,radius:29,feature:'sand'},
+        {x:235,y:285,radius:30,feature:'sand'},
+        {x:350,y:136,radius:28,feature:'crane'},
+        {x:310,y:50,width:100,height:56,feature:'truck'},
+        {x:310,y:410,width:100,height:44,feature:'office'},
+        {x:552,y:86,width:124,height:128,feature:'building'},
+        {x:550,y:348,width:120,height:96,feature:'digger'}
+      ]},
     { id: 'spin', label: 'Camp de discos', shortLabel: 'Camp de discos', image: 'spin.jpeg', theme: 'arena', start: [75, 350, 0] },
     { id: 'slapshot', label: 'Camp de zones', shortLabel: 'Zones', image: 'slapshot.jpeg', theme: 'arena', start: [75, 350, 0], walls: [
       { x: 220, y: 220, width: 100, height: 20 }, { x: 435, y: 220, width: 100, height: 20 },
@@ -312,8 +330,32 @@
       cargo:[cargo('A'),cargo('B'),cargo('C')],route:[[160,340,'led']],tasks:[lightGate],
       gates:['A','B','C'].map(bay=>barrier(bay,380,1)),
       objective:'Encén els dos LED a la sortida. Entrega els tres discos als seus molls en 22 s. Busca el patró que es repeteix.'},
-    { id: 'tipping-cross', map: 'tipping', label: 'Volta a la plataforma', objective: 'Arriba a la meta sense tocar la plataforma central.', goal: [555, 90], avoidWalls: true },
-    { id: 'tipping-points', map: 'tipping', label: 'Tres zones de puntuació', objective: 'Visita les tres zones numerades en ordre.', route: [[170, 95, '1'], [455, 345, '2'], [555, 95, '3']], avoidWalls: true },
+    {id:'tipping-first',map:'tipping',label:'1 · Primer dia de feina',budget:1,goal:[300,360],
+      objective:'Avança 60 cm i aparca davant de la caseta de l’encarregat.'},
+    {id:'tipping-cross',map:'tipping',label:'2 · Entre muntanyes de sorra',shortLabel:'2 · Sorra',budget:5,avoidWalls:true,
+      objective:'Passa entre els dos munts de sorra petits i arriba al comandament de la grua sense topar.',
+      route:[[160,288,'1'],[320,220,'2']],tasks:[{type:'pickup',hint:'Passa pel punt 1 entre els dos munts.'},{type:'park',hint:'Acaba al punt 2, davant de la rasa.'}]},
+    {id:'tipping-inspect',map:'tipping',label:'3 · Inspecció de seguretat',shortLabel:'3 · Inspecció',budget:1,
+      objective:'Fes servir el sensor per aturar-te davant de la tanca de la rasa.',start:[160,220,0],requireSensor:true,
+      route:[[332,220,'stop']],tasks:[{type:'untilObstacle',hint:'Utilitza «Avança fins a un obstacle» de cara a la tanca.'}]},
+    {id:'tipping-load',map:'tipping',label:'4 · Transport de materials',shortLabel:'4 · Transport',budget:1,
+      objective:'Empeny la bobina de cable fins que quedi sencera dins de la zona M.',cargo:[siteLoad]},
+    {id:'tipping-crane',map:'tipping',label:'5 · La gran grua',budget:4,start:[160,220,0],
+      objective:'Encén els dos LED al punt groc, espera 1 s i passa pel pont fins a la bandera.',
+      route:craneRoute,tasks:craneTasks},
+    {id:'tipping-points',map:'tipping',label:'6 · Revisió de fonaments',shortLabel:'6 · Fonaments',budget:4,start:[60,60,0],
+      objective:'Els pilars formen un quadrat de 40 cm de costat. Fes un bip a cada pilar en ordre dins de «Repeteix».',
+      route:[[220,60,'1'],[220,220,'2'],[60,220,'3'],[60,60,'4']],
+      tasks:[1,2,3,4].map(n=>({type:'beep',inRepeat:true,hint:'Fes el bip al pilar '+n+' dins del bucle.'}))},
+    {id:'tipping-road',map:'tipping',label:'7 · Carretera tallada',budget:5,start:[140,220,0],
+      objective:'Als dos punts, si hi ha obstacle gira a la dreta. Si no, avança 50 cm. Acaba a la caseta.',
+      route:[[140,220,'?'],[340,220,'?'],[340,360,'flag']],
+      tasks:[{type:'distance',option:'forward',obstacle:false,testAt:[140,220],atEnd:[340,220],hint:'Al primer punt comprova l’obstacle i avança 50 cm dins de «Si no».'},
+        {type:'right',obstacle:true,hint:'Comprova la tanca al segon punt i gira a la dreta dins d’«Aleshores».'},
+        {type:'park',hint:'Després del gir, arriba a la bandera de la caseta.'}]},
+    {id:'tipping-open',map:'tipping',label:'8 · Inauguració del pont',shortLabel:'8 · Inauguració',budget:10,battery:14,cargo:[siteLoad],
+      objective:'Porta la bobina a M, activa la grua amb els dos LED, espera 1 s i travessa el pont fins a la bandera en 14 s.',
+      route:[[276,360,'M'],...craneRoute],tasks:[{type:'unload',hint:'Deixa tota la bobina a M i recula per sortir entre els munts.'},...craneTasks]},
     { id: 'spin-start', map: 'spin', label: 'Per on començar?', objective: 'Arriba a la zona blava amb un programa curt.', goal: [550, 95] },
     { id: 'spin-circuit', map: 'spin', label: 'Circuit de discos', objective: 'Passa per les tres zones numerades en ordre.', route: [[180, 100, '1'], [375, 320, '2'], [550, 95, '3']] },
     { id: 'slapshot-zones', map: 'slapshot', label: 'De zona en zona', objective: 'Visita les tres zones sense tocar les barreres.', route: [[170, 90, '1'], [370, 330, '2'], [550, 95, '3']], avoidWalls: true },
@@ -451,6 +493,7 @@
     return {map,mission};
   }
   const themes = {
+    site:{surround:'#564b40'},
     factory:{surround:'#0e1929'},
     castle: {surround:'#192e37'},
     maze: { surround: '#102234' },
@@ -543,6 +586,7 @@
   function initialPose(map, mission) {
     const [x, y, angle] = startFor(map, mission);
     let gates=mission?.gates;
+    if(map.trench && mission)gates=[map.trench];
     if(map.id==='castle' && !gates?.some(g=>g.kind==='secret'))gates=[...(gates??[]),castleDoor('secret',Infinity)];
     const pickups=mission?.tasks?.some(task=>task.type==='pickup')
       ? mission.tasks.map((task,i)=>task.type==='pickup'?mission.route[i]:null) : null;
@@ -775,6 +819,10 @@
     const next = { x, y, angle, led, rightLed, leftWheel, rightWheel, hitWall, disc, drive, driveMode, speedMode,
       seconds: (pose.seconds ?? 0) + dt, lamp:pose.lamp, checks:pose.checks ?? 0,
       completed:pose.completed, gates:pose.gates, decision:pose.decision, pickups:pose.pickups, opened:pose.opened,cargo:load };
+    if(map.trench && pose.craneAt!=null)next.craneAt=pose.craneAt;
+    if(next.craneAt!=null && next.seconds-next.craneAt>=1-1e-8 && next.gates?.length){
+      next.gates=[];
+    }
     const pickup=next.pickups?.[next.completed];
     if(pickup && Math.hypot(x-pickup[0],y-pickup[1])<=goalRadius)completeStation(next);
     const found = watches && (alreadyFound || detectsObstacle(next, map));
@@ -807,9 +855,14 @@
   function checkStation(pose, mission, entry, finished) {
     const task = mission.tasks[pose.completed];
     if (!task) return;
-    const [x,y] = mission.route[pose.completed];
+    const [x,y] = task.atEnd ?? mission.route[pose.completed];
     const inside = Math.hypot(pose.x-x,pose.y-y) <= (mission.tolerance ?? goalRadius) + 1e-6;
     const {block,path} = entry;
+    if(task.type==='unload'){
+      const site=maps.find(m=>m.id===mission.map);
+      if(pose.cargo.every(d=>inBay(d,site,mission)))completeStation(pose);
+      return;
+    }
     if(task.type==='deliver'){
       if(delivered(pose,maps.find(m=>m.id===mission.map)))completeStation(pose);
       return;
@@ -824,6 +877,7 @@
     if (task.option && block.option !== task.option) return;
     if (task.obstacle !== undefined && (!pose.decision || !path.startsWith(pose.decision))) return;
     if (task.type === 'ledOn' && !(pose.led && pose.rightLed)) return;
+    if (mission.map==='tipping' && task.type==='ledOn')pose.craneAt=pose.seconds??0;
     completeStation(pose);
   }
 
@@ -848,9 +902,10 @@
       return !off && next===mission.route.length;
     }
     if(mission.cargo){
-      return pose.completed===(mission.tasks?.length??0) && (!mission.battery || pose.seconds<=mission.battery) &&
-        pose.cargo.every(d=>d.required?inBay(d,map,mission):!d.moved);
+      if(!pose.cargo.every(d=>d.required?inBay(d,map,mission):!d.moved))return false;
+      if(!mission.tasks || !map.trench)return pose.completed===(mission.tasks?.length??0) && (!mission.battery || pose.seconds<=mission.battery);
     }
+    if (mission.avoidWalls && pose.hitWall) return false;
     if (mission.discGoal && !delivered(pose,map))return false;
     if (mission.id==='rover-dock' && pose.disc.roll>1e-6)return false;
     if (mission.requireSensor && !(pose.sensorStop && detectsObstacle(pose,map))) return false;
@@ -870,7 +925,6 @@
       const [x,y] = mission.route.at(-1);
       if (Math.hypot(pose.x-x,pose.y-y) > goalRadius) return false;
     }
-    if (mission.avoidWalls && pose.hitWall) return false;
     if (mission.battery && (pose.seconds > mission.battery || Math.hypot(pose.x-mission.route.at(-1)[0],pose.y-mission.route.at(-1)[1])>goalRadius)) return false;
     if (mission.sensorFinish && (!pose.sensorStop || !detectsObstacle(pose,map) || Math.hypot(pose.x-mineralRoute.at(-1)[0],pose.y-mineralRoute.at(-1)[1])>goalRadius)) return false;
     if (mission.discGoal) return true;

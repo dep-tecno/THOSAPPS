@@ -16,13 +16,6 @@
     let tile = '#dfe5e3';
     let sky = ['#d7e6f4', '#f4f6ef', '#c6d3c4'];
     switch (map.id) {
-      case 'tipping':
-        floor = '#747c86'; tile = '#69727b'; sky = ['#adb8c3','#d8e0e6','#9caab1'];
-        add(rect(75,75,120,110,'#b4545e'),rect(565,75,120,110,'#5581ad'),
-          rect(75,365,120,110,'#5581ad'),rect(565,365,120,110,'#b4545e'),
-          polygon([[255,185],[385,185],[420,250],[220,250]],'#a5a9a7','#e7c861',5));
-        for (const [x,y] of [[140,130],[500,130],[140,315],[500,315],[320,90],[320,350]]) add(ring(x,y,19,'#e7ca55',6));
-        break;
       case 'spin':
         floor = '#777f89'; tile = '#6b747e'; sky = ['#b2c2d0','#d9e2e8','#a7b3b9'];
         add(rect(90,95,140,110,'#ae4f5c'),rect(550,95,140,110,'#4c83b2'),
