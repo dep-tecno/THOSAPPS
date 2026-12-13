@@ -156,18 +156,38 @@ button:disabled { opacity: .48; cursor: default; }
   background-repeat: no-repeat;
   pointer-events: none;
 }
-.forward .pictogram { background-position: -158.86px -60.84px; }
-.backward .pictogram { background-position: -324.48px -60.84px; }
-.left .pictogram { background-position: -491.79px -60.84px; }
-.right .pictogram { background-position: -657.41px -60.84px; }
+.forward .pictogram, .drive .pictogram { background-position: -158.86px -60.84px; }
+.backward .pictogram, .drive[data-option="backward"] .pictogram { background-position: -324.48px -60.84px; }
+.left .pictogram, .pivot .pictogram, .drive[data-option="left"] .pictogram { background-position: -491.79px -60.84px; }
+.right .pictogram, .pivot[data-option="right"] .pictogram, .drive[data-option="right"] .pictogram { background-position: -657.41px -60.84px; }
+.setSpeed .pictogram { background-position: -324.48px -209.56px; }
+.stopDrive .pictogram { background-position: -158.86px -209.56px; }
 .untilLine .pictogram { background-position: -657.41px -359.97px; }
-.followLine .pictogram { background-position: -657.41px -359.97px; }
+.followLine .pictogram, .followUntilObstacle .pictogram { background-position: -657.41px -359.97px; }
 .untilObstacle .pictogram { background-position: -158.86px -359.97px; }
 .beep .pictogram { background-position: -324.48px -359.97px; }
 .wait .pictogram { background-image: url('assets/imatges_altres.jpeg'); background-position: -158.86px -211.25px; }
 .ledOn .pictogram { background-image: url('assets/imatges_llums.jpeg'); background-position: -50.7px -211.25px; }
 .ledOff .pictogram { background-image: url('assets/imatges_llums.jpeg'); background-position: -479.96px -211.25px; }
-.repeat > .pictogram { background-position: -491.79px -209.56px; }
+.repeat > .pictogram, .forever > .pictogram { background-position: -491.79px -209.56px; }
+.waitObstacle > .pictogram, .repeatUntilObstacle > .pictogram { background-image: url('assets/imatges_altres.jpeg'); background-position: -491.79px -209.56px; }
+.pictogram[data-badge]::after {
+  content: attr(data-badge);
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  padding: 1px 5px;
+  min-width: 20px;
+  text-align: center;
+  border: 2px solid #fff;
+  border-radius: 14px;
+  color: #fff;
+  background: #102b46;
+  font: 800 22px/1 system-ui, sans-serif;
+}
+.pivot .pictogram[data-badge]::after { font-size: 15px; padding: 3px 6px; }
+.followUntilObstacle .pictogram[data-badge]::after { background: #a32736; }
+.block-caption { align-self: center; text-align: center; color: #172635; font: 700 .83rem/1.1 system-ui, sans-serif; max-width: 90%; }
 .forward .pictogram, .backward .pictogram { font-size: 31px; }
 .ledOn .pictogram, .ledOff .pictogram { font-size: 26px; }
 .program { padding: 10px; background: radial-gradient(circle, #2d3347 1px, transparent 1px) 0 0 / 16px 16px, #131620; }
@@ -291,6 +311,9 @@ button:disabled { opacity: .48; cursor: default; }
 .block-parameter { display: flex; gap: 2px; align-items: center; font-size: 1.04rem; font-weight: 650; color: #172635; cursor: text; }
 .block input { width: 4em; border: 1px solid var(--tone); border-radius: 5px; padding: 3px 2px; font-size: inherit; color: #172635; background: #fffefa; }
 .led-target { width: 98px; min-height: 30px; padding: 1px; border-color: var(--tone); color: #172635; background: #fffefa; font-size: .9rem; }
+.block.pivot { grid-template-rows: 60px 31px 31px; }
+.block.pivot .pictogram { zoom: .67; }
+.block.pivot select { min-height: 26px; align-self: center; }
 .block button { min-width: 21px; min-height: 26px; padding: 0 3px; }
 .block-actions { position: absolute; top: 100%; z-index: 1; display: flex; gap: 2px; padding: 2px; border: 1px solid #76a08e; border-radius: 6px; background: #dcefe4; box-shadow: 0 4px 12px #0009; opacity: 0; pointer-events: none; }
 .block-actions button { min-width: 25px; min-height: 26px; border-color: #7da892; background: #f7fff9; color: #173a2b; font-weight: 750; }
@@ -385,6 +408,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .repeat-body { min-width: 124px; min-height: 160px; }
   .block-parameter { font-size: .95rem; }
   .led-target { width: 84px; font-size: .78rem; }
+  .block.pivot { grid-template-rows: 49px 28px 29px; }
+  .block.pivot .pictogram { zoom: .55; }
+  .block-caption { font-size: .75rem; }
 }
 @media (max-width: 1000px) {
   :root { --track-width: 340px; }

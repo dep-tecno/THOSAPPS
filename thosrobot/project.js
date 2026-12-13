@@ -37,7 +37,13 @@
           }
           result.value = value;
         }
-        if (block.type === 'repeat') {
+        if (command.options) {
+          if (typeof block.option !== 'string' || !Object.hasOwn(command.options, block.option)) {
+            throw new Error(`L’opció del bloc «${command.label}» no és vàlida.`);
+          }
+          result.option = block.option;
+        }
+        if (command.loop) {
           result.children = clean(block.children, depth + 1);
         } else if (block.children !== undefined) {
           throw new Error('El projecte conté un grup de blocs no vàlid.');

@@ -4,6 +4,7 @@
     { id: 'line', label: 'Circuit amb línia', start: [126, 255, 0], lineX: 410, lineY: null },
     { id: 'follow', label: 'Pista per seguir la línia', start: [126, 255, 0], lineX: null, lineY: 240 },
     { id: 'obstacle', label: 'Pista amb obstacle', start: [126, 255, 0], lineX: null, lineY: null, obstacle: { x: 420, y: 255, width: 28, height: 90 } },
+    { id: 'line-stop', label: 'Línia amb obstacle', start: [126, 255, 0], lineY: 240, obstacle: { x: 530, y: 240, width: 30, height: 110 } },
   ];
   const missions = [
     {
@@ -21,6 +22,11 @@
     {
       id: 'obstacle', label: 'Atura’t davant l’obstacle', map: 'obstacle',
       goal: [420, 255], objective: 'Fes avançar el robot i atura’l quan detecti l’obstacle.',
+    },
+    {
+      id: 'line-stop', label: 'Final de línia', map: 'line-stop',
+      objective: 'Segueix la línia negra fins que detectis la barrera. Atura’t i encén els dos LED.',
+      bothLeds: true, requireSensor: true,
     },
   ];
   // Seven columns and five rows. Wall coordinates also drive collision and IR sensing.
@@ -108,11 +114,24 @@
     backward: { family: 'motion', label: 'Recula', icon: '↓', unit: 's', value: 1, min: 0.1, max: 10, step: 0.1 },
     left: { family: 'motion', label: 'Gira a l’esquerra', icon: '↶', unit: '°', value: 90, min: 1, max: 360, step: 1 },
     right: { family: 'motion', label: 'Gira a la dreta', icon: '↷', unit: '°', value: 90, min: 1, max: 360, step: 1 },
+    pivot: { family: 'motion', label: 'Gira sobre una roda', unit: '°', value: 90, min: 1, max: 360, step: 1,
+      options: { left: 'Esquerra', right: 'Dreta' }, field: 'Sentit del gir', badge: '1 roda' },
+    setSpeed: { family: 'motion', label: 'Selecciona la velocitat', field: 'Velocitat',
+      options: { slow: 'Lenta', medium: 'Mitjana', fast: 'Ràpida' }, initial: 'medium' },
+    drive: { family: 'motion', label: 'Moviment continu', field: 'Direcció', badge: '∞',
+      help: 'Els motors continuen en marxa durant els blocs següents. Prova amb una espera i «Atura els motors».',
+      options: { forward: 'Avança', backward: 'Recula', left: 'Esquerra', right: 'Dreta' } },
+    stopDrive: { family: 'motion', label: 'Atura els motors', caption: 'Atura' },
     wait: { family: 'control', label: 'Espera', icon: '◷', unit: 's', value: 1, min: 0.1, max: 10, step: 0.1 },
-    repeat: { family: 'control', label: 'Repeteix', icon: '↻', unit: '×', value: 4, min: 1, max: 20, step: 1 },
+    repeat: { family: 'control', label: 'Repeteix', icon: '↻', unit: '×', value: 4, min: 1, max: 20, step: 1, loop: true },
+    forever: { family: 'control', label: 'Repeteix sempre', loop: true, caption: 'Sempre', badge: '∞' },
+    repeatUntilObstacle: { family: 'control', label: 'Repeteix fins a detectar un obstacle', loop: true, caption: 'Fins a un obstacle', badge: '↻' },
     untilLine: { family: 'sensor', label: 'Avança fins a la línia', icon: '⇥' },
     followLine: { family: 'sensor', label: 'Segueix la línia', icon: '〰', unit: 's', value: 4, min: 0.5, max: 1000, step: 0.1 },
     untilObstacle: { family: 'sensor', label: 'Avança fins a un obstacle', icon: '▣' },
+    followUntilObstacle: { family: 'sensor', label: 'Segueix la línia fins a un obstacle', caption: 'Fins a un obstacle', badge: '▥' },
+    waitObstacle: { family: 'sensor', label: 'Espera fins a detectar un obstacle', caption: 'Espera obstacle',
+      help: 'Espera sense canviar el moviment dels motors. Per frenar, afegeix «Atura els motors».' },
     ledOn: { family: 'light', label: 'Encén el LED', icon: '☀' },
     ledOff: { family: 'light', label: 'Apaga el LED', icon: '☼' },
     beep: { family: 'sound', label: 'Fes un bip', icon: '♪' },
@@ -145,27 +164,39 @@
     return next;
   }
 
-  function executionEntries(program) {
-    const entries = [];
+  // A preview visits open loops once. At run time each test yields to the UI,
+  // even when an inner loop is skipped or contains only instantaneous actions.
+  function* executionSteps(program, preview = false) {
     let visited = 0;
-    function visit(sequence, prefix, repetitions) {
-      if (++visited > 10000) throw new Error('Aquest programa té massa repeticions imbricades.');
-      sequence.forEach((block, index) => {
+    let steps = 0;
+    function* visit(sequence, prefix, repetitions) {
+      if (preview && ++visited > 10000) throw new Error('Aquest programa té massa repeticions imbricades.');
+      for (const [index, block] of sequence.entries()) {
         const path = [...prefix, index];
-        if (block.type === 'repeat') {
-          if (!Number.isInteger(block.value) || block.value < 1 || block.value > 20) throw new Error('El nombre de repeticions ha de ser entre 1 i 20.');
-          for (let count = 1; count <= block.value; count++) {
-            visit(block.children ?? [], path, [...repetitions, { path: path.join('.'), count, total: block.value }]);
+        const key = path.join('.');
+        if (commands[block.type].loop) {
+          const fixed = block.type === 'repeat';
+          if (fixed && (!Number.isInteger(block.value) || block.value < 1 || block.value > 20)) throw new Error('El nombre de repeticions ha de ser entre 1 i 20.');
+          const total = fixed ? block.value : null;
+          for (let count = 1; !fixed || count <= total; count++) {
+            const nested = [...repetitions, { path: key, count, total }];
+            if (!fixed) {
+              const found = yield { block, path: key, repetitions: nested, test: true };
+              if (block.type === 'repeatUntilObstacle' && found) break;
+            }
+            yield* visit(block.children ?? [], path, nested);
+            if (!fixed && preview) break;
           }
         } else {
-          if (entries.length >= 10000) throw new Error('Aquest programa té massa passos. Redueix les repeticions.');
-          entries.push({ block, path: path.join('.'), repetitions });
+          if (preview && ++steps > 10000) throw new Error('Aquest programa té massa passos. Redueix les repeticions.');
+          yield { block, path: key, repetitions };
         }
-      });
+      }
     }
-    visit(program, [], []);
-    return entries;
+    yield* visit(program, [], []);
   }
+
+  function executionEntries(program) { return [...executionSteps(program, true)]; }
 
   function startFor(map, mission) {
     return mission?.start ?? map.start;
@@ -196,7 +227,8 @@
   }
 
   function touchesWall(x, y, radius, map) {
-    return (map.walls ?? []).some((wall) => {
+    const walls = map.obstacle ? [...(map.walls ?? []), map.obstacle] : map.walls ?? [];
+    return walls.some((wall) => {
       if (wall.radius) return Math.hypot(x-wall.x,y-wall.y) < wall.radius + radius;
       const closestX = Math.max(wall.x - wall.width / 2, Math.min(x, wall.x + wall.width / 2));
       const closestY = Math.max(wall.y - wall.height / 2, Math.min(y, wall.y + wall.height / 2));
@@ -204,16 +236,26 @@
     });
   }
 
-  function duration(block) {
+  function duration(block, pose) {
     switch (block.type) {
       case 'forward':
       case 'backward':
       case 'wait': return block.value;
       case 'left':
       case 'right': return block.value / 140;
+      case 'pivot': return block.value / 70;
+      case 'forever':
+      case 'repeatUntilObstacle': return 0.02;
+      case 'drive':
+      case 'setSpeed':
+      case 'stopDrive': return 0;
+      case 'waitObstacle':
+      case 'followUntilObstacle': return Infinity;
       case 'untilLine': return 6;
       case 'untilObstacle': return 6;
       case 'followLine': return block.value;
+      case 'ledOn':
+      case 'ledOff': return pose?.drive ? 0 : 0.24;
       default: return 0.24;
     }
   }
@@ -223,16 +265,31 @@
     let rightLed = pose.rightLed ?? false;
     let hitWall = pose.hitWall ?? false;
     let disc = pose.disc ? { ...pose.disc } : null;
+    const speedMode = block.type === 'setSpeed' ? block.option : pose.speedMode;
+    const follows = block.type === 'followLine' || block.type === 'followUntilObstacle';
+    const moves = follows || ['forward','backward','untilLine','untilObstacle','left','right','pivot','stopDrive'].includes(block.type);
+    const drive = block.type === 'drive' ? block.option : moves ? null : pose.drive;
+    const driveMode = block.type === 'drive' ? speedMode : pose.driveMode;
+    const factor = { slow: 0.55, medium: 1, fast: 1.5 }[drive ? driveMode : speedMode] ?? 1;
+    const pivot = block.type === 'pivot' ? block.option : (drive === 'left' || drive === 'right') ? drive : null;
+    const watches = ['waitObstacle', 'followUntilObstacle', 'repeatUntilObstacle', 'untilObstacle'].includes(block.type);
+    const alreadyFound = watches && detectsObstacle(pose, map);
+    if (alreadyFound) dt = 0;
     if (block.type === 'left' || block.type === 'right') {
       angle += (block.type === 'left' ? -1 : 1) * dt * 140 * Math.PI / 180;
     }
-    if (block.type === 'followLine') {
-      angle += (detectsLine(pose, map) ? 1 : -1) * dt * 0.75;
+    if (follows) {
+      angle += (detectsLine(pose, map) ? 1 : -1) * dt * 0.75 * factor;
     }
-    if (['forward', 'backward', 'untilLine', 'untilObstacle', 'followLine'].includes(block.type)) {
-      const distance = dt * (block.type === 'followLine' ? 95 : speed) * (block.type === 'backward' ? -1 : 1);
-      x = Math.max(19, Math.min(width - 19, x + Math.cos(angle) * distance));
-      y = Math.max(19, Math.min(height - 19, y + Math.sin(angle) * distance));
+    if (pivot || drive || follows || ['forward', 'backward', 'untilLine', 'untilObstacle'].includes(block.type)) {
+      let distance = dt * (follows ? 95 : speed) * factor * ((drive ?? block.type) === 'backward' ? -1 : 1);
+      if (pivot) {
+        angle += (pivot === 'left' ? -1 : 1) * dt * 70 * Math.PI / 180 * (drive ? factor : 1);
+        distance = 40 * Math.sin(Math.abs(angle - pose.angle) / 2);
+      }
+      const heading = pivot ? (angle + pose.angle) / 2 : angle;
+      x = Math.max(19, Math.min(width - 19, x + Math.cos(heading) * distance));
+      y = Math.max(19, Math.min(height - 19, y + Math.sin(heading) * distance));
       if (touchesWall(x, y, 19, map)) {
         x = pose.x;
         y = pose.y;
@@ -255,25 +312,29 @@
       if (target === 'left' || target === 'both') led = block.type === 'ledOn';
       if (target === 'right' || target === 'both') rightLed = block.type === 'ledOn';
     }
-    const distance = (x - pose.x) * Math.cos(pose.angle) + (y - pose.y) * Math.sin(pose.angle);
     const rotation = angle - pose.angle;
+    const distance = pivot ? Math.abs(rotation) * 20 : (x - pose.x) * Math.cos(pose.angle) + (y - pose.y) * Math.sin(pose.angle);
     const leftWheel = (pose.leftWheel ?? 0) + (distance + rotation * 20) / 10;
     const rightWheel = (pose.rightWheel ?? 0) + (distance - rotation * 20) / 10;
-    const next = { x, y, angle, led, rightLed, leftWheel, rightWheel, hitWall, disc,
-      seconds: (pose.seconds ?? 0) + dt, sensorStop: block.type === 'untilObstacle' };
+    const next = { x, y, angle, led, rightLed, leftWheel, rightWheel, hitWall, disc, drive, driveMode, speedMode,
+      seconds: (pose.seconds ?? 0) + dt };
+    const found = watches && (alreadyFound || detectsObstacle(next, map));
+    next.sensorStop = found || (!!pose.sensorStop && !drive && (!moves || block.type === 'stopDrive'));
+    next.followed = pose.followed || (follows && detectsLine(next, map));
     if (map.id === 'mars') {
       next.samples = pose.samples ?? 0;
       const mineral = mineralRoute[next.samples];
       if (mineral && block.type === 'beep' && Math.hypot(x-mineral[0],y-mineral[1]) <= goalRadius) next.samples++;
     }
     return { pose: next, finished: (block.type === 'untilLine' && detectsLine(next, map)) ||
-      (block.type === 'untilObstacle' && detectsObstacle(next, map)) };
+      found };
   }
 
   function succeeds(pose, mission, map, trail = []) {
     if (!mission) return false;
     if (mission.requireSensor && !(pose.sensorStop && detectsObstacle(pose,map))) return false;
     if (mission.bothLeds && !(pose.led && pose.rightLed)) return false;
+    if (mission.id === 'line-stop') return !!pose.followed && !pose.hitWall;
     if (mission.map === 'maze' && mission.route) {
       const [x,y] = mission.route.at(-1);
       if (Math.hypot(pose.x-x,pose.y-y) > goalRadius) return false;
@@ -297,7 +358,7 @@
     return [{ type: 'forward', value: 2 }, { type: 'left', value: 90 }, { type: 'forward', value: 1.5 }];
   }
 
-  const model = { maps, missions, families, commands, width, height, goalRadius, executionEntries, startFor, initialPose, detectsLine, detectsObstacle, themeFor, routeProgress, duration, advance, succeeds, example };
+  const model = { maps, missions, families, commands, width, height, goalRadius, executionEntries, executionSteps, startFor, initialPose, detectsLine, detectsObstacle, themeFor, routeProgress, duration, advance, succeeds, example };
   if (typeof module !== 'undefined') module.exports = model;
   else window.robotModel = model;
 })();

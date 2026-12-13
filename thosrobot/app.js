@@ -26,6 +26,9 @@ let activeFamily;
 let closePaletteTimer;
 let program = [];
 let execution = [];
+let steps;
+let current;
+let dynamic;
 let mission = missions[0];
 let map = maps[0];
 let selectedScene = missions[0].id;
@@ -104,7 +107,8 @@ function sequenceAt(path) {
 function addBlock(type, position = program.length, parent = []) {
   if (playing || !Object.hasOwn(commands, type)) return;
   const block = { type, value: commands[type].value };
-  if (type === 'repeat') block.children = [];
+  if (commands[type].loop) block.children = [];
+  if (commands[type].options) block.option = commands[type].initial ?? Object.keys(commands[type].options)[0];
   sequenceAt(parent).splice(position, 0, block);
   editProgram([...parent, position].join('.'));
 }
@@ -112,6 +116,7 @@ function addBlock(type, position = program.length, parent = []) {
 function pictogram(command) {
   const icon = document.createElement('span');
   icon.className = 'pictogram';
+  if (command.badge) icon.dataset.badge = command.badge;
   icon.setAttribute('aria-hidden', 'true');
   return icon;
 }
@@ -178,7 +183,7 @@ function openPalette(tab, item) {
   for (const [type, command] of Object.entries(commands)) {
     if (command.family !== family) continue;
     const block = button('', () => addBlock(type), `palette-block ${family} ${type}`);
-    block.title = command.label;
+    block.title = command.help ? command.label + '. ' + command.help : command.label;
     block.setAttribute('aria-label', command.label);
     block.append(pictogram(command));
     block.draggable = true;
@@ -205,10 +210,29 @@ function renderProgram(sequence = program, container = blocks, parent = []) {
     const command = commands[block.type];
     const row = document.createElement('li');
     row.className = `block ${command.family} ${block.type}`;
+    if (command.loop) row.classList.add('repeat');
     row.dataset.position = path;
-    row.title = command.label;
+    row.title = command.help ? command.label + '. ' + command.help : command.label;
     row.setAttribute('aria-label', command.label);
     row.append(pictogram(command));
+    if (command.caption) {
+      const caption = document.createElement('span');
+      caption.className = 'block-caption';
+      caption.textContent = command.caption;
+      row.append(caption);
+    }
+    if (command.options) {
+      const select = document.createElement('select');
+      select.className = 'led-target';
+      select.setAttribute('aria-label', command.field);
+      for (const [value, label] of Object.entries(command.options)) select.add(new Option(label, value));
+      select.value = row.dataset.option = block.option;
+      select.addEventListener('change', () => {
+        block.option = row.dataset.option = select.value;
+        reset();
+      });
+      row.append(select);
+    }
     row.addEventListener('dragstart', (event) => {
       if (event.target.closest('.block') !== row) return;
       if (playing || event.target.closest('input, select, button')) {
@@ -267,11 +291,11 @@ function renderProgram(sequence = program, container = blocks, parent = []) {
       actions.append(action);
     }
     row.append(actions);
-    if (block.type === 'repeat') {
+    if (command.loop) {
       const body = document.createElement('ol');
       body.className = 'repeat-body';
       body.dataset.parent = path;
-      body.setAttribute('aria-label', 'Blocs dins de Repeteix');
+      body.setAttribute('aria-label', `Blocs dins de «${command.label}»`);
       renderProgram(block.children ??= [], body, [...parent, index]);
       if (!block.children.length) {
         const hint = document.createElement('li');
@@ -305,14 +329,13 @@ function updateControls() {
   for (const control of palette.querySelectorAll('button')) control.disabled = playing;
 }
 
-function highlight(index) {
-  const entry = execution[index];
+function highlight(entry) {
   for (const row of blocks.querySelectorAll('.block')) {
     row.classList.toggle('active', row.dataset.position === entry?.path);
     const repeat = entry?.repetitions.find((item) => item.path === row.dataset.position);
     row.classList.toggle('running-repeat', !!repeat);
     const progress = row.querySelector(':scope > .repeat-progress');
-    if (progress) progress.textContent = repeat ? `${repeat.count} / ${repeat.total}` : '';
+    if (progress) progress.textContent = !repeat ? '' : repeat.total ? `${repeat.count} / ${repeat.total}` : `Volta ${repeat.count}`;
   }
 }
 
@@ -342,12 +365,15 @@ function reset() {
   let executionError;
   try { execution = model.executionEntries(program); }
   catch (error) { executionError = error.message; }
+  steps = model.executionSteps(program);
+  current = execution.length ? steps.next().value : undefined;
+  dynamic = execution.some(entry => entry.test);
   halt();
   cursor = 0;
   elapsed = 0;
   pose = model.initialPose(map, mission);
   trail = [{ x: pose.x, y: pose.y }];
-  highlight(-1);
+  highlight();
   status(executionError ?? (execution.length ? 'A punt per executar.' : 'Afegeix un bloc per començar.'));
   draw();
   if (!executionError) persistProject();
@@ -360,8 +386,8 @@ function halt() {
 }
 
 function status(message) {
-  const repeats = playing ? execution[cursor]?.repetitions ?? [] : [];
-  byId('status').textContent = message + repeats.map(({count,total}) => ` · Repetició ${count}/${total}`).join('');
+  const repeats = playing ? current?.repetitions ?? [] : [];
+  byId('status').textContent = message + repeats.map(({count,total}) => ` · Repetició ${count}${total ? '/' + total : ''}`).join('');
 }
 
 function sound() {
@@ -375,9 +401,21 @@ function sound() {
   tone.stop(audio.currentTime + 0.17);
 }
 
+function showCurrent() {
+  highlight(current);
+  const { type, option } = current.block;
+  const command = commands[type];
+  const label = command.label + (option ? ' · ' + command.options[option] : '');
+  if (['waitObstacle','followUntilObstacle','repeatUntilObstacle'].includes(type) && !map.obstacle && !map.walls?.length) {
+    status('Aquesta pista no té obstacles. Prem Atura i tria una pista amb obstacles.');
+    return;
+  }
+  status(dynamic ? label : `Bloc ${cursor + 1} de ${execution.length} · ${label}`);
+}
+
 function start(singleStep) {
   if (!execution.length || playing) return;
-  if (cursor >= execution.length) reset();
+  if (!current) reset();
   if (execution.some(({block}) => block.type === 'beep') && window.AudioContext) {
     audio ??= new AudioContext();
     audio.resume().catch(() => {});
@@ -386,44 +424,50 @@ function start(singleStep) {
   previousTime = undefined;
   stepOnly = singleStep;
   updateControls();
-  highlight(cursor);
-  status(`Bloc ${cursor + 1} de ${execution.length} · ${commands[execution[cursor].block.type].label}`);
+  showCurrent();
   frame = requestAnimationFrame(tick);
 }
 
 function tick(time) {
-  const block = execution[cursor].block;
-  const duration = model.duration(block);
+  const block = current.block;
+  const duration = model.duration(block, pose);
   const dt = Math.min((time - (previousTime ?? time)) / 1000, 0.05, duration - elapsed);
   previousTime = time;
   if (elapsed === 0 && dt > 0 && block.type === 'beep') sound();
   const result = model.advance(pose, block, dt, map);
   pose = result.pose;
   const last = trail[trail.length - 1];
-  if (Math.hypot(last.x - pose.x, last.y - pose.y) >= 1.5) trail.push({ x: pose.x, y: pose.y });
+  if (Math.hypot(last.x - pose.x, last.y - pose.y) >= 1.5) {
+    trail.push({ x: pose.x, y: pose.y });
+    if (trail.length > 6000) trail.splice(0, 1000);
+  }
   elapsed += dt;
   draw();
   if (mission?.battery && pose.seconds > mission.battery) {
-    cursor = execution.length;
+    current = undefined;
     halt();
     status('Bateria esgotada. Prova un camí més curt.');
     return;
   }
   if (result.finished || elapsed >= duration - 0.00001) {
     if (['untilLine', 'untilObstacle'].includes(block.type) && !result.finished) {
-      cursor = execution.length;
+      current = undefined;
       halt();
       status(`El robot s’ha aturat perquè no ha detectat ${block.type === 'untilLine' ? 'la línia' : 'l’obstacle'} en 6 segons.`);
       return;
     }
     elapsed = 0;
     cursor += 1;
-    if (cursor >= execution.length) {
+    current = steps.next(result.finished).value;
+    if (!current) {
+      pose.drive = null;
       halt();
       if (model.succeeds(pose, mission, map, trail)) {
         if (mission.budget) finishChallenge();
         else status('Missió assolida.');
       }
+      else if (block.type === 'drive') status('Afegeix una espera després de «Moviment continu» perquè el robot tingui temps de moure’s.');
+      else if (mission?.id === 'line-stop') status('Segueix la línia, atura’t davant la barrera i encén tots dos LED.');
       else if (mission?.sensorFinish) status('Recull les tres mostres i acaba amb el sensor davant la roca.');
       else if (mission?.battery) status('Passa per les dues fites i acaba a la base.');
       else if (mission?.avoidWalls && pose.hitWall) status('Has tocat un mur. Reinicia i prova un altre recorregut.');
@@ -438,11 +482,10 @@ function tick(time) {
     }
     if (stepOnly) {
       halt();
-      status(`Pas completat. Següent bloc · ${commands[execution[cursor].block.type].label}`);
+      status(`Pas completat. Següent bloc · ${commands[current.block.type].label}`);
       return;
     }
-    highlight(cursor);
-    status(`Bloc ${cursor + 1} de ${execution.length} · ${commands[execution[cursor].block.type].label}`);
+    showCurrent();
   }
   frame = requestAnimationFrame(tick);
 }
@@ -912,7 +955,7 @@ let edisonCode;
 
 function prepareEdisonCode() {
   edisonCode = undefined;
-  turnSpeedField.hidden = !navigator.usb || !execution.some(({block}) => block.type === 'left' || block.type === 'right');
+  turnSpeedField.hidden = !navigator.usb || !execution.some(({block}) => ['left', 'right', 'pivot'].includes(block.type));
   sendLed.disabled = !navigator.usb;
   sendProgram.disabled = true;
   if (!navigator.usb) {
@@ -921,9 +964,12 @@ function prepareEdisonCode() {
   }
   try {
     edisonCode = window.thosEdison.programSource(program, commands, turnSpeed.value);
-    edisonStatus.textContent = execution.some(({ block }) => block.type === 'untilLine' || block.type === 'followLine')
+    edisonStatus.textContent = execution.some(({ block }) => ['untilLine', 'followLine', 'followUntilObstacle'].includes(block.type))
       ? 'Programa a punt. Per detectar la línia, inicia el robot sobre una superfície blanca.'
       : 'Programa a punt per enviar.';
+    if (execution.some(({block}) => ['forever','waitObstacle','followUntilObstacle','repeatUntilObstacle'].includes(block.type))) {
+      edisonStatus.textContent += ' Pot continuar indefinidament. Prem el botó quadrat de l’Edison per aturar-lo.';
+    }
     sendProgram.disabled = false;
   } catch (error) {
     edisonStatus.textContent = error.message;
