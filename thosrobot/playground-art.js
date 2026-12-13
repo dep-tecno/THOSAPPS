@@ -16,12 +16,6 @@
     let tile = '#dfe5e3';
     let sky = ['#d7e6f4', '#f4f6ef', '#c6d3c4'];
     switch (map.id) {
-      case 'maze':
-        floor = '#f2f4f1'; tile = '#e7ece9';
-        add(rect(320,220,625,425,null,'#8e9ba1',8),
-          rect(245,345,54,54,'#e3f7ef','#48a7a5'), rect(395,80,54,54,'#fce5cc','#e2a852'),
-          rect(560,345,54,54,'#e7e7fa','#9387cc'));
-        break;
       case 'shape':
         style = 'paper'; floor = '#fffefa'; tile = '#e9eef3';
         add(path([[65,70],[90,30],[115,70],[65,70]],'#6f94d0',5,[10,7]),

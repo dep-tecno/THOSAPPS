@@ -316,9 +316,9 @@ function highlight(index) {
   }
 }
 
-const marsScores = new Map();
+const missionScores = new Map();
 function bestScore(id) {
-  let score = marsScores.get(id) || 0;
+  let score = missionScores.get(id) || 0;
   try { score = Math.max(score, Number(localStorage.getItem('thosrobot.stars.' + id)) || 0); } catch {}
   return Math.min(3,score);
 }
@@ -326,10 +326,10 @@ function stars(n) { return '★'.repeat(n) + '☆'.repeat(3-n); }
 function countBlocks(items) {
   return items.reduce((total,b) => total + 1 + countBlocks(b.children ?? []), 0);
 }
-function finishMars() {
+function finishChallenge() {
   const score = pose.hitWall ? 1 : countBlocks(program) <= mission.budget ? 3 : 2;
   const best = Math.max(score,bestScore(mission.id));
-  marsScores.set(mission.id,best);
+  missionScores.set(mission.id,best);
   try { localStorage.setItem('thosrobot.stars.' + mission.id,String(best)); } catch {}
   status(stars(score) + '  Missió assolida! ' + (score===1 ? 'Prova-ho sense topar.' : score===2 ? 'Prova amb ' + mission.budget + ' blocs o menys.' : 'Repte complet!'));
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -421,12 +421,16 @@ function tick(time) {
     if (cursor >= execution.length) {
       halt();
       if (model.succeeds(pose, mission, map, trail)) {
-        if (mission.map === 'mars') finishMars();
+        if (mission.budget) finishChallenge();
         else status('Missió assolida.');
       }
       else if (mission?.sensorFinish) status('Recull les tres mostres i acaba amb el sensor davant la roca.');
       else if (mission?.battery) status('Passa per les dues fites i acaba a la base.');
       else if (mission?.avoidWalls && pose.hitWall) status('Has tocat un mur. Reinicia i prova un altre recorregut.');
+      else if (mission?.requireSensor) status('Acaba dins la balisa amb «Avança fins a un obstacle».');
+      else if (map.id === 'maze' && mission?.route && model.routeProgress([...trail,pose],mission) === mission.route.length) {
+        status(mission.bothLeds ? 'Acaba a la T amb tots dos LED encesos.' : 'Atura’t dins de l’última fita.');
+      }
       else if (mission?.route) status(`Has completat ${model.routeProgress(trail, mission)} de ${mission.route.length} fites. Continua provant!`);
       else if (mission?.discGoal) status('El disc encara no és dins del cercle verd.');
       else status('Programa acabat.');
@@ -465,19 +469,20 @@ function draw() {
   canvas.width = Math.round(bounds.width * ratio);
   canvas.height = Math.round(bounds.height * ratio);
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  const mars = map.id === 'mars';
-  const progress = mars ? model.routeProgress([...trail,pose],mission) : 0;
-  if (mars && mission) {
+  const maze = map.id === 'maze';
+  const customView = maze ? window.mazeView : map.id === 'mars' ? window.marsView : null;
+  const progress = customView ? model.routeProgress([...trail,pose],mission) : 0;
+  if (customView && mission) {
     const goals = mission.route ? ' · ' + progress + '/' + mission.route.length : '';
     const battery = mission.battery ? ' · 🔋 ' + Math.max(0,mission.battery-(pose.seconds||0)).toFixed(1) + ' s' : '';
     const message = mission.objective + goals + battery;
     if (byId('objective').textContent !== message) byId('objective').textContent = message;
   }
   const chase = byId('camera-view').getAttribute('aria-pressed') === 'true';
-  if (chase && mars) {
-    if (window.marsView.chase(context,bounds.width,bounds.height,pose,mission,byId('trail').checked ? trail : [],progress)) return;
+  if (chase && customView) {
+    if (customView.chase(context,bounds.width,bounds.height,pose,mission,byId('trail').checked ? trail : [],progress)) return;
     byId('camera-view').setAttribute('aria-pressed','false');
-    showProjectStatus('La càmera de Mart necessita WebGL. Pots continuar en vista superior.',true);
+    showProjectStatus('La càmera 3D necessita WebGL. Pots continuar en vista superior.',true);
   } else if (chase) {
     window.drawChase(context, bounds.width, bounds.height, { pose, map, mission, trail, showTrail: byId('trail').checked });
     return;
@@ -488,7 +493,7 @@ function draw() {
   const scale = Math.min(bounds.width / width, bounds.height / height);
   context.translate((bounds.width - width * scale) / 2, (bounds.height - height * scale) / 2);
   context.scale(scale, scale);
-  if (mars) window.marsView.top(context,map,mission,progress);
+  if (customView) customView.top(context,map,mission,progress);
   else if (map.image) window.playgroundArt.drawTopDown(context, map);
   else {
     context.fillStyle = theme.floor;
@@ -518,7 +523,7 @@ function draw() {
     context.lineWidth = 3;
     context.strokeRect(x - obstacleWidth / 2, y - obstacleHeight / 2, obstacleWidth, obstacleHeight);
   }
-  for (const wall of mars ? [] : map.walls ?? []) {
+  for (const wall of customView ? [] : map.walls ?? []) {
     context.fillStyle = '#0003';
     context.fillRect(wall.x - wall.width / 2 + 5, wall.y - wall.height / 2 + 5, wall.width, wall.height);
     context.fillStyle = theme.wall;
@@ -546,9 +551,9 @@ function draw() {
     context.setLineDash([]);
   }
   const [startX, startY] = model.startFor(map, mission);
-  marker(startX, startY, 'Sortida', '#cde4d2', 23);
-  if (!mars && mission?.goal && !['line', 'obstacle'].includes(mission.id)) marker(...mission.goal, 'Meta', '#c4e77e', goalRadius);
-  if (!mars && mission?.route) {
+  if (!maze) marker(startX, startY, 'Sortida', '#cde4d2', 23);
+  if (!customView && mission?.goal && !['line', 'obstacle'].includes(mission.id)) marker(...mission.goal, 'Meta', '#c4e77e', goalRadius);
+  if (!customView && mission?.route) {
     const progress = model.routeProgress(trail, mission);
     mission.route.forEach(([x, y, label], index) => marker(x, y, label, index < progress ? '#a1e4b7' : '#f5dd86', 19));
   }
@@ -570,7 +575,7 @@ function draw() {
     context.moveTo(trail[0].x, trail[0].y);
     for (const point of trail.slice(1)) context.lineTo(point.x, point.y);
     context.lineTo(pose.x, pose.y);
-    context.strokeStyle = '#127e69';
+    context.strokeStyle = maze ? '#55f4cd' : '#127e69';
     context.lineWidth = 4;
     context.stroke();
   }

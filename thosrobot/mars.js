@@ -92,22 +92,7 @@
     }
     box(scene,541,10,401,30,18,18,0x52566b);
     cylinder(scene,608,34,385,1.6,68,0xededde);box(scene,596,61,385,24,13,2,0x21cacf);
-    const robot=new T.Group();scene.add(robot);
-    box(robot,0,10,0,34,12,25,0xf56c19);box(robot,0,17,0,31,3,23,0xffac42);
-    box(robot,-3,19,0,19,2,16,0x233141);
-    const wheels=[],lights=[];
-    for(const side of [-1,1]){
-      const wheel=new T.Group();wheel.position.set(0,10,side*16);robot.add(wheel);wheels.push(wheel);
-      cylinder(wheel,0,0,0,10,7,0x141d2a).rotation.x=Math.PI/2;
-      for(let i=0;i<14;i++){
-        const a=i*tau/14;
-        box(wheel,10*Math.cos(a),10*Math.sin(a),0,1.6,2.2,7.5,0x354151).rotation.z=a;
-      }
-      const led=box(robot,11,19,side*7,6,2,4,0xffffff);
-      led.material=new T.MeshBasicMaterial();lights.push(led);
-    }
-    const shadow=new T.Mesh(new T.CircleGeometry(22,28),new T.MeshBasicMaterial({color:0x361825,transparent:true,opacity:.38}));
-    shadow.rotation.x=-Math.PI/2;shadow.position.set(3,.4,2);robot.add(shadow);
+    const updateRobot=window.createEdison3D(T,scene,box,cylinder);
     const marks=new T.Group();scene.add(marks);
     let lastMission, pins=[];
     function updateSigns(mission){
@@ -132,9 +117,7 @@
         pin.material.color.setHex(i<progress ? 0x37ffaf : 0xffdc53);
         if(pin.mineral)pin.mineral.visible=i>=progress;
       });
-      robot.position.set(pose.x,0,pose.y);robot.rotation.y=-pose.angle;
-      wheels[0].rotation.z=-pose.leftWheel;wheels[1].rotation.z=-pose.rightWheel;
-      lights.forEach((light,i)=>light.material.color.setHex((i?pose.rightLed:pose.led)?0xfffc83:0x922318));
+      updateRobot(pose);
       const dx=Math.cos(pose.angle),dy=Math.sin(pose.angle);
       camera.position.set(pose.x-84*dx,52,pose.y-84*dy);
       camera.lookAt(pose.x+75*dx,5,pose.y+75*dy);

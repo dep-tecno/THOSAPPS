@@ -23,13 +23,21 @@
       goal: [420, 255], objective: 'Fes avançar el robot i atura’l quan detecti l’obstacle.',
     },
   ];
-  // Each playground owns its geometry. Missions only add a start and a goal or ordered stops.
+  // Seven columns and five rows. Wall coordinates also drive collision and IR sensing.
+  const mazeWalls = [
+    {x:320,y:5,width:640,height:10}, {x:320,y:435,width:640,height:10},
+    {x:5,y:220,width:10,height:440}, {x:635,y:220,width:10,height:440},
+  ];
+  // Each entry lists the columns with a wall on the right or below the cell.
+  [[2],[0,2,3,5],[1,4],[0,1,2,3,5],[2,4]].forEach((columns,row) => {
+    for (const col of columns) mazeWalls.push({x:95+90*col,y:Math.max(45,Math.min(395,40+90*row)),
+      width:12,height:row===0 || row===4 ? 92 : 102});
+  });
+  [[1,5],[2,5],[1,3,5],[5]].forEach((columns,row) => {
+    for (const col of columns) mazeWalls.push({x:50+90*col,y:85+90*row,width:102,height:12});
+  });
   maps.push(
-    { id: 'maze', label: 'Laberint de murs', shortLabel: 'Laberint', image: 'maze.jpeg', theme: 'stone', start: [65, 340, 0], walls: [
-      { x: 180, y: 120, width: 18, height: 240 },
-      { x: 330, y: 320, width: 18, height: 240 },
-      { x: 480, y: 120, width: 18, height: 240 },
-    ] },
+    { id: 'maze', label: 'Laberint de murs', shortLabel: 'Laberint', image: 'maze.jpeg', theme: 'maze', start: [50,400,0], walls: mazeWalls },
     { id: 'shape', label: 'Traçador de figures', shortLabel: 'Figures', image: 'shape.jpeg', theme: 'paper', start: [120, 330, 0] },
     { id: 'art', label: 'Llenç artístic', shortLabel: 'Art', image: 'art.jpeg', theme: 'paper', start: [120, 330, 0] },
     { id: 'rover', label: 'Rescat del rover', shortLabel: 'Rover', image: 'rover.jpeg', theme: 'moon', start: [75, 345, 0], walls: [
@@ -57,8 +65,11 @@
     { id: 'pitching', label: 'Camp de cistelles', shortLabel: 'Cistelles', image: 'pitching.jpeg', theme: 'arena', start: [75, 350, 0] },
   );
   missions.push(
-    { id: 'maze-numbers', map: 'maze', label: 'Laberint de nombres', shortLabel: 'Nombres', objective: 'Passa per 1, 2 i 3 en aquest ordre, sense tocar els murs.', route: [[245, 345, '1'], [395, 80, '2'], [560, 345, '3']], avoidWalls: true },
-    { id: 'maze-letters', map: 'maze', label: 'Laberint de lletres', shortLabel: 'Lletres', objective: 'Troba les lletres C, A i T en aquest ordre, sense tocar els murs.', route: [[245, 345, 'C'], [395, 80, 'A'], [560, 345, 'T']], avoidWalls: true },
+    { id: 'maze-turn', map: 'maze', label: '1 · El primer revolt', objective: 'Gira al final del passadís i atura’t a la bandera.', goal: [230,310], budget: 3 },
+    { id: 'maze-sensor', map: 'maze', label: '2 · Fre automàtic', start: [50,40,0], objective: 'Atura’t a la balisa amb «Avança fins a un obstacle».', goal: [206,40], requireSensor: true, budget: 1 },
+    { id: 'maze-numbers', map: 'maze', label: '3 · Laberint de nombres', shortLabel: '3 · Nombres', start: [50,40,Math.PI/2], objective: 'Passa per 1 i 2 i atura’t al 3, sense tocar cap mur.', route: [[50,220,'1'],[140,130,'2'],[230,130,'3']], avoidWalls: true, budget: 7 },
+    { id: 'maze-letters', map: 'maze', label: '4 · El codi CAT', shortLabel: '4 · Codi CAT', start: [590,400,-Math.PI/2], objective: 'Visita C, A i T en ordre. Acaba a la T amb els dos LED encesos.', route: [[590,220,'C'],[320,40,'A'],[320,220,'T']], bothLeds: true, budget: 6 },
+    { id: 'maze-stairs', map: 'maze', label: '5 · L’escala secreta', shortLabel: '5 · L’escala', objective: 'Segueix les quatre fites i atura’t a la bandera. Busca el patró que es repeteix.', route: [[230,400,'1'],[230,220,'2'],[410,220,'3'],[410,40,'4'],[590,40,'⚑']], budget: 6 },
     { id: 'shape-triangle', map: 'shape', label: 'Traça un triangle', objective: 'Passa pels tres vèrtexs en ordre i torna a la sortida. Activa Rastre per veure la figura.', route: [[320, 95, '1'], [515, 330, '2'], [120, 330, '3']], trace: true },
     { id: 'shape-square', map: 'shape', label: 'Traça un quadrat', objective: 'Passa pels quatre vèrtexs en ordre i torna a la sortida.', route: [[120, 100, '1'], [480, 100, '2'], [480, 330, '3'], [120, 330, '4']], trace: true },
     { id: 'art-house', map: 'art', label: 'Dibuixa una casa', objective: 'Uneix els punts en ordre per dibuixar el contorn d’una casa.', route: [[120, 125, '1'], [300, 45, '2'], [480, 125, '3'], [480, 330, '4'], [120, 330, '5']], trace: true },
@@ -112,6 +123,7 @@
   const height = 440;
   const goalRadius = 27;
   const themes = {
+    maze: { surround: '#102234' },
     default: { surround: '#d4dfd0', floor: '#eff5e9', grid: '#d6e5d7', wall: '#6d7f8e', edge: '#273744' },
     stone: { surround: '#69727b', floor: '#e5e9e9', grid: '#c4cbd0', wall: '#8b949a', edge: '#3e4c57' },
     paper: { surround: '#d8dfe7', floor: '#fffefa', grid: '#d7e1e9', wall: '#71879a', edge: '#354659' },
@@ -260,6 +272,12 @@
 
   function succeeds(pose, mission, map, trail = []) {
     if (!mission) return false;
+    if (mission.requireSensor && !(pose.sensorStop && detectsObstacle(pose,map))) return false;
+    if (mission.bothLeds && !(pose.led && pose.rightLed)) return false;
+    if (mission.map === 'maze' && mission.route) {
+      const [x,y] = mission.route.at(-1);
+      if (Math.hypot(pose.x-x,pose.y-y) > goalRadius) return false;
+    }
     if (mission.avoidWalls && pose.hitWall) return false;
     if (mission.battery && (pose.seconds > mission.battery || Math.hypot(pose.x-mission.route.at(-1)[0],pose.y-mission.route.at(-1)[1])>goalRadius)) return false;
     if (mission.sensorFinish && (!pose.sensorStop || !detectsObstacle(pose,map) || Math.hypot(pose.x-mineralRoute.at(-1)[0],pose.y-mineralRoute.at(-1)[1])>goalRadius)) return false;
