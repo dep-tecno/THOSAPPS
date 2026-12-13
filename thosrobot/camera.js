@@ -85,7 +85,6 @@
     }
     if (map.target) floorCircle(map.target.x, map.target.y, map.target.radius, '#58bd72');
     if (mission?.goal && !['line', 'obstacle'].includes(mission.id)) floorCircle(...mission.goal, 27, '#a7d95f');
-    if (mission?.trace) stroke([model.startFor(map, mission), ...mission.route].map(([x,y]) => [x,y,.4]), '#b059a5', 3);
     if (mission?.route) {
       const progress = model.routeProgress(trail, mission);
       mission.route.forEach(([x,y], index) => floorCircle(x, y, 19, index < progress ? '#74ca9a' : '#f0d477'));

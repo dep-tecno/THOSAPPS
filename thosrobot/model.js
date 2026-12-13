@@ -6,6 +6,17 @@
     { id: 'obstacle', label: 'Pista amb obstacle', start: [126, 255, 0], lineX: null, lineY: null, obstacle: { x: 420, y: 255, width: 28, height: 90 } },
     { id: 'line-stop', label: 'Línia amb obstacle', start: [126, 255, 0], lineY: 240, obstacle: { x: 530, y: 240, width: 30, height: 110 } },
   ];
+  // Les versions anteriors s'obren amb el traçat desat, fora del catàleg actual.
+  const previousDrawings = [
+    { id: 'art-house', map: 'shape', label: 'Dibuixa una casa', objective: 'Uneix els punts en ordre per dibuixar el contorn d’una casa.', route: [[120, 125, '1'], [300, 45, '2'], [480, 125, '3'], [480, 330, '4'], [120, 330, '5']], trace: true },
+    { id: 'art-stars', map: 'shape', label: 'Mapa de constel·lacions', objective: 'Uneix les estrelles numerades i observa el dibuix del rastre.', route: [[220, 95, '1'], [390, 125, '2'], [535, 75, '3'], [470, 315, '4']], trace: true },
+    { id: 'shape-triangle', map: 'shape', label: 'Traça un triangle', objective: 'Passa pels tres vèrtexs en ordre i torna a la sortida. Activa Rastre per veure la figura.', route: [[320, 95, '1'], [515, 330, '2'], [120, 330, '3']], trace: true },
+  ];
+  const missionById = id => missions.find(m => m.id === id) ?? previousDrawings.find(m => m.id === id);
+  function drawing(id,label,objective,budget,start,vertices) {
+    return { id:'shape-'+id, map:'shape', label, objective, budget, start:[...start,0],
+      route:vertices.map(([x,y],i)=>[x,y,String(i+1)]), trace:true, tolerance:16 };
+  }
   const missions = [
     {
       id: 'turn', label: 'Arriba a la meta amb un gir', map: 'open',
@@ -63,8 +74,7 @@
   const lightGate={type:'ledOn',hint:'Encén els dos LED al senyal groc per obrir el pas.'};
   maps.push(
     { id: 'maze', label: 'Laberint de murs', shortLabel: 'Laberint', image: 'maze.jpeg', theme: 'maze', start: [50,400,0], walls: mazeWalls },
-    { id: 'shape', label: 'Traçador de figures', shortLabel: 'Figures', image: 'shape.jpeg', theme: 'paper', start: [120, 330, 0] },
-    { id: 'art', label: 'Llenç artístic', shortLabel: 'Art', image: 'art.jpeg', theme: 'paper', start: [120, 330, 0] },
+    { id: 'shape', label: 'Figures i art', shortLabel: 'Figures i art', image: true, theme: 'paper', start: [120, 330, 0] },
     { id:'rover', label:'Rescat del rover', shortLabel:'Rover', image:true, theme:'moon', start:[80,220,0],
       disc:{x:360,y:220,radius:21,angle:0,roll:0},target:{x:560,y:220,radius:38},walls:[
       {x:92,y:88,radius:42,feature:'lander'}, {x:542,y:92,radius:55,feature:'habitat'},
@@ -144,10 +154,22 @@
         {type:'ledOn',hint:'Encén els dos LED sobre el sol per desactivar el segon làser.'},
         {type:'park',hint:'Ja tens les dues portes obertes. Acaba a la bandera.'},
       ] },
-    { id: 'shape-triangle', map: 'shape', label: 'Traça un triangle', objective: 'Passa pels tres vèrtexs en ordre i torna a la sortida. Activa Rastre per veure la figura.', route: [[320, 95, '1'], [515, 330, '2'], [120, 330, '3']], trace: true },
-    { id: 'shape-square', map: 'shape', label: 'Traça un quadrat', objective: 'Traça un quadrat de 60 cm de costat. Passa pels quatre vèrtexs en ordre i torna a la sortida.', route: [[120, 90, '1'], [360, 90, '2'], [360, 330, '3'], [120, 330, '4']], trace: true },
-    { id: 'art-house', map: 'art', label: 'Dibuixa una casa', objective: 'Uneix els punts en ordre per dibuixar el contorn d’una casa.', route: [[120, 125, '1'], [300, 45, '2'], [480, 125, '3'], [480, 330, '4'], [120, 330, '5']], trace: true },
-    { id: 'art-stars', map: 'art', label: 'Mapa de constel·lacions', objective: 'Uneix les estrelles numerades i observa el dibuix del rastre.', route: [[220, 95, '1'], [390, 125, '2'], [535, 75, '3'], [470, 315, '4']], trace: true },
+    drawing('corner','1 · El primer angle','Traça una L. Avança 60 cm, gira a l’esquerra i puja 40 cm fins al punt 2.',3,
+      [200,300],[[440,300],[440,140]]),
+    drawing('square','2 · El marc de fotos','Dibuixa un quadrat de 60 cm de costat. Comença pujant i torna a la sortida. Prova «Repeteix».',4,
+      [120,330],[[120,90],[360,90],[360,330],[120,330]]),
+    drawing('steps','3 · Escales al cel','Dibuixa quatre graons iguals. Cada graó avança 20 cm cap a la dreta i puja 15 cm.',5,
+      [160,340],[[240,340],[240,280],[320,280],[320,220],[400,220],[400,160],[480,160],[480,100]]),
+    drawing('sail','4 · La vela triangular','Tanca un triangle equilàter de 80 cm de costat. Reparteix una volta sencera en tres girs a l’esquerra.',3,
+      [160,360],[[480,360],[320,83],[160,360]]),
+    drawing('hive','5 · La cel·la del rusc','Dibuixa un hexàgon regular de 45 cm de costat. Calcula el gir exterior i repeteix el patró sis vegades.',3,
+      [230,376],[[410,376],[500,220],[410,64],[230,64],[140,220],[230,376]]),
+    drawing('cabin','6 · La cabana','Ressegueix la base de 50 cm, dues parets de 35 cm i una teulada de dos costats de 50 cm. La teulada forma un triangle equilàter.',9,
+      [220,376],[[420,376],[420,236],[320,63],[220,236],[220,376]]),
+    drawing('spiral','7 · L’espiral quadrada','Comença amb 10 cm i afegeix 10 cm a cada tram. Gira sempre 90° a la dreta. Atura’t al punt 8.',15,
+      [340,220],[[380,220],[380,300],[260,300],[260,140],[460,140],[460,380],[180,380],[180,60]]),
+    drawing('star','8 · L’estrella de cinc puntes','Uneix les cinc puntes amb traços de 90 cm. Els cinc girs a la dreta sumen dues voltes senceres. Torna a la sortida.',3,
+      [140,177],[[500,177],[209,389],[320,46],[431,389],[140,177]]),
     {id:'rover-landing',map:'rover',label:'1 · Allunatge',budget:1,goal:[240,220],
       objective:'Avança 40 cm des de la base lunar i atura’t a la bandera.'},
     {id:'rover-craters',map:'rover',label:'2 · Camp de cràters',budget:5,start:[80,380,0],avoidWalls:true,
@@ -299,6 +321,14 @@
     { id: 'pitching-low', map: 'pitching', label: 'Objectiu proper', objective: 'Arriba a la zona vermella propera.', goal: [220, 90] },
     { id: 'pitching-high', map: 'pitching', label: 'Objectiu llunyà', objective: 'Arriba a la zona blava llunyana.', goal: [550, 90] },
   );
+  // El selector i la guia de lones comparteixen la mateixa agrupació.
+  const basicBoard = { id: 'basic', label: 'Pista bàsica', shortLabel: 'Pista bàsica', freeMap: 'open' };
+  const boardFor = map => map.image ? map : basicBoard;
+  const boards = [basicBoard, ...maps.filter(map => map.image)];
+  function missionsFor(board) {
+    return missions.filter(mission => boardFor(maps.find(map => map.id === mission.map)).id === board.id);
+  }
+
   const mineralRoute = missions.find(m => m.id === 'mars-samples').route;
   const families = [
     { id: 'motion', label: 'Moviment', icon: '↗' },
@@ -435,7 +465,23 @@
 
   function themeFor(map) { return themes[map.theme] ?? themes.default; }
 
+  // La línia ha de seguir el segment actiu, també quan l'estrella es creua.
+  function drawingProgress(trail, mission) {
+    const {route, tolerance} = mission;
+    let next=0;
+    for (const {x,y} of trail) {
+      const [a,b]=next ? route[next-1] : mission.start;
+      const [u,v]=route[next] ?? [a,b];
+      const dx=u-a, dy=v-b;
+      const t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy || 1)));
+      if (Math.hypot(x-a-t*dx,y-b-t*dy)>tolerance+1e-6) return {next,off:true};
+      if (next<route.length && Math.hypot(x-u,y-v)<=tolerance+1e-6) next++;
+    }
+    return {next,off:false};
+  }
+
   function routeProgress(trail, mission) {
+    if (mission?.trace && mission.tolerance) return drawingProgress(trail,mission).next;
     if (!mission?.route) return 0;
     if (mission.tasks) return trail.at(-1)?.completed ?? 0;
     if (mission.sensorFinish) return trail.at(-1)?.samples ?? 0;
@@ -797,6 +843,10 @@
 
   function succeeds(pose, mission, map, trail = []) {
     if (!mission) return false;
+    if (mission.trace && mission.tolerance) {
+      const {next,off}=drawingProgress([...trail,pose],mission);
+      return !off && next===mission.route.length;
+    }
     if(mission.cargo){
       return pose.completed===(mission.tasks?.length??0) && (!mission.battery || pose.seconds<=mission.battery) &&
         pose.cargo.every(d=>d.required?inBay(d,map,mission):!d.moved);
@@ -839,7 +889,7 @@
     return [{ type: 'forward', value: 2 }, { type: 'left', value: 90 }, { type: 'forward', value: 1.5 }];
   }
 
-  const model = { maps, missions, families, commands, width, height, goalRadius, pixelsPerCm, mazeLevels, randomMaze, executionEntries, executionSteps, startFor, initialPose, detectsLine, detectsObstacle, delivered, inBay, deliveryHint, themeFor, routeProgress, duration, advance, signal, lightSide, recordStep, succeeds, example };
+  const model = { maps, missions, boards, boardFor, missionsFor, missionById, drawingProgress, families, commands, width, height, goalRadius, pixelsPerCm, mazeLevels, randomMaze, executionEntries, executionSteps, startFor, initialPose, detectsLine, detectsObstacle, delivered, inBay, deliveryHint, themeFor, routeProgress, duration, advance, signal, lightSide, recordStep, succeeds, example };
   if (typeof module !== 'undefined') module.exports = model;
   else window.robotModel = model;
 })();

@@ -11,13 +11,13 @@ THOSROBOT permet a l’alumnat de 1r d’ESO programar amb blocs, simular el rec
 | Àmbit | Estat actual |
 | --- | --- |
 | Editor | 30 blocs en 5 famílies, projectes desables i execució pas a pas |
-| Catàleg | 70 missions fixes. La pista bàsica n’agrupa 10 i els 12 taulers temàtics en sumen 60. Els laberints generats es compten a part. |
-| Taulers ampliats | Laberint de murs, Expedició a Mart, Castell medieval, Escull de corall, Rescat del rover i Transport de discos. Cadascun té 8 missions progressives, estrelles i càmera 3D pròpia. |
-| Altres 6 taulers | Ja es poden jugar. Queda ampliar-ne les missions i treballar els gràfics de les dues vistes. |
+| Catàleg | 12 playgrounds i 74 missions fixes. La Pista bàsica n’agrupa 10 i els altres 11 taulers en sumen 64. Els laberints generats es compten a part. |
+| Taulers ampliats | Laberint de murs, Expedició a Mart, Castell medieval, Escull de corall, Rescat del rover, Transport de discos i Figures i art. Cadascun té 8 missions progressives, estrelles i càmera 3D pròpia. |
+| Camps esportius | Els quatre camps ja es poden jugar. Cadascun té dues missions i queda ampliar-ne els reptes i els gràfics. |
 | Robot físic | L’enviament habitual per USB necessita Internet per compilar. S’han provat el LED esquerre i els moviments bàsics amb l’Edison V3. |
 | Lones | S’han definit l’escala i les coordenades. Queden pendents els originals d’impremta i la prova física a l’aula. |
 
-**Prioritat acordada.** Continuar amb els sis taulers pendents, les missions i els gràfics. Aprofitar els blocs actuals i dissenyar cada tauler perquè una sola lona serveixi per a totes les seves missions. La calibració automàtica queda ajornada.
+**Prioritat acordada.** Continuar amb els quatre camps esportius pendents, les missions i els gràfics. Aprofitar els blocs actuals i dissenyar cada tauler perquè una sola lona serveixi per a totes les seves missions. La calibració automàtica queda ajornada.
 
 ## Primera pràctica a l’aula
 
@@ -69,7 +69,7 @@ La pista s’obre acoblada a la dreta, en vista superior, amb el rastre activat.
 | --- | --- |
 | **Missió** | Primer tria el tauler i després una missió o el mode lliure. Es conserva el programa i es recupera la sortida corresponent. |
 | **Desacobla** | Fa flotar la pista dins la pàgina. Es mou des de la capçalera i es redimensiona des de la cantonada. |
-| **Càmera** | Alterna el plànol i la vista baixa darrere del robot. Les càmeres de Mart, el laberint, el castell, l’escull, el rover i la fàbrica utilitzen Three.js i WebGL. Si WebGL falla, es pot continuar en 2D. |
+| **Càmera** | Alterna el plànol i la vista baixa darrere del robot. Les càmeres de Mart, el laberint, el castell, l’escull, el rover, la fàbrica i el taller de dibuix utilitzen Three.js i WebGL. Si WebGL falla, es pot continuar en 2D. |
 | **Amplia** | Ocupa la finestra. Amb `Esc` es recupera la vista anterior. |
 | **Plega** | Allibera espai per editar. **Mostra la pista** recupera el panell. |
 
@@ -77,7 +77,7 @@ La pista s’obre acoblada a la dreta, en vista superior, amb el rastre activat.
 
 ## Catàleg de missions
 
-La **Pista bàsica** reuneix cinc activitats de recorregut i cinc d’interacció. Les variants oberta, amb línia, de seguiment, amb obstacle i amb línia i obstacle s’activen segons la missió.
+El selector mostra els 12 **Playgrounds** en una graella de tres columnes i quatre files. La primera targeta, **Pista bàsica**, reuneix cinc activitats de recorregut i cinc d’interacció. Les variants oberta, amb línia, de seguiment, amb obstacle i amb línia i obstacle s’activen segons la missió.
 
 | Pràctica | Missions bàsiques |
 | --- | --- |
@@ -86,11 +86,11 @@ La **Pista bàsica** reuneix cinc activitats de recorregut i cinc d’interacci�
 
 Per provar el moviment continu, obre **Atura’t davant l’obstacle** i encadena **Moviment continu → Espera fins a detectar un obstacle → Atura els motors**. Per comparar decisions, prova «Avança 55 cm. Si hi ha un obstacle, encén els dos LED. Si no, recula 5 cm» a la mateixa missió i en mode lliure.
 
-| Tauler temàtic | Missions fixes | Contingut actual |
+| Playground | Missions fixes | Contingut actual |
 | --- | ---: | --- |
+| Pista bàsica | 10 | Primers recorreguts, sensors, botons, llums i so. |
 | Laberint de murs | 8 | Navegació, precisió i decisions. També té generador. |
-| Traçador de figures | 2 | Triangle i quadrat de 60 cm de costat. |
-| Llenç artístic | 2 | Casa i mapa de constel·lacions. |
+| Figures i art | 8 | Traços guiats, angles, polígons, repeticions i dibuix lliure. |
 | Rescat del rover | 8 | Exploració lunar, energia solar i trasllat del rover al taller. |
 | Expedició a Mart | 8 | Cràters, minerals, radar i rescat. |
 | Escull de corall | 8 | Mostres marines, cova, vaixell enfonsat, rescat i oxigen. |
@@ -101,11 +101,28 @@ Per provar el moviment continu, obre **Atura’t davant l’obstacle** i encaden
 | Camp de zones | 2 | Visita ordenada de zones i arribada a la zona final. |
 | Camp de cistelles | 2 | Objectiu proper i objectiu llunyà. |
 
-Les activitats de dibuix comproven el pas pels vèrtexs en ordre. La forma dels segments es pot revisar amb **Rastre**. A Transport de discos el robot pot empènyer diversos discos alhora.
+A Figures i art, el simulador comprova tot el recorregut encara que s’amagui el rastre. A Transport de discos el robot pot empènyer diversos discos alhora.
 
-### Regles dels sis taulers ampliats
+### Regles dels set taulers ampliats
 
 S’obté **★** per assolir la missió, **★★** per fer-ho sense topar i **★★★** si també es respecta el límit de blocs. Un bucle compta com una peça i els blocs interiors es compten una sola vegada. En un condicional es compten totes dues branques. La brúixola indica la distància en línia recta a la fita pendent, encara que calgui fer una volta. Els límits de temps corresponen a segons de simulació.
+
+### Figures i art
+
+Un sol quadern reuneix les activitats de geometria i dibuix. Cada punt de la quadrícula està separat 5 cm del següent. El regle dona les mesures en centímetres. En mode lliure pots dibuixar sense fites.
+
+1. **El primer angle** combina dos avenços i un gir per dibuixar una L.
+2. **El marc de fotos** proposa tancar un quadrat de 60 cm de costat amb un bucle.
+3. **Escales al cel** repeteix quatre graons de 20 × 15 cm.
+4. **La vela triangular** treballa els girs exteriors d’un triangle equilàter.
+5. **La cel·la del rusc** reparteix una volta sencera entre els sis girs d’un hexàgon.
+6. **La cabana** combina la base, dues parets i una teulada triangular.
+7. **L’espiral quadrada** augmenta cada tram 10 cm i manté el mateix sentit de gir.
+8. **L’estrella de cinc puntes** tanca cinc traços amb girs que sumen dues voltes.
+
+Segueix la fletxa fins a la fita groga. El centre del robot ha de mantenir-se a un màxim de 4 cm del segment actiu, visitar els punts en ordre i acabar a l’últim. Si et desvies, el missatge final indica quin tram cal revisar. **Rastre** mostra el dibuix del robot i **Càmera** entra al taller de dibuix.
+
+Els fitxers i les còpies automàtiques dels antics taulers de figures i art s’obren amb el recorregut original. Les missions antigues de triangle, casa i constel·lacions només són accessibles a través d’aquests projectes.
 
 ### Laberint de murs
 
@@ -199,9 +216,9 @@ A la lona es preveuen quatre discos lleugers de 8,5 cm de diàmetre i tres molls
 
 ## Lones a escala real
 
-**Una lona per tauler temàtic.** Cada superfície útil fa **160 × 110 cm** en horitzontal. Les 12 lones sumen **21,12 m²**. Al simulador, 640 × 440 unitats equivalen a 4 unitats per centímetre. Cada quadrat de la pista bàsica fa 5 cm. El zoom i la mida del panell només afecten la visualització.
+**Una lona per playground.** Cada superfície útil fa **160 × 110 cm** en horitzontal. Les 12 lones sumen **21,12 m²**. Al simulador, 640 × 440 unitats equivalen a 4 unitats per centímetre. Cada quadrat de la pista bàsica fa 5 cm. El zoom i la mida del panell només afecten la visualització.
 
-La guia de muntatge indica les sortides, orientacions, fites i obstacles de les 60 missions temàtiques. El centre de cada element es mesura en centímetres des de l’esquerra i des de dalt. Per exemple, els tres cofres del castell estan a 59, 99 i 139 cm de l’esquerra, tots a 55 cm del marge superior. Això permet repetir tres vegades el mateix avanç de 40 cm des de la sortida situada a 19 cm.
+La guia de muntatge indica les sortides, orientacions, fites i obstacles de les 74 missions fixes. El centre de cada element es mesura en centímetres des de l’esquerra i des de dalt. Per exemple, els tres cofres del castell estan a 59, 99 i 139 cm de l’esquerra, tots a 55 cm del marge superior. Això permet repetir tres vegades el mateix avanç de 40 cm des de la sortida situada a 19 cm.
 
 | Part | Preparació |
 | --- | --- |
@@ -242,7 +259,7 @@ La compilació sense Internet és experimental. La prova del LED està pendent d
 | [model.js](model.js) | Blocs, geometria, missions, generador de laberints, sensors, moviment i condicions d’èxit. |
 | [project.js](project.js) | Format dels projectes i validació de les dades. |
 | [playground-art.js](playground-art.js) i [camera.js](camera.js) | Gràfics i perspectiva dels taulers amb representació general. |
-| [maze.js](maze.js), [mars.js](mars.js), [castle.js](castle.js), [castle-3d.js](castle-3d.js), [coral.js](coral.js), [coral-3d.js](coral-3d.js), [moon.js](moon.js), [moon-3d.js](moon-3d.js), [factory.js](factory.js) i [factory-3d.js](factory-3d.js) | Plànols, mecanismes i càmeres dels sis taulers ampliats. |
+| [drawing.js](drawing.js), [drawing-3d.js](drawing-3d.js), [maze.js](maze.js), [mars.js](mars.js), [castle.js](castle.js), [castle-3d.js](castle-3d.js), [coral.js](coral.js), [coral-3d.js](coral-3d.js), [moon.js](moon.js), [moon-3d.js](moon-3d.js), [factory.js](factory.js) i [factory-3d.js](factory-3d.js) | Plànols, mecanismes i càmeres dels set taulers ampliats. |
 | [edison-3d.js](edison-3d.js) | Model compartit del robot, rodes i LED. |
 | [edison.js](edison.js) | Generació d’EdPy, compilació externa i transferència per USB. |
 
@@ -250,13 +267,13 @@ La compilació sense Internet és experimental. La prova del LED està pendent d
 
 1. Definir els elements permanents i les peces mòbils abans de dibuixar. Mantenir l’àrea útil de 160 × 110 cm.
 2. Fer coincidir la geometria de les dues vistes, les col·lisions, el sensor virtual i la futura lona. Separar les accions del robot de les que simula la pista.
-3. Preparar missions progressives amb sortida, orientació, enunciat, condició d’èxit i pistes per corregir els errors. Els sis taulers ampliats ofereixen un model de vuit reptes.
+3. Preparar missions progressives amb sortida, orientació, enunciat, condició d’èxit i pistes per corregir els errors. Els set taulers ampliats ofereixen un model de vuit reptes.
 4. Comprovar una solució amb els blocs disponibles i casos que han de fallar. Revisar **Reinicia**, **Pas a pas**, el mode lliure i el projecte desat.
 5. Actualitzar els recomptes, les proves, la guia de muntatge i la documentació del projecte.
 
 ### Proves locals
 
-**Resultat del 13 de desembre de 2026.** Les deu proves locals han passat. Cobreixen els blocs, la generació d’EdPy, els projectes, les missions, les escenes 3D sense GPU i la simulació de la càrrega USB del LED. Als portàtils d’aula queda comprovar l’ús del ratolí tàctil, la visibilitat del tauler sencer al costat dels blocs i la fluïdesa de la càmera.
+**Resultat del 13 de desembre de 2026.** Les onze proves locals han passat. Cobreixen els blocs, la generació d’EdPy, els projectes, les missions, les escenes 3D sense GPU i la simulació de la càrrega USB del LED. Als portàtils d’aula queda comprovar l’ús del ratolí tàctil, la visibilitat del tauler sencer al costat dels blocs i la fluïdesa de la càmera.
 
 ## Referències del projecte
 

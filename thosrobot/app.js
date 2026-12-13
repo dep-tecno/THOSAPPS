@@ -8,7 +8,6 @@ const blocks = byId('blocks');
 const startBlock = byId('start-block');
 const missionPicker = byId('mission-picker');
 const missionCatalog = byId('mission-catalog');
-const basicBoard = { id: 'basic', label: 'Pista bàsica', shortLabel: 'Pista bàsica' };
 const context = byId('canvas').getContext('2d');
 const stopButton = byId('stop');
 const runButton = byId('run');
@@ -33,7 +32,7 @@ let lightCondition = false;
 let mission = missions[0];
 let map = maps[0];
 let selectedScene = missions[0].id;
-let catalogBoardId = maps[0].id;
+let catalogBoardId = model.boardFor(map).id;
 let pose;
 let trail;
 let cursor;
@@ -508,6 +507,12 @@ function tick(time) {
         if (mission.budget) finishChallenge();
         else status('Missió assolida.');
       }
+      else if (mission?.trace && mission.tolerance) {
+        const {next,off}=model.drawingProgress([...trail,pose],mission);
+        status(next===mission.route.length ? 'Has acabat el dibuix. Atura’t a l’última fita.' :
+          off ? `T’has desviat al tram ${next+1}. Revisa la distància i el gir.` :
+          `Has completat ${next} de ${mission.route.length} trams. Continua fins al punt ${next+1}.`);
+      }
       else if (mission?.cargo) status(model.deliveryHint(pose,mission,map));
       else if (mission?.id==='rover-dock' && pose.disc.roll>1e-6) status('Has desplaçat el rover. Escurça una mica el primer avanç.');
       else if (mission?.discGoal && map.id==='rover' && pose.completed>=mission.tasks.length && !model.delivered(pose,map)) status('El rover ha de quedar dins del taller verd.');
@@ -626,7 +631,8 @@ function draw() {
   const coral = map.id === 'coral';
   const moon = map.id === 'rover';
   const factory = map.id === 'disk';
-  const customView = {maze:window.mazeView,castle:window.castleView,coral:window.coralView,rover:window.moonView,mars:window.marsView,disk:window.factoryView}[map.id];
+  const drawing = map.id === 'shape';
+  const customView = {shape:window.drawingView,maze:window.mazeView,castle:window.castleView,coral:window.coralView,rover:window.moonView,mars:window.marsView,disk:window.factoryView}[map.id];
   const progress = mission?.tasks ? pose.completed : mission?.sensorFinish ? pose.samples ?? 0 :
     customView && mission?.route ? model.routeProgress([...trail,pose],mission) : 0;
   if (customView && mission) {
@@ -714,19 +720,8 @@ function draw() {
     context.strokeStyle = '#38a85d';
     context.stroke();
   }
-  if (mission?.trace) {
-    context.beginPath();
-    const [startX, startY] = model.startFor(map, mission);
-    context.moveTo(startX, startY);
-    for (const [x, y] of mission.route) context.lineTo(x, y);
-    context.setLineDash([8, 8]);
-    context.lineWidth = 3;
-    context.strokeStyle = '#b059a5';
-    context.stroke();
-    context.setLineDash([]);
-  }
   const [startX, startY] = model.startFor(map, mission);
-  if (!maze && !castle && !coral && !moon && !factory) marker(startX, startY, 'Sortida', '#cde4d2', 23);
+  if (!maze && !castle && !coral && !moon && !factory && !drawing) marker(startX, startY, 'Sortida', '#cde4d2', 23);
   if (!customView && mission?.goal && !['line', 'obstacle'].includes(mission.id)) marker(...mission.goal, 'Meta', '#c4e77e', goalRadius);
   if (!customView && mission?.route) {
     const progress = model.routeProgress(trail, mission);
@@ -745,7 +740,8 @@ function draw() {
     context.fillStyle = '#d8eefa';
     context.fill();
   }
-  if (byId('trail').checked && trail.length > 1) {
+  if (drawing && byId('trail').checked) customView.ink(context,trail,pose);
+  else if (byId('trail').checked && trail.length > 1) {
     context.beginPath();
     context.moveTo(trail[0].x, trail[0].y);
     for (const point of trail.slice(1)) context.lineTo(point.x, point.y);
@@ -808,22 +804,22 @@ function draw() {
 
 function changeScene() {
   const generated = model.randomMaze(selectedScene);
-  mission = generated?.mission ?? missions.find((item) => item.id === selectedScene);
+  mission = generated?.mission ?? model.missionById(selectedScene);
   const mapId = mission?.map ?? selectedScene.slice(5);
   map = generated?.map ?? maps.find((item) => item.id === mapId) ?? maps[0];
   const objective = byId('objective');
   objective.hidden = !mission;
   objective.textContent = mission?.objective ?? '';
-  const boardLabel = map.image ? map.label : basicBoard.label;
-  const sceneName = `${boardLabel} · ${mission?.label ?? 'Mode lliure'}`;
-  missionPicker.textContent = `▦ ${map.image ? map.shortLabel ?? map.label : basicBoard.shortLabel} · ${mission?.shortLabel ?? mission?.label ?? 'Mode lliure'}`;
+  const board = model.boardFor(map);
+  const sceneName = `${board.label} · ${mission?.label ?? 'Mode lliure'}`;
+  missionPicker.textContent = `▦ ${board.shortLabel ?? board.label} · ${mission?.shortLabel ?? mission?.label ?? 'Mode lliure'}`;
   missionPicker.title = `Tria un tauler i una missió. Actual: ${sceneName}`;
   missionPicker.setAttribute('aria-label', missionPicker.title);
   reset();
 }
 
 function showCatalogMissions() {
-  const board = catalogBoardId === 'basic' ? basicBoard : maps.find((item) => item.id === catalogBoardId);
+  const board = model.boards.find(item => item.id === catalogBoardId);
   byId('catalog-board-title').textContent = board.label;
   for (const control of byId('catalog-boards').querySelectorAll('button')) {
     control.setAttribute('aria-pressed', String(control.dataset.board === board.id));
@@ -862,8 +858,8 @@ function showCatalogMissions() {
     }
     list.append(generator);
   }
-  const choices = [{ id: `free:${board.id === 'basic' ? 'open' : board.id}`, label: 'Mode lliure', objective: 'Explora el tauler i prova qualsevol programa sense un objectiu.' },
-    ...missions.filter((item) => board.id === 'basic' ? !maps.find((mapItem) => mapItem.id === item.map)?.image : item.map === board.id)];
+  const choices = [{ id: `free:${board.freeMap ?? board.id}`, label: 'Mode lliure', objective: 'Explora el tauler i prova qualsevol programa sense un objectiu.' },
+    ...model.missionsFor(board)];
   for (const choice of choices) {
     const option = button('', () => choose(choice.id), 'catalog-mission');
     const title = document.createElement('strong');
@@ -881,16 +877,7 @@ function showCatalogMissions() {
 
 function buildCatalog() {
   const boards = byId('catalog-boards');
-  let groupName = '';
-  for (const board of [basicBoard, ...maps.filter((item) => item.image)]) {
-    const nextGroup = board.image ? 'Playgrounds' : 'Primers passos';
-    if (nextGroup !== groupName) {
-      const heading = document.createElement('h4');
-      heading.className = 'catalog-group';
-      heading.textContent = nextGroup;
-      boards.append(heading);
-      groupName = nextGroup;
-    }
+  for (const board of model.boards) {
     const control = button('', () => {
       catalogBoardId = board.id;
       showCatalogMissions();
@@ -898,7 +885,8 @@ function buildCatalog() {
     control.dataset.board = board.id;
     if (board.image) {
       const preview = document.createElement('img');
-      preview.src = board.id==='castle' ? window.castleView.preview() :
+      preview.src = board.id==='shape' ? window.drawingView.preview() :
+        board.id==='castle' ? window.castleView.preview() :
         board.id==='coral' ? window.coralView.preview() :
         board.id==='rover' ? window.moonView.preview() :
         board.id==='disk' ? window.factoryView.preview() : `assets/playgrounds/${board.image}`;
@@ -913,7 +901,7 @@ function buildCatalog() {
     const name = document.createElement('strong');
     name.textContent = board.label;
     const count = document.createElement('small');
-    const total = missions.filter((item) => board.id === 'basic' ? !maps.find((mapItem) => mapItem.id === item.map)?.image : item.map === board.id).length;
+    const total = model.missionsFor(board).length;
     count.textContent = `${total} ${total === 1 ? 'missió' : 'missions'}`;
     control.append(name, count);
     boards.append(control);
@@ -1033,7 +1021,7 @@ editor.addEventListener('drop', (event) => {
 
 buildCatalog();
 missionPicker.addEventListener('click', () => {
-  catalogBoardId = map.image ? map.id : 'basic';
+  catalogBoardId = model.boardFor(map).id;
   showCatalogMissions();
   missionCatalog.showModal();
   byId('catalog-boards').querySelector('[aria-pressed="true"]')?.focus();

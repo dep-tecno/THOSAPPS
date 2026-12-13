@@ -16,22 +16,6 @@
     let tile = '#dfe5e3';
     let sky = ['#d7e6f4', '#f4f6ef', '#c6d3c4'];
     switch (map.id) {
-      case 'shape':
-        style = 'paper'; floor = '#fffefa'; tile = '#e9eef3';
-        add(path([[65,70],[90,30],[115,70],[65,70]],'#6f94d0',5,[10,7]),
-          path([[500,70],[555,70],[575,110],[555,150],[500,150],[480,110],[500,70]],'#9565ba',5,[10,7]),
-          path([[485,345],[540,345],[555,395],[475,395],[485,345]],'#e4ae59',5,[10,7]),
-          text(325,412,'TRAÇA LES FIGURES','#8097a8'));
-        break;
-      case 'art':
-        style = 'paper'; floor = '#fffdf8'; tile = '#ece4db';
-        add(path([[45,95],[80,60],[110,100]],'#ef7770',7),
-          path([[495,48],[545,70],[580,35]],'#63bdd0',7),
-          path([[490,360],[540,335],[580,385]],'#b879c7',7),
-          circle(65,350,18,'#f8cb73'), circle(570,220,13,'#a5d69c'),
-          text(320,412,'LLENÇ CREATIU','#b7aa9c'));
-        break;
-        break;
       case 'tipping':
         floor = '#747c86'; tile = '#69727b'; sky = ['#adb8c3','#d8e0e6','#9caab1'];
         add(rect(75,75,120,110,'#b4545e'),rect(565,75,120,110,'#5581ad'),
