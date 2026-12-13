@@ -91,6 +91,26 @@
     { id: 'maze-numbers', map: 'maze', label: '3 · Laberint de nombres', shortLabel: '3 · Nombres', start: [50,40,Math.PI/2], objective: 'Passa per 1 i 2 i atura’t al 3, sense tocar cap mur.', route: [[50,220,'1'],[140,130,'2'],[230,130,'3']], avoidWalls: true, budget: 7 },
     { id: 'maze-letters', map: 'maze', label: '4 · El codi CAT', shortLabel: '4 · Codi CAT', start: [590,400,-Math.PI/2], objective: 'Visita C, A i T en ordre. Acaba a la T amb els dos LED encesos.', route: [[590,220,'C'],[320,40,'A'],[320,220,'T']], bothLeds: true, budget: 6 },
     { id: 'maze-stairs', map: 'maze', label: '5 · L’escala secreta', shortLabel: '5 · L’escala', objective: 'Segueix les quatre fites i atura’t a la bandera. Busca el patró que es repeteix.', route: [[230,400,'1'],[230,220,'2'],[410,220,'3'],[410,40,'4'],[590,40,'⚑']], budget: 6 },
+    { id:'maze-precision', map:'maze', label:'6 · El passadís de precisió', shortLabel:'6 · Precisió',
+      objective:'Avança en cm fins a cada fita en ordre. Atura’t a 1 cm del centre com a màxim.',
+      start:[590,400,-Math.PI/2],route:[[590,40,'1'],[410,40,'2'],[410,220,'⚑']],tolerance:4,budget:5,
+      tasks:['la fita 1','la fita 2','la bandera'].map(label=>({type:'distance',option:'forward',hint:'Ajusta els centímetres fins al centre de '+label+'.'})) },
+    { id:'maze-smart', map:'maze', label:'7 · El laberint intel·ligent', shortLabel:'7 · Decisions',
+      objective:'Arriba a 1. Comprova dues vegades el camí. Si hi ha mur, gira a la dreta. Si no, avança en cm fins a la bandera.',
+      start:[230,220,0],route:[[410,220,'1'],[410,400,'⚑']],budget:5,
+      tasks:[
+        {type:'right',obstacle:true,hint:'A la fita 1, detecta el mur del davant i gira a la dreta dins d’«Aleshores».'},
+        {type:'distance',option:'forward',obstacle:false,testAt:[410,220],hint:'Torna a llegir el sensor a la fita 1. Avança en cm dins de «Si no».'},
+      ] },
+    { id:'maze-escape', map:'maze', label:'8 · La gran fugida', shortLabel:'8 · La gran fugida',
+      objective:'Desactiva els làsers amb un bip a ♪ i els dos LED a ☀. Escapa per la bandera en 9 segons.',
+      start:[50,40,Math.PI/2],route:[[50,220,'♪'],[140,130,'☀'],[230,40,'⚑']],battery:9,budget:11,
+      gates:[{x:95,y:220,width:8,height:78,unlock:1},{x:185,y:130,width:8,height:78,unlock:2}],
+      tasks:[
+        {type:'beep',hint:'Fes un bip al centre de la fita musical per obrir el primer pas.'},
+        {type:'ledOn',hint:'Encén els dos LED sobre el sol per desactivar el segon làser.'},
+        {type:'park',hint:'Ja tens les dues portes obertes. Acaba a la bandera.'},
+      ] },
     { id: 'shape-triangle', map: 'shape', label: 'Traça un triangle', objective: 'Passa pels tres vèrtexs en ordre i torna a la sortida. Activa Rastre per veure la figura.', route: [[320, 95, '1'], [515, 330, '2'], [120, 330, '3']], trace: true },
     { id: 'shape-square', map: 'shape', label: 'Traça un quadrat', objective: 'Passa pels quatre vèrtexs en ordre i torna a la sortida.', route: [[120, 100, '1'], [480, 100, '2'], [480, 330, '3'], [120, 330, '4']], trace: true },
     { id: 'art-house', map: 'art', label: 'Dibuixa una casa', objective: 'Uneix els punts en ordre per dibuixar el contorn d’una casa.', route: [[120, 125, '1'], [300, 45, '2'], [480, 125, '3'], [480, 330, '4'], [120, 330, '5']], trace: true },
@@ -196,6 +216,69 @@
   const width = 640;
   const height = 440;
   const goalRadius = 27;
+  const mazeLevels = [
+    {key:'easy',label:'Fàcil',min:4,max:6},
+    {key:'medium',label:'Mitjà',min:9,max:13},
+    {key:'hard',label:'Difícil',min:17,max:24},
+  ];
+
+  // The versioned scene ID fully describes the board. Build a spanning tree
+  // so every cell is accessible and each target has one unambiguous route.
+  function randomMaze(id) {
+    if (typeof id !== 'string') return null;
+    const match = /^maze-v1-(easy|medium|hard)-([1-9]\d{0,5})$/.exec(id);
+    if (!match) return null;
+    const level = mazeLevels.find(item=>item.key===match[1]);
+    let state = Number(match[2]);
+    function roll(n) {
+      state = (Math.imul(state,1664525)+1013904223) >>> 0;
+      return Math.floor(state/4294967296*n);
+    }
+    const cols=8, rows=5, size=80;
+    const center=i=>[40+(i%cols)*size,60+Math.floor(i/cols)*size];
+    const start=[0,7,32,39][roll(4)];
+    const length=level.min+roll(level.max-level.min+1);
+    const parent=new Int16Array(cols*rows);
+    const candidates=[];
+    for(let attempt=0;!candidates.length;attempt++){
+      parent.fill(-1);
+      parent[start]=start;
+      const stack=[start];
+      while(stack.length){
+        const i=stack.at(-1), col=i%cols;
+        const neighbours=[col>0?i-1:-1,col<cols-1?i+1:-1,i-cols,i+cols].filter(j=>parent[j]===-1);
+        if(!neighbours.length){stack.pop();continue;}
+        // Horizontal-first fallback snakes across all rows in bounded time.
+        const j=neighbours[attempt<10?roll(neighbours.length):0];
+        parent[j]=i;
+        if(stack.length===length)candidates.push(j);
+        stack.push(j);
+      }
+    }
+    const goal=candidates[roll(candidates.length)];
+    let first=goal, previous=0, turns=0;
+    for(let i=goal;i!==start;i=parent[i]){
+      const direction=i-parent[i];
+      if(previous && previous!==direction)turns++;
+      first=i;previous=direction;
+    }
+    const [sx,sy]=center(start),[fx,fy]=center(first);
+    const walls=[
+      {x:320,y:20,width:640,height:10},{x:320,y:420,width:640,height:10},
+      {x:5,y:220,width:10,height:410},{x:635,y:220,width:10,height:410},
+    ];
+    const closed=(i,j)=>parent[i]!==j && parent[j]!==i;
+    for(let i=0;i<parent.length;i++){
+      const [x,y]=center(i);
+      if(i%cols<cols-1 && closed(i,i+1))walls.push({x:x+40,y,width:10,height:90});
+      if(i<cols*(rows-1) && closed(i,i+cols))walls.push({x,y:y+40,width:90,height:10});
+    }
+    const map={...maps.find(m=>m.id==='maze'),walls,start:[sx,sy,Math.atan2(fy-sy,fx-sx)],cellSize:size,layoutId:id};
+    const budget=2*turns+1;
+    const mission={id,map:'maze',goal:center(goal),label:level.label+' · #'+match[2],level:level.key,
+      objective:'Arriba a la bandera. Cada casella fa 20 cm. ★★★ Sense topar, amb '+budget+(budget===1?' bloc.':' blocs o menys.'),budget};
+    return {map,mission};
+  }
   const themes = {
     maze: { surround: '#102234' },
     default: { surround: '#d4dfd0', floor: '#eff5e9', grid: '#d6e5d7', wall: '#6d7f8e', edge: '#273744' },
@@ -457,7 +540,8 @@
     const inside = Math.hypot(pose.x-x,pose.y-y) <= (mission.tolerance ?? goalRadius) + 1e-6;
     const {block,path} = entry;
     if (task.obstacle !== undefined && block.type === 'ifElse' && block.option === 'obstacle') {
-      pose.decision = inside && task.obstacle === finished ? path + (finished ? '.0.' : '.1.') : null;
+      const testHere=task.testAt ? Math.hypot(pose.x-task.testAt[0],pose.y-task.testAt[1]) <= goalRadius : inside;
+      pose.decision = testHere && task.obstacle === finished ? path + (finished ? '.0.' : '.1.') : null;
     }
     if (!inside || (task.type !== 'park' && task.type !== block.type)) return;
     if (task.option && block.option !== task.option) return;
@@ -520,7 +604,7 @@
     return [{ type: 'forward', value: 2 }, { type: 'left', value: 90 }, { type: 'forward', value: 1.5 }];
   }
 
-  const model = { maps, missions, families, commands, width, height, goalRadius, pixelsPerCm, executionEntries, executionSteps, startFor, initialPose, detectsLine, detectsObstacle, themeFor, routeProgress, duration, advance, signal, lightSide, recordStep, succeeds, example };
+  const model = { maps, missions, families, commands, width, height, goalRadius, pixelsPerCm, mazeLevels, randomMaze, executionEntries, executionSteps, startFor, initialPose, detectsLine, detectsObstacle, themeFor, routeProgress, duration, advance, signal, lightSide, recordStep, succeeds, example };
   if (typeof module !== 'undefined') module.exports = model;
   else window.robotModel = model;
 })();

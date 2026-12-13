@@ -12,7 +12,8 @@
     }
     if (data.version !== version) throw new Error('Aquesta versió del projecte encara no és compatible.');
     if (!data.scene || typeof data.scene !== 'object') throw new Error('Falta la pista del projecte.');
-    const mission = data.scene.mission === null ? null : model.missions.find((item) => item.id === data.scene.mission);
+    const mission = data.scene.mission === null ? null :
+      model.missions.find((item) => item.id === data.scene.mission) ?? model.randomMaze(data.scene.mission)?.mission;
     const map = model.maps.find((item) => item.id === data.scene.map);
     if (!map || (data.scene.mission !== null && !mission) || (mission && mission.map !== map.id)) {
       throw new Error('La missió o la pista del projecte no és vàlida.');

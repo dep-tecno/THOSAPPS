@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>THOSROBOT · Tecno-Apps</title>
-  <link rel="stylesheet" href="app.css?v=20261213-6">
-  <script src="model.js?v=20261213-7" defer></script>
+  <link rel="stylesheet" href="app.css?v=20261213-8">
+  <script src="model.js?v=20261213-8" defer></script>
   <script src="assets/three.min.js" defer></script>
   <script src="edison-3d.js?v=20261213-3" defer></script>
-  <script src="maze.js?v=20261213-3" defer></script>
+  <script src="maze.js?v=20261213-8" defer></script>
   <script src="mars.js?v=20261213-7" defer></script>
-  <script src="project.js?v=20261213-6" defer></script>
+  <script src="project.js?v=20261213-8" defer></script>
   <script src="playground-art.js?v=20261213-3" defer></script>
   <script src="camera.js?v=20261211-2" defer></script>
   <script src="edison.js?v=20261213-6" defer></script>
-  <script src="app.js?v=20261213-7" defer></script>
+  <script src="app.js?v=20261213-8" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -101,7 +101,10 @@
         <button type="button" id="reset">Reinicia</button>
         <label class="trail"><input type="checkbox" id="trail" checked> Rastre</label>
       </div>
-      <p id="status" role="status"></p>
+      <div class="track-feedback">
+        <p id="status" role="status"></p>
+        <span id="maze-compass" title="Direcció i distància en línia recta fins a la fita" hidden><span aria-hidden="true"></span><span></span></span>
+      </div>
     </section>
   </main>
   <div id="drop-guide" aria-hidden="true" hidden>

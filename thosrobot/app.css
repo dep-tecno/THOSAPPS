@@ -435,6 +435,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #run:hover:enabled { background: #194f39; }
 .trail { display: inline-flex; gap: 3px; align-items: center; font-size: .8rem; }
 #status { min-height: 2em; color: #afc5b9; }
+.track-feedback { display: flex; align-items: flex-start; justify-content: space-between; }
+#maze-compass { display: flex; align-items: center; gap: 7px; color: #ffdd85; font-size: .82rem; font-weight: 750; margin: 0 10px 5px 0; white-space: nowrap; }
+#maze-compass span:first-child { color: #6ef6ff; font-size: 1.05rem; line-height: 1.2; }
 #track[data-mode="floating"] {
   position: fixed;
   z-index: 1;
@@ -469,6 +472,21 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .catalog-missions { min-width: 0; padding: 14px; overflow: auto; }
 .catalog-missions h3 { margin: 0 0 10px; font-size: 1rem; }
 #catalog-mission-list { display: grid; align-content: start; gap: 8px; }
+.maze-generator {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid #4685a1;
+  border-radius: 9px;
+  background: linear-gradient(120deg,#143848,#202746);
+}
+.maze-generator strong { grid-column: 1/3; align-self: center; color: #b7f5ff; font-size: .94rem; }
+.maze-generator input { min-width: 0; width: 100%; padding: 5px; background: #101e34; color: #d7faff; border: 1px solid #6495a8; border-radius: 6px; font-size: .8rem; }
+.maze-generator input::placeholder { color: #b7d0df; }
+.maze-generator span { grid-column: 1/-1; font-size: .79rem; color: #d3e2ef; }
+.maze-generator button { padding: .2rem; background: #103043; border-color: #4a98ad; font-size: .84rem; }
+.maze-generator button:hover { color: #092438; background: #8af3ec; }
 .catalog-mission { display: grid; gap: 4px; width: 100%; padding: 10px 12px; text-align: left; border-color: #48566b; background: #222c39; }
 .catalog-mission:hover, .catalog-mission[aria-current="true"] { border-color: #67e6ab; background: #254034; }
 .catalog-mission strong { font-size: .9rem; }

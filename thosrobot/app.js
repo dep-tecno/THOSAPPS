@@ -505,6 +505,7 @@ function tick(time) {
       else if (mission?.checks) status(`Has completat ${pose.checks} de ${mission.checks.length} passos. Revisa l’ordre i l’estat final del robot.`);
       else if (mission?.tasks) status(mission.tasks[pose.completed]?.hint ??
         (mission.bothLeds ? 'Acaba a la segona balisa amb els dos LED encesos.' : 'Atura’t al centre de l’última fita.'));
+      else if (mission?.level) status('Encara no ets a la bandera. Cada casella fa 20 cm.');
       else if (block.type === 'drive') status('Afegeix una espera després de «Moviment continu» perquè el robot tingui temps de moure’s.');
       else if (mission?.id === 'line-stop') status('Segueix la línia, atura’t davant la barrera i encén tots dos LED.');
       else if (mission?.sensorFinish) status('Recull les tres mostres i acaba amb el sensor davant la roca.');
@@ -608,12 +609,22 @@ function draw() {
     if (byId('objective').textContent !== message) byId('objective').textContent = message;
   }
   const chase = byId('camera-view').getAttribute('aria-pressed') === 'true';
+  const compass = byId('maze-compass');
+  compass.hidden = !maze || !mission || chase;
+  if (!compass.hidden) {
+    const [x,y] = mission.route?.[Math.min(progress,mission.route.length-1)] ?? mission.goal;
+    const distance = Math.hypot(x-pose.x,y-pose.y);
+    const arrow = compass.firstElementChild;
+    arrow.textContent = distance < 1 ? '✓' : '➜';
+    arrow.style.transform = distance < 1 ? '' : `rotate(${Math.atan2(y-pose.y,x-pose.x)}rad)`;
+    compass.lastElementChild.textContent = Math.round(distance/model.pixelsPerCm) + ' cm';
+  }
   if (!byId('lamp-keys').hidden) {
     const side = model.lightSide(pose);
     for (const key of ['left','right']) byId('lamp-'+key).setAttribute('aria-pressed',String(side === key));
   }
   if (chase && customView) {
-    if (customView.chase(context,bounds.width,bounds.height,pose,mission,byId('trail').checked ? trail : [],progress)) return;
+    if (customView.chase(context,bounds.width,bounds.height,pose,mission,byId('trail').checked ? trail : [],progress,map)) return;
     byId('camera-view').setAttribute('aria-pressed','false');
     showProjectStatus('La càmera 3D necessita WebGL. Pots continuar en vista superior.',true);
   } else if (chase) {
@@ -764,9 +775,10 @@ function draw() {
 }
 
 function changeScene() {
-  mission = missions.find((item) => item.id === selectedScene);
+  const generated = model.randomMaze(selectedScene);
+  mission = generated?.mission ?? missions.find((item) => item.id === selectedScene);
   const mapId = mission?.map ?? selectedScene.slice(5);
-  map = maps.find((item) => item.id === mapId) ?? maps[0];
+  map = generated?.map ?? maps.find((item) => item.id === mapId) ?? maps[0];
   const objective = byId('objective');
   objective.hidden = !mission;
   objective.textContent = mission?.objective ?? '';
@@ -787,15 +799,41 @@ function showCatalogMissions() {
   const list = byId('catalog-mission-list');
   list.replaceChildren();
   list.parentElement.scrollTop = 0;
+  function choose(id) {
+    selectedScene = id;
+    changeScene();
+    missionCatalog.close();
+    missionPicker.focus();
+  }
+  if (board.id === 'maze') {
+    const generator = document.createElement('section');
+    generator.className = 'maze-generator';
+    const title = document.createElement('strong');
+    title.textContent = '⚄ Nou laberint aleatori';
+    const code = document.createElement('input');
+    code.type='number';code.min=1;code.max=999999;code.step=1;
+    code.placeholder='Codi opcional';
+    code.setAttribute('aria-label','Codi de laberint opcional, de l’1 al 999999');
+    const info = document.createElement('span');
+    info.textContent = (mission?.level ? mission.label + ' ' + stars(bestScore(mission.id)) + ' · ' : '') +
+      'Tria un nivell. Amb el mateix codi i nivell, tota la classe obté la mateixa pista.';
+    generator.append(title,code,info);
+    for (const level of model.mazeLevels) {
+      const create = button(level.label, () => {
+        if (!code.reportValidity()) return;
+        const seed = code.value ? code.valueAsNumber : crypto.getRandomValues(new Uint32Array(1))[0] % 999999 + 1;
+        const prefix = 'maze-v1-' + level.key + '-';
+        choose(prefix + (!code.value && selectedScene === prefix+seed ? seed%999999+1 : seed));
+      });
+      create.title = `Recorregut de ${level.min} a ${level.max} passos d’una casella.`;
+      generator.append(create);
+    }
+    list.append(generator);
+  }
   const choices = [{ id: `free:${board.id === 'basic' ? 'open' : board.id}`, label: 'Mode lliure', objective: 'Explora el tauler i prova qualsevol programa sense un objectiu.' },
     ...missions.filter((item) => board.id === 'basic' ? !maps.find((mapItem) => mapItem.id === item.map)?.image : item.map === board.id)];
   for (const choice of choices) {
-    const option = button('', () => {
-      selectedScene = choice.id;
-      changeScene();
-      missionCatalog.close();
-      missionPicker.focus();
-    }, 'catalog-mission');
+    const option = button('', () => choose(choice.id), 'catalog-mission');
     const title = document.createElement('strong');
     title.textContent = choice.label;
     if (choice.budget) title.textContent += '  ' + stars(bestScore(choice.id));
