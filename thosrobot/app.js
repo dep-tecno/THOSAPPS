@@ -265,6 +265,27 @@ function highlight(index) {
   }
 }
 
+const marsScores = new Map();
+function bestScore(id) {
+  let score = marsScores.get(id) || 0;
+  try { score = Math.max(score, Number(localStorage.getItem('thosrobot.stars.' + id)) || 0); } catch {}
+  return Math.min(3,score);
+}
+function stars(n) { return '★'.repeat(n) + '☆'.repeat(3-n); }
+function countBlocks(items) {
+  return items.reduce((total,b) => total + 1 + countBlocks(b.children ?? []), 0);
+}
+function finishMars() {
+  const score = pose.hitWall ? 1 : countBlocks(program) <= mission.budget ? 3 : 2;
+  const best = Math.max(score,bestScore(mission.id));
+  marsScores.set(mission.id,best);
+  try { localStorage.setItem('thosrobot.stars.' + mission.id,String(best)); } catch {}
+  status(stars(score) + '  Missió assolida! ' + (score===1 ? 'Prova-ho sense topar.' : score===2 ? 'Prova amb ' + mission.budget + ' blocs o menys.' : 'Repte complet!'));
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    byId('status').animate([{color:'#ffe07a', transform:'translateY(-5px)'},{color:'#60ffbe',transform:'translateY(0)'}],{duration:480,iterations:2});
+  }
+}
+
 function reset() {
   execution = [];
   let executionError;
@@ -331,6 +352,12 @@ function tick(time) {
   if (Math.hypot(last.x - pose.x, last.y - pose.y) >= 1.5) trail.push({ x: pose.x, y: pose.y });
   elapsed += dt;
   draw();
+  if (mission?.battery && pose.seconds > mission.battery) {
+    cursor = execution.length;
+    halt();
+    status('Bateria esgotada. Prova un camí més curt.');
+    return;
+  }
   if (result.finished || elapsed >= duration - 0.00001) {
     if (['untilLine', 'untilObstacle'].includes(block.type) && !result.finished) {
       cursor = execution.length;
@@ -342,7 +369,12 @@ function tick(time) {
     cursor += 1;
     if (cursor >= execution.length) {
       halt();
-      if (model.succeeds(pose, mission, map, trail)) status('Missió assolida.');
+      if (model.succeeds(pose, mission, map, trail)) {
+        if (mission.map === 'mars') finishMars();
+        else status('Missió assolida.');
+      }
+      else if (mission?.sensorFinish) status('Recull les tres mostres i acaba amb el sensor davant la roca.');
+      else if (mission?.battery) status('Passa per les dues fites i acaba a la base.');
       else if (mission?.avoidWalls && pose.hitWall) status('Has tocat un mur. Reinicia i prova un altre recorregut.');
       else if (mission?.route) status(`Has completat ${model.routeProgress(trail, mission)} de ${mission.route.length} fites. Continua provant!`);
       else if (mission?.discGoal) status('El disc encara no és dins del cercle verd.');
@@ -382,7 +414,20 @@ function draw() {
   canvas.width = Math.round(bounds.width * ratio);
   canvas.height = Math.round(bounds.height * ratio);
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  if (byId('camera-view').getAttribute('aria-pressed') === 'true') {
+  const mars = map.id === 'mars';
+  const progress = mars ? model.routeProgress([...trail,pose],mission) : 0;
+  if (mars && mission) {
+    const goals = mission.route ? ' · ' + progress + '/' + mission.route.length : '';
+    const battery = mission.battery ? ' · 🔋 ' + Math.max(0,mission.battery-(pose.seconds||0)).toFixed(1) + ' s' : '';
+    const message = mission.objective + goals + battery;
+    if (byId('objective').textContent !== message) byId('objective').textContent = message;
+  }
+  const chase = byId('camera-view').getAttribute('aria-pressed') === 'true';
+  if (chase && mars) {
+    if (window.marsView.chase(context,bounds.width,bounds.height,pose,mission,byId('trail').checked ? trail : [],progress)) return;
+    byId('camera-view').setAttribute('aria-pressed','false');
+    showProjectStatus('La càmera de Mart necessita WebGL. Pots continuar en vista superior.',true);
+  } else if (chase) {
     window.drawChase(context, bounds.width, bounds.height, { pose, map, mission, trail, showTrail: byId('trail').checked });
     return;
   }
@@ -392,7 +437,8 @@ function draw() {
   const scale = Math.min(bounds.width / width, bounds.height / height);
   context.translate((bounds.width - width * scale) / 2, (bounds.height - height * scale) / 2);
   context.scale(scale, scale);
-  if (map.image) window.playgroundArt.drawTopDown(context, map);
+  if (mars) window.marsView.top(context,map,mission,progress);
+  else if (map.image) window.playgroundArt.drawTopDown(context, map);
   else {
     context.fillStyle = theme.floor;
     context.fillRect(0, 0, width, height);
@@ -421,7 +467,7 @@ function draw() {
     context.lineWidth = 3;
     context.strokeRect(x - obstacleWidth / 2, y - obstacleHeight / 2, obstacleWidth, obstacleHeight);
   }
-  for (const wall of map.walls ?? []) {
+  for (const wall of mars ? [] : map.walls ?? []) {
     context.fillStyle = '#0003';
     context.fillRect(wall.x - wall.width / 2 + 5, wall.y - wall.height / 2 + 5, wall.width, wall.height);
     context.fillStyle = theme.wall;
@@ -450,8 +496,8 @@ function draw() {
   }
   const [startX, startY] = model.startFor(map, mission);
   marker(startX, startY, 'Sortida', '#cde4d2', 23);
-  if (mission?.goal && !['line', 'obstacle'].includes(mission.id)) marker(...mission.goal, 'Meta', '#c4e77e', goalRadius);
-  if (mission?.route) {
+  if (!mars && mission?.goal && !['line', 'obstacle'].includes(mission.id)) marker(...mission.goal, 'Meta', '#c4e77e', goalRadius);
+  if (!mars && mission?.route) {
     const progress = model.routeProgress(trail, mission);
     mission.route.forEach(([x, y, label], index) => marker(x, y, label, index < progress ? '#a1e4b7' : '#f5dd86', 19));
   }
@@ -528,6 +574,7 @@ function showCatalogMissions() {
   }
   const list = byId('catalog-mission-list');
   list.replaceChildren();
+  list.parentElement.scrollTop = 0;
   const choices = [{ id: `free:${board.id === 'basic' ? 'open' : board.id}`, label: 'Mode lliure', objective: 'Explora el tauler i prova qualsevol programa sense un objectiu.' },
     ...missions.filter((item) => board.id === 'basic' ? !maps.find((mapItem) => mapItem.id === item.map)?.image : item.map === board.id)];
   for (const choice of choices) {
@@ -539,8 +586,10 @@ function showCatalogMissions() {
     }, 'catalog-mission');
     const title = document.createElement('strong');
     title.textContent = choice.label;
+    if (choice.budget) title.textContent += '  ' + stars(bestScore(choice.id));
     const description = document.createElement('span');
     description.textContent = choice.objective;
+    if (choice.budget) description.textContent += '  ★★ Sense topar · ★★★ ' + choice.budget + (choice.budget === 1 ? ' bloc' : ' blocs o menys') + (choice.battery ? ' · Bateria de 9 s' : '');
     option.append(title, description);
     option.setAttribute('aria-current', String(selectedScene === choice.id));
     list.append(option);

@@ -35,8 +35,9 @@
     { id: 'rover', label: 'Rescat del rover', shortLabel: 'Rover', image: 'rover.jpeg', theme: 'moon', start: [75, 345, 0], walls: [
       { x: 255, y: 190, width: 65, height: 65 }, { x: 430, y: 295, width: 70, height: 65 },
     ] },
-    { id: 'mars', label: 'Expedició a Mart', shortLabel: 'Mart', image: 'mars.jpeg', theme: 'mars', start: [75, 345, 0], walls: [
-      { x: 255, y: 250, width: 70, height: 55 }, { x: 455, y: 155, width: 65, height: 65 },
+    { id: 'mars', label: 'Expedició a Mart', shortLabel: 'Mart', image: 'mars.jpeg', theme: 'mars', start: [96, 344, 0], walls: [
+      { x: 320, y: 232, radius: 61 }, { x: 520, y: 120, radius: 24 },
+      { x: 100, y: 55, radius: 25 }, { x: 465, y: 270, radius: 21 },
     ] },
     { id: 'coral', label: 'Escull de corall', shortLabel: 'Corall', image: 'coral.jpeg', theme: 'sea', start: [75, 345, 0], walls: [
       { x: 240, y: 250, width: 75, height: 65 }, { x: 415, y: 185, width: 80, height: 75 },
@@ -64,8 +65,11 @@
     { id: 'art-stars', map: 'art', label: 'Mapa de constel·lacions', objective: 'Uneix les estrelles numerades i observa el dibuix del rastre.', route: [[220, 95, '1'], [390, 125, '2'], [535, 75, '3'], [470, 315, '4']], trace: true },
     { id: 'rover-beacons', map: 'rover', label: 'Revisa les balises', objective: 'Visita les tres balises en ordre i evita les roques.', route: [[165, 115, '1'], [370, 75, '2'], [540, 345, '3']], avoidWalls: true },
     { id: 'rover-base', map: 'rover', label: 'Torna a la base', objective: 'Arriba a la base sense topar amb les roques.', goal: [555, 95], avoidWalls: true },
-    { id: 'mars-samples', map: 'mars', label: 'Mostres dels cràters', objective: 'Visita els cràters 1 i 2 i arriba al laboratori.', route: [[185, 90, '1'], [380, 330, '2'], [560, 75, 'Lab']], avoidWalls: true },
-    { id: 'mars-lab', map: 'mars', label: 'Cap al laboratori', objective: 'Troba el camí fins al laboratori sense tocar els obstacles.', goal: [555, 75], avoidWalls: true },
+    { id: 'mars-lab', map: 'mars', label: '1 · Arriba a la base', objective: 'Atura’t al cercle de la base.', goal: [544,344], budget: 1 },
+    { id: 'mars-crater', map: 'mars', label: '2 · Evita el cràter', objective: 'Voreja el cràter sense tocar-lo i atura’t a la meta.', start: [96,232,0], goal: [544,232], avoidWalls: true, budget: 6 },
+    { id: 'mars-solar', map: 'mars', label: '3 · Inspecciona les plaques', objective: 'Passa pels punts 1, 2 i 3 en ordre per revisar les plaques.', route: [[208,344,'1'],[208,120,'2'],[432,120,'3']], budget: 5 },
+    { id: 'mars-samples', map: 'mars', label: '4 · Recull minerals', objective: 'Fes un bip a cada mineral en ordre. Acaba amb «Avança fins a un obstacle».', start: [96,120,0], route: [[208,120,'1'],[320,120,'2'],[432,120,'3']], sensorFinish: true, budget: 4 },
+    { id: 'mars-return', map: 'mars', label: '5 · Retorn a la base', objective: 'Visita 1 i 2 i atura’t a la base abans que s’esgoti la bateria.', start: [96,120,0], route: [[208,120,'1'],[208,344,'2'],[544,344,'Base']], battery: 9, budget: 5 },
     { id: 'coral-route', map: 'coral', label: 'Inspecciona el corall', objective: 'Visita els punts 1 i 2 sense tocar l’escull.', route: [[180, 95, '1'], [525, 335, '2']], avoidWalls: true },
     { id: 'coral-exit', map: 'coral', label: 'Sortida de l’escull', objective: 'Travessa l’escull i arriba a la sortida.', goal: [555, 90], avoidWalls: true },
     { id: 'castle-cross', map: 'castle', label: 'Travessa les ruïnes', objective: 'Troba el camí fins a la torre sense tocar els murs.', goal: [560, 345], avoidWalls: true },
@@ -80,6 +84,7 @@
     { id: 'pitching-low', map: 'pitching', label: 'Objectiu proper', objective: 'Arriba a la zona vermella propera.', goal: [220, 90] },
     { id: 'pitching-high', map: 'pitching', label: 'Objectiu llunyà', objective: 'Arriba a la zona blava llunyana.', goal: [550, 90] },
   );
+  const mineralRoute = missions.find(m => m.id === 'mars-samples').route;
   const families = [
     { id: 'motion', label: 'Moviment', icon: '↗' },
     { id: 'control', label: 'Control', icon: '◷' },
@@ -120,6 +125,7 @@
 
   function routeProgress(trail, mission) {
     if (!mission?.route) return 0;
+    if (mission.sensorFinish) return trail.at(-1)?.samples ?? 0;
     let next = 0;
     for (const point of trail) {
       if (next < mission.route.length && Math.hypot(point.x - mission.route[next][0], point.y - mission.route[next][1]) <= goalRadius) next++;
@@ -171,7 +177,7 @@
     for (let distance = sensorOffset; distance <= sensorOffset + 48; distance += 4) {
       const x = pose.x + distance * Math.cos(pose.angle);
       const y = pose.y + distance * Math.sin(pose.angle);
-      if (obstacles.some((wall) => x >= wall.x - wall.width / 2 && x <= wall.x + wall.width / 2 &&
+      if (obstacles.some((wall) => wall.radius ? Math.hypot(x-wall.x,y-wall.y) <= wall.radius : x >= wall.x - wall.width / 2 && x <= wall.x + wall.width / 2 &&
         y >= wall.y - wall.height / 2 && y <= wall.y + wall.height / 2)) return true;
     }
     return false;
@@ -179,6 +185,7 @@
 
   function touchesWall(x, y, radius, map) {
     return (map.walls ?? []).some((wall) => {
+      if (wall.radius) return Math.hypot(x-wall.x,y-wall.y) < wall.radius + radius;
       const closestX = Math.max(wall.x - wall.width / 2, Math.min(x, wall.x + wall.width / 2));
       const closestY = Math.max(wall.y - wall.height / 2, Math.min(y, wall.y + wall.height / 2));
       return Math.hypot(x - closestX, y - closestY) < radius;
@@ -240,7 +247,13 @@
     const rotation = angle - pose.angle;
     const leftWheel = (pose.leftWheel ?? 0) + (distance + rotation * 20) / 10;
     const rightWheel = (pose.rightWheel ?? 0) + (distance - rotation * 20) / 10;
-    const next = { x, y, angle, led, rightLed, leftWheel, rightWheel, hitWall, disc };
+    const next = { x, y, angle, led, rightLed, leftWheel, rightWheel, hitWall, disc,
+      seconds: (pose.seconds ?? 0) + dt, sensorStop: block.type === 'untilObstacle' };
+    if (map.id === 'mars') {
+      next.samples = pose.samples ?? 0;
+      const mineral = mineralRoute[next.samples];
+      if (mineral && block.type === 'beep' && Math.hypot(x-mineral[0],y-mineral[1]) <= goalRadius) next.samples++;
+    }
     return { pose: next, finished: (block.type === 'untilLine' && detectsLine(next, map)) ||
       (block.type === 'untilObstacle' && detectsObstacle(next, map)) };
   }
@@ -248,6 +261,8 @@
   function succeeds(pose, mission, map, trail = []) {
     if (!mission) return false;
     if (mission.avoidWalls && pose.hitWall) return false;
+    if (mission.battery && (pose.seconds > mission.battery || Math.hypot(pose.x-mission.route.at(-1)[0],pose.y-mission.route.at(-1)[1])>goalRadius)) return false;
+    if (mission.sensorFinish && (!pose.sensorStop || !detectsObstacle(pose,map) || Math.hypot(pose.x-mineralRoute.at(-1)[0],pose.y-mineralRoute.at(-1)[1])>goalRadius)) return false;
     if (mission.discGoal) return !!pose.disc && Math.hypot(pose.disc.x - map.target.x, pose.disc.y - map.target.y) <= map.target.radius - pose.disc.radius;
     if (mission.route) {
       return routeProgress([...trail, pose], mission) === mission.route.length;
