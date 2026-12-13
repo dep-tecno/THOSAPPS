@@ -102,6 +102,29 @@
     { id: 'mars-solar', map: 'mars', label: '3 · Inspecciona les plaques', objective: 'Passa pels punts 1, 2 i 3 en ordre per revisar les plaques.', route: [[208,344,'1'],[208,120,'2'],[432,120,'3']], budget: 5 },
     { id: 'mars-samples', map: 'mars', label: '4 · Recull minerals', objective: 'Fes un bip a cada mineral en ordre. Acaba amb «Avança fins a un obstacle».', start: [96,120,0], route: [[208,120,'1'],[320,120,'2'],[432,120,'3']], sensorFinish: true, budget: 4 },
     { id: 'mars-return', map: 'mars', label: '5 · Retorn a la base', objective: 'Visita 1 i 2 i atura’t a la base abans que s’esgoti la bateria.', start: [96,120,0], route: [[208,120,'1'],[208,344,'2'],[544,344,'Base']], battery: 9, budget: 5 },
+    { id: 'mars-dock', map: 'mars', label: '6 · Acoblament de precisió', shortLabel:'6 · Acoblament',
+      objective: 'En centímetres, avança fins a l’anella 1 i recula fins a la 2. Tens 1 cm de marge.',
+      route:[[336,344,'1'],[256,344,'2']], budget:2, tolerance:4,
+      tasks:[
+        {type:'distance',option:'forward',hint:'Arriba al centre de l’anella 1 amb «Avança» en cm.'},
+        {type:'distance',option:'backward',hint:'Recula en cm fins al centre de l’anella 2.'},
+      ] },
+    { id: 'mars-radar', map:'mars', label:'7 · El radar de la sonda', shortLabel:'7 · Radar',
+      objective:'A cada balisa, si hi ha un obstacle al davant, encén els dos LED. Si no, fes un bip. Fes servir el condicional.',
+      start:[96,120,0],route:[[268,120,'1'],[440,120,'2']],budget:5, bothLeds:true,
+      tasks:[
+        {type:'beep',obstacle:false,hint:'A la primera balisa, comprova l’obstacle i posa el bip a «Si no».'},
+        {type:'ledOn',obstacle:true,hint:'A la segona, mira cap a la roca i encén els dos LED a «Aleshores».'},
+      ] },
+    { id:'mars-rescue', map:'mars', label:'8 · Rescat a la base', shortLabel:'8 · Rescat',
+      objective:'Fes un bip a la fita 1 i encén tots dos LED a la 2 per obrir les barreres. Aparca a la base en 9 s.',
+      start:[96,120,0],route:[[208,120,'1'],[208,344,'2'],[544,344,'Base']],battery:9,budget:7,
+      gates:[{x:208,y:222,width:92,height:10,unlock:1},{x:324,y:344,width:10,height:84,unlock:2}],
+      tasks:[
+        {type:'beep',hint:'Fes un bip dins la primera fita per obrir la barrera.'},
+        {type:'ledOn',hint:'Encén tots dos LED dins la segona fita.'},
+        {type:'park',hint:'Amb les dues barreres obertes, atura’t al cercle de la base.'},
+      ] },
     { id: 'coral-route', map: 'coral', label: 'Inspecciona el corall', objective: 'Visita els punts 1 i 2 sense tocar l’escull.', route: [[180, 95, '1'], [525, 335, '2']], avoidWalls: true },
     { id: 'coral-exit', map: 'coral', label: 'Sortida de l’escull', objective: 'Travessa l’escull i arriba a la sortida.', goal: [555, 90], avoidWalls: true },
     { id: 'castle-cross', map: 'castle', label: 'Travessa les ruïnes', objective: 'Troba el camí fins a la torre sense tocar els murs.', goal: [560, 345], avoidWalls: true },
@@ -188,6 +211,7 @@
 
   function routeProgress(trail, mission) {
     if (!mission?.route) return 0;
+    if (mission.tasks) return trail.at(-1)?.completed ?? 0;
     if (mission.sensorFinish) return trail.at(-1)?.samples ?? 0;
     let next = 0;
     for (const point of trail) {
@@ -247,7 +271,7 @@
   function initialPose(map, mission) {
     const [x, y, angle] = startFor(map, mission);
     return { x, y, angle, led: false, rightLed: false, leftWheel: 0, rightWheel: 0,
-      hitWall: false, disc: map.disc ? { ...map.disc } : null };
+      hitWall: false, disc: map.disc ? { ...map.disc } : null, completed:0, gates:mission?.gates };
   }
 
   function detectsLine(pose, map) {
@@ -258,7 +282,7 @@
   }
 
   function detectsObstacle(pose, map) {
-    const obstacles = [...(map.walls ?? []), ...(map.obstacle ? [map.obstacle] : [])];
+    const obstacles = [...(map.walls ?? []), ...(map.obstacle ? [map.obstacle] : []), ...(pose.gates ?? [])];
     for (let distance = sensorOffset; distance <= sensorOffset + 48; distance += 4) {
       const x = pose.x + distance * Math.cos(pose.angle);
       const y = pose.y + distance * Math.sin(pose.angle);
@@ -268,8 +292,8 @@
     return false;
   }
 
-  function touchesWall(x, y, radius, map) {
-    const walls = map.obstacle ? [...(map.walls ?? []), map.obstacle] : map.walls ?? [];
+  function touchesWall(x, y, radius, map, gates) {
+    const walls = map.obstacle || gates?.length ? [...(map.walls ?? []), ...(map.obstacle ? [map.obstacle] : []), ...(gates ?? [])] : map.walls ?? [];
     return walls.some((wall) => {
       if (wall.radius) return Math.hypot(x-wall.x,y-wall.y) < wall.radius + radius;
       const closestX = Math.max(wall.x - wall.width / 2, Math.min(x, wall.x + wall.width / 2));
@@ -385,7 +409,7 @@
       const heading = pivot ? (angle + pose.angle) / 2 : angle;
       x = Math.max(19, Math.min(width - 19, x + Math.cos(heading) * distance));
       y = Math.max(19, Math.min(height - 19, y + Math.sin(heading) * distance));
-      if (touchesWall(x, y, 19, map)) {
+      if (touchesWall(x, y, 19, map, pose.gates)) {
         x = pose.x;
         y = pose.y;
         hitWall = true;
@@ -412,7 +436,8 @@
     const leftWheel = (pose.leftWheel ?? 0) + (distance + rotation * 20) / 10;
     const rightWheel = (pose.rightWheel ?? 0) + (distance - rotation * 20) / 10;
     const next = { x, y, angle, led, rightLed, leftWheel, rightWheel, hitWall, disc, drive, driveMode, speedMode,
-      seconds: (pose.seconds ?? 0) + dt, lamp:pose.lamp, checks:pose.checks ?? 0 };
+      seconds: (pose.seconds ?? 0) + dt, lamp:pose.lamp, checks:pose.checks ?? 0,
+      completed:pose.completed, gates:pose.gates, decision:pose.decision };
     const found = watches && (alreadyFound || detectsObstacle(next, map));
     next.sensorStop = found || (!!pose.sensorStop && !drive && (!moves || block.type === 'stopDrive'));
     next.followed = pose.followed || (follows && detectsLine(next, map));
@@ -425,7 +450,26 @@
       found || ready || inputReady(next, block, map, entry) };
   }
 
+  function checkStation(pose, mission, entry, finished) {
+    const task = mission.tasks[pose.completed];
+    if (!task) return;
+    const [x,y] = mission.route[pose.completed];
+    const inside = Math.hypot(pose.x-x,pose.y-y) <= (mission.tolerance ?? goalRadius) + 1e-6;
+    const {block,path} = entry;
+    if (task.obstacle !== undefined && block.type === 'ifElse' && block.option === 'obstacle') {
+      pose.decision = inside && task.obstacle === finished ? path + (finished ? '.0.' : '.1.') : null;
+    }
+    if (!inside || (task.type !== 'park' && task.type !== block.type)) return;
+    if (task.option && block.option !== task.option) return;
+    if (task.obstacle !== undefined && (!pose.decision || !path.startsWith(pose.decision))) return;
+    if (task.type === 'ledOn' && !(pose.led && pose.rightLed)) return;
+    pose.completed++;
+    pose.decision = null;
+    if (pose.gates) pose.gates = pose.gates.filter(gate => gate.unlock > pose.completed);
+  }
+
   function recordStep(pose, mission, entry, finished) {
+    if (mission?.tasks) checkStation(pose,mission,entry,finished);
     const check = mission?.checks?.[pose.checks];
     const {block} = entry;
     if (!check || check.type !== block.type || (entry.test && !finished)) return;
@@ -442,6 +486,11 @@
     if (!mission) return false;
     if (mission.requireSensor && !(pose.sensorStop && detectsObstacle(pose,map))) return false;
     if (mission.bothLeds && !(pose.led && pose.rightLed)) return false;
+    if (mission.tasks) {
+      const [x,y] = mission.route.at(-1);
+      return pose.completed === mission.tasks.length && (!mission.battery || pose.seconds <= mission.battery) &&
+        Math.hypot(pose.x-x,pose.y-y) <= (mission.tolerance ?? goalRadius) + 1e-6;
+    }
     if (mission.checks) {
       if (pose.checks !== mission.checks.length) return false;
       if (mission.id === 'crossing') return pose.x > map.lineX-8 && pose.x < map.lineX+20 && !detectsLine(pose,map);
@@ -471,7 +520,7 @@
     return [{ type: 'forward', value: 2 }, { type: 'left', value: 90 }, { type: 'forward', value: 1.5 }];
   }
 
-  const model = { maps, missions, families, commands, width, height, goalRadius, executionEntries, executionSteps, startFor, initialPose, detectsLine, detectsObstacle, themeFor, routeProgress, duration, advance, signal, lightSide, recordStep, succeeds, example };
+  const model = { maps, missions, families, commands, width, height, goalRadius, pixelsPerCm, executionEntries, executionSteps, startFor, initialPose, detectsLine, detectsObstacle, themeFor, routeProgress, duration, advance, signal, lightSide, recordStep, succeeds, example };
   if (typeof module !== 'undefined') module.exports = model;
   else window.robotModel = model;
 })();

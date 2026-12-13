@@ -475,21 +475,23 @@ function tick(time) {
     if (trail.length > 6000) trail.splice(0, 1000);
   }
   elapsed += dt;
+  const stepDone = result.finished || elapsed >= duration - 0.00001;
+  const expired = mission?.battery && pose.seconds > mission.battery;
+  if (stepDone && !expired) model.recordStep(pose, mission, current, result.finished);
   draw();
-  if (mission?.battery && pose.seconds > mission.battery) {
+  if (expired) {
     current = undefined;
     halt();
     status('Bateria esgotada. Prova un camí més curt.');
     return;
   }
-  if (result.finished || elapsed >= duration - 0.00001) {
+  if (stepDone) {
     if (['untilLine', 'untilObstacle'].includes(block.type) && !result.finished) {
       current = undefined;
       halt();
       status(`El robot s’ha aturat perquè no ha detectat ${block.type === 'untilLine' ? 'la línia' : 'l’obstacle'} en 6 segons.`);
       return;
     }
-    model.recordStep(pose, mission, current, result.finished);
     elapsed = 0;
     cursor += 1;
     current = steps.next(result.finished).value;
@@ -501,6 +503,8 @@ function tick(time) {
         else status('Missió assolida.');
       }
       else if (mission?.checks) status(`Has completat ${pose.checks} de ${mission.checks.length} passos. Revisa l’ordre i l’estat final del robot.`);
+      else if (mission?.tasks) status(mission.tasks[pose.completed]?.hint ??
+        (mission.bothLeds ? 'Acaba a la segona balisa amb els dos LED encesos.' : 'Atura’t al centre de l’última fita.'));
       else if (block.type === 'drive') status('Afegeix una espera després de «Moviment continu» perquè el robot tingui temps de moure’s.');
       else if (mission?.id === 'line-stop') status('Segueix la línia, atura’t davant la barrera i encén tots dos LED.');
       else if (mission?.sensorFinish) status('Recull les tres mostres i acaba amb el sensor davant la roca.');
@@ -595,7 +599,8 @@ function draw() {
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   const maze = map.id === 'maze';
   const customView = maze ? window.mazeView : map.id === 'mars' ? window.marsView : null;
-  const progress = customView ? model.routeProgress([...trail,pose],mission) : 0;
+  const progress = mission?.tasks ? pose.completed : mission?.sensorFinish ? pose.samples ?? 0 :
+    customView && mission?.route ? model.routeProgress([...trail,pose],mission) : 0;
   if (customView && mission) {
     const goals = mission.route ? ' · ' + progress + '/' + mission.route.length : '';
     const battery = mission.battery ? ' · 🔋 ' + Math.max(0,mission.battery-(pose.seconds||0)).toFixed(1) + ' s' : '';
@@ -621,7 +626,7 @@ function draw() {
   const scale = Math.min(bounds.width / width, bounds.height / height);
   context.translate((bounds.width - width * scale) / 2, (bounds.height - height * scale) / 2);
   context.scale(scale, scale);
-  if (customView) customView.top(context,map,mission,progress);
+  if (customView) customView.top(context,map,mission,progress,pose);
   else if (map.image) window.playgroundArt.drawTopDown(context, map);
   else {
     context.fillStyle = theme.floor;
@@ -733,6 +738,7 @@ function draw() {
     context.fill();
   }
   context.restore();
+  if (map.id === 'mars') window.marsView.navigation(context,640,440,pose,mission,progress,false);
   if (pose.lamp) {
     const {x,y} = pose.lamp;
     const glow = context.createRadialGradient(x,y,4,x,y,58);
