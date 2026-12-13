@@ -32,11 +32,6 @@
           text(320,412,'LLENÇ CREATIU','#b7aa9c'));
         break;
         break;
-      case 'disk':
-        style = 'paper'; floor = '#f7fafb'; tile = '#dce8ee';
-        for (const [x,y,color] of [[100,95,'#df5f6c'],[100,345,'#df5f6c'],[335,95,'#57b679'],[545,95,'#57b679'],[335,345,'#4f91d0'],[545,345,'#4f91d0']]) add(ring(x,y,33,color,8));
-        add(path([[320,20],[320,420]],'#c5d3d9',2,[9,8]));
-        break;
       case 'tipping':
         floor = '#747c86'; tile = '#69727b'; sky = ['#adb8c3','#d8e0e6','#9caab1'];
         add(rect(75,75,120,110,'#b4545e'),rect(565,75,120,110,'#5581ad'),

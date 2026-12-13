@@ -486,7 +486,8 @@ function tick(time) {
   if (expired) {
     current = undefined;
     halt();
-    status(map.id==='coral' ? 'S’ha acabat l’oxigen. Prova un camí més curt.' :
+    status(map.id==='disk' ? 'S’ha acabat el temps de la comanda. Revisa el trajecte entre molls.' :
+      map.id==='coral' ? 'S’ha acabat l’oxigen. Prova un camí més curt.' :
       map.id==='castle' ? 'S’ha acabat el temps. Prova un recorregut més curt.' : 'Bateria esgotada. Prova un camí més curt.');
     return;
   }
@@ -507,6 +508,7 @@ function tick(time) {
         if (mission.budget) finishChallenge();
         else status('Missió assolida.');
       }
+      else if (mission?.cargo) status(model.deliveryHint(pose,mission,map));
       else if (mission?.id==='rover-dock' && pose.disc.roll>1e-6) status('Has desplaçat el rover. Escurça una mica el primer avanç.');
       else if (mission?.discGoal && map.id==='rover' && pose.completed>=mission.tasks.length && !model.delivered(pose,map)) status('El rover ha de quedar dins del taller verd.');
       else if (mission?.checks) status(`Has completat ${pose.checks} de ${mission.checks.length} passos. Revisa l’ordre i l’estat final del robot.`);
@@ -526,7 +528,6 @@ function tick(time) {
         status(mission.bothLeds ? 'Acaba a la T amb tots dos LED encesos.' : 'Atura’t dins de l’última fita.');
       }
       else if (mission?.route) status(`Has completat ${model.routeProgress(trail, mission)} de ${mission.route.length} fites. Continua provant!`);
-      else if (mission?.discGoal) status('El disc encara no és dins del cercle verd.');
       else status('Programa acabat.');
       return;
     }
@@ -600,14 +601,14 @@ function marker(x, y, label, fill, radius) {
   context.fillText(label, x, y - radius - 7);
 }
 
-// Decorative motion and the rover distress light never advance the program.
+// Scenery never advances the program or the mission timer.
 let ambientFrame=0, lastAmbientFrame=0;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function animateScenery(time) {
   ambientFrame=0;
   if (playing || track.hidden || document.hidden || reducedMotion.matches) return;
   const moon=map.id==='rover' && !model.delivered(pose,map);
-  if (!moon && (map.id!=='coral' || byId('camera-view').getAttribute('aria-pressed')!=='true')) return;
+  if (!moon && map.id!=='disk' && (map.id!=='coral' || byId('camera-view').getAttribute('aria-pressed')!=='true')) return;
   if (time-lastAmbientFrame<(moon?120:50)) ambientFrame=requestAnimationFrame(animateScenery);
   else {lastAmbientFrame=time;draw();}
 }
@@ -624,20 +625,21 @@ function draw() {
   const castle = map.id === 'castle';
   const coral = map.id === 'coral';
   const moon = map.id === 'rover';
-  const customView = {maze:window.mazeView,castle:window.castleView,coral:window.coralView,rover:window.moonView,mars:window.marsView}[map.id];
+  const factory = map.id === 'disk';
+  const customView = {maze:window.mazeView,castle:window.castleView,coral:window.coralView,rover:window.moonView,mars:window.marsView,disk:window.factoryView}[map.id];
   const progress = mission?.tasks ? pose.completed : mission?.sensorFinish ? pose.samples ?? 0 :
     customView && mission?.route ? model.routeProgress([...trail,pose],mission) : 0;
   if (customView && mission) {
-    const goals = mission.route ? ' · ' + progress + '/' + mission.route.length : '';
-    const battery = mission.battery ? (coral ? ' · O₂ ' : castle ? ' · ⏳ ' : ' · 🔋 ') + Math.max(0,mission.battery-(pose.seconds||0)).toFixed(1) + ' s' : '';
+    const goals = factory ? ' · ' + customView.counter(pose,mission) : mission.route ? ' · ' + progress + '/' + mission.route.length : '';
+    const battery = mission.battery ? (coral ? ' · O₂ ' : castle || factory ? ' · ⏳ ' : ' · 🔋 ') + Math.max(0,mission.battery-(pose.seconds||0)).toFixed(1) + ' s' : '';
     const message = mission.objective + goals + battery;
     if (byId('objective').textContent !== message) byId('objective').textContent = message;
   }
   const chase = byId('camera-view').getAttribute('aria-pressed') === 'true';
   const compass = byId('maze-compass');
-  compass.hidden = !(maze || castle || coral || moon) || !mission || chase;
+  compass.hidden = !(maze || castle || coral || moon || factory) || !mission || chase;
   if (!compass.hidden) {
-    const [x,y] = moon ? window.moonView.aim(mission,progress,pose) :
+    const [x,y] = moon || factory ? customView.aim(mission,progress,pose) :
       mission.route?.[Math.min(progress,mission.route.length-1)] ?? mission.goal;
     const distance = Math.hypot(x-pose.x,y-pose.y);
     const arrow = compass.firstElementChild;
@@ -649,7 +651,7 @@ function draw() {
     const side = model.lightSide(pose);
     for (const key of ['left','right']) byId('lamp-'+key).setAttribute('aria-pressed',String(side === key));
   }
-  if ((moon || (coral && chase)) && !ambientFrame && !reducedMotion.matches) ambientFrame=requestAnimationFrame(animateScenery);
+  if ((moon || factory || (coral && chase)) && !ambientFrame && !reducedMotion.matches) ambientFrame=requestAnimationFrame(animateScenery);
   if (chase && customView) {
     if (customView.chase(context,bounds.width,bounds.height,pose,mission,byId('trail').checked ? trail : [],progress,map)) {
       return;
@@ -724,7 +726,7 @@ function draw() {
     context.setLineDash([]);
   }
   const [startX, startY] = model.startFor(map, mission);
-  if (!maze && !castle && !coral && !moon) marker(startX, startY, 'Sortida', '#cde4d2', 23);
+  if (!maze && !castle && !coral && !moon && !factory) marker(startX, startY, 'Sortida', '#cde4d2', 23);
   if (!customView && mission?.goal && !['line', 'obstacle'].includes(mission.id)) marker(...mission.goal, 'Meta', '#c4e77e', goalRadius);
   if (!customView && mission?.route) {
     const progress = model.routeProgress(trail, mission);
@@ -748,11 +750,12 @@ function draw() {
     context.moveTo(trail[0].x, trail[0].y);
     for (const point of trail.slice(1)) context.lineTo(point.x, point.y);
     context.lineTo(pose.x, pose.y);
-    context.strokeStyle = maze || moon ? '#55f4cd' : castle ? '#60267e' : coral ? '#94256c' : '#127e69';
+    context.strokeStyle = maze || moon || factory ? '#55f4cd' : castle ? '#60267e' : coral ? '#94256c' : '#127e69';
     context.lineWidth = 4;
     context.stroke();
   }
   context.save();
+  if(factory)customView.discs(context,pose,mission);
   context.translate(pose.x, pose.y);
   context.rotate(pose.angle);
   context.fillStyle = '#182b26';
@@ -869,7 +872,7 @@ function showCatalogMissions() {
     const description = document.createElement('span');
     description.textContent = choice.objective;
     if (choice.budget) description.textContent += '  ★★ Sense topar · ★★★ ' + choice.budget + (choice.budget === 1 ? ' bloc' : ' blocs o menys') +
-      (choice.battery && !['castle','coral'].includes(board.id) ? ' · Bateria de '+choice.battery+' s' : '');
+      (choice.battery && !['castle','coral','disk'].includes(board.id) ? ' · Bateria de '+choice.battery+' s' : '');
     option.append(title, description);
     option.setAttribute('aria-current', String(selectedScene === choice.id));
     list.append(option);
@@ -897,7 +900,8 @@ function buildCatalog() {
       const preview = document.createElement('img');
       preview.src = board.id==='castle' ? window.castleView.preview() :
         board.id==='coral' ? window.coralView.preview() :
-        board.id==='rover' ? window.moonView.preview() : `assets/playgrounds/${board.image}`;
+        board.id==='rover' ? window.moonView.preview() :
+        board.id==='disk' ? window.factoryView.preview() : `assets/playgrounds/${board.image}`;
       preview.alt = '';
       preview.loading = 'lazy';
       control.append(preview);
@@ -1201,8 +1205,8 @@ byId('camera-view').addEventListener('click', () => {
   control.title = active ? 'Torna a la vista superior 2D' : 'Activa la càmera darrere del robot';
   draw();
 });
-reducedMotion.addEventListener('change',()=>{if(['coral','rover'].includes(map.id))draw();});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden && ['coral','rover'].includes(map.id))draw();});
+reducedMotion.addEventListener('change',()=>{if(['coral','rover','disk'].includes(map.id))draw();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && ['coral','rover','disk'].includes(map.id))draw();});
 new ResizeObserver(() => { if (pose) draw(); }).observe(byId('canvas'));
 buildFamilies();
 restoreProject();

@@ -57,6 +57,10 @@
   [[1,5],[2,5],[1,3,5],[5]].forEach((columns,row) => {
     for (const col of columns) mazeWalls.push({x:50+90*col,y:85+90*row,width:102,height:12});
   });
+  const bays={A:{x:516,y:100,radius:40},B:{x:516,y:220,radius:40},C:{x:516,y:340,radius:40}};
+  const cargo=(bay,x=240,required=true)=>({bay,x,y:bays[bay].y,radius:17,required});
+  const barrier=(bay,x,unlock)=>({x,y:bays[bay].y,width:12,height:82,unlock});
+  const lightGate={type:'ledOn',hint:'Encén els dos LED al senyal groc per obrir el pas.'};
   maps.push(
     { id: 'maze', label: 'Laberint de murs', shortLabel: 'Laberint', image: 'maze.jpeg', theme: 'maze', start: [50,400,0], walls: mazeWalls },
     { id: 'shape', label: 'Traçador de figures', shortLabel: 'Figures', image: 'shape.jpeg', theme: 'paper', start: [120, 330, 0] },
@@ -86,7 +90,13 @@
       ...[24,616].flatMap(x=>[24,416].map(y=>({x,y,width:44,height:44,tower:true}))),
       {x:320,y:88,width:72,height:176,water:true},{x:320,y:352,width:72,height:176,water:true},
     ] },
-    { id: 'disk', label: 'Transport de discos', shortLabel: 'Discos', image: 'disk.jpeg', theme: 'paper', start: [80, 220, 0], disc: { x: 265, y: 220, radius: 16 }, target: { x: 535, y: 220, radius: 34, label: 'Meta' } },
+    {id:'disk',label:'Transport de discos',shortLabel:'Discos',image:true,theme:'factory',start:[80,220,0],bays,
+      cargo:[cargo('A'),cargo('B'),cargo('B',328),cargo('C')],walls:[
+        ...[20,420].map(y=>({x:320,y,width:640,height:40,feature:'belt'})),
+        ...[160,280].map(y=>({x:370,y,width:292,height:24,feature:'rail'})),
+        {x:620,y:220,width:40,height:360,feature:'shelf'},
+        {x:8,y:220,width:16,height:360,feature:'wall'},
+      ]},
     { id: 'tipping', label: 'Camp de plataformes', shortLabel: 'Plataformes', image: 'tipping.jpeg', theme: 'arena', start: [75, 350, 0], walls: [
       { x: 320, y: 220, width: 120, height: 75 },
     ] },
@@ -253,7 +263,33 @@
       objective:'Activa ☀ amb els dos LED i ♪ amb un bip. Recull la clau i arriba a la corona en 10 segons.',
       route:[[76,220,'☀'],[236,220,'♪'],[396,220,'key'],[556,348,'crown']],
       tasks:[lightSeal,lowerBridge,takeKey,finishCastle],gates:[castleDoor('entrance',1),castleDoor('bridge',2),castleDoor('keep',3)]},
-    { id: 'disk-push', map: 'disk', label: 'Empeny el disc', objective: 'Empeny el disc fins al cercle verd. L’Edison pot reproduir aquesta prova amb un disc lleuger.', discGoal: true },
+    {id:'disk-push',map:'disk',label:'1 · Primera entrega',budget:1,cargo:[cargo('B')],
+      objective:'Avança 100 cm per empènyer el disc groc fins al centre del moll B.'},
+    {id:'disk-precision',map:'disk',label:'2 · Aparcament de precisió',shortLabel:'2 · Precisió',
+      budget:1,start:[160,100,0],cargo:[cargo('A')],precision:4,
+      objective:'Centra el disc vermell al moll A. El centre del disc ha de quedar a 1 cm del centre del moll com a màxim.'},
+    {id:'disk-colors',map:'disk',label:'3 · Magatzem de colors',budget:4,
+      cargo:[cargo('A',240,false),cargo('B',240,false),cargo('C')],
+      objective:'Porta el disc blau al moll C sense moure els altres dos discos.'},
+    {id:'disk-pair',map:'disk',label:'4 · Doble entrega',budget:1,cargo:[cargo('B'),cargo('B',328)],
+      objective:'Empeny els dos discos grocs en cadena. Tots dos han de quedar sencers dins del moll B.'},
+    {id:'disk-access',map:'disk',label:'5 · Control d’accés',budget:3,cargo:[cargo('B')],
+      route:[[160,220,'led']],tasks:[lightGate],gates:[barrier('B',380,1)],
+      objective:'Encén els dos LED al senyal per obrir la barrera. Entrega el disc al moll B.'},
+    {id:'disk-line',map:'disk',label:'6 · Cadena de producció',shortLabel:'6 · Cadena',budget:3,
+      start:[96,220,0],cargo:[cargo('B')],route:[[224,220,'1'],[352,220,'2'],[480,220,'3']],
+      tasks:[1,2,3].map(n=>({type:'beep',inRepeat:true,hint:'Fes un bip dins de «Repeteix» a la marca '+n+'. Cada tram fa 32 cm.'})),
+      gates:[barrier('B',308,1),barrier('B',436,2)],
+      objective:'Repeteix tres cops un avanç de 32 cm i un bip. Obre les dues barreres i entrega el disc a B.'},
+    {id:'disk-smart',map:'disk',label:'7 · Magatzem intel·ligent',shortLabel:'7 · Magatzem',budget:8,
+      start:[160,100,0],cargo:[cargo('B')],route:[[160,100,'?'],[160,220,'?']],gates:[barrier('B',380,2)],
+      tasks:[{type:'right',obstacle:false,hint:'A la primera marca, si no hi ha obstacle, gira a la dreta dins de «Si no».'},
+        {type:'beep',obstacle:true,hint:'A la segona marca, mira el disc i fes un bip a «Aleshores» si el detectes.'}],
+      objective:'Comprova el sensor a cada ?. A és buit, gira a la dreta. A B, si detectes el disc, fes un bip i entrega’l.'},
+    {id:'disk-rush',map:'disk',label:'8 · Comanda urgent',budget:8,battery:22,start:[160,340,0],
+      cargo:[cargo('A'),cargo('B'),cargo('C')],route:[[160,340,'led']],tasks:[lightGate],
+      gates:['A','B','C'].map(bay=>barrier(bay,380,1)),
+      objective:'Encén els dos LED a la sortida. Entrega els tres discos als seus molls en 22 s. Busca el patró que es repeteix.'},
     { id: 'tipping-cross', map: 'tipping', label: 'Volta a la plataforma', objective: 'Arriba a la meta sense tocar la plataforma central.', goal: [555, 90], avoidWalls: true },
     { id: 'tipping-points', map: 'tipping', label: 'Tres zones de puntuació', objective: 'Visita les tres zones numerades en ordre.', route: [[170, 95, '1'], [455, 345, '2'], [555, 95, '3']], avoidWalls: true },
     { id: 'spin-start', map: 'spin', label: 'Per on començar?', objective: 'Arriba a la zona blava amb un programa curt.', goal: [550, 95] },
@@ -385,6 +421,7 @@
     return {map,mission};
   }
   const themes = {
+    factory:{surround:'#0e1929'},
     castle: {surround:'#192e37'},
     maze: { surround: '#102234' },
     default: { surround: '#d4dfd0', floor: '#eff5e9', grid: '#d6e5d7', wall: '#6d7f8e', edge: '#273744' },
@@ -464,7 +501,8 @@
     const pickups=mission?.tasks?.some(task=>task.type==='pickup')
       ? mission.tasks.map((task,i)=>task.type==='pickup'?mission.route[i]:null) : null;
     return { x, y, angle, led: false, rightLed: false, leftWheel: 0, rightWheel: 0,
-      hitWall: false, disc: map.disc ? { ...map.disc } : null, completed:0, gates, pickups };
+      hitWall: false, disc: map.disc ? { ...map.disc } : null, completed:0, gates, pickups,
+      cargo:(mission?.cargo??map.cargo)?.map(d=>({...d,moved:false})) };
   }
 
   function detectsLine(pose, map) {
@@ -477,6 +515,7 @@
   function detectsObstacle(pose, map) {
     const obstacles = [...(map.walls ?? []), ...(map.obstacle ? [map.obstacle] : []), ...(pose.gates ?? [])];
     if(map.id==='rover' && pose.disc)obstacles.push(pose.disc);
+    if(pose.cargo)obstacles.push(...pose.cargo);
     for (let distance = sensorOffset; distance <= sensorOffset + 48; distance += 4) {
       const x = pose.x + distance * Math.cos(pose.angle);
       const y = pose.y + distance * Math.sin(pose.angle);
@@ -494,6 +533,51 @@
       const closestY = Math.max(wall.y - wall.height / 2, Math.min(y, wall.y + wall.height / 2));
       return Math.hypot(x - closestX, y - closestY) < radius;
     });
+  }
+
+  // Resolve the entire chain on a copy. A blocked disc must stop the robot
+  // and all the discs behind it without leaving a partial displacement.
+  function pushCargo(pose,x,y,map){
+    const load=pose.cargo.map(d=>({...d}));
+    function push(cx,cy,r,locked,source){
+      for(const d of load){
+        if(d===source)continue;
+        const dx=d.x-cx,dy=d.y-cy,dist=Math.hypot(dx,dy),gap=r+d.radius;
+        if(dist>=gap-1e-7)continue;
+        if(locked.has(d)||dist<1e-7)return false;
+        const a=Math.atan2(Math.abs(dy)<1e-7?0:dy,Math.abs(dx)<1e-7?0:dx);
+        d.x=cx+gap*Math.cos(a);d.y=cy+gap*Math.sin(a);d.moved=true;
+        if(d.x<d.radius||d.y<d.radius||d.x>width-d.radius||d.y>height-d.radius||
+          touchesWall(d.x,d.y,d.radius,map,pose.gates))return false;
+        locked.add(d);
+        if(!push(d.x,d.y,d.radius,locked,d))return false;
+        locked.delete(d);
+      }
+      return true;
+    }
+    // Keep individual displacements smaller than a disc, even on long frames.
+    const steps=Math.ceil(Math.hypot(x-pose.x,y-pose.y)/4);
+    for(let i=1;i<=steps;i++){
+      const u=pose.x+(x-pose.x)*i/steps,v=pose.y+(y-pose.y)*i/steps;
+      if(touchesWall(u,v,19,map,pose.gates)||!push(u,v,19,new Set())||
+        load.some(d=>Math.hypot(d.x-u,d.y-v)<19+d.radius-1e-7))return null;
+    }
+    return load;
+  }
+
+  function inBay(d,map,mission){
+    const bay=map.bays[d.bay];
+    return Math.hypot(d.x-bay.x,d.y-bay.y)<=(mission?.precision??bay.radius-d.radius)+1e-6;
+  }
+
+  function deliveryHint(pose,mission,map){
+    if(pose.cargo.some(d=>!d.required && d.moved))return 'Has mogut un disc que havia de quedar al seu lloc. Reinicia i busca el passadís C.';
+    const task=mission.tasks?.[pose.completed];
+    if(task)return task.hint;
+    if(mission.precision)return 'Centra el disc vermell. Ajusta la distància en centímetres.';
+    if(mission.id==='disk-pair')return 'Tots dos discos han de quedar a dins. Deixa espai al primer perquè hi càpiga el segon.';
+    const pending=pose.cargo.find(d=>d.required && !inBay(d,map,mission));
+    return pending?'El disc '+pending.bay+' ha de quedar sencer dins del seu moll.':'Revisa el temps de la comanda.';
   }
 
   function duration(block, pose) {
@@ -575,6 +659,7 @@
     let rightLed = pose.rightLed ?? false;
     let hitWall = pose.hitWall ?? false;
     let disc = pose.disc ? { ...pose.disc } : null;
+    let load=pose.cargo;
     const speedMode = block.type === 'setSpeed' ? block.option : pose.speedMode;
     const follows = block.type === 'followLine' || block.type === 'followUntilObstacle';
     const straight = ['forward','backward','distance','untilLine','untilObstacle'].includes(block.type);
@@ -607,6 +692,10 @@
         x = pose.x;
         y = pose.y;
         hitWall = true;
+      } else if (load) {
+        const pushed=pushCargo(pose,x,y,map);
+        if(pushed)load=pushed;
+        else{x=pose.x;y=pose.y;hitWall=true;}
       } else if (disc && Math.hypot(x - disc.x, y - disc.y) < 19 + disc.radius) {
         // Only transfer the motion beyond contact, along the normal to the rover.
         const rover=map.id==='rover';
@@ -639,7 +728,7 @@
     const rightWheel = (pose.rightWheel ?? 0) + (distance - rotation * 20) / 10;
     const next = { x, y, angle, led, rightLed, leftWheel, rightWheel, hitWall, disc, drive, driveMode, speedMode,
       seconds: (pose.seconds ?? 0) + dt, lamp:pose.lamp, checks:pose.checks ?? 0,
-      completed:pose.completed, gates:pose.gates, decision:pose.decision, pickups:pose.pickups, opened:pose.opened };
+      completed:pose.completed, gates:pose.gates, decision:pose.decision, pickups:pose.pickups, opened:pose.opened,cargo:load };
     const pickup=next.pickups?.[next.completed];
     if(pickup && Math.hypot(x-pickup[0],y-pickup[1])<=goalRadius)completeStation(next);
     const found = watches && (alreadyFound || detectsObstacle(next, map));
@@ -680,6 +769,7 @@
       return;
     }
     if(task.type==='untilObstacle' && !finished)return;
+    if(task.inRepeat && !entry.repetitions.some(r=>r.total>1))return;
     if (task.obstacle !== undefined && block.type === 'ifElse' && block.option === 'obstacle') {
       const testHere=task.testAt ? Math.hypot(pose.x-task.testAt[0],pose.y-task.testAt[1]) <= goalRadius : inside;
       pose.decision = testHere && task.obstacle === finished ? path + (finished ? '.0.' : '.1.') : null;
@@ -707,6 +797,10 @@
 
   function succeeds(pose, mission, map, trail = []) {
     if (!mission) return false;
+    if(mission.cargo){
+      return pose.completed===(mission.tasks?.length??0) && (!mission.battery || pose.seconds<=mission.battery) &&
+        pose.cargo.every(d=>d.required?inBay(d,map,mission):!d.moved);
+    }
     if (mission.discGoal && !delivered(pose,map))return false;
     if (mission.id==='rover-dock' && pose.disc.roll>1e-6)return false;
     if (mission.requireSensor && !(pose.sensorStop && detectsObstacle(pose,map))) return false;
@@ -745,7 +839,7 @@
     return [{ type: 'forward', value: 2 }, { type: 'left', value: 90 }, { type: 'forward', value: 1.5 }];
   }
 
-  const model = { maps, missions, families, commands, width, height, goalRadius, pixelsPerCm, mazeLevels, randomMaze, executionEntries, executionSteps, startFor, initialPose, detectsLine, detectsObstacle, delivered, themeFor, routeProgress, duration, advance, signal, lightSide, recordStep, succeeds, example };
+  const model = { maps, missions, families, commands, width, height, goalRadius, pixelsPerCm, mazeLevels, randomMaze, executionEntries, executionSteps, startFor, initialPose, detectsLine, detectsObstacle, delivered, inBay, deliveryHint, themeFor, routeProgress, duration, advance, signal, lightSide, recordStep, succeeds, example };
   if (typeof module !== 'undefined') module.exports = model;
   else window.robotModel = model;
 })();
