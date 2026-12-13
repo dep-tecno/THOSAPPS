@@ -47,13 +47,6 @@
         }
         for (const [x,y] of [[100,180],[505,240],[345,390]]) add(circle(x,y,5,'#b4edf0','#5ba8b5'));
         break;
-      case 'castle':
-        floor = '#d7d4cf'; tile = '#c9c6c1'; sky = ['#9ec3d4','#c9dce1','#a5b4b1'];
-        for (const [x,y] of [[60,60],[580,60],[60,380],[580,380]]) {
-          add(rect(x,y,62,62,'#999a98','#5f696c',4),rect(x,y,40,40,'#b9b8b2','#667075',3));
-        }
-        for (const [x,y] of [[245,165],[410,240],[530,290],[95,195]]) add(rect(x,y,22,17,'#aba9a4','#71777a',2));
-        break;
       case 'disk':
         style = 'paper'; floor = '#f7fafb'; tile = '#dce8ee';
         for (const [x,y,color] of [[100,95,'#df5f6c'],[100,345,'#df5f6c'],[335,95,'#57b679'],[545,95,'#57b679'],[335,345,'#4f91d0'],[545,345,'#4f91d0']]) add(ring(x,y,33,color,8));

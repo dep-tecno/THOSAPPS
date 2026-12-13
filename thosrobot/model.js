@@ -71,9 +71,15 @@
     { id: 'coral', label: 'Escull de corall', shortLabel: 'Corall', image: 'coral.jpeg', theme: 'sea', start: [75, 345, 0], walls: [
       { x: 240, y: 250, width: 75, height: 65 }, { x: 415, y: 185, width: 80, height: 75 },
     ] },
-    { id: 'castle', label: 'Castell en ruïnes', shortLabel: 'Castell', image: 'castle.jpeg', theme: 'stone', start: [75, 345, 0], walls: [
-      { x: 200, y: 160, width: 25, height: 230 }, { x: 355, y: 305, width: 25, height: 230 },
-      { x: 495, y: 160, width: 25, height: 230 },
+    { id: 'castle', label: 'Castell medieval', shortLabel: 'Castell', image: true, theme: 'castle', start: [76,348,-Math.PI/2], walls: [
+      {x:320,y:8,width:640,height:16},{x:320,y:432,width:640,height:16},
+      {x:8,y:220,width:16,height:440},{x:632,y:220,width:16,height:440},
+      {x:164,y:82,width:22,height:164},{x:164,y:358,width:22,height:164},
+      {x:436,y:24,width:22,height:48},{x:436,y:152,width:22,height:48},{x:436,y:352,width:22,height:176},
+      {x:478,y:292,width:94,height:20},
+      ...[164,436].flatMap(x=>[152,288].map(y=>({x,y,width:36,height:40,tower:true}))),
+      ...[24,616].flatMap(x=>[24,416].map(y=>({x,y,width:44,height:44,tower:true}))),
+      {x:320,y:88,width:72,height:176,water:true},{x:320,y:352,width:72,height:176,water:true},
     ] },
     { id: 'disk', label: 'Transport de discos', shortLabel: 'Discos', image: 'disk.jpeg', theme: 'paper', start: [80, 220, 0], disc: { x: 265, y: 220, radius: 16 }, target: { x: 535, y: 220, radius: 34, label: 'Meta' } },
     { id: 'tipping', label: 'Camp de plataformes', shortLabel: 'Plataformes', image: 'tipping.jpeg', theme: 'arena', start: [75, 350, 0], walls: [
@@ -85,6 +91,14 @@
     ] },
     { id: 'pitching', label: 'Camp de cistelles', shortLabel: 'Cistelles', image: 'pitching.jpeg', theme: 'arena', start: [75, 350, 0] },
   );
+  const castleDoor=(kind,unlock)=>({
+    kind,unlock,x:{entrance:164,bridge:320,keep:436,secret:436}[kind],y:kind==='secret'?88:220,
+    width:kind==='bridge'?72:18,height:kind==='secret'?80:88,
+  });
+  const lightSeal={type:'ledOn',hint:'Encén els dos LED al cercle del sol per alçar la reixa.'};
+  const lowerBridge={type:'beep',hint:'Fes un bip a la nota musical per abaixar el pont.'};
+  const takeKey={type:'pickup',hint:'Passa per damunt de la clau daurada per obrir la porta.'};
+  const finishCastle={type:'park',hint:'Atura’t dins del cercle final.'};
   missions.push(
     { id: 'maze-turn', map: 'maze', label: '1 · El primer revolt', objective: 'Gira al final del passadís i atura’t a la bandera.', goal: [230,310], budget: 3 },
     { id: 'maze-sensor', map: 'maze', label: '2 · Fre automàtic', start: [50,40,0], objective: 'Atura’t a la balisa amb «Avança fins a un obstacle».', goal: [206,40], requireSensor: true, budget: 1 },
@@ -112,7 +126,7 @@
         {type:'park',hint:'Ja tens les dues portes obertes. Acaba a la bandera.'},
       ] },
     { id: 'shape-triangle', map: 'shape', label: 'Traça un triangle', objective: 'Passa pels tres vèrtexs en ordre i torna a la sortida. Activa Rastre per veure la figura.', route: [[320, 95, '1'], [515, 330, '2'], [120, 330, '3']], trace: true },
-    { id: 'shape-square', map: 'shape', label: 'Traça un quadrat', objective: 'Passa pels quatre vèrtexs en ordre i torna a la sortida.', route: [[120, 100, '1'], [480, 100, '2'], [480, 330, '3'], [120, 330, '4']], trace: true },
+    { id: 'shape-square', map: 'shape', label: 'Traça un quadrat', objective: 'Traça un quadrat de 60 cm de costat. Passa pels quatre vèrtexs en ordre i torna a la sortida.', route: [[120, 90, '1'], [360, 90, '2'], [360, 330, '3'], [120, 330, '4']], trace: true },
     { id: 'art-house', map: 'art', label: 'Dibuixa una casa', objective: 'Uneix els punts en ordre per dibuixar el contorn d’una casa.', route: [[120, 125, '1'], [300, 45, '2'], [480, 125, '3'], [480, 330, '4'], [120, 330, '5']], trace: true },
     { id: 'art-stars', map: 'art', label: 'Mapa de constel·lacions', objective: 'Uneix les estrelles numerades i observa el dibuix del rastre.', route: [[220, 95, '1'], [390, 125, '2'], [535, 75, '3'], [470, 315, '4']], trace: true },
     { id: 'rover-beacons', map: 'rover', label: 'Revisa les balises', objective: 'Visita les tres balises en ordre i evita les roques.', route: [[165, 115, '1'], [370, 75, '2'], [540, 345, '3']], avoidWalls: true },
@@ -147,8 +161,32 @@
       ] },
     { id: 'coral-route', map: 'coral', label: 'Inspecciona el corall', objective: 'Visita els punts 1 i 2 sense tocar l’escull.', route: [[180, 95, '1'], [525, 335, '2']], avoidWalls: true },
     { id: 'coral-exit', map: 'coral', label: 'Sortida de l’escull', objective: 'Travessa l’escull i arriba a la sortida.', goal: [555, 90], avoidWalls: true },
-    { id: 'castle-cross', map: 'castle', label: 'Travessa les ruïnes', objective: 'Troba el camí fins a la torre sense tocar els murs.', goal: [560, 345], avoidWalls: true },
-    { id: 'castle-towers', map: 'castle', label: 'Les tres torres', objective: 'Passa per les torres 1, 2 i 3 en ordre.', route: [[265, 345, '1'], [425, 80, '2'], [560, 345, '3']], avoidWalls: true },
+    {id:'castle-arrival',map:'castle',label:'1 · El primer portal',budget:1,start:[76,220,0],goal:[236,220],
+      objective:'Travessa el portal obert i atura’t a la bandera, abans del fossat.'},
+    {id:'castle-light',map:'castle',label:'2 · La reixa del sol',budget:4,
+      objective:'Encén els dos LED a ☀ per alçar la reixa. Entra al pati i atura’t a la bandera.',
+      route:[[76,220,'☀'],[236,220,'⚑']],tasks:[lightSeal,finishCastle],gates:[castleDoor('entrance',1)]},
+    {id:'castle-bridge',map:'castle',label:'3 · El pont llevadís',budget:4,start:[236,348,-Math.PI/2],
+      objective:'Fes un bip a ♪ per abaixar el pont. Travessa el fossat i atura’t a l’altra riba.',
+      route:[[236,220,'♪'],[396,220,'⚑']],tasks:[lowerBridge,finishCastle],gates:[castleDoor('bridge',1)]},
+    {id:'castle-key',map:'castle',label:'4 · La clau d’or',budget:4,start:[236,348,-Math.PI/2],
+      objective:'Recull la clau al nord del pati i travessa el pont. La clau obre la porta de la fortalesa.',
+      route:[[236,80,'key'],[556,220,'⚑']],tasks:[takeKey,finishCastle],gates:[castleDoor('keep',1)]},
+    {id:'castle-courts',map:'castle',label:'5 · La gran travessa',budget:5,goal:[556,348],avoidWalls:true,
+      objective:'Ves de la torre de ponent a la de llevant sense topar amb els murs ni caure al fossat.'},
+    {id:'castle-chests',map:'castle',label:'6 · Els tres cofres',budget:3,start:[76,220,0],
+      objective:'Obre els tres cofres en ordre amb un bip a cada cercle. Busca un patró per repetir.',
+      route:[[236,220,'1'],[396,220,'2'],[556,220,'3']],
+      tasks:[1,2,3].map(n=>({type:'beep',hint:'Fes un bip al cofre '+n+'. Els cofres són a la mateixa distància.'}))},
+    {id:'castle-secret',map:'castle',label:'7 · El passadís secret',budget:7,start:[236,220,0],
+      objective:'A la fita ?, si detectes la reixa, fes un bip. Busca el passadís secret al nord i arriba a la bandera.',
+      route:[[396,220,'?'],[556,88,'⚑']],tasks:[
+        {type:'beep',obstacle:true,hint:'Mira la reixa des de la fita ?. Comprova l’obstacle i posa el bip a «Aleshores».'},finishCastle],
+      gates:[castleDoor('keep',Infinity),castleDoor('secret',1)]},
+    {id:'castle-crown',map:'castle',label:'8 · La corona perduda',budget:8,battery:10,
+      objective:'Activa ☀ amb els dos LED i ♪ amb un bip. Recull la clau i arriba a la corona en 10 segons.',
+      route:[[76,220,'☀'],[236,220,'♪'],[396,220,'key'],[556,348,'crown']],
+      tasks:[lightSeal,lowerBridge,takeKey,finishCastle],gates:[castleDoor('entrance',1),castleDoor('bridge',2),castleDoor('keep',3)]},
     { id: 'disk-push', map: 'disk', label: 'Empeny el disc', objective: 'Empeny el disc fins al cercle verd. L’Edison pot reproduir aquesta prova amb un disc lleuger.', discGoal: true },
     { id: 'tipping-cross', map: 'tipping', label: 'Volta a la plataforma', objective: 'Arriba a la meta sense tocar la plataforma central.', goal: [555, 90], avoidWalls: true },
     { id: 'tipping-points', map: 'tipping', label: 'Tres zones de puntuació', objective: 'Visita les tres zones numerades en ordre.', route: [[170, 95, '1'], [455, 345, '2'], [555, 95, '3']], avoidWalls: true },
@@ -213,8 +251,9 @@
   const pixelsPerCm = 4;
   const speedFactor = mode => ({ slow:0.55, medium:1, fast:1.5 }[mode] ?? 1);
   const sensorOffset = 16;
-  const width = 640;
-  const height = 440;
+  // The full play area on each printed mat measures 160 × 110 cm.
+  const width = 160 * pixelsPerCm;
+  const height = 110 * pixelsPerCm;
   const goalRadius = 27;
   const mazeLevels = [
     {key:'easy',label:'Fàcil',min:4,max:6},
@@ -280,6 +319,7 @@
     return {map,mission};
   }
   const themes = {
+    castle: {surround:'#192e37'},
     maze: { surround: '#102234' },
     default: { surround: '#d4dfd0', floor: '#eff5e9', grid: '#d6e5d7', wall: '#6d7f8e', edge: '#273744' },
     stone: { surround: '#69727b', floor: '#e5e9e9', grid: '#c4cbd0', wall: '#8b949a', edge: '#3e4c57' },
@@ -353,8 +393,12 @@
 
   function initialPose(map, mission) {
     const [x, y, angle] = startFor(map, mission);
+    let gates=mission?.gates;
+    if(map.id==='castle' && !gates?.some(g=>g.kind==='secret'))gates=[...(gates??[]),castleDoor('secret',Infinity)];
+    const pickups=mission?.tasks?.some(task=>task.type==='pickup')
+      ? mission.tasks.map((task,i)=>task.type==='pickup'?mission.route[i]:null) : null;
     return { x, y, angle, led: false, rightLed: false, leftWheel: 0, rightWheel: 0,
-      hitWall: false, disc: map.disc ? { ...map.disc } : null, completed:0, gates:mission?.gates };
+      hitWall: false, disc: map.disc ? { ...map.disc } : null, completed:0, gates, pickups };
   }
 
   function detectsLine(pose, map) {
@@ -520,7 +564,9 @@
     const rightWheel = (pose.rightWheel ?? 0) + (distance - rotation * 20) / 10;
     const next = { x, y, angle, led, rightLed, leftWheel, rightWheel, hitWall, disc, drive, driveMode, speedMode,
       seconds: (pose.seconds ?? 0) + dt, lamp:pose.lamp, checks:pose.checks ?? 0,
-      completed:pose.completed, gates:pose.gates, decision:pose.decision };
+      completed:pose.completed, gates:pose.gates, decision:pose.decision, pickups:pose.pickups, opened:pose.opened };
+    const pickup=next.pickups?.[next.completed];
+    if(pickup && Math.hypot(x-pickup[0],y-pickup[1])<=goalRadius)completeStation(next);
     const found = watches && (alreadyFound || detectsObstacle(next, map));
     next.sensorStop = found || (!!pose.sensorStop && !drive && (!moves || block.type === 'stopDrive'));
     next.followed = pose.followed || (follows && detectsLine(next, map));
@@ -531,6 +577,17 @@
     }
     return { pose: next, finished: (block.type === 'untilLine' && detectsLine(next, map)) ||
       found || ready || inputReady(next, block, map, entry) };
+  }
+
+  function completeStation(pose) {
+    pose.completed++;
+    pose.decision = null;
+    if (pose.gates) {
+      for (const gate of pose.gates) {
+        if (gate.kind && gate.unlock===pose.completed) pose.opened={...pose.opened,[gate.kind]:pose.seconds};
+      }
+      pose.gates = pose.gates.filter(gate => gate.unlock > pose.completed);
+    }
   }
 
   function checkStation(pose, mission, entry, finished) {
@@ -547,9 +604,7 @@
     if (task.option && block.option !== task.option) return;
     if (task.obstacle !== undefined && (!pose.decision || !path.startsWith(pose.decision))) return;
     if (task.type === 'ledOn' && !(pose.led && pose.rightLed)) return;
-    pose.completed++;
-    pose.decision = null;
-    if (pose.gates) pose.gates = pose.gates.filter(gate => gate.unlock > pose.completed);
+    completeStation(pose);
   }
 
   function recordStep(pose, mission, entry, finished) {
