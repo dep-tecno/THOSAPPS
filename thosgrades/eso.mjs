@@ -1,6 +1,6 @@
 import { readWorkbook } from './xlsx.mjs';
-import { importEso, levelNames, summarizeEso } from './eso-grades.mjs?v=eso-7';
-import { createEsoActa } from './eso-acta-export.mjs?v=eso-9';
+import { importEso, levelNames, summarizeEso } from './eso-grades.mjs?v=eso-8';
+import { createEsoActa } from './eso-acta-export.mjs?v=eso-10';
 
 const root = document.querySelector('#main');
 const actions = document.querySelector('#session-actions');
@@ -269,11 +269,12 @@ function issueSummary() {
     ['Qualificacions d’optativa sense codi', session.incidents.orphanOptativeLevels],
     ['Contingut d’optativa no interpretat', session.incidents.unknownOptatives],
   ].filter(([, count]) => count > 0);
-  if (!counts.length && !session.incidents.markers) return null;
+  const missing = session.students.filter(student => student.issues.some(issue => issue.missing)).length;
+  if (!counts.length && !missing) return null;
   return panel(e('h2', {}, 'Incidències'),
     hint('Les qualificacions pendents queden fora dels càlculs. Si només és dubtosa la matèria, la qualificació es conserva amb el codi original.'),
     counts.length ? table(['Incidència', 'Recompte'], counts) : null,
-    session.incidents.markers ? hint(`${number.format(session.incidents.markers)} marques d’optativa sense qualificació associada (${session.incidents.markerCodes.join(', ')}). No compten com a notes.`) : null);
+    missing ? hint(`Alumnes amb columnes sense cap nota i només codis amb guió: ${missing}. Consulta els balanços provisionals per revisar-los.`) : null);
 }
 
 function review() {
@@ -316,7 +317,7 @@ function review() {
   content.push(panel(e('h2', {}, 'Escala de qualificació'),
     e('ul', { class: 'eso-level-legend' }, levels.map(code =>
       e('li', {}, levelBadge(code), levelNames[code]))),
-    hint('Un espai en blanc no es compta com a qualificació ni com a NA.')));
+    hint('Els espais en blanc i els codis amb guió sense nota no compten com a qualificació ni com a NA.')));
   content.push(button('Continua al resum', () => { applyMappings(); openView('summary'); }, { class: 'primary' }));
   const incidents = issueSummary();
   if (incidents) content.splice(content.length - 1, 0, incidents);
@@ -948,11 +949,13 @@ function studentView() {
       stat('Qualificacions per revisar', allIssues),
       stat('Mitjana · escala 1–4', `${num(statistics.average)} / 4`),
       stat('Mediana · escala 1–4', `${num(statistics.median)} / 4`)),
-    panel(e('h2', {}, 'Indicadors de l’alumne/a · MAA'),
+    allIssues ? panel(e('h2', {}, 'Dades per revisar'),
+      e('ul', {}, student.issues.map(issue => e('li', {}, issue.text, ' · ', issue.source)))) : null,
+    panel(e('h2', {}, 'Indicadors de l’alumne/a'),
       student.markers.length ? e('ul', { class: 'eso-indicators' }, student.markers.map(indicator =>
         e('li', {}, e('strong', { class: ['PI', 'PI*'].includes(indicator.code) ? 'eso-pi-highlight' : undefined }, indicator.code),
           e('span', {}, indicator.description)))) :
-        hint('Cap indicador MAA registrat a l’acta.')),
+        hint('Cap indicador registrat a l’acta.')),
     panel(e('h2', {}, 'Qualificacions'), studentGrades(grades, statistics)),
     individualInsights(student, report));
 }

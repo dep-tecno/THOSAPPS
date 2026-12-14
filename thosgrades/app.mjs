@@ -107,7 +107,21 @@ function upload() {
     status.textContent = 'Llegint l’acta…';
     try {
       if (!/\.xlsx$/i.test(file.name) || file.size > 12 * 1024 * 1024) throw Error('Tria un fitxer XLSX de fins a 12 MB.');
-      const data = importAct(await readWorkbook(await file.arrayBuffer()));
+      const book = await readWorkbook(await file.arrayBuffer());
+      let data;
+      try {
+        data = importAct(book);
+      } catch (error) {
+        const { hasEsoTable } = await import('./eso-grades.mjs?v=eso-8');
+        if (!hasEsoTable(book)) throw error;
+        if (current !== importSequence) return;
+        status.className = 'notice';
+        status.replaceChildren('Aquesta acta és d’ESO. ', e('a', { href: 'eso.html' }, 'Obre Junta ESO'),
+          ' i torna a seleccionar el fitxer.');
+        input.value = '';
+        input.disabled = false;
+        return;
+      }
       if (current !== importSequence) return;
       session = data;
       ui.context = { ...data.context, year: data.context.year || currentAcademicYear() };
@@ -122,7 +136,7 @@ function upload() {
     }
   } });
   return e('section', { class: 'intro' },
-    e('h1', {}, 'Junta d’avaluació'),
+    e('h1', {}, 'Junta d’avaluació · Batxillerat'),
     panel(e('div', { class: 'upload' }, field('Acta en format XLSX', input), status)),
     hint('El fitxer es llegeix al dispositiu. Les dades s’esborren de l’aplicació quan finalitzes la sessió o recarregues la pàgina.'));
 }

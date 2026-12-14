@@ -1,6 +1,6 @@
 import { documentXml, studentRows, subjectRows } from './acta-template.mjs';
 import { createDocxFromXml } from './acta-export.mjs?v=eso-3';
-import { levelNames, summarizeEso } from './eso-grades.mjs?v=eso-7';
+import { levelNames, summarizeEso } from './eso-grades.mjs?v=eso-8';
 
 const levels = ['NA', 'AS', 'AN', 'AE'];
 const format = new Intl.NumberFormat('ca', { maximumFractionDigits: 1 });

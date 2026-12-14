@@ -15,23 +15,39 @@ function locateTable(sheet) {
   for (let index = 0; index < sheet.rows.length; index++) {
     const cells = sheet.rows[index].cells.map(key);
     const ordinal = cells.findIndex(value => ['n', 'nº', 'num', 'numero'].includes(value));
-    const name = cells.findIndex(value => /nom i cognoms|cognoms i nom|alumne/.test(value));
-    const optatives = cells.findIndex(value => /^optatives?$/.test(value));
-    if (ordinal >= 0 && name >= 0 && optatives > name) {
-      const identifier = cells.findIndex(value => value.includes('identificador'));
-      return { headerIndex: index, ordinal, name, identifier, optatives };
+    const identifier = cells.findIndex(value => value?.includes('identificador'));
+    const name = cells.findIndex((value, i) => i !== identifier && /nom i cognoms|cognoms i nom|^alumne/.test(value));
+    const optatives = cells.flatMap((value, i) => i > name && /^(?:opt|optatives?)(?:\s*\d+)?$/.test(value) ? [i] : []);
+    const numbered = optatives.some(i => /\d$/.test(cells[i]));
+    if (numbered && !cells.some(value => /^(?:ma[ae]|cien|arts|comp\s*\d+|sc)$/.test(value)) &&
+        !sheet.rows.slice(index + 1).some(row => row.cells.some(value => /(?:^|[-–—\n])\s*(?:NA|AS|AN|AE)\s*(?:\n|$)/i.test(value)))) continue;
+    if (ordinal >= 0 && name >= 0 && optatives.length) {
+      return { headerIndex: index, ordinal, name, identifier, optatives, numbered };
     }
   }
   return null;
 }
 
+export function hasEsoTable(book) {
+  return book.some(sheet => locateTable(sheet));
+}
+
+function cellSource(sheet, row, column) {
+  let letters = '';
+  for (let n = column + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    letters = String.fromCharCode(65 + (n - 1) % 26) + letters;
+  }
+  return `${sheet.name}!${letters}${row.number}`;
+}
+
 const headerNoise = /^(?:ambit|linguistic|social|mate ?matic|cientifico|tecnologic|educacio|cultura|valors|digital|pers\.? i|altres|d'ambits i|materies)$/i;
 function subjectLabels(sheet, table) {
   const { headerIndex, name, optatives } = table;
-  const rows = sheet.rows.slice(Math.max(0, headerIndex - 5), headerIndex + 2);
+  const rows = sheet.rows.slice(Math.max(0, headerIndex - 5), headerIndex + 1);
   const seen = new Map();
-  return Array.from({ length: optatives - name - 1 }, (_, offset) => {
-    const column = name + 1 + offset;
+  const columns = Array.from({ length: sheet.rows[headerIndex].cells.length }, (_, i) => i)
+    .filter(i => i > name && i !== table.identifier && i !== table.ordinal && !optatives.includes(i));
+  return columns.map(column => {
     const direct = text(sheet.rows[headerIndex].cells[column]);
     const fragments = rows.map(row => text(row.cells[column])).filter(value => value && !headerNoise.test(key(value)));
     const raw = direct || fragments.slice(-2).join(' ');
@@ -39,11 +55,11 @@ function subjectLabels(sheet, table) {
     const count = (seen.get(key(base)) ?? 0) + 1;
     seen.set(key(base), count);
     const label = count > 1 ? `${base} (${count})` : base;
-    const mapped = subjectName(base);
+    const mapped = /^comp\s*\d+$/.test(key(base)) ? 'Competències transversals' : subjectName(base);
     const group = key(rows.map(row => text(row.cells[column])).join(' '));
     const groupedName = key(base) === 't' ?
       group.includes('digital') ? 'Àmbit digital' : group.includes('pers') || group.includes('soc') ? 'Àmbit personal i social' : '' : '';
-    const marker = ['maa', 'mesures datencio a lalumnat'].includes(key(base));
+    const marker = ['maa', 'mae', 'mesures datencio a lalumnat'].includes(key(base));
     return { column, key: String(column), code: base, marker, name: groupedName || mapped,
       label: groupedName ? `${base} · ${groupedName}` : mapped || label };
   });
@@ -147,7 +163,7 @@ function qualifierName(field, code) {
     sr: 'Romanès', sx: 'Xinès', st: 'Altra llengua', sz: 'Altra llengua' };
   if (['llestr', 'le'].includes(fieldKey) && language[value.toLowerCase()] &&
       ['ia', 'if', 'il', 'ii', 'ang', 'fra', 'ale', 'ita'].includes(value.toLowerCase())) {
-    return `Llengua Estrangera · ${language[value]}`;
+    return `Llengua Estrangera · ${language[value.toLowerCase()]}`;
   }
   if (fieldKey === '2allestr' && language[value.toLowerCase()] && value.toLowerCase().startsWith('s')) {
     return `Segona Llengua Estrangera · ${language[value.toLowerCase()]}`;
@@ -232,6 +248,9 @@ export function importEso(book) {
   const tables = book.map(sheet => ({ sheet, layout: locateTable(sheet) })).filter(item => item.layout);
   if (!tables.length) throw Error('No s’ha trobat una taula d’ESO amb número, nom d’alumne i optatives.');
   const students = [];
+  const displayed = new Map();
+  const gradedColumns = new Set();
+  const markerOnly = [];
   const incidents = { unknownValues: 0, unknownValuesByCode: {}, repeatedGrades: 0, orphanOptativeLevels: 0,
     unknownOptatives: 0, markers: 0, markerCodes: new Set() };
   for (const { sheet, layout } of tables) {
@@ -249,34 +268,55 @@ export function importEso(book) {
         const raw = text(row.cells[field.column]);
         if (!raw) continue;
         if (field.marker) {
-          readMaaIndicators(raw, active, `${sheet.name}!${row.number}`);
+          readMaaIndicators(raw, active, cellSource(sheet, row, field.column));
           continue;
         }
-        const value = raw.toUpperCase();
-        const codedLevel = codedLevelPattern.exec(raw);
-        const result = codedLevel ? codedLevel[2].toUpperCase() : value;
-        if (isLevel(result)) {
-          const qualifier = codedLevel ? codedLevel[1].toUpperCase().replace(/\s+/g, '') : '';
-          const current = active.grades[field.key];
-          const grade = { ...field, level: result,
-            name: qualifier ? qualifierName(field, qualifier) : field.name,
-            qualifier, source: `${sheet.name}!${row.number}` };
-          if (!current) active.grades[field.key] = grade;
-          else {
-            incidents.repeatedGrades++;
-            active.grades[field.key] = { ...field, level: '', raw: [current.level, result],
-              source: `${sheet.name}!${row.number}`, review: true };
-            active.issues.push({ source: `${sheet.name}!${row.number}`, text: `Més d’una qualificació a ${field.label}` });
+        const source = cellSource(sheet, row, field.column);
+        const lines = raw.split(/[\r\n]+/).map(text).filter(Boolean);
+        const entries = lines.filter(line => !codeMarkerPattern.test(line));
+        if (!entries.length && layout.numbered) markerOnly.push({ student: active, field, source });
+        for (const line of entries) {
+          const coded = codedLevelPattern.exec(line);
+          const result = (coded ? coded[2] : line).toUpperCase();
+          const qualifier = coded ? coded[1].toUpperCase().replace(/\s+/g, '') : '';
+          // A single source column can contain several graded subjects, e.g. BG3 and FQ3.
+          const split = qualifier && (layout.numbered || /^(cien|ciencies|arts|comp)/.test(key(field.code)) || entries.length > 1);
+          const mapped = split ? subjectName(qualifier) : '';
+          const subject = split ? { ...field, key: `code:${qualifier}`, code: qualifier,
+            name: mapped, label: mapped || qualifier } : field;
+          if (!displayed.has(subject.key)) displayed.set(subject.key, subject);
+          const current = active.grades[subject.key];
+          if (!isLevel(result)) {
+            incidents.unknownValues++;
+            incidents.unknownValuesByCode[result] = (incidents.unknownValuesByCode[result] || 0) + 1;
+            active.issues.push({ source, text: `Valor pendent de revisar a ${subject.label}` });
           }
-        } else {
-          incidents.unknownValues++;
-          incidents.unknownValuesByCode[raw.toUpperCase()] = (incidents.unknownValuesByCode[raw.toUpperCase()] || 0) + 1;
-          active.grades[field.key] = { ...field, level: '', raw, source: `${sheet.name}!${row.number}`, review: true };
-          active.issues.push({ source: `${sheet.name}!${row.number}`, text: `Valor pendent de revisar a ${field.label}` });
+          if (current) {
+            incidents.repeatedGrades++;
+            active.grades[subject.key] = { ...subject, level: '', raw: [current.raw ?? current.level, line], source, review: true };
+            active.issues.push({ source, text: `Més d’una qualificació a ${subject.label}` });
+          } else if (isLevel(result)) {
+            gradedColumns.add(field.key);
+            active.grades[subject.key] = { ...subject, level: result,
+              name: qualifier && !split ? qualifierName(field, qualifier) : subject.name,
+              qualifier: split ? '' : qualifier, source };
+          } else {
+            active.grades[subject.key] = { ...subject, level: '', raw: line, source, review: true };
+          }
         }
       }
-      active.optatives.push(...readOptatives(row.cells[layout.optatives], active,
-        `${sheet.name}!${row.number}`, incidents));
+      for (const column of layout.optatives) {
+        const source = cellSource(sheet, row, column);
+        const raw = row.cells[column];
+        const grades = readOptatives(raw, active, source, incidents);
+        active.optatives.push(...grades);
+        if (grades.length) gradedColumns.add(String(column));
+        else if (layout.numbered && column === layout.optatives[0] && text(raw) &&
+            text(raw).split(/[\r\n]+/).map(text).filter(Boolean).every(line => codeMarkerPattern.test(line))) {
+          markerOnly.push({ student: active, field: { key: String(column),
+            label: text(sheet.rows[layout.headerIndex].cells[column]), optional: true }, source });
+        }
+      }
     }
   }
   if (!students.length) throw Error('S’ha trobat la capçalera d’ESO, però no hi ha cap alumne llegible.');
@@ -288,7 +328,12 @@ export function importEso(book) {
     return false;
   });
   if (duplicate) throw Error('Hi ha números d’alumne repetits dins d’un full. Revisa l’exportació.');
-  return { context: readContext(book), students, fields: tables.flatMap(({ sheet, layout }) => subjectLabels(sheet, layout)),
+  for (const { student, field, source } of markerOnly) {
+    if (!gradedColumns.has(field.key) || (field.optional ? student.optatives.length || student.unassignedOptatives.length :
+      Object.values(student.grades).some(grade => grade.column === field.column && grade.level))) continue;
+    student.issues.push({ source, missing: true, text: `Sense qualificació a ${field.label}` });
+  }
+  return { context: readContext(book), students, fields: [...displayed.values()].sort((a, b) => a.column - b.column),
     incidents: { ...incidents, markerCodes: [...incidents.markerCodes] } };
 }
 
