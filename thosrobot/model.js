@@ -130,9 +130,14 @@
       ]},
     {id:'spin',label:'Circuit de competició',shortLabel:'Circuit',image:true,theme:'circuit',start:[320,373,0],
       track:{left:200,right:440,cy:220,r:144,half:8,road:40},walls:[{x:320,y:175,width:180,height:56,feature:'garage'}]},
-    { id: 'slapshot', label: 'Camp de zones', shortLabel: 'Zones', image: 'slapshot.jpeg', theme: 'arena', start: [75, 350, 0], walls: [
-      { x: 220, y: 220, width: 100, height: 20 }, { x: 435, y: 220, width: 100, height: 20 },
-    ] },
+    {id:'slapshot',label:'Ciutat intel·ligent',shortLabel:'Ciutat',image:true,theme:'city',start:[80,380,0],
+      crossing:{x:200,y:380,width:16,height:64},walls:[
+        {x:200,y:140,width:152,height:84,feature:'hospital'},
+        {x:440,y:140,width:152,height:84,feature:'station'},
+        {x:200,y:300,width:152,height:84,feature:'school'},
+        {x:440,y:300,width:152,height:84,feature:'park'},
+        {x:80,y:220,radius:26,feature:'island'}
+      ]},
     { id: 'pitching', label: 'Camp de cistelles', shortLabel: 'Cistelles', image: 'pitching.jpeg', theme: 'arena', start: [75, 350, 0] },
   );
   const castleDoor=(kind,unlock)=>({
@@ -375,8 +380,33 @@
       objective:'Fes una volta en menys d’11,5 s i atura’t a la meta. Prova de canviar la velocitat.'},
     {id:'spin-gp',map:'spin',label:'8 · Gran Premi THOSROBOT',shortLabel:'8 · Gran Premi',budget:4,laps:2,onTrack:true,green:3,battery:36,
       objective:'Espera 3 s fins al verd. Amb «Repeteix», fes dues voltes i un bip en acabar cadascuna. Tens 36 s.'},
-    { id: 'slapshot-zones', map: 'slapshot', label: 'De zona en zona', objective: 'Visita les tres zones sense tocar les barreres.', route: [[170, 90, '1'], [370, 330, '2'], [550, 95, '3']], avoidWalls: true },
-    { id: 'slapshot-goal', map: 'slapshot', label: 'A la zona final', objective: 'Troba un recorregut fins a la zona final.', goal: [550, 95], avoidWalls: true },
+    {id:'slapshot-home',map:'slapshot',label:'1 · De casa a l’escola',budget:1,goal:[320,380],
+      objective:'Recorre 60 cm pel carrer de baix i atura’t a la parada de l’escola.'},
+    {id:'slapshot-crossing',map:'slapshot',label:'2 · El pas de vianants',budget:1,
+      objective:'Atura’t amb el sensor a la franja negra que hi ha abans del pas de vianants.',
+      route:[[176,380,'stop']],tasks:[{type:'untilLine',hint:'Fes servir «Avança fins a la línia» davant del pas de vianants.'}]},
+    {id:'slapshot-park',map:'slapshot',label:'3 · Aparcament de precisió',shortLabel:'3 · Aparcament',budget:1,
+      start:[560,380,0],tolerance:5,objective:'Recula 20 cm per centrar el robot a la plaça P. Tens 1,25 cm de marge.',
+      route:[[480,380,'P']],tasks:[{type:'distance',option:'backward',hint:'Utilitza el bloc de distància en cm en sentit enrere.'}]},
+    {id:'slapshot-light',map:'slapshot',label:'4 · El semàfor',budget:2,start:[160,380,0],
+      objective:'Espera llum a l’esquerra. Prem el control de llum esquerre per posar el semàfor verd i avança fins a l’escola.',
+      gates:[{x:260,y:380,width:12,height:76,unlock:1}],route:[[160,380,'light'],[320,380,'school']],
+      tasks:[{type:'waitLight',option:'left',hint:'Espera llum a l’esquerra abans de sortir.'},{type:'park',hint:'Amb el semàfor verd avança 40 cm fins a l’escola.'}]},
+    {id:'slapshot-zones',map:'slapshot',label:'5 · Repartiment de paquets',shortLabel:'5 · Repartiment',budget:3,start:[80,60,0],
+      objective:'Les tres parades estan separades 40 cm. Fes un bip a cada entrega amb «Repeteix».',
+      route:[[240,60,'1'],[400,60,'2'],[560,60,'3']],tasks:[1,2,3].map(n=>({type:'beep',inRepeat:true,hint:'Fes el bip de la parada '+n+' dins del bucle.'}))},
+    {id:'slapshot-road',map:'slapshot',label:'6 · Carrer tallat',budget:5,start:[160,220,0],avoidWalls:true,
+      objective:'Detecta el vehicle aturat amb el sensor. Desvia’t cap al nord i arriba a l’estació sense topar.',
+      gates:[{x:394,y:220,width:20,height:70,unlock:Infinity}],
+      route:[[320,220,'stop'],[320,60,'1'],[560,60,'flag']],tasks:[{type:'untilObstacle',hint:'Avança fins que el sensor detecti el vehicle.'},
+        {type:'pickup',hint:'Puja pel carrer central.'},{type:'park',hint:'Gira cap a l’estació i acaba a la bandera.'}]},
+    {id:'slapshot-hospital',map:'slapshot',label:'7 · Emergència a l’hospital',shortLabel:'7 · Hospital',budget:5,battery:9,bothLeds:true,
+      objective:'Encén els dos LED a casa, passa per l’escola i fes un bip a l’hospital. Tens 9 s.',
+      route:[[80,380,'led'],[320,380,'1'],[320,60,'H']],tasks:[{type:'ledOn',hint:'Encén tots dos LED abans de sortir.'},
+        {type:'pickup',hint:'Passa per la parada de l’escola.'},{type:'beep',hint:'Fes un bip a l’hospital amb els dos LED encesos.'}]},
+    {id:'slapshot-goal',map:'slapshot',label:'8 · El vehicle autònom',shortLabel:'8 · Autònom',budget:8,start:[320,220,0],traffic:true,avoidWalls:true,
+      objective:'Executa el mateix programa dues vegades. Si hi ha un cotxe, puja primer. Si no, continua recte. Arriba a l’estació.',
+      gates:[{x:380,y:220,width:20,height:70,unlock:Infinity}],goal:[560,60]},
     { id: 'pitching-low', map: 'pitching', label: 'Objectiu proper', objective: 'Arriba a la zona vermella propera.', goal: [220, 90] },
     { id: 'pitching-high', map: 'pitching', label: 'Objectiu llunyà', objective: 'Arriba a la zona blava llunyana.', goal: [550, 90] },
   );
@@ -510,6 +540,7 @@
     return {map,mission};
   }
   const themes = {
+    city:{surround:'#0c1530'},
     circuit:{surround:'#132d45'},
     site:{surround:'#564b40'},
     factory:{surround:'#0e1929'},
@@ -601,9 +632,9 @@
     return mission?.start ?? map.start;
   }
 
-  function initialPose(map, mission) {
+  function initialPose(map, mission, clearStreet=false) {
     const [x, y, angle] = startFor(map, mission);
-    let gates=mission?.gates;
+    let gates=mission?.traffic && clearStreet ? [] : mission?.gates;
     if(map.trench && mission)gates=[map.trench];
     if(map.id==='castle' && !gates?.some(g=>g.kind==='secret'))gates=[...(gates??[]),castleDoor('secret',Infinity)];
     const pickups=mission?.tasks?.some(task=>task.type==='pickup')
@@ -638,6 +669,8 @@
   function detectsLine(pose, map) {
     const x = pose.x + sensorOffset * Math.cos(pose.angle);
     const y = pose.y + sensorOffset * Math.sin(pose.angle);
+    const stripe=map.crossing;
+    if(stripe)return Math.abs(x-stripe.x)<=stripe.width/2 && Math.abs(y-stripe.y)<=stripe.height/2;
     if(map.track)return Math.abs(trackOffset(x,y,map.track))<=map.track.half;
     return (map.lineX != null && Math.abs(x - map.lineX) <= 8) ||
       (map.lineY != null && Math.abs(y - map.lineY) <= 8);
@@ -918,7 +951,7 @@
       if(delivered(pose,maps.find(m=>m.id===mission.map)))completeStation(pose);
       return;
     }
-    if(task.type==='untilObstacle' && !finished)return;
+    if((task.type==='untilObstacle'||task.type==='untilLine'||task.type==='waitLight') && !finished)return;
     if(task.inRepeat && !entry.repetitions.some(r=>r.total>1))return;
     if (task.obstacle !== undefined && block.type === 'ifElse' && block.option === 'obstacle') {
       const testHere=task.testAt ? Math.hypot(pose.x-task.testAt[0],pose.y-task.testAt[1]) <= goalRadius : inside;
@@ -933,6 +966,15 @@
   }
 
   function recordStep(pose, mission, entry, finished) {
+    if(mission?.traffic){
+      const blocked=!!pose.gates.length;
+      const {block,path}=entry;
+      if(block.type==='ifElse' && block.option==='obstacle' && finished===blocked &&
+         Math.hypot(pose.x-320,pose.y-220)<5 && Math.cos(pose.angle)>.99)
+        pose.decision=path+(blocked?'.0.':'.1.');
+      const [x,y]=blocked?[320,60]:[560,220];
+      if(pose.decision && path.startsWith(pose.decision) && Math.hypot(pose.x-x,pose.y-y)<=goalRadius)pose.completed=1;
+    }
     if(mission?.id==='spin-pit' && entry.block.type==='ledOn' && pose.led && pose.rightLed &&
        Math.hypot(pose.x-320,pose.y-261)<=goalRadius)pose.race.serviced=true;
     if(mission?.id==='spin-gp' && entry.block.type==='beep' && entry.repetitions.some(r=>r.total>1) &&
@@ -966,6 +1008,8 @@
         default:return true;
       }
     }
+    if(mission.traffic && !pose.completed)return false;
+    if(mission.id==='slapshot-crossing' && !detectsLine(pose,map))return false;
     if (mission.trace && mission.tolerance) {
       const {next,off}=drawingProgress([...trail,pose],mission);
       return !off && next===mission.route.length;

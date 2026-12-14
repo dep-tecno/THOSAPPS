@@ -11,13 +11,13 @@ THOSROBOT permet a l’alumnat de 1r d’ESO programar amb blocs, simular el rec
 | Àmbit | Estat actual |
 | --- | --- |
 | Editor | 30 blocs en 5 famílies, projectes desables i execució pas a pas |
-| Catàleg | 12 playgrounds i 86 missions fixes. La Pista bàsica n’agrupa 10 i els altres 11 taulers en sumen 76. Els laberints generats es compten a part. |
-| Taulers ampliats | Laberint de murs, Expedició a Mart, Castell medieval, Escull de corall, Rescat del rover, Transport de discos, Figures i art, Zona d’obres i Circuit de competició. Cadascun té 8 missions progressives, estrelles i càmera 3D pròpia. |
-| Camps esportius | Els dos camps pendents de renovació ja es poden jugar. Cadascun té dues missions i queda ampliar-ne els reptes i els gràfics. |
+| Catàleg | 12 playgrounds i 92 missions fixes. La Pista bàsica n’agrupa 10 i els altres 11 taulers en sumen 82. Els laberints generats es compten a part. |
+| Taulers ampliats | Laberint de murs, Expedició a Mart, Castell medieval, Escull de corall, Rescat del rover, Transport de discos, Figures i art, Zona d’obres, Circuit de competició i Ciutat intel·ligent. Cadascun té 8 missions progressives, estrelles i càmera 3D pròpia. |
+| Camp de cistelles | Té dues missions i queda pendent de renovació. |
 | Robot físic | L’enviament habitual per USB necessita Internet per compilar. S’han provat el LED esquerre i els moviments bàsics amb l’Edison V3. |
 | Lones | S’han definit l’escala i les coordenades. Queden pendents els originals d’impremta i la prova física a l’aula. |
 
-**Prioritat acordada.** Renovar el Camp de zones com a Ciutat intel·ligent i el Camp de cistelles com a THOSBOT Stadium. Aprofitar els blocs actuals i dissenyar cada tauler perquè una sola lona serveixi per a totes les seves missions. La calibració automàtica queda ajornada.
+**Prioritat acordada.** Renovar el Camp de cistelles com a THOSBOT Stadium. Aprofitar els blocs actuals i dissenyar cada tauler perquè una sola lona serveixi per a totes les seves missions. La calibració automàtica queda ajornada.
 
 ## Primera pràctica a l’aula
 
@@ -69,7 +69,7 @@ La pista s’obre acoblada a la dreta, en vista superior, amb el rastre activat.
 | --- | --- |
 | **Missió** | Primer tria el tauler i després una missió o el mode lliure. Es conserva el programa i es recupera la sortida corresponent. |
 | **Desacobla** | Fa flotar la pista dins la pàgina. Es mou des de la capçalera i es redimensiona des de la cantonada. |
-| **Càmera** | Alterna el plànol i la vista baixa darrere del robot. Les càmeres de Mart, el laberint, el castell, l’escull, el rover, la fàbrica, el taller de dibuix, la zona d’obres i el circuit utilitzen Three.js i WebGL. Si WebGL falla, es pot continuar en 2D. |
+| **Càmera** | Alterna el plànol i la vista baixa darrere del robot. Les càmeres de Mart, el laberint, el castell, l’escull, el rover, la fàbrica, el taller de dibuix, la zona d’obres, el circuit i la ciutat utilitzen Three.js i WebGL. Si WebGL falla, es pot continuar en 2D. |
 | **Amplia** | Ocupa la finestra. Amb `Esc` es recupera la vista anterior. |
 | **Plega** | Allibera espai per editar. **Mostra la pista** recupera el panell. |
 
@@ -98,12 +98,12 @@ Per provar el moviment continu, obre **Atura’t davant l’obstacle** i encaden
 | Transport de discos | 8 | Entregues per colors, empentes en cadena, control d’accés i comandes. |
 | Zona d’obres | 8 | Inspecció, transport de materials, grua, pont mòbil i inauguració. |
 | Circuit de competició | 8 | Semàfor, girs, seguiment de línia corba, boxes i curses cronometrades. |
-| Camp de zones | 2 | Visita ordenada de zones i arribada a la zona final. |
+| Ciutat intel·ligent | 8 | Passos de vianants, aparcament, semàfors, repartiment i decisions amb trànsit variable. |
 | Camp de cistelles | 2 | Objectiu proper i objectiu llunyà. |
 
 A Figures i art, el simulador comprova tot el recorregut encara que s’amagui el rastre. A Transport de discos el robot pot empènyer diversos discos alhora.
 
-### Regles dels nou taulers ampliats
+### Regles dels deu taulers ampliats
 
 S’obté **★** per assolir la missió, **★★** per fer-ho sense topar i **★★★** si també es respecta el límit de blocs. Un bucle compta com una peça i els blocs interiors es compten una sola vegada. En un condicional es compten totes dues branques. La brúixola indica la distància en línia recta a la fita pendent, encara que calgui fer una volta. Els límits de temps corresponen a segons de simulació.
 
@@ -246,11 +246,26 @@ Les voltes compten en sentit antihorari. Recular desfà el progrés. Sortir de l
 
 Els programes de l’antic Camp de discos conserven els blocs, però cal adaptar-los al circuit. A la lona real cal provar el contrast, els revolts i els temps de l’Edison.
 
+### Ciutat intel·ligent
+
+La ciutat nocturna té tres carrers horitzontals i tres de verticals. Entre cruïlles hi ha 60 cm en horitzontal i 40 cm en vertical. Les illes d’edificis, el parc, la rotonda i els vehicles que tallen el carrer són obstacles. El trànsit lateral i el vianant són decoratius.
+
+1. **De casa a l’escola** demana avançar fins a la parada de l’escola.
+2. **El pas de vianants** comprova que el robot s’aturi amb el sensor sobre la franja negra.
+3. **Aparcament de precisió** demana recular en centímetres fins al centre de la plaça P.
+4. **El semàfor** es posa verd quan el robot espera llum a l’esquerra i la rep. Activa el control de llum esquerre o situa la llum al plànol.
+5. **Repartiment de paquets** exigeix un bip dins d’un bucle en cadascuna de les tres parades.
+6. **Carrer tallat** demana frenar amb el sensor i desviar-se cap a l’estació.
+7. **Emergència a l’hospital** combina els dos LED, el pas per l’escola i un bip a l’hospital en nou segons.
+8. **El vehicle autònom** exigeix resoldre dues situacions amb el mateix programa i el condicional d’obstacle. Amb el carrer tallat cal pujar primer. Després de superar la primera prova, prem **Executa** una altra vegada. Ara el carrer està lliure i cal continuar recte abans de girar. Canviar el programa reinicia les proves.
+
+El simulador desa les estrelles quan se superen totes dues situacions. La primera prova es manté durant la sessió mentre continuïs a la missió. Els projectes de l’antic Camp de zones conserven els blocs, però cal adaptar-ne els recorreguts.
+
 ## Lones a escala real
 
 **Una lona per playground.** Cada superfície útil fa **160 × 110 cm** en horitzontal. Les 12 lones sumen **21,12 m²**. Al simulador, 640 × 440 unitats equivalen a 4 unitats per centímetre. Cada quadrat de la pista bàsica fa 5 cm. El zoom i la mida del panell només afecten la visualització.
 
-La guia de muntatge indica les sortides, orientacions, fites i obstacles de les 86 missions fixes. El centre de cada element es mesura en centímetres des de l’esquerra i des de dalt. Per exemple, els tres cofres del castell estan a 59, 99 i 139 cm de l’esquerra, tots a 55 cm del marge superior. Això permet repetir tres vegades el mateix avanç de 40 cm des de la sortida situada a 19 cm.
+La guia de muntatge indica les sortides, orientacions, fites i obstacles de les 92 missions fixes. El centre de cada element es mesura en centímetres des de l’esquerra i des de dalt. Per exemple, els tres cofres del castell estan a 59, 99 i 139 cm de l’esquerra, tots a 55 cm del marge superior. Això permet repetir tres vegades el mateix avanç de 40 cm des de la sortida situada a 19 cm.
 
 | Part | Preparació |
 | --- | --- |
@@ -291,7 +306,7 @@ La compilació sense Internet és experimental. La prova del LED està pendent d
 | [model.js](model.js) | Blocs, geometria, missions, generador de laberints, sensors, moviment i condicions d’èxit. |
 | [project.js](project.js) | Format dels projectes i validació de les dades. |
 | [playground-art.js](playground-art.js) i [camera.js](camera.js) | Gràfics i perspectiva dels taulers amb representació general. |
-| [circuit.js](circuit.js), [circuit-3d.js](circuit-3d.js), [site.js](site.js), [site-3d.js](site-3d.js), [drawing.js](drawing.js), [drawing-3d.js](drawing-3d.js), [maze.js](maze.js), [mars.js](mars.js), [castle.js](castle.js), [castle-3d.js](castle-3d.js), [coral.js](coral.js), [coral-3d.js](coral-3d.js), [moon.js](moon.js), [moon-3d.js](moon-3d.js), [factory.js](factory.js) i [factory-3d.js](factory-3d.js) | Plànols, mecanismes i càmeres dels nou taulers ampliats. |
+| [city.js](city.js), [city-3d.js](city-3d.js), [circuit.js](circuit.js), [circuit-3d.js](circuit-3d.js), [site.js](site.js), [site-3d.js](site-3d.js), [drawing.js](drawing.js), [drawing-3d.js](drawing-3d.js), [maze.js](maze.js), [mars.js](mars.js), [castle.js](castle.js), [castle-3d.js](castle-3d.js), [coral.js](coral.js), [coral-3d.js](coral-3d.js), [moon.js](moon.js), [moon-3d.js](moon-3d.js), [factory.js](factory.js) i [factory-3d.js](factory-3d.js) | Plànols, mecanismes i càmeres dels deu taulers ampliats. |
 | [edison-3d.js](edison-3d.js) | Model compartit del robot, rodes i LED. |
 | [edison.js](edison.js) | Generació d’EdPy, compilació externa i transferència per USB. |
 
@@ -299,7 +314,7 @@ La compilació sense Internet és experimental. La prova del LED està pendent d
 
 1. Definir els elements permanents i les peces mòbils abans de dibuixar. Mantenir l’àrea útil de 160 × 110 cm.
 2. Fer coincidir la geometria de les dues vistes, les col·lisions, el sensor virtual i la futura lona. Separar les accions del robot de les que simula la pista.
-3. Preparar missions progressives amb sortida, orientació, enunciat, condició d’èxit i pistes per corregir els errors. Els nou taulers ampliats ofereixen un model de vuit reptes.
+3. Preparar missions progressives amb sortida, orientació, enunciat, condició d’èxit i pistes per corregir els errors. Els deu taulers ampliats ofereixen un model de vuit reptes.
 4. Comprovar una solució amb els blocs disponibles i casos que han de fallar. Revisar **Reinicia**, **Pas a pas**, el mode lliure i el projecte desat.
 5. Actualitzar els recomptes, les proves, la guia de muntatge i la documentació del projecte.
 

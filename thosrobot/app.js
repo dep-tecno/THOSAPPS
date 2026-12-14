@@ -386,7 +386,9 @@ function finishChallenge() {
   }
 }
 
+let trafficProgram;
 function reset() {
+  if(!mission?.traffic || trafficProgram!==JSON.stringify(program))trafficProgram=undefined;
   execution = [];
   let executionError;
   try { execution = model.executionEntries(program); }
@@ -397,7 +399,7 @@ function reset() {
   lightCondition = execution.some(({block}) => block.type === 'ifElse' && block.option.startsWith('light'));
   cursor = 0;
   elapsed = 0;
-  pose = model.initialPose(map, mission);
+  pose = model.initialPose(map, mission,!!trafficProgram);
   trail = [{ x: pose.x, y: pose.y }];
   halt();
   highlight();
@@ -443,7 +445,7 @@ function showCurrent() {
     status(label + '. Situa la llum a la pista o fes servir les fletxes.');
     return;
   }
-  if (type === 'waitBlack' && map.lineX == null && map.lineY == null && !map.track) {
+  if (type === 'waitBlack' && map.lineX == null && map.lineY == null && !map.track && !map.crossing) {
     status('Aquesta pista no té línia negra. Prem Atura i tria «El pas de vianants».');
     return;
   }
@@ -491,6 +493,7 @@ function tick(time) {
     current = undefined;
     halt();
     status(map.track ? 'Temps esgotat. Revisa la velocitat i la durada del seguiment.' :
+      map.crossing ? 'Temps esgotat. Revisa el trajecte fins a l’hospital.' :
       map.id==='tipping' ? 'S’ha acabat el temps. Prova un camí més curt fins al pont.' :
       map.id==='disk' ? 'S’ha acabat el temps de la comanda. Revisa el trajecte entre molls.' :
       map.id==='coral' ? 'S’ha acabat l’oxigen. Prova un camí més curt.' :
@@ -511,6 +514,14 @@ function tick(time) {
       pose.drive = null;
       halt();
       if (model.succeeds(pose, mission, map, trail)) {
+        if(mission.traffic){
+          if(pose.gates.length){
+            trafficProgram=JSON.stringify(program);
+            status('1/2 · Desviament superat! Prem «Executa» sense canviar els blocs. Ara el carrer estarà lliure.');
+            return;
+          }
+          trafficProgram=undefined;
+        }
         if (mission.id==='tipping-open') { pose.inaugurated=true; draw(); }
         if (mission.budget) finishChallenge();
         else status('Missió assolida.');
@@ -521,6 +532,7 @@ function tick(time) {
           off ? `T’has desviat al tram ${next+1}. Revisa la distància i el gir.` :
           `Has completat ${next} de ${mission.route.length} trams. Continua fins al punt ${next+1}.`);
       }
+      else if (map.crossing) status(window.cityView.hint(pose,mission));
       else if (map.track) status(window.circuitView.hint(pose,mission));
       else if (map.id==='tipping') status(window.siteView.hint(pose,mission));
       else if (mission?.cargo) status(model.deliveryHint(pose,mission,map));
@@ -623,7 +635,7 @@ function animateScenery(time) {
   ambientFrame=0;
   if (playing || track.hidden || document.hidden || reducedMotion.matches) return;
   const moon=map.id==='rover' && !model.delivered(pose,map);
-  if (!moon && map.id!=='tipping' && map.id!=='disk' && (map.id!=='coral' || byId('camera-view').getAttribute('aria-pressed')!=='true')) return;
+  if (!moon && !map.crossing && map.id!=='tipping' && map.id!=='disk' && (map.id!=='coral' || byId('camera-view').getAttribute('aria-pressed')!=='true')) return;
   if (time-lastAmbientFrame<(moon?120:50)) ambientFrame=requestAnimationFrame(animateScenery);
   else {lastAmbientFrame=time;draw();}
 }
@@ -643,20 +655,21 @@ function draw() {
   const factory = map.id === 'disk';
   const drawing = map.id === 'shape';
   const site = map.id === 'tipping';
-  const customView = {spin:window.circuitView,tipping:window.siteView,shape:window.drawingView,maze:window.mazeView,castle:window.castleView,coral:window.coralView,rover:window.moonView,mars:window.marsView,disk:window.factoryView}[map.id];
+  const city=map.id==='slapshot';
+  const customView = {slapshot:window.cityView,spin:window.circuitView,tipping:window.siteView,shape:window.drawingView,maze:window.mazeView,castle:window.castleView,coral:window.coralView,rover:window.moonView,mars:window.marsView,disk:window.factoryView}[map.id];
   const progress = mission?.tasks ? pose.completed : mission?.sensorFinish ? pose.samples ?? 0 :
     customView && mission?.route ? model.routeProgress([...trail,pose],mission) : 0;
   if (customView && mission) {
     const goals = factory ? ' · ' + customView.counter(pose,mission) : mission.route ? ' · ' + progress + '/' + mission.route.length : '';
-    const battery = mission.battery ? (coral ? ' · O₂ ' : castle || factory || site || map.track ? ' · ⏳ ' : ' · 🔋 ') + Math.max(0,mission.battery-(pose.seconds||0)).toFixed(1) + ' s' : '';
-    const message = mission.objective + goals + battery;
+    const battery = mission.battery ? (coral ? ' · O₂ ' : castle || factory || site || city || map.track ? ' · ⏳ ' : ' · 🔋 ') + Math.max(0,mission.battery-(pose.seconds||0)).toFixed(1) + ' s' : '';
+    const message = mission.objective + goals + battery + (mission.traffic ? pose.gates.length?' · 1/2 Amb cotxe':' · 2/2 Carrer lliure' : '');
     if (byId('objective').textContent !== message) byId('objective').textContent = message;
   }
   const chase = byId('camera-view').getAttribute('aria-pressed') === 'true';
   const compass = byId('maze-compass');
-  compass.hidden = !(maze || castle || coral || moon || factory || site) || !mission || chase;
+  compass.hidden = !(maze || castle || coral || moon || factory || site || city) || !mission || chase;
   if (!compass.hidden) {
-    const [x,y] = moon || factory || site ? customView.aim(mission,progress,pose) :
+    const [x,y] = moon || factory || site || city ? customView.aim(mission,progress,pose) :
       mission.route?.[Math.min(progress,mission.route.length-1)] ?? mission.goal;
     const distance = Math.hypot(x-pose.x,y-pose.y);
     const arrow = compass.firstElementChild;
@@ -668,7 +681,7 @@ function draw() {
     const side = model.lightSide(pose);
     for (const key of ['left','right']) byId('lamp-'+key).setAttribute('aria-pressed',String(side === key));
   }
-  if ((moon || factory || site || (coral && chase)) && !ambientFrame && !reducedMotion.matches) ambientFrame=requestAnimationFrame(animateScenery);
+  if ((moon || factory || site || city || (coral && chase)) && !ambientFrame && !reducedMotion.matches) ambientFrame=requestAnimationFrame(animateScenery);
   if (chase && customView) {
     if (customView.chase(context,bounds.width,bounds.height,pose,mission,byId('trail').checked ? trail : [],progress,map)) {
       return;
@@ -757,7 +770,7 @@ function draw() {
     context.moveTo(trail[0].x, trail[0].y);
     for (const point of trail.slice(1)) context.lineTo(point.x, point.y);
     context.lineTo(pose.x, pose.y);
-    context.strokeStyle = maze || moon || factory || map.track ? '#55f4cd' : castle ? '#60267e' : coral ? '#94256c' : '#127e69';
+    context.strokeStyle = maze || moon || factory || city || map.track ? '#55f4cd' : castle ? '#60267e' : coral ? '#94256c' : '#127e69';
     context.lineWidth = 4;
     context.stroke();
   }
@@ -815,6 +828,7 @@ function draw() {
 }
 
 function changeScene() {
+  trafficProgram=undefined;
   const generated = model.randomMaze(selectedScene);
   mission = generated?.mission ?? model.missionById(selectedScene);
   const mapId = mission?.map ?? selectedScene.slice(5);
@@ -880,7 +894,7 @@ function showCatalogMissions() {
     const description = document.createElement('span');
     description.textContent = choice.objective;
     if (choice.budget) description.textContent += '  ★★ Sense topar · ★★★ ' + choice.budget + (choice.budget === 1 ? ' bloc' : ' blocs o menys') +
-      (choice.battery && !['castle','coral','disk','tipping','spin'].includes(board.id) ? ' · Bateria de '+choice.battery+' s' : '');
+      (choice.battery && !['castle','coral','disk','tipping','spin','slapshot'].includes(board.id) ? ' · Bateria de '+choice.battery+' s' : '');
     option.append(title, description);
     option.setAttribute('aria-current', String(selectedScene === choice.id));
     list.append(option);
@@ -901,6 +915,7 @@ function buildCatalog() {
         board.id==='castle' ? window.castleView.preview() :
         board.id==='coral' ? window.coralView.preview() :
         board.id==='rover' ? window.moonView.preview() :
+        board.id==='slapshot' ? window.cityView.preview() :
         board.id==='spin' ? window.circuitView.preview() :
         board.id==='tipping' ? window.siteView.preview() :
         board.id==='disk' ? window.factoryView.preview() : `assets/playgrounds/${board.image}`;
@@ -1207,8 +1222,8 @@ byId('camera-view').addEventListener('click', () => {
   control.title = active ? 'Torna a la vista superior 2D' : 'Activa la càmera darrere del robot';
   draw();
 });
-reducedMotion.addEventListener('change',()=>{if(['coral','rover','disk','tipping'].includes(map.id))draw();});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden && ['coral','rover','disk','tipping'].includes(map.id))draw();});
+reducedMotion.addEventListener('change',()=>{if(['coral','rover','disk','tipping','slapshot'].includes(map.id))draw();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && ['coral','rover','disk','tipping','slapshot'].includes(map.id))draw();});
 new ResizeObserver(() => { if (pose) draw(); }).observe(byId('canvas'));
 buildFamilies();
 restoreProject();
