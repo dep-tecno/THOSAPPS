@@ -10,7 +10,7 @@ THOSROBOT permet a l’alumnat de 1r d’ESO programar amb blocs, simular el rec
 
 | Àmbit | Estat actual |
 | --- | --- |
-| Editor | 30 blocs en 5 famílies, projectes desables i execució pas a pas |
+| Editor | 31 icones en 5 famílies, projectes desables i execució pas a pas |
 | Catàleg | 12 playgrounds i 98 missions fixes. La Pista bàsica n’agrupa 10 i els altres 11 taulers en sumen 88. Els laberints generats es compten a part. |
 | Taulers ampliats | Laberint de murs, Expedició a Mart, Castell medieval, Escull de corall, Rescat del rover, Transport de discos, Figures i art, Zona d’obres, Circuit de competició, Ciutat intel·ligent i THOSBOT Stadium. Cadascun té 8 missions progressives, estrelles i càmera 3D pròpia. |
 | Robot físic | L’enviament habitual per USB necessita Internet per compilar. S’han provat el LED esquerre i els moviments bàsics amb l’Edison V3. |
@@ -21,7 +21,7 @@ THOSROBOT permet a l’alumnat de 1r d’ESO programar amb blocs, simular el rec
 ## Primera pràctica a l’aula
 
 1. Obre **Missió → Castell medieval → 1 · El primer portal**. El robot surt orientat cap a la dreta.
-2. A **Moviment**, afegeix **Avança o recula en cm**. Tria **Avança** i escriu **40**.
+2. A **Moviment**, afegeix **Avança en cm** i escriu **40**.
 3. Prem **Executa**. El robot ha d’arribar a la bandera després de travessar el portal.
 4. Prem **Reinicia**, activa **Càmera** i repeteix la prova. En una lona a escala real, els centres de la sortida i la bandera també disten 40 cm.
 5. Prem **Desa** per conservar una còpia del programa amb la missió seleccionada.
@@ -36,7 +36,7 @@ Els botons **−** i **+** de baix a l’esquerra ajusten la mida dels blocs del
 
 | Família | Blocs | Què permet fer |
 | --- | ---: | --- |
-| Moviment | 9 | Avançar o recular per temps o distància, girar a esquerra o dreta, pivotar sobre una roda, escollir velocitat, iniciar moviment continu i aturar els motors. |
+| Moviment | 10 | Avançar o recular per temps o distància, girar a esquerra o dreta, pivotar sobre una roda, escollir velocitat, iniciar moviment continu i aturar els motors. |
 | Control | 7 | Esperar, repetir un nombre de vegades, decidir entre dues branques, repetir sempre, repetir fins a un obstacle o un botó i finalitzar el programa. |
 | Sensors | 11 | Avançar fins a una línia o un obstacle, seguir la línia per temps o fins a un obstacle i esperar un obstacle, negre, blanc, una o dues picades, llum o un botó. |
 | Llums | 2 | Encendre o apagar el LED esquerre, el dret o tots dos. |
@@ -44,7 +44,7 @@ Els botons **−** i **+** de baix a l’esquerra ajusten la mida dels blocs del
 
 ### Valors i comportament
 
-- **Temps i moviment.** Avança, Recula i Espera admeten de 0,1 a 10 s. El bloc en centímetres comença amb 10 cm i admet enters d’1 a 1.000. Els girs i els pivots admeten d’1 a 360°. La velocitat de desplaçament pot ser lenta, mitjana o ràpida.
+- **Temps i moviment.** Avança, Recula i Espera admeten de 0,1 a 10 s. El rellotge identifica els segons i el regle els centímetres. **Avança en cm** i **Recula en cm** comencen amb 10 cm i admeten enters d’1 a 1.000. Pots canviar el sentit al desplegable del bloc. Els girs i els pivots admeten d’1 a 360°. La velocitat de desplaçament pot ser lenta, mitjana o ràpida.
 - **Decisions.** «Si… aleshores… si no…» llegeix una vegada la condició triada. Les opcions són obstacle frontal, superfície negra o blanca i llum més intensa a l’esquerra o a la dreta. Per repetir la lectura cal posar el condicional dins un bucle.
 - **Repeticions.** «Repeteix» admet d’1 a 20 voltes. El bucle fins a un obstacle comprova el sensor abans de cada volta. «Repeteix sempre» es pot interrompre amb **Atura** al simulador o amb el botó quadrat del robot.
 - **Línia i obstacles.** «Avança fins a la línia» i «Avança fins a un obstacle» tenen un límit de 6 s. «Segueix la línia» admet de 0,5 a 1.000 s. «Segueix la línia fins a un obstacle» i «Espera fins a detectar un obstacle» poden esperar indefinidament. L’espera conserva l’estat dels motors.

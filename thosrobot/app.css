@@ -114,6 +114,12 @@ button:disabled { opacity: .48; cursor: default; }
   box-shadow: 0 8px 24px #0008;
 }
 #palette.sensor { width: min(760px, calc(100vw - 16px)); }
+@media (max-width: 1271px) {
+  #palette.motion .palette-block { flex-basis: 96px; }
+}
+@media (max-width: 1111px) {
+  #palette.motion { width: min(560px, calc(100vw - 16px)); }
+}
 @media (prefers-reduced-motion: no-preference) {
   #palette { animation: palette-open 120ms ease-out; }
 }
@@ -163,7 +169,29 @@ button:disabled { opacity: .48; cursor: default; }
 .backward .pictogram, .drive[data-option="backward"] .pictogram, .distance[data-option="backward"] > .pictogram { background-position: -324.48px -60.84px; }
 .left .pictogram, .pivot .pictogram, .drive[data-option="left"] .pictogram { background-position: -491.79px -60.84px; }
 .right .pictogram, .pivot[data-option="right"] .pictogram, .drive[data-option="right"] .pictogram { background-position: -657.41px -60.84px; }
-.setSpeed .pictogram { background-position: -324.48px -209.56px; }
+.setSpeed > .pictogram {
+  --needle: 0deg;
+  background: radial-gradient(circle at 50% 70%, #183146 0 24px, transparent 25px),
+    conic-gradient(from 270deg at 50% 70%, #54dfb4 0 58deg, #183146 58deg 61deg,
+      #ffdb62 61deg 119deg, #183146 119deg 122deg, #ff8763 122deg 180deg, #183146 180deg);
+  border: 6px solid #183146;
+  border-radius: 48px 48px 14px 14px;
+}
+.setSpeed[data-option="slow"] > .pictogram { --needle: -60deg; }
+.setSpeed[data-option="fast"] > .pictogram { --needle: 60deg; }
+.setSpeed > .pictogram::before, .setSpeed > .pictogram::after {
+  content: '';
+  position: absolute;
+  background: white;
+  border-radius: 8px;
+  width: 5px;
+  height: 32px;
+  bottom: 30%;
+  transform-origin: bottom;
+  transform: rotate(var(--needle));
+  box-shadow: 0 1px 3px #102b46;
+}
+.setSpeed > .pictogram::after { width: 13px; height: 13px; transform: translateY(50%); }
 .stopDrive .pictogram { background-position: -158.86px -209.56px; }
 .untilLine .pictogram { background-position: -657.41px -359.97px; }
 .followLine .pictogram, .followUntilObstacle .pictogram { background-position: -657.41px -359.97px; }
@@ -208,6 +236,26 @@ button:disabled { opacity: .48; cursor: default; }
   background: #102b46;
   font: 800 22px/1 system-ui, sans-serif;
 }
+:is(.forward,.backward,.distance) > .pictogram::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  bottom: -2px;
+  width: 24px;
+  height: 24px;
+  border: 3px solid #102b46;
+  border-radius: 50%;
+  background: linear-gradient(#102b46 0 0) 50% 4px / 3px 10px no-repeat,
+    linear-gradient(#102b46 0 0) 11px 11px / 9px 3px no-repeat, white;
+}
+.distance > .pictogram::before {
+  width: 36px;
+  height: 16px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(90deg, transparent 0 5px, #102b46 5px 7px) top / 100% 9px no-repeat, #ffda60;
+  transform: rotate(-15deg);
+}
+:is(.left,.right) > .pictogram[data-badge]::after { font-size: 17px; }
 .pivot .pictogram[data-badge]::after { font-size: 15px; padding: 3px 6px; }
 .followUntilObstacle .pictogram[data-badge]::after { background: #a32736; }
 .waitBlack .pictogram[data-badge]::after { color: #15191e; background: white; }

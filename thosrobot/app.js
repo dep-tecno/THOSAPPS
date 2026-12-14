@@ -112,20 +112,26 @@ function sequenceAt(path) {
   return sequence;
 }
 
-function addBlock(type, position = program.length, parent = []) {
+function addBlock(tool, position = program.length, parent = []) {
+  // Both distance tools use the same project and Edison command.
+  const type = tool === 'distance-backward' ? 'distance' : tool;
   if (playing || !Object.hasOwn(commands, type)) return;
   const block = { type, value: commands[type].value };
   if (commands[type].loop || type === 'ifElse') block.children = [];
   if (type === 'ifElse') block.otherwise = [];
   if (commands[type].options) block.option = commands[type].initial ?? Object.keys(commands[type].options)[0];
+  if (tool === 'distance-backward') block.option = 'backward';
   sequenceAt(parent).splice(position, 0, block);
   editProgram([...parent, position].join('.'));
 }
 
-function pictogram(command) {
+function pictogram(type, value = commands[type].value) {
+  const command = commands[type];
   const icon = document.createElement('span');
   icon.className = 'pictogram';
   if (command.badge) icon.dataset.badge = command.badge;
+  if (type === 'forward' || type === 'backward') icon.dataset.badge = 's';
+  if (type === 'left' || type === 'right') icon.dataset.badge = value + '°';
   icon.setAttribute('aria-hidden', 'true');
   return icon;
 }
@@ -181,6 +187,15 @@ function buildFamilies() {
   window.addEventListener('resize', positionPalette);
 }
 
+function describeBlock(element, type, option) {
+  const command = commands[type];
+  let label = command.label;
+  if (type === 'distance') label = command.options[option] + ' en cm';
+  if (type === 'forward' || type === 'backward') label += ' en segons';
+  element.title = command.help ? label + '. ' + command.help : label;
+  element.setAttribute('aria-label', label);
+}
+
 function openPalette(tab, item) {
   closePalette();
   activeFamily = tab;
@@ -189,15 +204,15 @@ function openPalette(tab, item) {
   palette.className = family;
   palette.setAttribute('aria-label', item.label);
   palette.replaceChildren();
-  for (const [type, command] of Object.entries(commands)) {
-    if (command.family !== family) continue;
-    const block = button('', () => addBlock(type), `palette-block ${family} ${type}`);
-    block.title = command.help ? command.label + '. ' + command.help : command.label;
-    block.setAttribute('aria-label', command.label);
-    block.append(pictogram(command));
+  function appendTool(type, option) {
+    const tool = type === 'distance' && option === 'backward' ? 'distance-backward' : type;
+    const block = button('', () => addBlock(tool), `palette-block ${family} ${type}`);
+    if (option) block.dataset.option = option;
+    describeBlock(block, type, option);
+    block.append(pictogram(type));
     block.draggable = true;
     block.addEventListener('dragstart', (event) => {
-      event.dataTransfer.setData(dragType, type);
+      event.dataTransfer.setData(dragType, tool);
       event.dataTransfer.effectAllowed = 'copy';
       // Let the browser capture the drag image before hiding the source.
       requestAnimationFrame(() => {
@@ -205,6 +220,13 @@ function openPalette(tab, item) {
       });
     });
     palette.append(block);
+  }
+  for (const [type, command] of Object.entries(commands)) {
+    if (command.family !== family) continue;
+    if (type === 'distance') {
+      appendTool(type, 'forward');
+      appendTool(type, 'backward');
+    } else appendTool(type, command.initial);
   }
   palette.hidden = false;
   palette.scrollLeft = 0;
@@ -221,9 +243,9 @@ function renderProgram(sequence = program, container = blocks, parent = []) {
     row.className = `block ${command.family} ${block.type}`;
     if (command.loop || block.type === 'ifElse') row.classList.add('repeat');
     row.dataset.position = path;
-    row.title = command.help ? command.label + '. ' + command.help : command.label;
-    row.setAttribute('aria-label', command.label);
-    row.append(pictogram(command));
+    describeBlock(row, block.type, block.option);
+    const icon = pictogram(block.type, block.value);
+    row.append(icon);
     if (command.caption) {
       const caption = document.createElement('span');
       caption.className = 'block-caption';
@@ -238,6 +260,7 @@ function renderProgram(sequence = program, container = blocks, parent = []) {
       select.value = row.dataset.option = block.option;
       select.addEventListener('change', () => {
         block.option = row.dataset.option = select.value;
+        describeBlock(row, block.type, block.option);
         reset();
       });
       row.append(select);
@@ -266,6 +289,7 @@ function renderProgram(sequence = program, container = blocks, parent = []) {
         const bounded = Math.max(command.min, Math.min(command.max, value));
         if (Number.isFinite(bounded)) block.value = Number((Math.round(bounded / command.step) * command.step).toFixed(2));
         input.value = block.value;
+        if (block.type === 'left' || block.type === 'right') icon.dataset.badge = block.value + '°';
         reset();
       });
       parameter.append(input, command.unit);
