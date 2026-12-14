@@ -84,7 +84,7 @@
   const defenders=[{x:220,y:220,radius:22},{x:370,y:340,radius:22}];
   const dribble=[[280,340,'1'],[280,220,'2']];
   maps.push(
-    { id: 'maze', label: 'Laberint de murs', shortLabel: 'Laberint', image: 'maze.jpeg', theme: 'maze', start: [50,400,0], walls: mazeWalls },
+    { id: 'maze', label: 'Laberint de pedra', shortLabel: 'Laberint', image: 'maze.jpeg', theme: 'maze', start: [50,400,0], walls: mazeWalls },
     { id: 'shape', label: 'Figures i art', shortLabel: 'Figures i art', image: true, theme: 'paper', start: [120, 330, 0] },
     { id:'rover', label:'Rescat del rover', shortLabel:'Rover', image:true, theme:'moon', start:[80,220,0],
       disc:{x:360,y:220,radius:21,angle:0,roll:0},target:{x:560,y:220,radius:38},walls:[

@@ -999,6 +999,17 @@ function showCatalogMissions() {
   }
 }
 
+function missionPreview(board, view, missionId) {
+  const mission = model.missions.find(item => item.id === missionId);
+  const image = document.createElement('canvas');
+  image.width = model.width / 2;
+  image.height = model.height / 2;
+  const ctx = image.getContext('2d');
+  ctx.scale(0.5, 0.5);
+  view.top(ctx, board, mission, 0, model.initialPose(board, mission));
+  return image.toDataURL();
+}
+
 function buildCatalog() {
   const boards = byId('catalog-boards');
   for (const board of model.boards) {
@@ -1010,6 +1021,8 @@ function buildCatalog() {
     if (board.image) {
       const preview = document.createElement('img');
       preview.src = board.id==='shape' ? window.drawingView.preview() :
+        board.id==='maze' ? missionPreview(board, window.mazeView, 'maze-numbers') :
+        board.id==='mars' ? missionPreview(board, window.marsView, 'mars-solar') :
         board.id==='castle' ? window.castleView.preview() :
         board.id==='coral' ? window.coralView.preview() :
         board.id==='rover' ? window.moonView.preview() :

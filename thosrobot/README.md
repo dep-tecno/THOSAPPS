@@ -12,7 +12,7 @@ THOSROBOT permet a l’alumnat de 1r d’ESO programar amb blocs, simular el rec
 | --- | --- |
 | Editor | 31 icones en 5 famílies, projectes desables i execució pas a pas |
 | Catàleg | 12 playgrounds i 98 missions fixes. La Pista bàsica n’agrupa 10 i els altres 11 taulers en sumen 88. Els laberints generats es compten a part. |
-| Taulers ampliats | Laberint de murs, Expedició a Mart, Castell medieval, Escull de corall, Rescat del rover, Transport de discos, Figures i art, Zona d’obres, Circuit de competició, Ciutat intel·ligent i THOSBOT Stadium. Cadascun té 8 missions progressives, estrelles i càmera 3D pròpia. |
+| Taulers ampliats | Laberint de pedra, Expedició a Mart, Castell medieval, Escull de corall, Rescat del rover, Transport de discos, Figures i art, Zona d’obres, Circuit de competició, Ciutat intel·ligent i THOSBOT Stadium. Cadascun té 8 missions progressives, estrelles i càmera 3D pròpia. |
 | Robot físic | L’enviament habitual per USB necessita Internet per compilar. S’han provat el LED esquerre i els moviments bàsics amb l’Edison V3. |
 | Lones | S’han definit l’escala i les coordenades. Queden pendents els originals d’impremta i la prova física a l’aula. |
 
@@ -92,7 +92,7 @@ Per provar el moviment continu, obre **Atura’t davant l’obstacle** i encaden
 | Playground | Missions fixes | Contingut actual |
 | --- | ---: | --- |
 | Pista bàsica | 10 | Primers recorreguts, sensors, botons, llums i so. |
-| Laberint de murs | 8 | Navegació, precisió i decisions. També té generador. |
+| Laberint de pedra | 8 | Navegació, precisió i decisions. També té generador. |
 | Figures i art | 8 | Traços guiats, angles, polígons, repeticions i dibuix lliure. |
 | Rescat del rover | 8 | Exploració lunar, energia solar i trasllat del rover al taller. |
 | Expedició a Mart | 8 | Cràters, minerals, radar i rescat. |
@@ -127,7 +127,7 @@ Segueix la fletxa fins a la fita groga. El centre del robot ha de mantenir-se a 
 
 Els fitxers i les còpies automàtiques dels antics taulers de figures i art s’obren amb el recorregut original. Les missions antigues de triangle, casa i constel·lacions només són accessibles a través d’aquests projectes.
 
-### Laberint de murs
+### Laberint de pedra
 
 El tauler fix té 7 × 5 caselles connectades. Les parets visibles coincideixen amb els obstacles del sensor virtual.
 
