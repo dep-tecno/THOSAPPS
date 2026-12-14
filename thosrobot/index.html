@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>THOSROBOT · Tecno-Apps</title>
-  <link rel="stylesheet" href="app.css?v=20261214-4">
+  <link rel="stylesheet" href="app.css?v=20261214-5">
   <script src="model.js?v=20261214-5" defer></script>
   <script src="assets/three.min.js" defer></script>
   <script src="edison-3d.js?v=20261213-3" defer></script>
@@ -33,7 +33,9 @@
   <script src="drawing-3d.js?v=20261213-13" defer></script>
   <script src="camera.js?v=20261213-13" defer></script>
   <script src="edison.js?v=20261213-6" defer></script>
-  <script src="app.js?v=20261214-9" defer></script>
+  <script src="rewards.js?v=20261214-1" defer></script>
+  <script src="diploma.js?v=20261214-1" defer></script>
+  <script src="app.js?v=20261214-10" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -140,6 +142,32 @@
   <div id="drop-guide" aria-hidden="true" hidden>
     <span>Encaixa aquí</span>
   </div>
+  <dialog id="results" aria-labelledby="result-title" aria-describedby="result-feedback">
+    <button id="result-close" aria-label="Tanca i mira el recorregut" title="Mira el recorregut">×</button>
+    <h2 id="result-title">Missió superada!</h2>
+    <p id="result-mission"></p>
+    <div id="result-stars" role="img"></div>
+    <p id="result-feedback"></p>
+    <dl class="result-stats">
+      <div><dt>Blocs</dt><dd id="result-blocks"></dd></div>
+      <div><dt>Temps</dt><dd id="result-time"></dd></div>
+      <div><dt>Topades</dt><dd id="result-hits"></dd></div>
+      <div id="result-attempts"><dt>Intents</dt><dd id="result-count"></dd></div>
+    </dl>
+    <div id="result-board">
+      <div id="result-award" hidden></div>
+      <p id="result-progress"></p>
+      <progress id="result-meter" aria-label="Missions superades al tauler"></progress>
+      <p id="result-total"></p>
+    </div>
+    <button id="result-diploma" hidden>Descarrega el diploma en PDF</button>
+    <div class="result-actions">
+      <button id="result-retry">Torna-ho a provar</button>
+      <button id="result-book">Quadern</button>
+      <button id="result-next" class="book-primary">Següent missió →</button>
+    </div>
+    <p id="result-destination"></p>
+  </dialog>
   <dialog id="book-dialog" aria-labelledby="book-title">
     <header class="catalog-header"><h2 id="book-title">Quadern de robòtica</h2><button id="book-back" aria-label="Torna a l’editor">×</button></header>
     <form id="book-create">
@@ -153,6 +181,11 @@
       <strong id="book-owner"></strong>
       <div id="book-totals"></div>
       <progress id="book-meter" aria-label="Missions superades"></progress>
+      <details id="book-medals">
+        <summary id="medal-count">Insígnies</summary>
+        <div id="medal-list"></div>
+      </details>
+      <button id="book-diploma" hidden>Descarrega el diploma en PDF</button>
       <button id="book-progress" class="book-primary">Consulta les missions</button>
       <button id="book-save">Desa el quadern</button>
       <button id="book-exit">Tanca el quadern i torna al mode lliure</button>

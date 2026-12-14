@@ -452,6 +452,7 @@ function highlight(entry) {
 }
 
 const missionScores = new Map();
+let nextChallenge;
 function bestScore(id) {
   if (book) return book.pages[id]?.stars ?? 0;
   let score = missionScores.get(id) || 0;
@@ -464,7 +465,8 @@ function countBlocks(items) {
 }
 function finishChallenge() {
   const score = pose.hitWall ? 1 : countBlocks(program) <= mission.budget ? 3 : 2;
-  const best = Math.max(score,bestScore(mission.id));
+  const previous = bestScore(mission.id);
+  const best = Math.max(score,previous);
   if (book) {
     Object.assign(notebooks.page(book, selectedScene), { done: true, stars: best });
   } else {
@@ -478,6 +480,10 @@ function finishChallenge() {
     draw();
   }
   if (book) persistProject();
+  nextChallenge = window.robotRewards.show({
+    book, board:model.boardFor(map), mission, score, blocks:countBlocks(program),
+    pose, first:previous===0, bestScore
+  });
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     byId('status').animate([{color:'#ffe07a', transform:'translateY(-5px)'},{color:'#60ffbe',transform:'translateY(0)'}],{duration:480,iterations:2});
   }
@@ -1004,6 +1010,7 @@ function refreshProgress() {
     byId('book-totals').textContent = text;
     byId('book-meter').max = total;
     byId('book-meter').value = done;
+    window.robotRewards.collection(book);
   } else summary.textContent = 'Un tauler pot tenir diverses missions o servir per experimentar en mode lliure.';
   missionCatalog.classList.toggle('personal', !!book);
   for (const { count, meter, items, label } of boardMeters.values()) {
@@ -1037,6 +1044,45 @@ function setBook(next) {
   refreshProgress();
 }
 
+const results = byId('results');
+byId('result-close').addEventListener('click', () => results.close());
+byId('result-retry').addEventListener('click', () => {
+  results.close();
+  reset();
+});
+byId('result-book').addEventListener('click', () => {
+  results.close();
+  byId('open-book').click();
+});
+byId('result-next').addEventListener('click', () => {
+  results.close();
+  if (!nextChallenge) return missionPicker.click();
+  if (book) {
+    if (persistProject()) openPage(nextChallenge.id);
+  } else {
+    selectedScene = nextChallenge.id;
+    changeScene();
+  }
+});
+for (const id of ['book-diploma','result-diploma']) {
+  byId(id).addEventListener('click', () => {
+    if (!book) return;
+    const total = notebooks.totals(book,missions);
+    if (total.done !== total.total) return;
+    try {
+      const url = URL.createObjectURL(window.robotDiploma(book,total));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'Diploma-THOSROBOT.pdf';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch {
+      alert('No s’ha pogut generar el diploma. Desa el quadern i torna-ho a provar.');
+    }
+  });
+}
 byId('open-book').addEventListener('click', () => {
   byId('book-create').hidden = !!book;
   byId('book-active').hidden = !book;
@@ -1424,7 +1470,7 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (event.key === 'Escape' && track.dataset.mode === 'expanded') setTrackMode(expandedFrom);
-  if (playing || event.defaultPrevented || event.altKey || missionCatalog.open || bookDialog.open || edisonDialog.open ||
+  if (playing || event.defaultPrevented || event.altKey || results.open || missionCatalog.open || bookDialog.open || edisonDialog.open ||
       event.target.isContentEditable || event.target.closest('input, textarea, select')) return;
   if (event.ctrlKey || event.metaKey) {
     const key = event.key.toLowerCase();

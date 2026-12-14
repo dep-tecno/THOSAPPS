@@ -63,6 +63,14 @@ Al costat del zoom, **Desfés** (Ctrl+Z) i **Refés** (Ctrl+Y o Ctrl+Maj+Z) perm
 
 El fitxer conté l’última versió de cada programa, la millor puntuació aconseguida, els intents, els rècords de circuit i l’última missió oberta. Els laberints aleatoris es recuperen amb el codi i el nivell i queden fora de les 100 missions fixes. Els resultats són dades locals editables. Per avaluar una solució, revisa i executa els blocs. El límit de càrrega d’un quadern és de 16 MiB.
 
+#### Resultats, insígnies i diploma
+
+Quan superes una missió, veus les estrelles d’aquell intent, els blocs utilitzats i el límit per obtenir tres estrelles, el temps simulat i si has topat. Tanca amb **×** o **Esc** per mirar el recorregut. **Torna-ho a provar** et retorna a la sortida amb els mateixos blocs. Si no superes la missió, pots corregir el programa directament.
+
+Amb el quadern actiu també veus els intents i el progrés acumulat. **Següent missió** busca una missió pendent al mateix tauler, fins i tot si te n’has saltat alguna. Després continua pels altres taulers i recupera els blocs que ja hi tinguis. Una estrella és suficient per avançar. Sense quadern segueixes l’ordre del catàleg i conserves el programa de l’editor.
+
+A **Quadern → Insígnies** pots consultar les 12 insígnies. Cada tauler complet en dona una. Es calculen a partir de les missions superades, també en obrir quaderns anteriors. Quan completes les 100 missions fixes, pots descarregar el diploma en PDF amb el teu nom, el grup i les estrelles obtingudes. El diploma es genera al dispositiu i continua disponible al quadern.
+
 #### Projecte individual sense quadern
 
 El navegador desa automàticament el programa i la pista a l’emmagatzematge local de l’origen actual. Per canviar d’ordinador o navegador, utilitza els controls de la capçalera.
@@ -336,6 +344,7 @@ La compilació sense Internet és experimental. La prova del LED està pendent d
 | [model.js](model.js) | Blocs, geometria, missions, generador de laberints, sensors, moviment i condicions d’èxit. |
 | [project.js](project.js) | Format dels projectes i validació de les dades. |
 | [notebook.js](notebook.js) | Pàgines del quadern, validació i recompte del progrés. |
+| [rewards.js](rewards.js) i [diploma.js](diploma.js) | Resultats, següent missió, insígnies i diploma en PDF. |
 | [playground-art.js](playground-art.js) i [camera.js](camera.js) | Gràfics i perspectiva dels taulers amb representació general. |
 | [stadium.js](stadium.js), [stadium-3d.js](stadium-3d.js), [city.js](city.js), [city-3d.js](city-3d.js), [circuit.js](circuit.js), [circuit-3d.js](circuit-3d.js), [site.js](site.js), [site-3d.js](site-3d.js), [drawing.js](drawing.js), [drawing-3d.js](drawing-3d.js), [maze.js](maze.js), [mars.js](mars.js), [castle.js](castle.js), [castle-3d.js](castle-3d.js), [coral.js](coral.js), [coral-3d.js](coral-3d.js), [moon.js](moon.js), [moon-3d.js](moon-3d.js), [factory.js](factory.js) i [factory-3d.js](factory-3d.js) | Plànols, mecanismes i càmeres dels onze taulers ampliats. |
 | [edison-3d.js](edison-3d.js) | Model compartit del robot, rodes i LED. |
