@@ -424,14 +424,17 @@ function status(message) {
 }
 
 function sound() {
-  if (!audio || audio.state !== 'running') return;
+  const now = audio.currentTime;
   const tone = audio.createOscillator();
   const gain = audio.createGain();
-  gain.gain.value = 0.045;
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(0.15, now + 0.008);
+  gain.gain.setValueAtTime(0.15, now + 0.16);
+  gain.gain.linearRampToValueAtTime(0, now + 0.19);
   tone.frequency.value = 660;
   tone.connect(gain).connect(audio.destination);
-  tone.start();
-  tone.stop(audio.currentTime + 0.17);
+  tone.start(now);
+  tone.stop(now + 0.19);
 }
 
 function showCurrent() {
@@ -459,9 +462,15 @@ function showCurrent() {
 function start(singleStep) {
   if (!execution.length || playing) return;
   if (!current) reset();
-  if ((map.pitch || execution.some(({block}) => block.type === 'beep')) && window.AudioContext) {
-    audio ??= new AudioContext();
-    audio.resume().catch(() => {});
+  if (map.pitch || execution.some(({block}) => block.type === 'beep')) {
+    const warn = () => showProjectStatus('No s’ha pogut activar el so. Revisa els permisos d’àudio del navegador.', true);
+    try {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!audio || audio.state === 'closed') audio = new Context();
+      if (audio.state !== 'running') audio.resume().catch(warn);
+    } catch {
+      warn();
+    }
   }
   playing = true;
   previousTime = undefined;
@@ -476,7 +485,11 @@ function tick(time) {
   const duration = model.duration(block, pose);
   const dt = Math.min((time - (previousTime ?? time)) / 1000, 0.05, duration - elapsed);
   previousTime = time;
-  if (elapsed === 0 && dt > 0 && block.type === 'beep') sound();
+  // Audio activation can take several frames. Each loop iteration has its own entry.
+  if (block.type === 'beep' && !current.sounded && audio?.state === 'running') {
+    current.sounded = true;
+    sound();
+  }
   const result = model.advance(pose, block, dt, map, current);
   if(map.pitch && result.pose.match.scoredAt!==pose.match.scoredAt){
     window.stadiumView.celebrate(result.pose.match,audio);
