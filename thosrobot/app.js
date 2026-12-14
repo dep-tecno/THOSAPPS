@@ -1001,6 +1001,32 @@ function handleDrag(element, onStart, onMove) {
 const editor = document.querySelector('.program');
 let dropTarget;
 
+const zoomKey = 'thosrobot.blockZoom';
+let blockZoom = 100;
+try {
+  const saved = Number(localStorage.getItem(zoomKey));
+  if (saved >= 60 && saved <= 160 && saved % 10 === 0) blockZoom = saved;
+} catch {}
+
+function renderBlockZoom() {
+  blocks.style.zoom = String(blockZoom / 100);
+  byId('zoom-out').disabled = blockZoom <= 60;
+  byId('zoom-in').disabled = blockZoom >= 160;
+  const resetZoom = byId('zoom-reset');
+  resetZoom.textContent = blockZoom + '%';
+  resetZoom.setAttribute('aria-label', 'Zoom dels blocs al ' + blockZoom + '%. Torna al 100%');
+}
+
+for (const [id, delta] of [['zoom-out', -10], ['zoom-reset', 0], ['zoom-in', 10]]) {
+  byId(id).addEventListener('click', () => {
+    blockZoom = delta ? Math.max(60, Math.min(160, blockZoom + delta)) : 100;
+    clearDropTarget();
+    renderBlockZoom();
+    try { localStorage.setItem(zoomKey, String(blockZoom)); } catch {}
+  });
+}
+renderBlockZoom();
+
 function clearDropTarget() {
   dropTarget?.classList.remove('drop-before', 'drop-after');
   dropTarget = undefined;

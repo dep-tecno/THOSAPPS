@@ -32,6 +32,8 @@ Les famílies són a la capçalera. La paleta comença tancada i flota sota la f
 
 La seqüència comença a **Inici**, que és fix i queda fora del recompte de blocs. Cada peça permet editar els paràmetres. En passar-hi el ratolí o donar-li el focus apareixen **←**, **→** i **×** per moure-la o eliminar-la. Els bucles i els condicionals admeten grups imbricats.
 
+Els botons **−** i **+** de baix a l’esquerra ajusten la mida dels blocs del programa del 60% al 160% en passos de 10 punts. Clica el percentatge per tornar al 100%. El navegador recorda la mida sense modificar el fitxer del programa, la paleta ni la pista.
+
 | Família | Blocs | Què permet fer |
 | --- | ---: | --- |
 | Moviment | 9 | Avançar o recular per temps o distància, girar a esquerra o dreta, pivotar sobre una roda, escollir velocitat, iniciar moviment continu i aturar els motors. |
