@@ -627,6 +627,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #book-create label { display: grid; gap: 4px; color: #bdcbdf; font-size: .88rem; }
 #book-create input { width: 100%; padding: 9px; color: white; background: #0e1420; border: 1px solid #46536b; border-radius: 7px; }
 #book-dialog button { border-color: #46536b; }
+#book-dialog #book-exit { display: block; margin: 4px auto; font-size: .83rem; color: #c5d0e0; border: 0; text-decoration: underline; }
 #book-dialog .book-primary { background: #65e6ac; color: #10372b; font-weight: 700; }
 #book-dialog .book-primary:hover { background: #93f6cd; }
 .book-note { padding: 14px 18px; background: #111722; color: #bac8d9; font-size: .84rem; }

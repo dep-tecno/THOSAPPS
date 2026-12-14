@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>THOSROBOT · Tecno-Apps</title>
-  <link rel="stylesheet" href="app.css?v=20261214-5">
+  <link rel="stylesheet" href="app.css?v=20261214-6">
   <script src="model.js?v=20261214-5" defer></script>
   <script src="assets/three.min.js" defer></script>
   <script src="edison-3d.js?v=20261213-3" defer></script>
@@ -19,7 +19,7 @@
   <script src="castle.js?v=20261213-9" defer></script>
   <script src="castle-3d.js?v=20261213-9" defer></script>
   <script src="project.js?v=20261213-13" defer></script>
-  <script src="notebook.js?v=20261214-1" defer></script>
+  <script src="notebook.js?v=20261214-2" defer></script>
   <script src="playground-art.js?v=20261214-3" defer></script>
   <script src="stadium.js?v=20261214-3" defer></script>
   <script src="stadium-3d.js?v=20261214-3" defer></script>
@@ -33,9 +33,9 @@
   <script src="drawing-3d.js?v=20261213-13" defer></script>
   <script src="camera.js?v=20261213-13" defer></script>
   <script src="edison.js?v=20261213-6" defer></script>
-  <script src="rewards.js?v=20261214-1" defer></script>
+  <script src="rewards.js?v=20261214-2" defer></script>
   <script src="diploma.js?v=20261214-1" defer></script>
-  <script src="app.js?v=20261214-10" defer></script>
+  <script src="app.js?v=20261214-11" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -186,11 +186,12 @@
         <div id="medal-list"></div>
       </details>
       <button id="book-diploma" hidden>Descarrega el diploma en PDF</button>
-      <button id="book-progress" class="book-primary">Consulta les missions</button>
+      <button id="book-progress">Consulta les missions</button>
       <button id="book-save">Desa el quadern</button>
-      <button id="book-exit">Tanca el quadern i torna al mode lliure</button>
+      <button id="book-resume" class="book-primary">Última missió superada →</button>
     </div>
     <p class="book-note">La còpia automàtica dura mentre la pestanya sigui oberta. Abans de sortir, prem <b>Desa</b> per descarregar el fitxer. Si comparteixes ordinador, tanca el quadern.</p>
+    <button id="book-exit" hidden>Tanca el quadern</button>
   </dialog>
   <dialog id="mission-catalog" aria-labelledby="catalog-title">
     <header class="catalog-header">

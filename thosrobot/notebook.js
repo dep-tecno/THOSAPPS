@@ -31,6 +31,17 @@
       book.pages[id] = { attempts, stars, done, record, project: project.snapshot(restored.program, mission, board) };
     }
     book.last = data.last;
+    if (data.lastWin != null) {
+      const { id, score, blocks, seconds, attempts } = data.lastWin;
+      const entry = book.pages[id];
+      if (typeof id !== 'string' || !entry?.done || !Number.isInteger(score) || score < 1 || score > entry.stars ||
+          !Number.isSafeInteger(blocks) || blocks < 1 || blocks > 500 ||
+          !Number.isFinite(seconds) || seconds < 0 ||
+          !Number.isSafeInteger(attempts) || attempts < 0 || attempts > entry.attempts) {
+        throw new Error('El resultat de l’última missió no és vàlid.');
+      }
+      book.lastWin = { id, score, blocks, seconds, attempts };
+    }
     return book;
   }
   function totals(book, items) {

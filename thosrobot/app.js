@@ -464,11 +464,13 @@ function countBlocks(items) {
   return items.reduce((total,b) => total + 1 + countBlocks(b.children ?? []) + countBlocks(b.otherwise ?? []), 0);
 }
 function finishChallenge() {
-  const score = pose.hitWall ? 1 : countBlocks(program) <= mission.budget ? 3 : 2;
+  const used = countBlocks(program);
+  const score = pose.hitWall ? 1 : used <= mission.budget ? 3 : 2;
   const previous = bestScore(mission.id);
   const best = Math.max(score,previous);
   if (book) {
     Object.assign(notebooks.page(book, selectedScene), { done: true, stars: best });
+    book.lastWin = { id:selectedScene, score, blocks:used, seconds:pose.seconds ?? 0, attempts:book.pages[selectedScene].attempts };
   } else {
     missionScores.set(mission.id,best);
     try { localStorage.setItem('thosrobot.stars.' + mission.id,String(best)); } catch {}
@@ -481,7 +483,7 @@ function finishChallenge() {
   }
   if (book) persistProject();
   nextChallenge = window.robotRewards.show({
-    book, board:model.boardFor(map), mission, score, blocks:countBlocks(program),
+    book, board:model.boardFor(map), mission, score, blocks:used,
     pose, first:previous===0, bestScore
   });
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -1083,9 +1085,35 @@ for (const id of ['book-diploma','result-diploma']) {
     }
   });
 }
+function completedPage() {
+  if (book.lastWin) return book.lastWin.id;
+  // Older notebooks record the last opened page but have no completion timestamps.
+  if (book.pages[book.last]?.done) return book.last;
+  return Object.keys(book.pages).reverse().find(id => book.pages[id].done);
+}
+byId('book-resume').addEventListener('click', () => {
+  bookDialog.close();
+  const id = completedPage();
+  if (!id) return;
+  if (selectedScene !== id) {
+    if (!persistProject()) return;
+    openPage(id);
+  }
+  const win = book.lastWin;
+  nextChallenge = window.robotRewards.show({
+    book, board:model.boardFor(map), mission, bestScore, first:false, review:true,
+    score:win?.score ?? bestScore(id), blocks:win?.blocks, attempts:win?.attempts,
+    pose:{ seconds:win?.seconds, hitWall:(win?.score ?? bestScore(id)) === 1 }
+  });
+});
 byId('open-book').addEventListener('click', () => {
   byId('book-create').hidden = !!book;
   byId('book-active').hidden = !book;
+  byId('book-exit').hidden = !book;
+  if (book) {
+    byId('book-resume').textContent = book.lastWin ? 'Última missió superada →' :
+      completedPage() ? 'Revisa una missió superada →' : 'Continua la missió →';
+  }
   refreshProgress();
   bookDialog.showModal();
 });

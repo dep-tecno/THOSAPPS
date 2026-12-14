@@ -65,6 +65,8 @@ El fitxer conté l’última versió de cada programa, la millor puntuació acon
 
 #### Resultats, insígnies i diploma
 
+Prem **Quadern → Última missió superada** per recuperar els resultats i continuar amb **Següent missió**. Consultar el resultat no afegeix intents. El quadern recorda aquesta missió encara que després n’obris una altra. Si encara no n’has superat cap, **Continua la missió** et torna a l’editor. Els quaderns antics permeten revisar la millor puntuació d’una missió superada fins que es registri el primer resultat nou.
+
 Quan superes una missió, veus les estrelles d’aquell intent, els blocs utilitzats i el límit per obtenir tres estrelles, el temps simulat i si has topat. Tanca amb **×** o **Esc** per mirar el recorregut. **Torna-ho a provar** et retorna a la sortida amb els mateixos blocs. Si no superes la missió, pots corregir el programa directament.
 
 Amb el quadern actiu també veus els intents i el progrés acumulat. **Següent missió** busca una missió pendent al mateix tauler, fins i tot si te n’has saltat alguna. Després continua pels altres taulers i recupera els blocs que ja hi tinguis. Una estrella és suficient per avançar. Sense quadern segueixes l’ordre del catàleg i conserves el programa de l’editor.

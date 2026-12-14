@@ -53,7 +53,7 @@
     return null;
   }
 
-  function show({book,board,mission,score,blocks,pose,first,bestScore}) {
+  function show({book,board,mission,score,blocks,pose,first,bestScore,review=false,attempts}) {
     const next = nextMission(board,mission,book);
     const fixed = order.includes(mission);
     const items = model.missionsFor(board);
@@ -61,7 +61,8 @@
     const global = book && totals(book,model.missions);
     const complete = fixed && global && global.done === global.total;
     const unlocked = fixed && first && done === items.length && book;
-    id('result-title').textContent = complete && first ? '100 missions superades!' :
+    id('result-title').textContent = review ? (blocks == null ? 'Millor resultat de la missió' : 'Última missió superada') :
+      complete && first ? '100 missions superades!' :
       unlocked ? 'Tauler completat!' : 'Missió superada!';
     id('result-mission').textContent = board.label + ' · ' + mission.label;
     const stars = id('result-stars');
@@ -77,11 +78,11 @@
     id('result-feedback').textContent = score === 1 ? 'Has arribat a la meta! Prova de repetir el recorregut sense topar.' :
       score === 2 ? 'Sense cap topada! Ho pots aconseguir amb ' + limit + '?' :
       'Repte complet! Has respectat el límit de blocs sense topar.';
-    id('result-blocks').textContent = blocks + ' / ' + mission.budget;
-    id('result-time').textContent = (pose.seconds || 0).toFixed(1).replace('.',',') + ' s';
+    id('result-blocks').textContent = blocks == null ? '—' : blocks + ' / ' + mission.budget;
+    id('result-time').textContent = pose.seconds == null ? '—' : pose.seconds.toFixed(1).replace('.',',') + ' s';
     id('result-hits').textContent = pose.hitWall ? 'Sí' : 'Cap';
     id('result-attempts').hidden = !book;
-    id('result-count').textContent = book?.pages[mission.id]?.attempts ?? '';
+    id('result-count').textContent = attempts ?? book?.pages[mission.id]?.attempts ?? '';
     id('result-board').hidden = !fixed;
     id('result-award').hidden = !unlocked;
     id('result-award').textContent = unlocked ? 'Nova insígnia · ' + medals[board.id].join(' ') : '';
