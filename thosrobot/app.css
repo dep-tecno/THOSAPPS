@@ -279,6 +279,9 @@ button:disabled { opacity: .48; cursor: default; }
 }
 .block-zoom button { width: 34px; padding: 0; border: 0; font-size: 1.35rem; line-height: 1; color: #82eabc; }
 .block-zoom #zoom-reset { width: 54px; font-size: .88rem; font-weight: 650; color: #e2e8f0; font-variant-numeric: tabular-nums; }
+.block-zoom :is(#undo,#redo) { font-size: 1.65rem; color: #bbdbff; }
+.block-zoom #undo { margin-left: 6px; box-shadow: -4px 0 0 -3px #46526b; }
+#blocks .block:focus { outline: 3px solid #ffce54; outline-offset: 3px; }
 .program-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 12px; }
 #clear-program { color: #ffd9ca; border-color: #9c6257; }
 .start-block { --tone: #86501b; --tint: #fff0d6; }

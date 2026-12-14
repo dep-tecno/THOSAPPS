@@ -243,6 +243,13 @@ function renderProgram(sequence = program, container = blocks, parent = []) {
     row.className = `block ${command.family} ${block.type}`;
     if (command.loop || block.type === 'ifElse') row.classList.add('repeat');
     row.dataset.position = path;
+    row.tabIndex = 0;
+    row.setAttribute('aria-keyshortcuts', 'Delete');
+    row.addEventListener('click', event => {
+      if (!playing && event.target.closest('.block') === row && !event.target.closest('button, input, select, label')) {
+        row.focus({ preventScroll: true });
+      }
+    });
     describeBlock(row, block.type, block.option);
     const icon = pictogram(block.type, block.value);
     row.append(icon);
@@ -261,7 +268,7 @@ function renderProgram(sequence = program, container = blocks, parent = []) {
       select.addEventListener('change', () => {
         block.option = row.dataset.option = select.value;
         describeBlock(row, block.type, block.option);
-        reset();
+        commitParameter();
       });
       row.append(select);
     }
@@ -290,7 +297,7 @@ function renderProgram(sequence = program, container = blocks, parent = []) {
         if (Number.isFinite(bounded)) block.value = Number((Math.round(bounded / command.step) * command.step).toFixed(2));
         input.value = block.value;
         if (block.type === 'left' || block.type === 'right') icon.dataset.badge = block.value + '°';
-        reset();
+        commitParameter();
       });
       parameter.append(input, command.unit);
       row.append(parameter);
@@ -303,7 +310,7 @@ function renderProgram(sequence = program, container = blocks, parent = []) {
         target.add(new Option(label, value));
       }
       target.value = block.target ?? 'left';
-      target.addEventListener('change', () => { block.target = target.value; reset(); });
+      target.addEventListener('change', () => { block.target = target.value; commitParameter(); });
       row.append(target);
     }
     const actions = document.createElement('span');
@@ -353,7 +360,43 @@ function renderProgram(sequence = program, container = blocks, parent = []) {
   byId('empty').hidden = program.length > 0;
 }
 
+// Store only the editable sequence, including nested branches, for this project.
+const revisions = [];
+let revision = 0;
+
+function resetHistory() {
+  revisions.length = 0;
+  revisions.push(JSON.stringify(program));
+  revision = 0;
+}
+
+function recordEdit() {
+  const state = JSON.stringify(program);
+  if (state === revisions[revision]) return;
+  revisions.length = revision + 1;
+  revisions.push(state);
+  if (revisions.length > 51) revisions.shift();
+  revision = revisions.length - 1;
+}
+
+function commitParameter() {
+  recordEdit();
+  canAutosave = true;
+  reset();
+}
+
+function restoreRevision(delta) {
+  if (playing || !revisions[revision + delta]) return;
+  revision += delta;
+  program = JSON.parse(revisions[revision]);
+  editProgram();
+}
+
+byId('undo').addEventListener('click', () => restoreRevision(-1));
+byId('redo').addEventListener('click', () => restoreRevision(1));
+
 function editProgram(connectedPosition) {
+  recordEdit();
   canAutosave = true;
   renderProgram();
   reset();
@@ -366,6 +409,8 @@ function updateControls() {
   runButton.disabled = stepButton.disabled = playing || !execution.length;
   byId('clear-program').disabled = playing;
   byId('load-project').disabled = playing;
+  byId('undo').disabled = playing || revision === 0;
+  byId('redo').disabled = playing || revision >= revisions.length - 1;
   for (const control of blocks.querySelectorAll('input, select, button:not([data-boundary])')) control.disabled = playing;
   for (const block of blocks.querySelectorAll('.block')) block.draggable = !playing;
   for (const control of palette.querySelectorAll('button')) control.disabled = playing;
@@ -1164,6 +1209,7 @@ projectFile.addEventListener('change', async () => {
     const restored = window.robotProject.read(JSON.parse(await file.text()), model);
     program = restored.program;
     selectedScene = restored.missionId ?? `free:${restored.mapId}`;
+    resetHistory();
     renderProgram();
     changeScene();
     canAutosave = true;
@@ -1209,6 +1255,21 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (event.key === 'Escape' && track.dataset.mode === 'expanded') setTrackMode(expandedFrom);
+  if (playing || event.defaultPrevented || event.altKey || missionCatalog.open || edisonDialog.open ||
+      event.target.isContentEditable || event.target.closest('input, textarea, select')) return;
+  if (event.ctrlKey || event.metaKey) {
+    const key = event.key.toLowerCase();
+    if (key !== 'z' && key !== 'y') return;
+    event.preventDefault();
+    restoreRevision(key === 'y' || event.shiftKey ? 1 : -1);
+  } else if (event.key === 'Delete' && event.target.matches('#blocks .block')) {
+    event.preventDefault();
+    if (event.repeat) return;
+    const path = event.target.dataset.position.split('.').map(Number);
+    const index = path.pop();
+    sequenceAt(path).splice(index, 1);
+    editProgram();
+  }
 });
 window.addEventListener('resize', () => {
   if (trackWidth) resizeTrack(trackWidth);
@@ -1307,5 +1368,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden && ['coral
 new ResizeObserver(() => { if (pose) draw(); }).observe(byId('canvas'));
 buildFamilies();
 restoreProject();
+resetHistory();
 renderProgram();
 changeScene();

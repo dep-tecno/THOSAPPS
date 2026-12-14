@@ -34,6 +34,8 @@ La seqüència comença a **Inici**, que és fix i queda fora del recompte de bl
 
 Els botons **−** i **+** de baix a l’esquerra ajusten la mida dels blocs del programa del 60% al 160% en passos de 10 punts. Clica el percentatge per tornar al 100%. El navegador recorda la mida sense modificar el fitxer del programa, la paleta ni la pista.
 
+Al costat del zoom, **Desfés** (Ctrl+Z) i **Refés** (Ctrl+Y o Ctrl+Maj+Z) permeten recuperar fins a 50 canvis, inclosa una neteja del programa. L’historial es reinicia quan obres un altre projecte o recarregues la pàgina. Per eliminar un bloc, clica la icona i prem **Supr** quan vegis el contorn groc. Si elimines un bucle o un condicional també n’elimines el contingut. Mentre edites un camp, les tecles actuen sobre el camp.
+
 | Família | Blocs | Què permet fer |
 | --- | ---: | --- |
 | Moviment | 10 | Avançar o recular per temps o distància, girar a esquerra o dreta, pivotar sobre una roda, escollir velocitat, iniciar moviment continu i aturar els motors. |
