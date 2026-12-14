@@ -376,6 +376,11 @@ function finishChallenge() {
   missionScores.set(mission.id,best);
   try { localStorage.setItem('thosrobot.stars.' + mission.id,String(best)); } catch {}
   status(stars(score) + '  Missió assolida! ' + (score===1 ? 'Prova-ho sense topar.' : score===2 ? 'Prova amb ' + mission.budget + ' blocs o menys.' : 'Repte complet!'));
+  if(map.track && mission.laps){
+    const record=window.circuitView.save(mission,pose);
+    status(stars(score)+'  Missió assolida! '+window.circuitView.result(mission,pose,record));
+    draw();
+  }
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     byId('status').animate([{color:'#ffe07a', transform:'translateY(-5px)'},{color:'#60ffbe',transform:'translateY(0)'}],{duration:480,iterations:2});
   }
@@ -438,7 +443,7 @@ function showCurrent() {
     status(label + '. Situa la llum a la pista o fes servir les fletxes.');
     return;
   }
-  if (type === 'waitBlack' && map.lineX == null && map.lineY == null) {
+  if (type === 'waitBlack' && map.lineX == null && map.lineY == null && !map.track) {
     status('Aquesta pista no té línia negra. Prem Atura i tria «El pas de vianants».');
     return;
   }
@@ -485,7 +490,8 @@ function tick(time) {
   if (expired) {
     current = undefined;
     halt();
-    status(map.id==='tipping' ? 'S’ha acabat el temps. Prova un camí més curt fins al pont.' :
+    status(map.track ? 'Temps esgotat. Revisa la velocitat i la durada del seguiment.' :
+      map.id==='tipping' ? 'S’ha acabat el temps. Prova un camí més curt fins al pont.' :
       map.id==='disk' ? 'S’ha acabat el temps de la comanda. Revisa el trajecte entre molls.' :
       map.id==='coral' ? 'S’ha acabat l’oxigen. Prova un camí més curt.' :
       map.id==='castle' ? 'S’ha acabat el temps. Prova un recorregut més curt.' : 'Bateria esgotada. Prova un camí més curt.');
@@ -515,6 +521,7 @@ function tick(time) {
           off ? `T’has desviat al tram ${next+1}. Revisa la distància i el gir.` :
           `Has completat ${next} de ${mission.route.length} trams. Continua fins al punt ${next+1}.`);
       }
+      else if (map.track) status(window.circuitView.hint(pose,mission));
       else if (map.id==='tipping') status(window.siteView.hint(pose,mission));
       else if (mission?.cargo) status(model.deliveryHint(pose,mission,map));
       else if (mission?.id==='rover-dock' && pose.disc.roll>1e-6) status('Has desplaçat el rover. Escurça una mica el primer avanç.');
@@ -636,12 +643,12 @@ function draw() {
   const factory = map.id === 'disk';
   const drawing = map.id === 'shape';
   const site = map.id === 'tipping';
-  const customView = {tipping:window.siteView,shape:window.drawingView,maze:window.mazeView,castle:window.castleView,coral:window.coralView,rover:window.moonView,mars:window.marsView,disk:window.factoryView}[map.id];
+  const customView = {spin:window.circuitView,tipping:window.siteView,shape:window.drawingView,maze:window.mazeView,castle:window.castleView,coral:window.coralView,rover:window.moonView,mars:window.marsView,disk:window.factoryView}[map.id];
   const progress = mission?.tasks ? pose.completed : mission?.sensorFinish ? pose.samples ?? 0 :
     customView && mission?.route ? model.routeProgress([...trail,pose],mission) : 0;
   if (customView && mission) {
     const goals = factory ? ' · ' + customView.counter(pose,mission) : mission.route ? ' · ' + progress + '/' + mission.route.length : '';
-    const battery = mission.battery ? (coral ? ' · O₂ ' : castle || factory || site ? ' · ⏳ ' : ' · 🔋 ') + Math.max(0,mission.battery-(pose.seconds||0)).toFixed(1) + ' s' : '';
+    const battery = mission.battery ? (coral ? ' · O₂ ' : castle || factory || site || map.track ? ' · ⏳ ' : ' · 🔋 ') + Math.max(0,mission.battery-(pose.seconds||0)).toFixed(1) + ' s' : '';
     const message = mission.objective + goals + battery;
     if (byId('objective').textContent !== message) byId('objective').textContent = message;
   }
@@ -725,7 +732,7 @@ function draw() {
     context.stroke();
   }
   const [startX, startY] = model.startFor(map, mission);
-  if (!maze && !castle && !coral && !moon && !factory && !drawing && !site) marker(startX, startY, 'Sortida', '#cde4d2', 23);
+  if (!customView || map.id==='mars') marker(startX, startY, 'Sortida', '#cde4d2', 23);
   if (!customView && mission?.goal && !['line', 'obstacle'].includes(mission.id)) marker(...mission.goal, 'Meta', '#c4e77e', goalRadius);
   if (!customView && mission?.route) {
     const progress = model.routeProgress(trail, mission);
@@ -750,7 +757,7 @@ function draw() {
     context.moveTo(trail[0].x, trail[0].y);
     for (const point of trail.slice(1)) context.lineTo(point.x, point.y);
     context.lineTo(pose.x, pose.y);
-    context.strokeStyle = maze || moon || factory ? '#55f4cd' : castle ? '#60267e' : coral ? '#94256c' : '#127e69';
+    context.strokeStyle = maze || moon || factory || map.track ? '#55f4cd' : castle ? '#60267e' : coral ? '#94256c' : '#127e69';
     context.lineWidth = 4;
     context.stroke();
   }
@@ -873,7 +880,7 @@ function showCatalogMissions() {
     const description = document.createElement('span');
     description.textContent = choice.objective;
     if (choice.budget) description.textContent += '  ★★ Sense topar · ★★★ ' + choice.budget + (choice.budget === 1 ? ' bloc' : ' blocs o menys') +
-      (choice.battery && !['castle','coral','disk','tipping'].includes(board.id) ? ' · Bateria de '+choice.battery+' s' : '');
+      (choice.battery && !['castle','coral','disk','tipping','spin'].includes(board.id) ? ' · Bateria de '+choice.battery+' s' : '');
     option.append(title, description);
     option.setAttribute('aria-current', String(selectedScene === choice.id));
     list.append(option);
@@ -894,6 +901,7 @@ function buildCatalog() {
         board.id==='castle' ? window.castleView.preview() :
         board.id==='coral' ? window.coralView.preview() :
         board.id==='rover' ? window.moonView.preview() :
+        board.id==='spin' ? window.circuitView.preview() :
         board.id==='tipping' ? window.siteView.preview() :
         board.id==='disk' ? window.factoryView.preview() : `assets/playgrounds/${board.image}`;
       preview.alt = '';

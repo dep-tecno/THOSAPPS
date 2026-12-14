@@ -128,7 +128,8 @@
         {x:552,y:86,width:124,height:128,feature:'building'},
         {x:550,y:348,width:120,height:96,feature:'digger'}
       ]},
-    { id: 'spin', label: 'Camp de discos', shortLabel: 'Camp de discos', image: 'spin.jpeg', theme: 'arena', start: [75, 350, 0] },
+    {id:'spin',label:'Circuit de competició',shortLabel:'Circuit',image:true,theme:'circuit',start:[320,373,0],
+      track:{left:200,right:440,cy:220,r:144,half:8,road:40},walls:[{x:320,y:175,width:180,height:56,feature:'garage'}]},
     { id: 'slapshot', label: 'Camp de zones', shortLabel: 'Zones', image: 'slapshot.jpeg', theme: 'arena', start: [75, 350, 0], walls: [
       { x: 220, y: 220, width: 100, height: 20 }, { x: 435, y: 220, width: 100, height: 20 },
     ] },
@@ -356,8 +357,24 @@
     {id:'tipping-open',map:'tipping',label:'8 · Inauguració del pont',shortLabel:'8 · Inauguració',budget:10,battery:14,cargo:[siteLoad],
       objective:'Porta la bobina a M, activa la grua amb els dos LED, espera 1 s i travessa el pont fins a la bandera en 14 s.',
       route:[[276,360,'M'],...craneRoute],tasks:[{type:'unload',hint:'Deixa tota la bobina a M i recula per sortir entre els munts.'},...craneTasks]},
-    { id: 'spin-start', map: 'spin', label: 'Per on començar?', objective: 'Arriba a la zona blava amb un programa curt.', goal: [550, 95] },
-    { id: 'spin-circuit', map: 'spin', label: 'Circuit de discos', objective: 'Passa per les tres zones numerades en ordre.', route: [[180, 100, '1'], [375, 320, '2'], [550, 95, '3']] },
+    {id:'spin-start',map:'spin',label:'1 · Sortida amb semàfor',budget:2,green:3,goal:[420,373],
+      objective:'Espera 3 s fins al verd i avança 25 cm. Si et mous abans, la sortida és nul·la.'},
+    {id:'spin-bend',map:'spin',label:'2 · El primer revolt',budget:4,start:[440,372,0],goal:[592,220],onTrack:true,
+      objective:'Sense seguir la línia automàticament, dibuixa el revolt amb tres trams de 20 cm. Comença amb un gir de 15° a l’esquerra.'},
+    {id:'spin-follow',map:'spin',label:'3 · Segueix la línia',budget:1,goal:[314,68],onTrack:true,
+      gates:[{x:240,y:68,width:20,height:48,unlock:Infinity}],
+      objective:'Segueix la línia negra pel revolt fins que el sensor detecti la barrera vermella.'},
+    {id:'spin-pit',map:'spin',label:'4 · Entrada a boxes',budget:3,goal:[320,261],
+      objective:'Gira cap als boxes, entra 28 cm i encén els dos LED dins la plaça de manteniment.'},
+    {id:'spin-circuit',map:'spin',label:'5 · La volta completa',budget:1,laps:1,onTrack:true,
+      objective:'Completa una volta en sentit antihorari. Travessa la meta i atura’t a la franja de quadres.'},
+    {id:'spin-rescue',map:'spin',label:'6 · Esquiva l’accident',budget:7,start:[240,373,0],goal:[484,373],
+      gates:[{x:444,y:373,width:20,height:48,unlock:Infinity}],
+      objective:'Atura’t amb el sensor davant del cotxe avariat. Esquiva’l per dins i torna a la pista a la bandera.'},
+    {id:'spin-time',map:'spin',label:'7 · Contrarellotge',budget:2,laps:1,onTrack:true,battery:11.5,
+      objective:'Fes una volta en menys d’11,5 s i atura’t a la meta. Prova de canviar la velocitat.'},
+    {id:'spin-gp',map:'spin',label:'8 · Gran Premi THOSROBOT',shortLabel:'8 · Gran Premi',budget:4,laps:2,onTrack:true,green:3,battery:36,
+      objective:'Espera 3 s fins al verd. Amb «Repeteix», fes dues voltes i un bip en acabar cadascuna. Tens 36 s.'},
     { id: 'slapshot-zones', map: 'slapshot', label: 'De zona en zona', objective: 'Visita les tres zones sense tocar les barreres.', route: [[170, 90, '1'], [370, 330, '2'], [550, 95, '3']], avoidWalls: true },
     { id: 'slapshot-goal', map: 'slapshot', label: 'A la zona final', objective: 'Troba un recorregut fins a la zona final.', goal: [550, 95], avoidWalls: true },
     { id: 'pitching-low', map: 'pitching', label: 'Objectiu proper', objective: 'Arriba a la zona vermella propera.', goal: [220, 90] },
@@ -493,6 +510,7 @@
     return {map,mission};
   }
   const themes = {
+    circuit:{surround:'#132d45'},
     site:{surround:'#564b40'},
     factory:{surround:'#0e1929'},
     castle: {surround:'#192e37'},
@@ -592,12 +610,35 @@
       ? mission.tasks.map((task,i)=>task.type==='pickup'?mission.route[i]:null) : null;
     return { x, y, angle, led: false, rightLed: false, leftWheel: 0, rightWheel: 0,
       hitWall: false, disc: map.disc ? { ...map.disc } : null, completed:0, gates, pickups,
+      ...(map.track?{race:{laps:0,turn:0,green:mission?.green??0,bips:0}}:{}),
       cargo:(mission?.cargo??map.cargo)?.map(d=>({...d,moved:false})) };
+  }
+
+  function trackOffset(x,y,t){
+    return Math.hypot(x-Math.max(t.left,Math.min(x,t.right)),y-t.cy)-t.r;
+  }
+  function raceStep(p,next,t,block,found,follows){
+    const r=next.race={...p.race};
+    if((p.seconds??0)+1e-7<r.green && (p.x!==next.x || p.y!==next.y || p.angle!==next.angle))r.early=true;
+    if(follows)r.auto=true;
+    if(found && block.type==='followUntilObstacle')r.followStop=true;
+    if(found && block.type==='untilObstacle' && next.x<420 && next.y>340)r.stopped=true;
+    if(r.stopped && next.x>414 && next.x<474 && next.y<330)r.detour=true;
+    if(Math.abs(trackOffset(next.x,next.y,t))>t.road){r.outside=true;r.turn=0;return;}
+    // Signed angular displacement cancels reversals and short trips back across the stripe.
+    const a=p.x-320,b=p.y-t.cy,c=next.x-320,d=next.y-t.cy;
+    r.turn+=Math.atan2(b*c-a*d,a*c+b*d);
+    if(!r.outside && a<0 && c>=0 && d>0 && r.turn>=2*Math.PI-1e-7){
+      r.laps++;
+      r.turn-=2*Math.PI;
+      r.finish=(p.seconds??0)+(next.seconds-(p.seconds??0))*(-a)/(c-a);
+    }
   }
 
   function detectsLine(pose, map) {
     const x = pose.x + sensorOffset * Math.cos(pose.angle);
     const y = pose.y + sensorOffset * Math.sin(pose.angle);
+    if(map.track)return Math.abs(trackOffset(x,y,map.track))<=map.track.half;
     return (map.lineX != null && Math.abs(x - map.lineX) <= 8) ||
       (map.lineY != null && Math.abs(y - map.lineY) <= 8);
   }
@@ -752,6 +793,15 @@
     let load=pose.cargo;
     const speedMode = block.type === 'setSpeed' ? block.option : pose.speedMode;
     const follows = block.type === 'followLine' || block.type === 'followUntilObstacle';
+    if(map.track && follows && dt>.01){
+      let step;
+      for(let left=dt;left>1e-9;left-=.01){
+        step=advance(pose,block,Math.min(.01,left),map,entry);
+        if(step.finished)break;
+        pose=step.pose;
+      }
+      return step;
+    }
     const straight = ['forward','backward','distance','untilLine','untilObstacle'].includes(block.type);
     const moves = follows || straight || ['left','right','pivot','stopDrive','endProgram'].includes(block.type);
     const drive = block.type === 'drive' ? block.option : moves ? null : pose.drive;
@@ -766,7 +816,7 @@
       angle += (block.type === 'left' ? -1 : 1) * dt * 140 * Math.PI / 180;
     }
     if (follows) {
-      angle += (detectsLine(pose, map) ? 1 : -1) * dt * 0.75 * factor;
+      angle += (detectsLine(pose, map) ? 1 : -1) * dt * (map.track?1.55:0.75) * factor;
     }
     if (pivot || drive || follows || straight) {
       const direction = block.type === 'distance' ? block.option : drive ?? block.type;
@@ -826,6 +876,7 @@
     const pickup=next.pickups?.[next.completed];
     if(pickup && Math.hypot(x-pickup[0],y-pickup[1])<=goalRadius)completeStation(next);
     const found = watches && (alreadyFound || detectsObstacle(next, map));
+    if(map.track)raceStep(pose,next,map.track,block,found,follows);
     next.sensorStop = found || (!!pose.sensorStop && !drive && (!moves || block.type === 'stopDrive'));
     next.followed = pose.followed || (follows && detectsLine(next, map));
     if (map.id === 'mars') {
@@ -882,6 +933,10 @@
   }
 
   function recordStep(pose, mission, entry, finished) {
+    if(mission?.id==='spin-pit' && entry.block.type==='ledOn' && pose.led && pose.rightLed &&
+       Math.hypot(pose.x-320,pose.y-261)<=goalRadius)pose.race.serviced=true;
+    if(mission?.id==='spin-gp' && entry.block.type==='beep' && entry.repetitions.some(r=>r.total>1) &&
+       pose.race.laps===pose.race.bips+1 && Math.hypot(pose.x-320,pose.y-372)<=27)pose.race.bips++;
     if (mission?.tasks) checkStation(pose,mission,entry,finished);
     const check = mission?.checks?.[pose.checks];
     const {block} = entry;
@@ -897,6 +952,20 @@
 
   function succeeds(pose, mission, map, trail = []) {
     if (!mission) return false;
+    if(map.track){
+      const r=pose.race;
+      if(r.early || (mission.onTrack && r.outside) || (mission.battery && pose.seconds>mission.battery))return false;
+      if(mission.laps)return r.laps===mission.laps && Math.hypot(pose.x-320,pose.y-372)<=27 &&
+        (mission.id!=='spin-gp'||r.bips===2);
+      if(Math.hypot(pose.x-mission.goal[0],pose.y-mission.goal[1])>goalRadius)return false;
+      switch(mission.id){
+        case 'spin-bend':return !r.auto;
+        case 'spin-follow':return !!r.followStop && pose.sensorStop;
+        case 'spin-pit':return !!r.serviced && !!pose.led && !!pose.rightLed;
+        case 'spin-rescue':return !!r.detour;
+        default:return true;
+      }
+    }
     if (mission.trace && mission.tolerance) {
       const {next,off}=drawingProgress([...trail,pose],mission);
       return !off && next===mission.route.length;

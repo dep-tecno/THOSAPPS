@@ -16,14 +16,6 @@
     let tile = '#dfe5e3';
     let sky = ['#d7e6f4', '#f4f6ef', '#c6d3c4'];
     switch (map.id) {
-      case 'spin':
-        floor = '#777f89'; tile = '#6b747e'; sky = ['#b2c2d0','#d9e2e8','#a7b3b9'];
-        add(rect(90,95,140,110,'#ae4f5c'),rect(550,95,140,110,'#4c83b2'),
-          rect(90,345,140,110,'#ae4f5c'),rect(550,345,140,110,'#4c83b2'),
-          path([[100,80],[540,360]],'#eff2f0',4),path([[540,80],[100,360]],'#eff2f0',4),
-          ring(93,92,28,'#d9e3eb',7),ring(547,92,28,'#d9e3eb',7));
-        for (const [x,y] of [[220,130],[320,225],[405,320],[520,265],[180,290]]) add(circle(x,y,11,'#ebd94c','#bca544',2));
-        break;
       case 'slapshot':
         floor = '#808993'; tile = '#747e88'; sky = ['#aebfce','#d8e2e9','#acb9bf'];
         add(rect(65,220,110,220,'#477eb2'),rect(575,220,110,220,'#b85558'),
