@@ -80,6 +80,9 @@
     {type:'pickup',hint:'Espera 1 s al comandament de la grua i travessa el pont.'},
     {type:'park',hint:'Acaba a la bandera de l’edifici.'}
   ];
+  const pitch={left:36,right:604,top:32,bottom:408,low:152,high:288,radius:11};
+  const defenders=[{x:220,y:220,radius:22},{x:370,y:340,radius:22}];
+  const dribble=[[280,340,'1'],[280,220,'2']];
   maps.push(
     { id: 'maze', label: 'Laberint de murs', shortLabel: 'Laberint', image: 'maze.jpeg', theme: 'maze', start: [50,400,0], walls: mazeWalls },
     { id: 'shape', label: 'Figures i art', shortLabel: 'Figures i art', image: true, theme: 'paper', start: [120, 330, 0] },
@@ -138,7 +141,8 @@
         {x:440,y:300,width:152,height:84,feature:'park'},
         {x:80,y:220,radius:26,feature:'island'}
       ]},
-    { id: 'pitching', label: 'Camp de cistelles', shortLabel: 'Cistelles', image: 'pitching.jpeg', theme: 'arena', start: [75, 350, 0] },
+    {id:'pitching',label:'THOSBOT Stadium',shortLabel:'Stadium',image:true,theme:'stadium',start:[320,220,0],pitch,
+      walls:[pitch.left,pitch.right].flatMap(x=>[pitch.low,pitch.high].map(y=>({x,y,radius:4,feature:'post'})))},
   );
   const castleDoor=(kind,unlock)=>({
     kind,unlock,x:{entrance:164,bridge:320,keep:436,secret:436}[kind],y:kind==='secret'?88:220,
@@ -407,8 +411,23 @@
     {id:'slapshot-goal',map:'slapshot',label:'8 · El vehicle autònom',shortLabel:'8 · Autònom',budget:8,start:[320,220,0],traffic:true,avoidWalls:true,
       objective:'Executa el mateix programa dues vegades. Si hi ha un cotxe, puja primer. Si no, continua recte. Arriba a l’estació.',
       gates:[{x:380,y:220,width:20,height:70,unlock:Infinity}],goal:[560,60]},
-    { id: 'pitching-low', map: 'pitching', label: 'Objectiu proper', objective: 'Arriba a la zona vermella propera.', goal: [220, 90] },
-    { id: 'pitching-high', map: 'pitching', label: 'Objectiu llunyà', objective: 'Arriba a la zona blava llunyana.', goal: [550, 90] },
+    {id:'pitching-low',map:'pitching',label:'1 · Toca la pilota',budget:1,
+      objective:'La pilota és a 20 cm del centre del robot. Avança fins a tocar-la.'},
+    {id:'pitching-high',map:'pitching',label:'2 · El primer gol',budget:1,
+      objective:'Marca a la porteria groga de la dreta. Fes un xut recte a velocitat mitjana.'},
+    {id:'pitching-penalty',map:'pitching',label:'3 · Llançament de penal',budget:2,ball:[480,220],penalty:true,
+      objective:'Atura’t davant de la pilota amb el sensor d’obstacles i després xuta a porteria.'},
+    {id:'pitching-wing',map:'pitching',label:'4 · Gol des de la banda',budget:2,start:[260,370,0],ball:[352,329],
+      objective:'Orienta el robot cap a la pilota abans de xutar. Prova un gir a l’esquerra d’entre 20° i 30°.'},
+    {id:'pitching-pass',map:'pitching',label:'5 · Esquiva els defenses',budget:5,start:[160,340,0],gates:defenders,route:dribble,avoidWalls:true,
+      objective:'Passa per 1 i 2 sense tocar cap defensa. Després xuta cap a la porteria groga.'},
+    {id:'pitching-save',map:'pitching',label:'6 · Supera el porter',budget:2,keeper:true,
+      objective:'El porter es mou de costat. Ajusta el temps d’espera abans del xut per trobar el forat.'},
+    {id:'pitching-hat',map:'pitching',label:'7 · Tres gols consecutius',budget:4,goals:3,
+      objective:'Amb «Repeteix», xuta, recula i espera que torni la pilota. Marca tres gols sense encaixar-ne cap.'},
+    {id:'pitching-final',map:'pitching',label:'8 · La final de la Champions THOSBOT',shortLabel:'8 · La final',budget:7,
+      start:[160,340,0],gates:defenders,route:dribble,avoidWalls:true,keeper:true,battery:10,
+      objective:'Passa per 1 i 2 sense topar. Supera el porter i marca a la dreta abans que s’acabin els 10 s.'},
   );
   // El selector i la guia de lones comparteixen la mateixa agrupació.
   const basicBoard = { id: 'basic', label: 'Pista bàsica', shortLabel: 'Pista bàsica', freeMap: 'open' };
@@ -541,6 +560,7 @@
   }
   const themes = {
     city:{surround:'#0c1530'},
+    stadium:{surround:'#0e2036'},
     circuit:{surround:'#132d45'},
     site:{surround:'#564b40'},
     factory:{surround:'#0e1929'},
@@ -641,10 +661,69 @@
       ? mission.tasks.map((task,i)=>task.type==='pickup'?mission.route[i]:null) : null;
     return { x, y, angle, led: false, rightLed: false, leftWheel: 0, rightWheel: 0,
       hitWall: false, disc: map.disc ? { ...map.disc } : null, completed:0, gates, pickups,
+      ...(map.pitch?{match:newMatch(mission)}:{}),
       ...(map.track?{race:{laps:0,turn:0,green:mission?.green??0,bips:0}}:{}),
       cargo:(mission?.cargo??map.cargo)?.map(d=>({...d,moved:false})) };
   }
 
+  function kickoff([x,y]){return {x,y,radius:pitch.radius,vx:0,vy:0,roll:0};}
+  function newMatch(m){
+    const spot=m?.ball??[400,220];
+    return {spot,ball:kickoff(spot),goals:0,own:0,attempts:0,stage:0,route:m?.route,
+      keeper:m?.keeper?{x:560,y:220,radius:18}:null,limit:m?m.goals??1:Infinity};
+  }
+  function rolling(p){
+    const b=p.match?.ball;
+    return !!b && !b.net && Math.hypot(b.vx,b.vy)>.01;
+  }
+  function playBall(p,next,dt,entry){
+    const f=next.match={...p.match},b=f.ball={...f.ball};
+    const target=f.route?.[f.stage];
+    if(target && Math.hypot(next.x-target[0],next.y-target[1])<=goalRadius)f.stage++;
+    if(f.keeper)f.keeper={...f.keeper,y:220+44*Math.sin(next.seconds*Math.PI/1.065)};
+    if(!dt)return;
+    if(b.net){
+      if(f.goals<f.limit && next.seconds-f.scoredAt>=.5 && Math.hypot(next.x-f.spot[0],next.y-f.spot[1])>32)
+        f.ball=kickoff(f.spot);
+      return;
+    }
+    const radius=b.radius;
+    const v=Math.hypot(b.vx,b.vy),drag=Math.max(0,1-115*dt/(v||1));
+    b.x+=b.vx*dt;b.y+=b.vy*dt;b.roll+=v*dt/radius;
+    b.vx*=drag;b.vy*=drag;
+    // Transfer the normal component of the robot's motion. Glancing hits change the direction.
+    function contact(o,r,vx=0,vy=0,kick=false){
+      const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy);
+      if(d>=radius+r || d<1e-8)return;
+      const nx=dx/d,ny=dy/d;
+      b.x=o.x+nx*(radius+r);b.y=o.y+ny*(radius+r);
+      const closing=(vx-b.vx)*nx+(vy-b.vy)*ny;
+      if(closing<=0)return;
+      const impulse=(kick?2.45:1.72)*closing;
+      b.vx+=nx*impulse;b.vy+=ny*impulse;
+      if(kick && !b.hit){
+        b.hit=true;f.attempts++;
+        if(entry?.repetitions?.some(q=>q.total>1))f.repeated=(f.repeated??0)+1;
+      }
+    }
+    contact(next,19,(next.x-p.x)/dt,(next.y-p.y)/dt,true);
+    for(const o of next.gates??[])contact(o,o.radius);
+    if(f.keeper)contact(f.keeper,f.keeper.radius,0,(f.keeper.y-p.match.keeper.y)/dt);
+    for(const o of stadiumPosts)contact(o,o.radius);
+    const {left,right,top,bottom,low,high}=pitch;
+    if(b.y<top+radius || b.y>bottom-radius){
+      b.y=Math.max(top+radius,Math.min(bottom-radius,b.y));b.vy*=-.72;
+    }
+    const mouth=b.y>low+radius && b.y<high-radius;
+    if(mouth && (b.x>=right+radius || b.x<=left-radius)){
+      b.net=b.x>=right+radius?'right':'left';b.vx=b.vy=0;
+      if(b.net==='right')f.goals++;else f.own++;
+      f.scoredAt=next.seconds;f.stageAtGoal=f.stage;
+    }else if(!mouth && (b.x<left+radius || b.x>right-radius)){
+      b.x=Math.max(left+radius,Math.min(right-radius,b.x));b.vx*=-.72;
+    }
+  }
+  const stadiumPosts=maps.find(m=>m.pitch).walls;
   function trackOffset(x,y,t){
     return Math.hypot(x-Math.max(t.left,Math.min(x,t.right)),y-t.cy)-t.r;
   }
@@ -678,6 +757,10 @@
 
   function detectsObstacle(pose, map) {
     const obstacles = [...(map.walls ?? []), ...(map.obstacle ? [map.obstacle] : []), ...(pose.gates ?? [])];
+    if(pose.match){
+      if(!pose.match.ball.net)obstacles.push(pose.match.ball);
+      if(pose.match.keeper)obstacles.push(pose.match.keeper);
+    }
     if(map.id==='rover' && pose.disc)obstacles.push(pose.disc);
     if(pose.cargo)obstacles.push(...pose.cargo);
     for (let distance = sensorOffset; distance <= sensorOffset + 48; distance += 4) {
@@ -826,7 +909,7 @@
     let load=pose.cargo;
     const speedMode = block.type === 'setSpeed' ? block.option : pose.speedMode;
     const follows = block.type === 'followLine' || block.type === 'followUntilObstacle';
-    if(map.track && follows && dt>.01){
+    if((map.pitch || (map.track && follows)) && dt>.01){
       let step;
       for(let left=dt;left>1e-9;left-=.01){
         step=advance(pose,block,Math.min(.01,left),map,entry);
@@ -861,7 +944,8 @@
       const heading = pivot ? (angle + pose.angle) / 2 : angle;
       x = Math.max(19, Math.min(width - 19, x + Math.cos(heading) * distance));
       y = Math.max(19, Math.min(height - 19, y + Math.sin(heading) * distance));
-      if (touchesWall(x, y, 19, map, pose.gates)) {
+      const keeper=pose.match?.keeper;
+      if (touchesWall(x, y, 19, map, pose.gates) || (keeper && Math.hypot(x-keeper.x,y-keeper.y)<37)) {
         x = pose.x;
         y = pose.y;
         hitWall = true;
@@ -908,7 +992,11 @@
     }
     const pickup=next.pickups?.[next.completed];
     if(pickup && Math.hypot(x-pickup[0],y-pickup[1])<=goalRadius)completeStation(next);
+    if(map.pitch)playBall(pose,next,dt,entry);
     const found = watches && (alreadyFound || detectsObstacle(next, map));
+    if(map.pitch && found && block.type==='untilObstacle' && !next.match.ball.hit &&
+       Math.hypot(next.match.ball.x-next.x,next.match.ball.y-next.y)<=sensorOffset+48+pitch.radius)
+      next.match.aimed=true;
     if(map.track)raceStep(pose,next,map.track,block,found,follows);
     next.sensorStop = found || (!!pose.sensorStop && !drive && (!moves || block.type === 'stopDrive'));
     next.followed = pose.followed || (follows && detectsLine(next, map));
@@ -1008,6 +1096,14 @@
         default:return true;
       }
     }
+    if(map.pitch){
+      const f=pose.match;
+      if(mission.id==='pitching-low')return f.attempts>0;
+      if(mission.penalty&&!f.aimed)return false;
+      if(mission.route && (f.stageAtGoal!==mission.route.length || pose.hitWall))return false;
+      if(mission.goals && (f.repeated??0)<mission.goals)return false;
+      return f.goals===(mission.goals??1) && !f.own && (!mission.battery || pose.seconds<=mission.battery);
+    }
     if(mission.traffic && !pose.completed)return false;
     if(mission.id==='slapshot-crossing' && !detectsLine(pose,map))return false;
     if (mission.trace && mission.tolerance) {
@@ -1056,7 +1152,7 @@
     return [{ type: 'forward', value: 2 }, { type: 'left', value: 90 }, { type: 'forward', value: 1.5 }];
   }
 
-  const model = { maps, missions, boards, boardFor, missionsFor, missionById, drawingProgress, families, commands, width, height, goalRadius, pixelsPerCm, mazeLevels, randomMaze, executionEntries, executionSteps, startFor, initialPose, detectsLine, detectsObstacle, delivered, inBay, deliveryHint, themeFor, routeProgress, duration, advance, signal, lightSide, recordStep, succeeds, example };
+  const model = { maps, missions, rolling, boards, boardFor, missionsFor, missionById, drawingProgress, families, commands, width, height, goalRadius, pixelsPerCm, mazeLevels, randomMaze, executionEntries, executionSteps, startFor, initialPose, detectsLine, detectsObstacle, delivered, inBay, deliveryHint, themeFor, routeProgress, duration, advance, signal, lightSide, recordStep, succeeds, example };
   if (typeof module !== 'undefined') module.exports = model;
   else window.robotModel = model;
 })();

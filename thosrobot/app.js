@@ -459,7 +459,7 @@ function showCurrent() {
 function start(singleStep) {
   if (!execution.length || playing) return;
   if (!current) reset();
-  if (execution.some(({block}) => block.type === 'beep') && window.AudioContext) {
+  if ((map.pitch || execution.some(({block}) => block.type === 'beep')) && window.AudioContext) {
     audio ??= new AudioContext();
     audio.resume().catch(() => {});
   }
@@ -478,6 +478,9 @@ function tick(time) {
   previousTime = time;
   if (elapsed === 0 && dt > 0 && block.type === 'beep') sound();
   const result = model.advance(pose, block, dt, map, current);
+  if(map.pitch && result.pose.match.scoredAt!==pose.match.scoredAt){
+    window.stadiumView.celebrate(result.pose.match,audio);
+  }
   pose = result.pose;
   const last = trail[trail.length - 1];
   if (Math.hypot(last.x - pose.x, last.y - pose.y) >= 1.5) {
@@ -485,14 +488,15 @@ function tick(time) {
     if (trail.length > 6000) trail.splice(0, 1000);
   }
   elapsed += dt;
-  const stepDone = result.finished || elapsed >= duration - 0.00001;
+  const stepDone = result.finished || elapsed >= duration - 0.00001 || (current.settling && !model.rolling(pose));
   const expired = mission?.battery && pose.seconds > mission.battery;
-  if (stepDone && !expired) model.recordStep(pose, mission, current, result.finished);
+  if (stepDone && !expired && !current.settling) model.recordStep(pose, mission, current, result.finished);
   draw();
   if (expired) {
     current = undefined;
     halt();
-    status(map.track ? 'Temps esgotat. Revisa la velocitat i la durada del seguiment.' :
+    status(map.pitch ? 'Final del partit! Prova de reduir el temps entre els dos defenses.' :
+      map.track ? 'Temps esgotat. Revisa la velocitat i la durada del seguiment.' :
       map.crossing ? 'Temps esgotat. Revisa el trajecte fins a l’hospital.' :
       map.id==='tipping' ? 'S’ha acabat el temps. Prova un camí més curt fins al pont.' :
       map.id==='disk' ? 'S’ha acabat el temps de la comanda. Revisa el trajecte entre molls.' :
@@ -508,8 +512,17 @@ function tick(time) {
       return;
     }
     elapsed = 0;
-    cursor += 1;
-    current = steps.next(result.finished).value;
+    const settling=current.settling;
+    if(!settling)cursor += 1;
+    current = settling ? undefined : steps.next(result.finished).value;
+    // Leave the robot stopped while the last shot rolls. This adds no block to the USB program.
+    if(!current && !settling && map.pitch && model.rolling(pose)){
+      pose.drive=null;
+      current={settling:true,block:{type:'wait',value:5},repetitions:[],path:''};
+      highlight();status('La pilota encara roda…');
+      frame=requestAnimationFrame(tick);
+      return;
+    }
     if (!current) {
       pose.drive = null;
       halt();
@@ -532,6 +545,7 @@ function tick(time) {
           off ? `T’has desviat al tram ${next+1}. Revisa la distància i el gir.` :
           `Has completat ${next} de ${mission.route.length} trams. Continua fins al punt ${next+1}.`);
       }
+      else if (map.pitch) status(window.stadiumView.hint(pose,mission));
       else if (map.crossing) status(window.cityView.hint(pose,mission));
       else if (map.track) status(window.circuitView.hint(pose,mission));
       else if (map.id==='tipping') status(window.siteView.hint(pose,mission));
@@ -635,7 +649,7 @@ function animateScenery(time) {
   ambientFrame=0;
   if (playing || track.hidden || document.hidden || reducedMotion.matches) return;
   const moon=map.id==='rover' && !model.delivered(pose,map);
-  if (!moon && !map.crossing && map.id!=='tipping' && map.id!=='disk' && (map.id!=='coral' || byId('camera-view').getAttribute('aria-pressed')!=='true')) return;
+  if (!moon && !(map.pitch && window.stadiumView.active(pose)) && !map.crossing && map.id!=='tipping' && map.id!=='disk' && (map.id!=='coral' || byId('camera-view').getAttribute('aria-pressed')!=='true')) return;
   if (time-lastAmbientFrame<(moon?120:50)) ambientFrame=requestAnimationFrame(animateScenery);
   else {lastAmbientFrame=time;draw();}
 }
@@ -656,12 +670,12 @@ function draw() {
   const drawing = map.id === 'shape';
   const site = map.id === 'tipping';
   const city=map.id==='slapshot';
-  const customView = {slapshot:window.cityView,spin:window.circuitView,tipping:window.siteView,shape:window.drawingView,maze:window.mazeView,castle:window.castleView,coral:window.coralView,rover:window.moonView,mars:window.marsView,disk:window.factoryView}[map.id];
-  const progress = mission?.tasks ? pose.completed : mission?.sensorFinish ? pose.samples ?? 0 :
+  const customView = {pitching:window.stadiumView,slapshot:window.cityView,spin:window.circuitView,tipping:window.siteView,shape:window.drawingView,maze:window.mazeView,castle:window.castleView,coral:window.coralView,rover:window.moonView,mars:window.marsView,disk:window.factoryView}[map.id];
+  const progress = map.pitch ? pose.match.stage : mission?.tasks ? pose.completed : mission?.sensorFinish ? pose.samples ?? 0 :
     customView && mission?.route ? model.routeProgress([...trail,pose],mission) : 0;
   if (customView && mission) {
     const goals = factory ? ' · ' + customView.counter(pose,mission) : mission.route ? ' · ' + progress + '/' + mission.route.length : '';
-    const battery = mission.battery ? (coral ? ' · O₂ ' : castle || factory || site || city || map.track ? ' · ⏳ ' : ' · 🔋 ') + Math.max(0,mission.battery-(pose.seconds||0)).toFixed(1) + ' s' : '';
+    const battery = mission.battery ? (coral ? ' · O₂ ' : castle || factory || site || city || map.track || map.pitch ? ' · ⏳ ' : ' · 🔋 ') + Math.max(0,mission.battery-(pose.seconds||0)).toFixed(1) + ' s' : '';
     const message = mission.objective + goals + battery + (mission.traffic ? pose.gates.length?' · 1/2 Amb cotxe':' · 2/2 Carrer lliure' : '');
     if (byId('objective').textContent !== message) byId('objective').textContent = message;
   }
@@ -681,7 +695,7 @@ function draw() {
     const side = model.lightSide(pose);
     for (const key of ['left','right']) byId('lamp-'+key).setAttribute('aria-pressed',String(side === key));
   }
-  if ((moon || factory || site || city || (coral && chase)) && !ambientFrame && !reducedMotion.matches) ambientFrame=requestAnimationFrame(animateScenery);
+  if ((moon || factory || site || city || (map.pitch && customView.active(pose)) || (coral && chase)) && !ambientFrame && !reducedMotion.matches) ambientFrame=requestAnimationFrame(animateScenery);
   if (chase && customView) {
     if (customView.chase(context,bounds.width,bounds.height,pose,mission,byId('trail').checked ? trail : [],progress,map)) {
       return;
@@ -770,11 +784,12 @@ function draw() {
     context.moveTo(trail[0].x, trail[0].y);
     for (const point of trail.slice(1)) context.lineTo(point.x, point.y);
     context.lineTo(pose.x, pose.y);
-    context.strokeStyle = maze || moon || factory || city || map.track ? '#55f4cd' : castle ? '#60267e' : coral ? '#94256c' : '#127e69';
+    context.strokeStyle = maze || moon || factory || city || map.track || map.pitch ? '#55f4cd' : castle ? '#60267e' : coral ? '#94256c' : '#127e69';
     context.lineWidth = 4;
     context.stroke();
   }
   context.save();
+  if(map.pitch)customView.players(context,pose);
   if(site)customView.load(context,pose);
   if(factory)customView.discs(context,pose,mission);
   context.translate(pose.x, pose.y);
@@ -802,6 +817,7 @@ function draw() {
     context.fill();
   }
   context.restore();
+  if(map.pitch)customView.hud(context,640,440,pose,mission,true);
   if (map.id === 'mars') window.marsView.navigation(context,640,440,pose,mission,progress,false);
   if (pose.lamp) {
     const {x,y} = pose.lamp;
@@ -894,7 +910,7 @@ function showCatalogMissions() {
     const description = document.createElement('span');
     description.textContent = choice.objective;
     if (choice.budget) description.textContent += '  ★★ Sense topar · ★★★ ' + choice.budget + (choice.budget === 1 ? ' bloc' : ' blocs o menys') +
-      (choice.battery && !['castle','coral','disk','tipping','spin','slapshot'].includes(board.id) ? ' · Bateria de '+choice.battery+' s' : '');
+      (choice.battery && !['castle','coral','disk','tipping','spin','slapshot','pitching'].includes(board.id) ? ' · Bateria de '+choice.battery+' s' : '');
     option.append(title, description);
     option.setAttribute('aria-current', String(selectedScene === choice.id));
     list.append(option);
@@ -915,6 +931,7 @@ function buildCatalog() {
         board.id==='castle' ? window.castleView.preview() :
         board.id==='coral' ? window.coralView.preview() :
         board.id==='rover' ? window.moonView.preview() :
+        board.id==='pitching' ? window.stadiumView.preview() :
         board.id==='slapshot' ? window.cityView.preview() :
         board.id==='spin' ? window.circuitView.preview() :
         board.id==='tipping' ? window.siteView.preview() :

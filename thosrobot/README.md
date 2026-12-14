@@ -11,13 +11,12 @@ THOSROBOT permet a l’alumnat de 1r d’ESO programar amb blocs, simular el rec
 | Àmbit | Estat actual |
 | --- | --- |
 | Editor | 30 blocs en 5 famílies, projectes desables i execució pas a pas |
-| Catàleg | 12 playgrounds i 92 missions fixes. La Pista bàsica n’agrupa 10 i els altres 11 taulers en sumen 82. Els laberints generats es compten a part. |
-| Taulers ampliats | Laberint de murs, Expedició a Mart, Castell medieval, Escull de corall, Rescat del rover, Transport de discos, Figures i art, Zona d’obres, Circuit de competició i Ciutat intel·ligent. Cadascun té 8 missions progressives, estrelles i càmera 3D pròpia. |
-| Camp de cistelles | Té dues missions i queda pendent de renovació. |
+| Catàleg | 12 playgrounds i 98 missions fixes. La Pista bàsica n’agrupa 10 i els altres 11 taulers en sumen 88. Els laberints generats es compten a part. |
+| Taulers ampliats | Laberint de murs, Expedició a Mart, Castell medieval, Escull de corall, Rescat del rover, Transport de discos, Figures i art, Zona d’obres, Circuit de competició, Ciutat intel·ligent i THOSBOT Stadium. Cadascun té 8 missions progressives, estrelles i càmera 3D pròpia. |
 | Robot físic | L’enviament habitual per USB necessita Internet per compilar. S’han provat el LED esquerre i els moviments bàsics amb l’Edison V3. |
 | Lones | S’han definit l’escala i les coordenades. Queden pendents els originals d’impremta i la prova física a l’aula. |
 
-**Prioritat acordada.** Renovar el Camp de cistelles com a THOSBOT Stadium. Aprofitar els blocs actuals i dissenyar cada tauler perquè una sola lona serveixi per a totes les seves missions. La calibració automàtica queda ajornada.
+**Catàleg complet.** Cada tauler té una sola lona prevista per a totes les seves missions. Queden pendents les proves amb l’Edison sobre la superfície real. La calibració automàtica queda ajornada.
 
 ## Primera pràctica a l’aula
 
@@ -69,7 +68,7 @@ La pista s’obre acoblada a la dreta, en vista superior, amb el rastre activat.
 | --- | --- |
 | **Missió** | Primer tria el tauler i després una missió o el mode lliure. Es conserva el programa i es recupera la sortida corresponent. |
 | **Desacobla** | Fa flotar la pista dins la pàgina. Es mou des de la capçalera i es redimensiona des de la cantonada. |
-| **Càmera** | Alterna el plànol i la vista baixa darrere del robot. Les càmeres de Mart, el laberint, el castell, l’escull, el rover, la fàbrica, el taller de dibuix, la zona d’obres, el circuit i la ciutat utilitzen Three.js i WebGL. Si WebGL falla, es pot continuar en 2D. |
+| **Càmera** | Alterna el plànol i la vista baixa darrere del robot. Les càmeres de Mart, el laberint, el castell, l’escull, el rover, la fàbrica, el taller de dibuix, la zona d’obres, el circuit, la ciutat i l’estadi utilitzen Three.js i WebGL. Si WebGL falla, es pot continuar en 2D. |
 | **Amplia** | Ocupa la finestra. Amb `Esc` es recupera la vista anterior. |
 | **Plega** | Allibera espai per editar. **Mostra la pista** recupera el panell. |
 
@@ -99,11 +98,11 @@ Per provar el moviment continu, obre **Atura’t davant l’obstacle** i encaden
 | Zona d’obres | 8 | Inspecció, transport de materials, grua, pont mòbil i inauguració. |
 | Circuit de competició | 8 | Semàfor, girs, seguiment de línia corba, boxes i curses cronometrades. |
 | Ciutat intel·ligent | 8 | Passos de vianants, aparcament, semàfors, repartiment i decisions amb trànsit variable. |
-| Camp de cistelles | 2 | Objectiu proper i objectiu llunyà. |
+| THOSBOT Stadium | 8 | Xuts, angles, rebots, defenses, porter mòbil i final cronometrada. |
 
 A Figures i art, el simulador comprova tot el recorregut encara que s’amagui el rastre. A Transport de discos el robot pot empènyer diversos discos alhora.
 
-### Regles dels deu taulers ampliats
+### Regles dels onze taulers ampliats
 
 S’obté **★** per assolir la missió, **★★** per fer-ho sense topar i **★★★** si també es respecta el límit de blocs. Un bucle compta com una peça i els blocs interiors es compten una sola vegada. En un condicional es compten totes dues branques. La brúixola indica la distància en línia recta a la fita pendent, encara que calgui fer una volta. Els límits de temps corresponen a segons de simulació.
 
@@ -261,11 +260,26 @@ La ciutat nocturna té tres carrers horitzontals i tres de verticals. Entre cru�
 
 El simulador desa les estrelles quan se superen totes dues situacions. La primera prova es manté durant la sessió mentre continuïs a la missió. Els projectes de l’antic Camp de zones conserven els blocs, però cal adaptar-ne els recorreguts.
 
+### THOSBOT Stadium
+
+El THOSBOT impulsa la pilota quan hi entra en contacte. El punt d’impacte i la velocitat influeixen en la direcció i la distància. La pilota continua rodant quan s’acaben els blocs. El marcador només suma un gol quan tota la pilota travessa la línia entre els pals. La porteria groga és la de la dreta i la blava és la pròpia.
+
+1. **Toca la pilota** demana arribar a la pilota i fer-la moure.
+2. **El primer gol** proposa un xut recte amb velocitat mitjana.
+3. **Llançament de penal** exigeix detectar la pilota amb el bloc d’aturada davant d’un obstacle abans de xutar.
+4. **Gol des de la banda** treballa la precisió del gir d’aproximació.
+5. **Esquiva els defenses** demana passar per les dues fites en ordre abans de marcar sense topar.
+6. **Supera el porter** treballa el moment del xut mitjançant una espera.
+7. **Tres gols consecutius** exigeix tres gols dins d’un bucle. Recula per deixar espai i afegeix una espera entre xuts. La pilota reapareix mig segon després de marcar si el punt està lliure.
+8. **La final de la Champions THOSBOT** combina defenses, dues fites i porter mòbil. Cal marcar en 10 s.
+
+En mode lliure es poden practicar xuts a les dues porteries. El porter es mou amb el temps de simulació. **Atura** el deixa en pausa i **Reinicia** restableix la pilota i el marcador. Les celebracions i la reposició de la pilota són del simulador. Els projectes de l’antic Camp de cistelles conserven els blocs, però cal adaptar-ne els recorreguts.
+
 ## Lones a escala real
 
 **Una lona per playground.** Cada superfície útil fa **160 × 110 cm** en horitzontal. Les 12 lones sumen **21,12 m²**. Al simulador, 640 × 440 unitats equivalen a 4 unitats per centímetre. Cada quadrat de la pista bàsica fa 5 cm. El zoom i la mida del panell només afecten la visualització.
 
-La guia de muntatge indica les sortides, orientacions, fites i obstacles de les 92 missions fixes. El centre de cada element es mesura en centímetres des de l’esquerra i des de dalt. Per exemple, els tres cofres del castell estan a 59, 99 i 139 cm de l’esquerra, tots a 55 cm del marge superior. Això permet repetir tres vegades el mateix avanç de 40 cm des de la sortida situada a 19 cm.
+La guia de muntatge indica les sortides, orientacions, fites i obstacles de les 98 missions fixes. El centre de cada element es mesura en centímetres des de l’esquerra i des de dalt. Per exemple, els tres cofres del castell estan a 59, 99 i 139 cm de l’esquerra, tots a 55 cm del marge superior. Això permet repetir tres vegades el mateix avanç de 40 cm des de la sortida situada a 19 cm.
 
 | Part | Preparació |
 | --- | --- |
@@ -306,7 +320,7 @@ La compilació sense Internet és experimental. La prova del LED està pendent d
 | [model.js](model.js) | Blocs, geometria, missions, generador de laberints, sensors, moviment i condicions d’èxit. |
 | [project.js](project.js) | Format dels projectes i validació de les dades. |
 | [playground-art.js](playground-art.js) i [camera.js](camera.js) | Gràfics i perspectiva dels taulers amb representació general. |
-| [city.js](city.js), [city-3d.js](city-3d.js), [circuit.js](circuit.js), [circuit-3d.js](circuit-3d.js), [site.js](site.js), [site-3d.js](site-3d.js), [drawing.js](drawing.js), [drawing-3d.js](drawing-3d.js), [maze.js](maze.js), [mars.js](mars.js), [castle.js](castle.js), [castle-3d.js](castle-3d.js), [coral.js](coral.js), [coral-3d.js](coral-3d.js), [moon.js](moon.js), [moon-3d.js](moon-3d.js), [factory.js](factory.js) i [factory-3d.js](factory-3d.js) | Plànols, mecanismes i càmeres dels deu taulers ampliats. |
+| [stadium.js](stadium.js), [stadium-3d.js](stadium-3d.js), [city.js](city.js), [city-3d.js](city-3d.js), [circuit.js](circuit.js), [circuit-3d.js](circuit-3d.js), [site.js](site.js), [site-3d.js](site-3d.js), [drawing.js](drawing.js), [drawing-3d.js](drawing-3d.js), [maze.js](maze.js), [mars.js](mars.js), [castle.js](castle.js), [castle-3d.js](castle-3d.js), [coral.js](coral.js), [coral-3d.js](coral-3d.js), [moon.js](moon.js), [moon-3d.js](moon-3d.js), [factory.js](factory.js) i [factory-3d.js](factory-3d.js) | Plànols, mecanismes i càmeres dels onze taulers ampliats. |
 | [edison-3d.js](edison-3d.js) | Model compartit del robot, rodes i LED. |
 | [edison.js](edison.js) | Generació d’EdPy, compilació externa i transferència per USB. |
 
@@ -314,7 +328,7 @@ La compilació sense Internet és experimental. La prova del LED està pendent d
 
 1. Definir els elements permanents i les peces mòbils abans de dibuixar. Mantenir l’àrea útil de 160 × 110 cm.
 2. Fer coincidir la geometria de les dues vistes, les col·lisions, el sensor virtual i la futura lona. Separar les accions del robot de les que simula la pista.
-3. Preparar missions progressives amb sortida, orientació, enunciat, condició d’èxit i pistes per corregir els errors. Els deu taulers ampliats ofereixen un model de vuit reptes.
+3. Preparar missions progressives amb sortida, orientació, enunciat, condició d’èxit i pistes per corregir els errors. Els onze taulers ampliats ofereixen un model de vuit reptes.
 4. Comprovar una solució amb els blocs disponibles i casos que han de fallar. Revisar **Reinicia**, **Pas a pas**, el mode lliure i el projecte desat.
 5. Actualitzar els recomptes, les proves, la guia de muntatge i la documentació del projecte.
 
