@@ -19,41 +19,49 @@
   }
   const missions = [
     {
-      id: 'turn', label: 'Arriba a la meta amb un gir', map: 'open',
+      id: 'turn', budget: 3, label: 'Arriba a la meta amb un gir', map: 'open',
       goal: [350, 163], objective: 'Surt de la marca inicial i atura’t dins de la meta.',
     },
     {
-      id: 'line', label: 'Atura’t a la línia', map: 'line',
+      id: 'line', budget: 1, label: 'Atura’t a la línia', map: 'line',
       goal: [410, 255], objective: 'Fes avançar el robot i atura’l quan detecti la línia negra.',
     },
     {
-      id: 'follow', label: 'Segueix la línia', map: 'follow',
+      id: 'follow', budget: 1, label: 'Segueix la línia', map: 'follow',
       goal: [500, 247], objective: 'Comença amb el sensor sobre blanc i segueix la vora de la línia fins a la meta.',
     },
     {
-      id: 'obstacle', label: 'Atura’t davant l’obstacle', map: 'obstacle',
+      id: 'obstacle', budget: 1, label: 'Atura’t davant l’obstacle', map: 'obstacle',
       goal: [420, 255], objective: 'Fes avançar el robot i atura’l quan detecti l’obstacle.',
     },
     {
-      id: 'line-stop', label: 'Final de línia', map: 'line-stop',
+      id: 'line-stop', budget: 2, label: 'Final de línia', map: 'line-stop',
       objective: 'Segueix la línia negra fins que detectis la barrera. Atura’t i encén els dos LED.',
       bothLeds: true, requireSensor: true,
     },
-    { id: 'clap-race', map: 'open', label: 'Sortida de cursa', goal: [350,330],
+    { id: 'clap-race', budget: 2, map: 'open', label: 'Sortida de cursa', goal: [350,330],
       objective: 'Espera una picada de mans a la sortida. Després avança fins a la meta.',
       checks: [{type:'waitClap', at:[126,330]}] },
-    { id: 'double-clap', map: 'open', label: 'El codi secret',
+    { id: 'double-clap', budget: 2, map: 'open', label: 'El codi secret',
       objective: 'Espera dues picades de mans amb els LED apagats. Després encén tots dos LED.',
       checks: [{type:'waitDoubleClap', dark:true}], bothLeds:true },
-    { id: 'crossing', map: 'line', label: 'El pas de vianants',
+    { id: 'crossing', budget: 4, map: 'line', label: 'El pas de vianants',
       objective: 'Avança en moviment continu. Detecta el negre i després el blanc. Atura els motors just en sortir de la franja.',
       checks: [{type:'waitBlack', moving:true},{type:'waitWhite', moving:true},{type:'stopDrive'}] },
-    { id: 'lighthouse', map: 'open', label: 'El far de la costa',
+    { id: 'lighthouse', budget: 4, map: 'open', label: 'El far de la costa',
       objective: 'Espera llum a l’esquerra i encén el LED esquerre. Després espera llum a la dreta i encén també el dret.',
       checks: [{type:'waitLight',option:'left'}, {type:'ledOn',target:'left'}, {type:'waitLight',option:'right'}, {type:'ledOn',target:'right'}], bothLeds:true },
-    { id: 'patrol', map: 'open', label: 'Alarma de patrulla',
+    { id: 'patrol', budget: 4, map: 'open', label: 'Alarma de patrulla',
       objective: 'Espera el triangle. Repeteix un bip fins que es premi el botó rodó. Acaba amb «Finalitza el programa».',
       checks: [{type:'waitButton',option:'triangle'}, {type:'beep', inRoundLoop:true}, {type:'repeatUntilButton',option:'round'}, {type:'endProgram'}] },
+    { id:'round-trip', map:'open', label:'Anada i tornada', budget:3,
+      objective:'Avança 30 cm, fes un bip a la fita i recula 30 cm fins a la sortida. Fes servir els blocs en cm.',
+      route:[[246,330,'Bip']],
+      checks:[{type:'distance',option:'forward',value:30,at:[246,330]}, {type:'beep',at:[246,330]},
+        {type:'distance',option:'backward',value:30,at:[126,330]}] },
+    { id:'rescue-signal', map:'open', label:'La balisa de rescat', budget:4,
+      objective:'Fes servir un bucle de 3 voltes. A cada volta encén els dos LED, fes un bip i apaga els dos LED.',
+      checks:[1,2,3].flatMap(turn=>[{type:'ledOn',target:'both',turn},{type:'beep',turn},{type:'ledOff',target:'both',turn}]) },
   ];
   // Seven columns and five rows. Wall coordinates also drive collision and IR sensing.
   const mazeWalls = [
@@ -1072,6 +1080,9 @@
     const {block} = entry;
     if (!check || check.type !== block.type || (entry.test && !finished)) return;
     if (check.option && check.option !== block.option) return;
+    if (check.value !== undefined && block.value !== check.value) return;
+    if (check.turn && !entry.repetitions.some(r=>r.total===3 && r.count===check.turn)) return;
+    if (check.turn && block.type==='beep' && !(pose.led && pose.rightLed)) return;
     if (check.target && check.target !== (block.target ?? 'left')) return;
     if (check.at && Math.hypot(pose.x-check.at[0],pose.y-check.at[1]) > 5) return;
     if (check.dark && (pose.led || pose.rightLed)) return;
@@ -1126,6 +1137,8 @@
     }
     if (mission.checks) {
       if (pose.checks !== mission.checks.length) return false;
+      if (mission.id === 'round-trip') return Math.hypot(pose.x-126,pose.y-330)<=5;
+      if (mission.id === 'rescue-signal') return !pose.led && !pose.rightLed;
       if (mission.id === 'crossing') return pose.x > map.lineX-8 && pose.x < map.lineX+20 && !detectsLine(pose,map);
       if (!mission.goal) return true;
     }

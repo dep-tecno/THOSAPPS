@@ -47,6 +47,14 @@ let trackWidth;
 let projectStatusTimer;
 let canAutosave = true;
 let storageWarningShown = false;
+const notebooks = window.robotNotebook;
+const bookKey = 'thosrobot.notebook.v1';
+const bookDialog = byId('book-dialog');
+let book = null;
+let freeWorkspace;
+let attemptStarted = false;
+let bookWarning = false;
+const boardMeters = new Map();
 
 function showProjectStatus(message, error = false) {
   clearTimeout(projectStatusTimer);
@@ -57,12 +65,24 @@ function showProjectStatus(message, error = false) {
 }
 
 function persistProject() {
-  if (!canAutosave) return;
+  if (!book && !canAutosave) return;
   const data = window.robotProject.snapshot(program, mission, map);
   try { window.robotProject.read(data, model); }
   catch (error) {
     showProjectStatus(`No s’ha pogut desar automàticament: ${error.message}`, true);
-    return;
+    return false;
+  }
+  if (book) {
+    book.last = selectedScene;
+    notebooks.page(book, selectedScene).project = data;
+    try {
+      sessionStorage.setItem(bookKey, JSON.stringify(book));
+      bookWarning = false;
+    } catch {
+      if (!bookWarning) showProjectStatus('No s’ha pogut actualitzar la còpia temporal. Prem Desa per descarregar el quadern.', true);
+      bookWarning = true;
+    }
+    return true;
   }
   try {
     localStorage.setItem(projectStorageKey, JSON.stringify(data));
@@ -409,6 +429,8 @@ function updateControls() {
   runButton.disabled = stepButton.disabled = playing || !execution.length;
   byId('clear-program').disabled = playing;
   byId('load-project').disabled = playing;
+  missionPicker.disabled = playing;
+  byId('open-book').disabled = playing;
   byId('undo').disabled = playing || revision === 0;
   byId('redo').disabled = playing || revision >= revisions.length - 1;
   for (const control of blocks.querySelectorAll('input, select, button:not([data-boundary])')) control.disabled = playing;
@@ -431,6 +453,7 @@ function highlight(entry) {
 
 const missionScores = new Map();
 function bestScore(id) {
+  if (book) return book.pages[id]?.stars ?? 0;
   let score = missionScores.get(id) || 0;
   try { score = Math.max(score, Number(localStorage.getItem('thosrobot.stars.' + id)) || 0); } catch {}
   return Math.min(3,score);
@@ -442,14 +465,19 @@ function countBlocks(items) {
 function finishChallenge() {
   const score = pose.hitWall ? 1 : countBlocks(program) <= mission.budget ? 3 : 2;
   const best = Math.max(score,bestScore(mission.id));
-  missionScores.set(mission.id,best);
-  try { localStorage.setItem('thosrobot.stars.' + mission.id,String(best)); } catch {}
+  if (book) {
+    Object.assign(notebooks.page(book, selectedScene), { done: true, stars: best });
+  } else {
+    missionScores.set(mission.id,best);
+    try { localStorage.setItem('thosrobot.stars.' + mission.id,String(best)); } catch {}
+  }
   status(stars(score) + '  Missió assolida! ' + (score===1 ? 'Prova-ho sense topar.' : score===2 ? 'Prova amb ' + mission.budget + ' blocs o menys.' : 'Repte complet!'));
   if(map.track && mission.laps){
     const record=window.circuitView.save(mission,pose);
     status(stars(score)+'  Missió assolida! '+window.circuitView.result(mission,pose,record));
     draw();
   }
+  if (book) persistProject();
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     byId('status').animate([{color:'#ffe07a', transform:'translateY(-5px)'},{color:'#60ffbe',transform:'translateY(0)'}],{duration:480,iterations:2});
   }
@@ -457,6 +485,7 @@ function finishChallenge() {
 
 let trafficProgram;
 function reset() {
+  attemptStarted = false;
   if(!mission?.traffic || trafficProgram!==JSON.stringify(program))trafficProgram=undefined;
   execution = [];
   let executionError;
@@ -531,6 +560,11 @@ function showCurrent() {
 function start(singleStep) {
   if (!execution.length || playing) return;
   if (!current) reset();
+  if (book && mission && !attemptStarted) {
+    attemptStarted = true;
+    notebooks.page(book, selectedScene).attempts++;
+    persistProject();
+  }
   if (map.pitch || execution.some(({block}) => block.type === 'beep')) {
     const warn = () => showProjectStatus('No s’ha pogut activar el so. Revisa els permisos d’àudio del navegador.', true);
     try {
@@ -619,7 +653,13 @@ function tick(time) {
         }
         if (mission.id==='tipping-open') { pose.inaugurated=true; draw(); }
         if (mission.budget) finishChallenge();
-        else status('Missió assolida.');
+        else {
+          if (book) {
+            notebooks.page(book, selectedScene).done = true;
+            persistProject();
+          }
+          status('Missió assolida.');
+        }
       }
       else if (mission?.trace && mission.tolerance) {
         const {next,off}=model.drawingProgress([...trail,pose],mission);
@@ -942,7 +982,90 @@ function changeScene() {
   reset();
 }
 
+function openPage(id) {
+  selectedScene = id;
+  program = book.pages[id]?.project.program ?? [];
+  resetHistory();
+  renderProgram();
+  changeScene();
+}
+
+function owner() {
+  return [book.name, book.group].filter(Boolean).join(' · ');
+}
+
+function refreshProgress() {
+  const summary = byId('catalog-summary');
+  if (book) {
+    const { done, total, stars, max } = notebooks.totals(book, missions);
+    const text = `${done}/${total} missions superades · ★ ${stars}/${max}`;
+    summary.textContent = owner() + ' · ' + text;
+    byId('book-owner').textContent = owner();
+    byId('book-totals').textContent = text;
+    byId('book-meter').max = total;
+    byId('book-meter').value = done;
+  } else summary.textContent = 'Un tauler pot tenir diverses missions o servir per experimentar en mode lliure.';
+  missionCatalog.classList.toggle('personal', !!book);
+  for (const { count, meter, items, label } of boardMeters.values()) {
+    meter.hidden = !book;
+    if (!book) { count.textContent = label; continue; }
+    const { done, total, stars, max } = notebooks.totals(book, items);
+    count.textContent = `${done}/${total} missions · ★ ${stars}/${max}`;
+    meter.max = total;
+    meter.value = done;
+  }
+}
+
+function setBook(next) {
+  if (!book && next) freeWorkspace = { program, selectedScene, canAutosave };
+  book = next;
+  window.circuitView.setPages(book?.pages);
+  byId('open-book').dataset.active = String(!!book);
+  byId('open-book').title = book ? 'Quadern · ' + owner() : 'Quadern';
+  byId('save-project').title = book ? 'Desa tot el quadern' : 'Descarrega una còpia del projecte';
+  byId('save-project').setAttribute('aria-label', book ? 'Desa tot el quadern' : 'Desa el projecte');
+  if (book) {
+    openPage(book.last || missions[0].id);
+  } else {
+    try { sessionStorage.removeItem(bookKey); } catch {}
+    ({ program, selectedScene, canAutosave } = freeWorkspace);
+    freeWorkspace = undefined;
+    resetHistory();
+    renderProgram();
+    changeScene();
+  }
+  refreshProgress();
+}
+
+byId('open-book').addEventListener('click', () => {
+  byId('book-create').hidden = !!book;
+  byId('book-active').hidden = !book;
+  refreshProgress();
+  bookDialog.showModal();
+});
+byId('book-back').addEventListener('click', () => bookDialog.close());
+byId('book-create').addEventListener('submit', event => {
+  event.preventDefault();
+  const next = notebooks.create(byId('book-name').value, byId('book-group').value);
+  byId('book-name').value = byId('book-group').value = '';
+  bookDialog.close();
+  setBook(next);
+  missionPicker.click();
+});
+byId('book-progress').addEventListener('click', () => { bookDialog.close(); missionPicker.click(); });
+byId('book-load').addEventListener('click', () => { bookDialog.close(); projectFile.click(); });
+byId('book-save').addEventListener('click', () => { bookDialog.close(); byId('save-project').click(); });
+byId('book-exit').addEventListener('click', () => {
+  if (!confirm('Has desat el quadern? En tancar-lo s’esborrarà la còpia temporal de la pestanya.')) return;
+  bookDialog.close();
+  setBook(null);
+  byId('book-owner').textContent = byId('book-totals').textContent = '';
+  byId('catalog-mission-list').replaceChildren();
+  showProjectStatus('Quadern tancat. Has tornat al mode lliure.');
+});
+
 function showCatalogMissions() {
+  refreshProgress();
   const board = model.boards.find(item => item.id === catalogBoardId);
   byId('catalog-board-title').textContent = board.label;
   for (const control of byId('catalog-boards').querySelectorAll('button')) {
@@ -952,8 +1075,13 @@ function showCatalogMissions() {
   list.replaceChildren();
   list.parentElement.scrollTop = 0;
   function choose(id) {
-    selectedScene = id;
-    changeScene();
+    if (book) {
+      if (!persistProject()) return;
+      openPage(id);
+    } else {
+      selectedScene = id;
+      changeScene();
+    }
     missionCatalog.close();
     missionPicker.focus();
   }
@@ -994,6 +1122,15 @@ function showCatalogMissions() {
     if (choice.budget) description.textContent += '  ★★ Sense topar · ★★★ ' + choice.budget + (choice.budget === 1 ? ' bloc' : ' blocs o menys') +
       (choice.battery && !['castle','coral','disk','tipping','spin','slapshot','pitching'].includes(board.id) ? ' · Bateria de '+choice.battery+' s' : '');
     option.append(title, description);
+    if (book && !choice.id.startsWith('free:')) {
+      const page = book.pages[choice.id];
+      const state = document.createElement('small');
+      const n = page?.attempts ?? 0;
+      state.dataset.state = page?.done ? 'done' : n || page?.project.program.length ? 'started' : 'empty';
+      state.textContent = ({done:'✓ Superada', started:'En curs', empty:'Pendent'})[state.dataset.state] +
+        (n ? ' · ' + n + (n === 1 ? ' intent' : ' intents') : '');
+      option.append(state);
+    }
     option.setAttribute('aria-current', String(selectedScene === choice.id));
     list.append(option);
   }
@@ -1042,9 +1179,14 @@ function buildCatalog() {
     const name = document.createElement('strong');
     name.textContent = board.label;
     const count = document.createElement('small');
-    const total = model.missionsFor(board).length;
+    const items = model.missionsFor(board);
+    const total = items.length;
     count.textContent = `${total} ${total === 1 ? 'missió' : 'missions'}`;
-    control.append(name, count);
+    const meter = document.createElement('progress');
+    meter.hidden = true;
+    meter.setAttribute('aria-label', board.label);
+    boardMeters.set(board.id, { count, meter, items, label: count.textContent });
+    control.append(name, count, meter);
     boards.append(control);
   }
 }
@@ -1197,18 +1339,20 @@ byId('close-catalog').addEventListener('click', () => missionCatalog.close());
 missionCatalog.addEventListener('close', () => missionPicker.focus());
 byId('save-project').addEventListener('click', () => {
   try {
-    const data = window.robotProject.snapshot(program, mission, map);
-    window.robotProject.read(data, model);
-    const file = new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: 'application/json' });
+    if (book && !persistProject()) return;
+    const data = book ? notebooks.read(book) : window.robotProject.snapshot(program, mission, map);
+    if (!book) window.robotProject.read(data, model);
+    const file = new Blob([JSON.stringify(data, null, book ? 0 : 2)], { type: 'application/json' });
+    if (book && file.size > 16 * 1024 * 1024) throw new Error('Quadern massa gran');
     const url = URL.createObjectURL(file);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'thosrobot-projecte.thosrobot';
+    link.download = book ? owner().replace(/[^\p{L}\p{N}-]+/gu,'_') + '.thosrobot' : 'thosrobot-projecte.thosrobot';
     document.body.append(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showProjectStatus('Còpia del projecte descarregada.');
+    showProjectStatus(book ? 'Còpia del quadern descarregada.' : 'Còpia del projecte descarregada.');
   } catch {
     showProjectStatus('No s’ha pogut descarregar el projecte.', true);
   }
@@ -1218,8 +1362,20 @@ projectFile.addEventListener('change', async () => {
   const file = projectFile.files?.[0];
   if (!file) return;
   try {
+    if (file.size > 16 * 1024 * 1024) throw new Error('El fitxer supera els 16 MiB.');
+    const data = JSON.parse(await file.text());
+    if (data?.format === notebooks.format) {
+      const next = notebooks.read(data);
+      if (book && !confirm('Vols substituir el quadern actiu? Desa primer els canvis que vulguis conservar.')) return;
+      setBook(next);
+      showProjectStatus('Quadern carregat · ' + owner());
+      return;
+    }
     if (file.size > 256 * 1024) throw new Error('El fitxer és massa gran per a un projecte de THOSROBOT.');
-    const restored = window.robotProject.read(JSON.parse(await file.text()), model);
+    const restored = window.robotProject.read(data, model);
+    if (book) {
+      if (!confirm('Vols importar aquest programa al quadern? Substituirà els blocs de la missió corresponent.')) return;
+    }
     program = restored.program;
     selectedScene = restored.missionId ?? `free:${restored.mapId}`;
     resetHistory();
@@ -1268,7 +1424,7 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (event.key === 'Escape' && track.dataset.mode === 'expanded') setTrackMode(expandedFrom);
-  if (playing || event.defaultPrevented || event.altKey || missionCatalog.open || edisonDialog.open ||
+  if (playing || event.defaultPrevented || event.altKey || missionCatalog.open || bookDialog.open || edisonDialog.open ||
       event.target.isContentEditable || event.target.closest('input, textarea, select')) return;
   if (event.ctrlKey || event.metaKey) {
     const key = event.key.toLowerCase();
@@ -1384,3 +1540,10 @@ restoreProject();
 resetHistory();
 renderProgram();
 changeScene();
+try {
+  const saved = window.sessionStorage?.getItem(bookKey);
+  if (saved) {
+    setBook(notebooks.read(JSON.parse(saved)));
+    showProjectStatus('Quadern recuperat · ' + owner());
+  }
+} catch { showProjectStatus('No s’ha pogut recuperar el quadern temporal. Obre la còpia desada.', true); }

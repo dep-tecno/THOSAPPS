@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>THOSROBOT · Tecno-Apps</title>
-  <link rel="stylesheet" href="app.css?v=20261214-3">
-  <script src="model.js?v=20261214-4" defer></script>
+  <link rel="stylesheet" href="app.css?v=20261214-4">
+  <script src="model.js?v=20261214-5" defer></script>
   <script src="assets/three.min.js" defer></script>
   <script src="edison-3d.js?v=20261213-3" defer></script>
   <script src="maze.js?v=20261213-8" defer></script>
@@ -19,12 +19,13 @@
   <script src="castle.js?v=20261213-9" defer></script>
   <script src="castle-3d.js?v=20261213-9" defer></script>
   <script src="project.js?v=20261213-13" defer></script>
+  <script src="notebook.js?v=20261214-1" defer></script>
   <script src="playground-art.js?v=20261214-3" defer></script>
   <script src="stadium.js?v=20261214-3" defer></script>
   <script src="stadium-3d.js?v=20261214-3" defer></script>
   <script src="city.js?v=20261214-2" defer></script>
   <script src="city-3d.js?v=20261214-2" defer></script>
-  <script src="circuit.js?v=20261214-1" defer></script>
+  <script src="circuit.js?v=20261214-2" defer></script>
   <script src="circuit-3d.js?v=20261214-1" defer></script>
   <script src="site.js?v=20261213-14" defer></script>
   <script src="site-3d.js?v=20261213-14" defer></script>
@@ -32,7 +33,7 @@
   <script src="drawing-3d.js?v=20261213-13" defer></script>
   <script src="camera.js?v=20261213-13" defer></script>
   <script src="edison.js?v=20261213-6" defer></script>
-  <script src="app.js?v=20261214-8" defer></script>
+  <script src="app.js?v=20261214-9" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -54,6 +55,10 @@
     <nav id="families" aria-label="Famílies de blocs"></nav>
     <div id="palette" role="group" aria-label="Blocs disponibles" hidden></div>
     <div class="project-actions" aria-label="Projecte">
+      <button id="open-book" type="button" aria-label="Quadern" title="Quadern">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h15v18H5zM2 7h5M2 12h5M2 17h5M11 8h6M11 12h4"/></svg>
+        <span class="action-label">Quadern</span>
+      </button>
       <button id="save-project" type="button" aria-label="Desa el projecte" title="Descarrega una còpia del projecte">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4zM7 3v6h9V3M7 21v-8h10v8"/></svg>
         <span class="action-label">Desa</span>
@@ -135,9 +140,28 @@
   <div id="drop-guide" aria-hidden="true" hidden>
     <span>Encaixa aquí</span>
   </div>
+  <dialog id="book-dialog" aria-labelledby="book-title">
+    <header class="catalog-header"><h2 id="book-title">Quadern de robòtica</h2><button id="book-back" aria-label="Torna a l’editor">×</button></header>
+    <form id="book-create">
+      <p>Guarda un programa per missió i segueix el teu progrés. El quadern nou comença en blanc.</p>
+      <label>Nom o àlies<input id="book-name" required maxlength="50" pattern=".*\S.*" autocomplete="off"></label>
+      <label>Grup (opcional)<input id="book-group" maxlength="30" placeholder="1r ESO A" autocomplete="off"></label>
+      <button class="book-primary">Crea el quadern</button>
+      <button id="book-load" type="button">Obre un quadern desat</button>
+    </form>
+    <div id="book-active" hidden>
+      <strong id="book-owner"></strong>
+      <div id="book-totals"></div>
+      <progress id="book-meter" aria-label="Missions superades"></progress>
+      <button id="book-progress" class="book-primary">Consulta les missions</button>
+      <button id="book-save">Desa el quadern</button>
+      <button id="book-exit">Tanca el quadern i torna al mode lliure</button>
+    </div>
+    <p class="book-note">La còpia automàtica dura mentre la pestanya sigui oberta. Abans de sortir, prem <b>Desa</b> per descarregar el fitxer. Si comparteixes ordinador, tanca el quadern.</p>
+  </dialog>
   <dialog id="mission-catalog" aria-labelledby="catalog-title">
     <header class="catalog-header">
-      <div><h2 id="catalog-title">Tria un tauler i una missió</h2><p>Un tauler pot tenir diverses missions o servir per experimentar en mode lliure.</p></div>
+      <div><h2 id="catalog-title">Tria un tauler i una missió</h2><p id="catalog-summary">Un tauler pot tenir diverses missions o servir per experimentar en mode lliure.</p></div>
       <button type="button" id="close-catalog" aria-label="Tanca el catàleg">×</button>
     </header>
     <div class="catalog-content">

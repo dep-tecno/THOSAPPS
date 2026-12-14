@@ -11,7 +11,7 @@ THOSROBOT permet a l’alumnat de 1r d’ESO programar amb blocs, simular el rec
 | Àmbit | Estat actual |
 | --- | --- |
 | Editor | 31 icones en 5 famílies, projectes desables i execució pas a pas |
-| Catàleg | 12 playgrounds i 98 missions fixes. La Pista bàsica n’agrupa 10 i els altres 11 taulers en sumen 88. Els laberints generats es compten a part. |
+| Catàleg | 12 playgrounds i 100 missions fixes i 300 estrelles. La Pista bàsica n’agrupa 12 i els altres 11 taulers en sumen 88. Els laberints generats es compten a part. |
 | Taulers ampliats | Laberint de pedra, Expedició a Mart, Castell medieval, Escull de corall, Rescat del rover, Transport de discos, Figures i art, Zona d’obres, Circuit de competició, Ciutat intel·ligent i THOSBOT Stadium. Cadascun té 8 missions progressives, estrelles i càmera 3D pròpia. |
 | Robot físic | L’enviament habitual per USB necessita Internet per compilar. S’han provat el LED esquerre i els moviments bàsics amb l’Edison V3. |
 | Lones | S’han definit l’escala i les coordenades. Queden pendents els originals d’impremta i la prova física a l’aula. |
@@ -54,6 +54,17 @@ Al costat del zoom, **Desfés** (Ctrl+Z) i **Refés** (Ctrl+Y o Ctrl+Maj+Z) perm
 
 ### Desar i reprendre la feina
 
+#### Quadern personal
+
+1. Obre **Quadern** a la capçalera, al costat de **Desa**. Escriu el nom o un àlies i, si vols, el grup. Crea el quadern per començar amb les missions en blanc.
+2. Tria una missió. Cada missió conserva el seu propi programa. Al catàleg veuràs el progrés de cada tauler, les estrelles i els intents. Un intent comença quan executes des de l’inici. El pas a pas i les represes d’una mateixa execució compten una sola vegada.
+3. Amb la icona del quadern en groc, **Desa** descarrega tot el quadern en un fitxer `.thosrobot`. **Neteja** buida només el programa actual i conserva la millor puntuació. **Carrega** recupera un quadern o permet importar un projecte individual a la seva missió.
+4. En acabar la classe, desa el fitxer i tria **Quadern → Tanca el quadern**. Tornaràs al programa que tenies abans. La còpia automàtica del quadern és temporal i es guarda a la sessió de la pestanya. Per canviar d’ordinador o lliurar la feina, utilitza el fitxer descarregat. No cal cap compte.
+
+El fitxer conté l’última versió de cada programa, la millor puntuació aconseguida, els intents, els rècords de circuit i l’última missió oberta. Els laberints aleatoris es recuperen amb el codi i el nivell i queden fora de les 100 missions fixes. Els resultats són dades locals editables. Per avaluar una solució, revisa i executa els blocs. El límit de càrrega d’un quadern és de 16 MiB.
+
+#### Projecte individual sense quadern
+
 El navegador desa automàticament el programa i la pista a l’emmagatzematge local de l’origen actual. Per canviar d’ordinador o navegador, utilitza els controls de la capçalera.
 
 | Control | Efecte |
@@ -62,7 +73,7 @@ El navegador desa automàticament el programa i la pista a l’emmagatzematge lo
 | **Carrega** | Valida el fitxer abans de substituir el projecte. El format actual és la versió 1. Els límits de lectura són 256 KiB, 500 blocs i 20 nivells d’imbricació. |
 | **Neteja** | Demana confirmació, buida el programa i torna el robot a la sortida. |
 
-La posició a mitja execució, el rastre i les estrelles queden fora del fitxer. Les millors puntuacions es desen per missió al navegador. Els reptes provisionals del castell, l’escull i el rover es van retirar amb els seus identificadors. Els fitxers vinculats a aquelles missions ja no es poden carregar.
+Al projecte individual, la posició a mitja execució, el rastre i les estrelles queden fora del fitxer. Les millors puntuacions es desen per missió al navegador. Els reptes provisionals del castell, l’escull i el rover es van retirar amb els seus identificadors. Els fitxers vinculats a aquelles missions ja no es poden carregar.
 
 ## Pista en portàtils d’11 o 12 polzades
 
@@ -80,18 +91,19 @@ La pista s’obre acoblada a la dreta, en vista superior, amb el rastre activat.
 
 ## Catàleg de missions
 
-El selector mostra els 12 **Playgrounds** en una graella de tres columnes i quatre files. La primera targeta, **Pista bàsica**, reuneix cinc activitats de recorregut i cinc d’interacció. Les variants oberta, amb línia, de seguiment, amb obstacle i amb línia i obstacle s’activen segons la missió.
+El selector mostra els 12 **Playgrounds** en una graella de tres columnes i quatre files. La primera targeta, **Pista bàsica**, reuneix cinc activitats de recorregut, cinc d’interacció i dos reptes de síntesi. Les variants oberta, amb línia, de seguiment, amb obstacle i amb línia i obstacle s’activen segons la missió.
 
 | Pràctica | Missions bàsiques |
 | --- | --- |
 | Moviment, línia i obstacles | Arriba a la meta amb un gir · Atura’t a la línia · Segueix la línia · Atura’t davant l’obstacle · Final de línia |
 | Picades, superfícies, llum i botons | Sortida de cursa · El codi secret · El pas de vianants · El far de la costa · Alarma de patrulla |
+| Reptes de síntesi | Anada i tornada · La balisa de rescat |
 
 Per provar el moviment continu, obre **Atura’t davant l’obstacle** i encadena **Moviment continu → Espera fins a detectar un obstacle → Atura els motors**. Per comparar decisions, prova «Avança 55 cm. Si hi ha un obstacle, encén els dos LED. Si no, recula 5 cm» a la mateixa missió i en mode lliure.
 
 | Playground | Missions fixes | Contingut actual |
 | --- | ---: | --- |
-| Pista bàsica | 10 | Primers recorreguts, sensors, botons, llums i so. |
+| Pista bàsica | 12 | Primers recorreguts, sensors, botons, llums i so. |
 | Laberint de pedra | 8 | Navegació, precisió i decisions. També té generador. |
 | Figures i art | 8 | Traços guiats, angles, polígons, repeticions i dibuix lliure. |
 | Rescat del rover | 8 | Exploració lunar, energia solar i trasllat del rover al taller. |
@@ -283,7 +295,7 @@ En mode lliure es poden practicar xuts a les dues porteries. El porter es mou am
 
 **Una lona per playground.** Cada superfície útil fa **160 × 110 cm** en horitzontal. Les 12 lones sumen **21,12 m²**. Al simulador, 640 × 440 unitats equivalen a 4 unitats per centímetre. Cada quadrat de la pista bàsica fa 5 cm. El zoom i la mida del panell només afecten la visualització.
 
-La guia de muntatge indica les sortides, orientacions, fites i obstacles de les 98 missions fixes. El centre de cada element es mesura en centímetres des de l’esquerra i des de dalt. Per exemple, els tres cofres del castell estan a 59, 99 i 139 cm de l’esquerra, tots a 55 cm del marge superior. Això permet repetir tres vegades el mateix avanç de 40 cm des de la sortida situada a 19 cm.
+La guia de muntatge indica les sortides, orientacions, fites i obstacles de les 100 missions fixes. El centre de cada element es mesura en centímetres des de l’esquerra i des de dalt. Per exemple, els tres cofres del castell estan a 59, 99 i 139 cm de l’esquerra, tots a 55 cm del marge superior. Això permet repetir tres vegades el mateix avanç de 40 cm des de la sortida situada a 19 cm.
 
 | Part | Preparació |
 | --- | --- |
@@ -323,6 +335,7 @@ La compilació sense Internet és experimental. La prova del LED està pendent d
 | [index.html](index.html), [app.css](app.css) i [app.js](app.js) | Interfície, editor, execució, catàleg, puntuació i controls de la pista. |
 | [model.js](model.js) | Blocs, geometria, missions, generador de laberints, sensors, moviment i condicions d’èxit. |
 | [project.js](project.js) | Format dels projectes i validació de les dades. |
+| [notebook.js](notebook.js) | Pàgines del quadern, validació i recompte del progrés. |
 | [playground-art.js](playground-art.js) i [camera.js](camera.js) | Gràfics i perspectiva dels taulers amb representació general. |
 | [stadium.js](stadium.js), [stadium-3d.js](stadium-3d.js), [city.js](city.js), [city-3d.js](city-3d.js), [circuit.js](circuit.js), [circuit-3d.js](circuit-3d.js), [site.js](site.js), [site-3d.js](site-3d.js), [drawing.js](drawing.js), [drawing-3d.js](drawing-3d.js), [maze.js](maze.js), [mars.js](mars.js), [castle.js](castle.js), [castle-3d.js](castle-3d.js), [coral.js](coral.js), [coral-3d.js](coral-3d.js), [moon.js](moon.js), [moon-3d.js](moon-3d.js), [factory.js](factory.js) i [factory-3d.js](factory-3d.js) | Plànols, mecanismes i càmeres dels onze taulers ampliats. |
 | [edison-3d.js](edison-3d.js) | Model compartit del robot, rodes i LED. |

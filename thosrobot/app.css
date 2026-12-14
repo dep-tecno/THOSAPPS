@@ -561,7 +561,37 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .catalog-boards { border-right: 0; border-bottom: 1px solid var(--border); }
   .catalog-header { padding: 10px 12px; }
 }
-@media (max-width: 1200px) {
+#open-book { color: #ffda84; border-color: #8c7449; }
+#open-book[data-active="true"] { color: #182332; background: #ffda84; border-color: #ffedba; }
+#book-dialog {
+  width: min(410px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  color: #ecf1fc;
+  background: #171d28;
+  border: 1px solid #536078;
+  border-radius: 16px;
+  padding: 0;
+  box-shadow: 0 24px 80px #000b;
+}
+#book-dialog::backdrop { background: #050b12ba; }
+#book-dialog header { align-items: center; color: #ffe09a; }
+#book-create, #book-active { display: grid; gap: 12px; padding: 18px; }
+#book-create label { display: grid; gap: 4px; color: #bdcbdf; font-size: .88rem; }
+#book-create input { width: 100%; padding: 9px; color: white; background: #0e1420; border: 1px solid #46536b; border-radius: 7px; }
+#book-dialog button { border-color: #46536b; }
+#book-dialog .book-primary { background: #65e6ac; color: #10372b; font-weight: 700; }
+#book-dialog .book-primary:hover { background: #93f6cd; }
+.book-note { padding: 14px 18px; background: #111722; color: #bac8d9; font-size: .84rem; }
+#book-owner, #catalog-summary { overflow-wrap: anywhere; }
+#book-owner { font-size: 1.15rem; }
+#book-meter, .catalog-board progress { width: 100%; height: 8px; accent-color: #62e5af; }
+.catalog-board progress { width: calc(100% - 14px); margin: 0 7px; height: 6px; }
+.personal #catalog-summary, #book-totals, .personal .catalog-board small { color: #ffdf97; }
+.personal .catalog-board img, .personal .board-placeholder { height: clamp(36px, calc(25dvh - 122px), 54px); }
+.catalog-mission small { color: #aab9cf; font-size: .76rem; font-weight: 600; }
+.catalog-mission small[data-state="done"] { color: #73e8b3; }
+.catalog-mission small[data-state="started"] { color: #ffda84; }
+@media (max-width: 1400px) {
   .project-actions .action-label { display: none; }
 }
 @media (max-width: 1100px), (max-height: 700px) {
@@ -580,7 +610,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .distance .block-parameter { font-size: .82rem; }
   .block-caption { font-size: .75rem; }
 }
-@media (max-width: 1000px) {
+@media (max-width: 1100px) {
   :root { --track-width: 340px; }
   .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
   .brand { grid-column: 1; grid-row: 1; }

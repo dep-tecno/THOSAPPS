@@ -5,8 +5,10 @@
   const fmt=s=>s.toFixed(2).replace('.',',')+' s';
   const key=m=>'thosrobot.circuit.v1.'+m.id;
   const records=new Map();
+  let pages;
   function best(m){
     if(!m?.laps)return 0;
+    if(pages)return pages[m.id]?.record ?? 0;
     if(!records.has(m.id)){
       let value;
       try{value=Number(localStorage.getItem(key(m)));}catch{}
@@ -17,6 +19,7 @@
   function save(m,p){
     const value=Math.round(p.race.finish*100)/100;
     if(!Number.isFinite(value)||value<=0||(best(m)&&best(m)<=value))return false;
+    if(pages){pages[m.id].record=value;return true;}
     records.set(m.id,value);
     try{localStorage.setItem(key(m),String(value));}catch{}
     return true;
@@ -138,5 +141,5 @@
     const el=canvas(320,220),c=el.getContext('2d');c.scale(.5,.5);
     top(c,board,null,0,model.initialPose(board));return el.toDataURL();
   }
-  window.circuitView={board,canvas,paint,top,hud,hint,save,result,preview};
+  window.circuitView={board,canvas,paint,top,hud,hint,save,result,preview,setPages(value){pages=value;}};
 })();
