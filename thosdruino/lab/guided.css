@@ -14,8 +14,26 @@ body[data-notebook] #lab {
  max-width:none;max-height:none;border:0;border-left:1px solid #35435a;border-radius:0;box-shadow:none;
 }
 body[data-notebook] #lab[open] {display:flex;flex-direction:column}
-body[data-notebook] #lab header {padding:12px 18px}
-body[data-notebook] #lab h2 {font-size:20px}
+body[data-notebook] #lab header {
+  flex-wrap:nowrap;white-space:nowrap;gap:6px;padding:4px 12px
+}
+body[data-notebook] #lab header > div {
+  display:flex;align-items:baseline;gap:10px;min-width:0;margin-right:auto
+}
+body[data-notebook] #lab header small {font-size:11px}
+body[data-notebook] #lab h2 {
+  font-size:14px;overflow:hidden;text-overflow:ellipsis
+}
+body[data-notebook] #lab header button {
+  flex:none;font-size:12px;padding:4px 9px;min-height:28px
+}
+@media(max-width:500px){
+  body[data-notebook] #lab header {padding-inline:6px;gap:4px}
+  body[data-notebook] #lab header > div {gap:6px}
+  body[data-notebook] #lab header span {display:none}
+  body[data-notebook] #lab header button {padding-inline:6px}
+  body[data-notebook] #lab #next-part {min-width:30px}
+}
 body[data-notebook] #lab .workspace {grid-template-columns:48% 52%;flex:1}
 body[data-notebook] #lab section {padding:14px;gap:9px}
 body[data-notebook] #lab #stage {width:100%}
@@ -24,7 +42,7 @@ body[data-notebook] #lab #goal {min-height:44px}
 #reference h3 {font-size:14px;color:#ffda8b}
 #reference p {color:#bbcadc;font-size:13px}
 #lab #sample {white-space:pre-wrap;overflow:auto;user-select:none;cursor:default;padding:12px;
- max-height:calc(100dvh - 315px);min-height:200px;flex:1;border:1px solid #324259;border-radius:9px;
+ max-height:calc(100dvh - 278px);min-height:200px;flex:1;border:1px solid #324259;border-radius:9px;
  font:13px/22px Consolas,monospace;background:#101b2c;color:#f5e1b4}
 #sample .comment {display:inline-block;color:#88c7b5}
 #lab #codebox:focus-within {border-color:#47e4ba}
