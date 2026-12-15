@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { createAvrGcc } from './gcc/src/index.js';
+
+// The only network request is constant and contains no sketch or student data.
+const url='https://registry.npmjs.org/@silinx/avr-gcc/-/avr-gcc-0.1.0.tgz';
+const expected='9d44d756603bb8695263be9bd00145111f678635f1921842b4ca4c0a044747f2';
+async function verified(response) {
+  if(!response?.ok)return null;
+  const bytes=await response.arrayBuffer();
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  return Array.from(hash,v=>v.toString(16).padStart(2,'0')).join('')===expected ? bytes : null;
+}
+
+async function archive() {
+  let cache;
+  try {
+    cache=await caches.open('thosdruino-avr-gcc-v1');
+    const stored=await verified(await cache.match(url));
+    if(stored)return stored;
+  } catch { /* Private browsing can restrict persistent storage. */ }
+  let response;
+  try {
+    response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+  } catch {}
+  if(!response?.ok)throw Error('No s’ha pogut descarregar AVR-GCC. Comprova la connexió i l’accés a registry.npmjs.org.');
+  const bytes=await verified(response);
+  if(!bytes)throw Error('La comprovació d’integritat d’AVR-GCC ha fallat.');
+  try {await cache?.put(url,new Response(bytes))} catch {}
+  return bytes;
+}
+
+// Read only regular package/dist files from the pinned, verified npm tarball.
+async function toolchain() {
+  const stream=new Blob([await archive()]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const tar=new Uint8Array(await new Response(stream).arrayBuffer());
+  const files=new Map(), decoder=new TextDecoder();
+  const field=(i,n)=>decoder.decode(tar.subarray(i,i+n)).split('\0')[0];
+  for(let i=0;i+512<=tar.length && tar[i];) {
+    const name=field(i,100), size=parseInt(field(i+124,12),8);
+    if(!Number.isSafeInteger(size)||size<0||i+512+size>tar.length) throw Error('Paquet AVR-GCC incomplet.');
+    if(name.startsWith('package/dist/') && [0,48].includes(tar[i+156])) {
+      files.set(name.slice(13),tar.subarray(i+512,i+512+size));
+    }
+    i+=512+Math.ceil(size/512)*512;
+  }
+  return createAvrGcc({read:path=>files.get(path)});
+}
+
+onmessage = async ({data}) => {
+  try {
+    const result = await (await toolchain()).buildSketch({
+      board:'arduino-uno', files:{'semafor.ino': data}
+    });
+    if (!result.ok) throw Error(result.log || 'Error de compilació');
+    postMessage({hex: result.hex});
+  } catch (e) {
+    postMessage({error: e.message});
+  }
+};

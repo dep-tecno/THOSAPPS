@@ -119,6 +119,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 .prop-head{font-size:.8rem;font-weight:700;color:var(--text);margin-bottom:10px}
 </style>
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
+<link rel="stylesheet" href="lab/lab.css">
 </head>
 <body>
 
@@ -159,6 +160,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 <div class="wc-dot" data-color="#ffd600" style="background:#ffd600" title="Groc"></div>
 </div>
 <span class="tb-sep"></span>
+<button id="notebook">Quadern</button><button id="programa">&lt;/&gt; Programa</button>
 <button id="btn-verify" title="Verificar circuit">🔍</button>
 <span class="tb-sep"></span>
 <button id="btn-rotate" title="Girar 90° (R)">↻</button>
@@ -413,7 +415,7 @@ function ledFootprint(defaultColor){
         g.appendChild(s('path',{d,fill:'none',stroke:'#d7dde1','stroke-width':.85,'stroke-linecap':'round'}));
       });
       const tint=component.ledColor||defaultColor;
-      const lens=s('g',{transform:'translate('+mid+' '+artTop+')'});
+      const lens=s('g',{'data-lamp':'A',transform:'translate('+mid+' '+artTop+')'});
       const dome='M-7.9 25 V7.9 A7.9 7.9 0 0 1 7.9 7.9 V25 Z';
       lens.appendChild(s('path',{d:dome,fill:'url(#led-'+tint+')',stroke:'#263039','stroke-width':.55}));
       lens.appendChild(s('path',{d:'M-4 26 V17 H-.8',fill:'none',stroke:'#fff6e7','stroke-width':.85,opacity:.62}));
@@ -459,7 +461,9 @@ const COMPS={
         const y=9+i*15;
         g.appendChild(s('circle',{cx:19.5,cy:y,r:7,fill:'#151916',stroke:'#b0a870','stroke-width':.5}));
         g.appendChild(s('rect',{x:22,y:y+7,width:3,height:1.35,rx:.25,fill:'#c3bc9d'}));
-        drawLedLens(g,19.5,y,6.5,color);
+        const lamp=s('g',{'data-lamp':'RYG'[i]});
+        drawLedLens(lamp,19.5,y,6.5,color);
+        g.appendChild(lamp);
       });
       g.appendChild(s('rect',{x:4,y:69,width:31,height:4.5,rx:.7,fill:'#100f10',stroke:'#555750','stroke-width':.4}));
       this.pins.forEach(pin=>{
@@ -2742,7 +2746,7 @@ canvas.addEventListener('wheel',e=>{
   if(state.wireMode)updatePreview((x-state.view.x)/state.view.s,(y-state.view.y)/state.view.s);
 },{passive:false});
 document.addEventListener('keydown',e=>{
-  if(e.target===textInput)return;
+  if(e.target===textInput || e.target.closest('dialog'))return;
   if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return;}
   if((e.ctrlKey||e.metaKey)&&(e.key==='y'||(e.shiftKey&&e.key==='Z'))){e.preventDefault();redo();return;}
   if((e.ctrlKey||e.metaKey)&&e.key==='c'){e.preventDefault();copySelected();return;}
@@ -2884,6 +2888,7 @@ function restoreSnap(json){
 function undo(){if(histIdx>0){histIdx--;restoreSnap(hist[histIdx]);}}
 function redo(){if(histIdx<hist.length-1){histIdx++;restoreSnap(hist[histIdx]);}}
 function syncUR(){
+  window.dispatchEvent(new Event('circuitchange'));
   document.getElementById('btn-undo').disabled=histIdx<=0;
   document.getElementById('btn-redo').disabled=histIdx>=hist.length-1;
 }
@@ -3064,17 +3069,20 @@ function pinRole(pin){
   return null;
 }
 
-function findPowerConflicts(wires,boards,mountEdges=[]){
-  const boardTypes=new Map(boards.map(board=>[board.id,board.type]));
-  const nodes=new Map();
+function electricalTerminal(boards,endpoint){
+  const board=endpoint.kind==='board' && boards.find(item=>item.id===endpoint.id);
+  const def=board && BOARDS[board.type];
+  const pin=def?.byId?.get(endpoint.pin)||def?.pins?.find(p=>p.id===endpoint.pin);
+  const net=pin?.net||endpoint.pin;
+  const role=board?pinRole(net):null;
+  const terminal=role==='gnd'?'GND':net;
+  return {role,key:`${endpoint.kind}-${endpoint.id}:${terminal}`};
+}
 
+function findPowerConflicts(wires,boards,mountEdges=[]){
+  const nodes=new Map();
   function getNode(endpoint){
-    const boardDef=endpoint.kind==='board'?BOARDS[boardTypes.get(endpoint.id)]:null;
-    const pin=boardDef?.byId?.get(endpoint.pin)||boardDef?.pins?.find(pin=>pin.id===endpoint.pin);
-    const net=pin?.net||endpoint.pin;
-    const role=endpoint.kind==='board'?pinRole(net):null;
-    const terminal=role==='gnd'?'GND':net;
-    const key=`${endpoint.kind}-${endpoint.id}:${terminal}`;
+    const {role,key}=electricalTerminal(boards,endpoint);
     if(!nodes.has(key))nodes.set(key,{role,edges:[]});
     return nodes.get(key);
   }
@@ -3134,8 +3142,8 @@ function findPowerConflicts(wires,boards,mountEdges=[]){
   return conflicts;
 }
 
-function verifyCircuit(){
-  const mountEdges=state.components.flatMap(component=>{
+function mountedConnections(){
+  return state.components.flatMap(component=>{
     const def=componentDef(component);
     const placement=componentMount(component,def);
     if(!placement)return [];
@@ -3144,6 +3152,9 @@ function verifyCircuit(){
       to:{kind:'board',id:placement.board.id,pin:placement.holes[index].id}
     }));
   });
+}
+function verifyCircuit(){
+  const mountEdges=mountedConnections();
   const connections=[...state.wires,...mountEdges];
   const issues=findPowerConflicts(state.wires,state.boards,mountEdges);
   highlightWires(issues.flatMap(issue=>issue.wires));
@@ -3227,9 +3238,11 @@ document.getElementById('btn-help-close').onclick=toggleHelp;
 
 // ── Auto-save localStorage ──
 const LS_KEY='thosdruino_autosave';
-setInterval(()=>{
+function saveCircuit(){
+  if(document.body.dataset.notebook)return;
   localStorage.setItem(LS_KEY,JSON.stringify({v:1,boards:state.boards,components:state.components,wires:state.wires,texts:state.texts,ts:Date.now()}));
-},30000);
+}
+setInterval(saveCircuit,30000);
 (()=>{
   try{
     const raw=localStorage.getItem(LS_KEY);
@@ -3253,5 +3266,59 @@ snapshot();
 document.getElementById('canvas-wrap').classList.add('move-mode');
 window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;document.body.scrollTop=0;});
 </script>
+<dialog id="book" aria-labelledby="book-title">
+  <header><h2 id="book-title">Quadern de pràctiques</h2><button id="book-back" aria-label="Torna">×</button></header>
+  <section>
+    <form id="create">
+      <p>Guarda el codi i el muntatge de cada part i segueix el teu progrés.</p>
+      <label>Nom o àlies<input id="owner" required maxlength="50" autocomplete="off"></label>
+      <label>Grup (opcional)<input id="group" maxlength="30" placeholder="1r ESO A" autocomplete="off"></label>
+      <button>Crea el quadern</button>
+    </form>
+    <div id="active" hidden>
+      <strong id="identity"></strong>
+      <div id="total"></div><progress id="meter" max="4" aria-label="Parts superades"></progress>
+      <button id="resume">Última part superada →</button>
+    </div>
+    <details open><summary>LABS I · 01 · El semàfor</summary><div id="catalog"></div></details>
+    <details><summary>LABS II</summary><p>Encara no hi ha pràctiques.</p></details>
+    <small>Crea o obre un quadern per registrar les parts superades. El quadern actiu es conserva en aquesta pestanya. Abans de sortir, descarrega’l. Si comparteixes ordinador, tanca el quadern.</small>
+    <div class="row"><button id="save-book">Desa el quadern</button><button id="load-book">Obre un quadern desat</button>
+      <button id="exit-book">Tanca el quadern</button></div>
+    <input type="file" id="book-file" hidden accept=".thosdruino">
+    <p id="book-error" role="alert"></p>
+  </section>
+</dialog>
+<dialog id="lab" aria-labelledby="lab-title">
+  <header><div><small>LABS I · PRÀCTICA 01</small><h2 id="lab-title">El semàfor</h2></div>
+    <button id="from-code">Quadern</button><button id="back">Torna al circuit ×</button></header>
+  <div class="workspace">
+    <section>
+      <label for="stage">Tria la part</label>
+      <select id="stage"><option>1 · LED vermell</option><option>2 · Vermell i verd</option><option>3 · LED groc</option><option>4 · Semàfor</option></select>
+      <p id="goal"></p>
+      <strong>Arduino Uno R3 · ATmega328P</strong>
+      <p>Insereix el mòdul Semàfor LED a la protoboard. Uneix els pins amb forats lliures de la mateixa columna i banda que cada pota.</p>
+      <pre id="pins"></pre>
+      <p>El mòdul es connecta directament. Amb un LED solt, posa una resistència en sèrie, A cap al pin i K cap a GND.</p>
+      <button id="pieces">Prepara les peces sense cables</button>
+      <button id="example">Veure un exemple muntat</button>
+      <button id="keep">Treballar amb el meu muntatge</button>
+    </section>
+    <section>
+      <div class="row"><label for="sketch">semafor.ino</label><button id="reset-code">Recupera el codi inicial</button></div>
+      <textarea id="sketch" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div class="row"><button id="simulate">▶ Simula</button><button id="stop">Atura</button>
+        <button id="upload">Carrega a l’Arduino</button><a id="hex" hidden download="semafor-uno.hex">Descarrega .hex</a></div>
+      <div role="status"><div id="build"></div><div id="virtual"></div><div id="usb"></div></div>
+      <pre id="errors" role="alert"></pre>
+      <div id="storage"></div>
+      <small>La càrrega no comprova el muntatge físic. <a href="lab/compiler.js" target="_blank" rel="noopener">Font del compilador</a> · <a href="./index.html" target="_top" id="direct">Obre l’app directament</a></small>
+    </section>
+  </div>
+</dialog>
+<div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
+<script type="module" src="lab/lab.js"></script>
+
 </body>
 </html>

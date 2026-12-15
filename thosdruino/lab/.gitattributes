@@ -1,0 +1,4 @@
+gcc/** -text
+gcc/dist/tools/*.wasm binary
+gcc/dist/**/*.a binary
+gcc/dist/**/*.o binary

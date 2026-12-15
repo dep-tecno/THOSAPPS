@@ -1,0 +1,36 @@
+#toolbar #programa,:is(#lab,#book) #simulate {background:#47e4ba;color:#092a28;font-weight:700}
+:is(#lab,#book),#running {background:#111c2c;color:#e3edf8;border:1px solid #405069;border-radius:16px;box-shadow:0 20px 70px #0008;font:14px/1.45 system-ui}
+:is(#lab,#book) {margin:auto;padding:0;width:min(960px,95vw);max-height:94dvh;overflow:auto}
+:is(#lab,#book)::backdrop {background:#020815ad}
+:is(#lab,#book) header,:is(#lab,#book) .row,#running:not([hidden]) {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+:is(#lab,#book) header {justify-content:space-between;padding:15px 22px;border-bottom:1px solid #35435a}
+:is(#lab,#book) h2 {margin:0;font-size:23px}
+:is(#lab,#book) small {color:#b1c6da}
+:is(#lab,#book) header small,:is(#lab,#book) a,:is(#lab,#book) label {color:#60e3c3;font-weight:600}
+:is(#lab,#book) .workspace {display:grid;grid-template-columns:34% 1fr}
+:is(#lab,#book) section {padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+:is(#lab,#book) section:first-child {background:#182539}
+:is(#lab,#book) p,:is(#lab,#book) pre {margin:0}
+:is(#lab,#book) pre {white-space:pre-wrap;overflow-wrap:anywhere}
+:is(#lab,#book) button,:is(#lab,#book) select,#running button {font:600 13px system-ui;padding:8px 11px;background:#24374c;color:#eef6ff;border:1px solid #425675;border-radius:8px;cursor:pointer}
+:is(#lab,#book) button:hover,#running button:hover {border-color:#47e4ba}
+:is(#lab,#book) button:disabled {opacity:.5;cursor:default}
+:is(#lab,#book) #pins {color:#f5ce78;line-height:1.55}
+:is(#lab,#book) textarea {width:100%;min-height:285px;flex:1;background:#080f1d;color:#ddedff;padding:14px;resize:vertical;font:15px/1.48 Consolas,monospace;border:1px solid #364860;border-radius:9px;tab-size:2}
+:is(#lab,#book) #reset-code {margin-left:auto}
+:is(#lab,#book) #errors,:is(#lab,#book) #storage {max-height:120px;overflow:auto;color:#ffad98;user-select:text}
+:is(#lab,#book) :empty:is(pre,#storage) {display:none}
+#running {position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:100;padding:10px 16px}
+#components.simulating [data-lamp] {filter:brightness(.44)}
+#components.simulating [data-lamp].lit {filter:brightness(1.65) saturate(1.6) drop-shadow(0 0 5px var(--glow))}
+@media(max-width:740px){:is(#lab,#book) .workspace{grid-template-columns:1fr}#running{width:90vw}}
+
+#book {width:min(560px,95vw)}
+#book form:not([hidden]),#catalog,#active:not([hidden]) {display:grid;gap:8px}
+#book input:not([hidden]) {display:block;width:100%;margin-top:5px;padding:8px;background:#0b1524;color:white;border:1px solid #495e77;border-radius:6px}
+#book progress {width:100%;accent-color:#47e4ba}
+#book summary {cursor:pointer;padding:9px 0;font-weight:bold}
+#book #catalog button {text-align:left}
+#book #catalog .passed {color:#60e3c3}
+#book #save-book,#book form button {color:#092a28;background:#47e4ba}
+#book-error {color:#ffad98}
