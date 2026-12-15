@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createAvrGcc } from './gcc/src/index.js';
+import { sketchLines } from './lines.js?v=uno-20261215-2';
+import { createAvrGcc } from './gcc/src/index.js?v=uno-20261215-2';
 
 // The only network request is constant and contains no sketch or student data.
 const url='https://registry.npmjs.org/@silinx/avr-gcc/-/avr-gcc-0.1.0.tgz';
@@ -48,11 +49,22 @@ async function toolchain() {
 
 onmessage = async ({data}) => {
   try {
+    // A tab opened before the guided editor sent the sketch as plain text.
+    const source=typeof data==='string'?data:data?.source;
+    if(typeof source!=='string')throw Error('No s’ha rebut el codi. Torna a obrir l’editor.');
     const result = await (await toolchain()).buildSketch({
-      board:'arduino-uno', files:{'semafor.ino': data}
+      board:'arduino-uno', trace:!!data.trace, files:{[data.guided?'semafor.ino':'muntatge.ino']:source}
     });
     if (!result.ok) throw Error(result.log || 'Error de compilació');
-    postMessage({hex: result.hex});
+    if(!result.hex)throw Error('No s’ha generat el HEX. Torna a compilar el programa.');
+    // Earlier compiler drivers return a valid HEX without exposing the ELF.
+    // Debug metadata must never be required to execute that HEX.
+    let lines=null;
+    if(data.trace && result.elf?.byteLength) {
+      try {lines=sketchLines(result.elf)}
+      catch { /* Missing or unsupported debug sections disable stepping only. */ }
+    }
+    postMessage({hex:result.hex,lines});
   } catch (e) {
     postMessage({error: e.message});
   }

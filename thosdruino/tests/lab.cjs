@@ -10,7 +10,7 @@ const assert=require('node:assert/strict');
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('dialog',d=>d.accept());
-  let downloads=0;
+  let downloads=0, legacy=false;
   await page.route('**/*',route=>{
     const url=new URL(route.request().url());
     if(url.href==='https://registry.npmjs.org/@silinx/avr-gcc/-/avr-gcc-0.1.0.tgz') {
@@ -20,6 +20,11 @@ const assert=require('node:assert/strict');
       return route.fulfill({path:process.env.AVR_TGZ || 'silinx-avr-gcc-0.1.0.tgz',
         headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/octet-stream'}});
     }
+    if(legacy && url.pathname.endsWith('/gcc/src/index.js')) {
+      // Model the pre-tracing driver contract without depending on Git history.
+      const source=require('node:fs').readFileSync('.'+url.pathname,'utf8');
+      return route.fulfill({contentType:'text/javascript',body:source.replace('elf: trace ?', 'elf: false ?')});
+    }
     if(url.hostname!=='127.0.0.1')return route.abort();
     return route.fulfill({path:'.'+decodeURIComponent(url.pathname)}).catch(()=>route.abort());
   });
@@ -27,21 +32,65 @@ const assert=require('node:assert/strict');
   const f=page.frames()[1], click=id=>f.click('#'+id);
   const simulate=async()=>{
     await click('simulate');
-    await f.waitForFunction(()=>!document.querySelector('#running').hidden || document.querySelector('#errors').textContent);
+    await f.waitForFunction(()=>document.querySelector('#components').classList.contains('simulating') || document.querySelector('#errors').textContent);
     assert.equal(await f.textContent('#errors'),'');
   };
   await click('notebook');
   await f.fill('#owner','Prova');
   await click('create button');
+  await f.waitForSelector('#traffic-card');
+  if(process.env.GUIDE_SCREEN)await page.screenshot({path:'../labs1.png'});
+  await click('labs-two');
+  assert.equal(await f.locator('#cards button:disabled').count(),6);
+  if(process.env.GUIDE_SCREEN)await page.screenshot({path:'../labs2.png'});
+  await click('labs-one');
+  await click('traffic-card');
   await click('catalog button');
-  await click('pieces');
-  for(const [id,pin] of [[0,'GND'],[1,'U12_4'],[0,'D2'],[1,'U13_4']]) {
-    await f.click('#board-'+id+' .pin-circle[data-pin="'+pin+'"]');
-  }
-  assert.equal(await f.evaluate(()=>state.wires.length),2);
-  await click('btn-verify');
-  await click('btn-verify-close');
-  await click('programa');
+  assert.match(await f.inputValue('#sketch'),/^\s*void setup\(\) \{\s*\}\s*void loop\(\) \{\s*\}\s*$/);
+  assert.equal(await f.evaluate(()=>state.wires.length),4);
+  assert(await f.isHidden('#palette'));
+  const circuit=await f.evaluate(()=>stateSnap());
+  const view=()=>f.evaluate(()=>({...state.view}));
+  const base=await view();
+  await click('guide-plus');
+  assert((await view()).s>base.s);
+  const surface=await f.locator('#pan-surface').boundingBox();
+  const x=surface.x+100,y=surface.y+120;
+  const before=await view();
+  await page.mouse.move(x,y);
+  await page.mouse.down();
+  await page.mouse.move(x+55,y+20,{steps:5});
+  await page.mouse.up();
+  assert(Math.abs((await view()).x-before.x-55)<1);
+  await page.mouse.wheel(0,-100);
+  await f.waitForFunction(s=>state.view.s>s,before.s);
+  await click('guide-fit');
+  assert.deepEqual(await view(),base);
+  await page.setViewportSize({width:800,height:640});
+  await click('guide-expand');
+  await f.waitForFunction(()=>document.querySelector('#canvas').clientWidth===innerWidth);
+  await click('guide-plus');
+  await click('guide-expand');
+  await page.setViewportSize({width:1366,height:768});
+  await click('guide-fit');
+  assert.equal(await f.evaluate(()=>stateSnap()),circuit);
+  console.log('Zoom, pan, fit and expanded view OK');
+  assert(await f.isHidden('#reset-code'));
+  assert(await f.evaluate(()=>!document.querySelector('#sketch').dispatchEvent(new Event('paste',{cancelable:true}))));
+  assert((await f.textContent('#sample')).split('\n').every(row=>!row.trim()||row.includes('//')));
+  if(process.env.GUIDE_SCREEN)await page.screenshot({path:'../inici.png'});
+  const template=await f.inputValue('#sketch');
+  await f.fill('#sketch','#define vermell 2;'+template);
+  await f.waitForSelector('#advice');
+  assert.match(await f.textContent('#advice'),/punt i coma/);
+  await click('advice');
+  assert.equal(await f.evaluate(()=>getSelection().toString()),'#define vermell 2;');
+  await f.fill('#sketch','#define vermell 2 // LED'+template);
+  assert(await f.locator('#numbers .matches').count()>=5);
+  assert(await f.isHidden('#advice'));
+  await f.fill('#sketch','');
+  await f.locator('#sketch').pressSequentially((await f.textContent('#sample')).trim());
+  assert((await f.inputValue('#sketch')).includes('delay(500)'));
   assert(await f.evaluate(()=>!!navigator.serial&&document.featurePolicy.allowsFeature('serial')));
   await f.evaluate(()=>{
     const RealWorker=Worker;
@@ -54,22 +103,46 @@ const assert=require('node:assert/strict');
         }
       }
       postMessage(data) {
-        if(data instanceof Uint8Array) window.simulated=data;
+        if(data.flash) window.simulated=data.flash;
         super.postMessage(data);
       }
     };
   });
+  await click('step');
+  const paused=()=>f.waitForFunction(()=>document.querySelector('#trace-status').textContent.includes('En pausa'));
+  await paused();
+  const next=async()=>{
+    const n=await f.evaluate(()=>events.length);
+    await click('step');
+    await f.waitForFunction(n=>events.length>n && events.at(-1).mode==='paused',n);
+  };
+  await next();
+  await next();
+  console.log('Step',await f.evaluate(()=>events.at(-1)));
+  assert.equal(await f.locator('#components .lit').count(),1);
+  assert.match(await f.textContent('#trace-status'),/Línia 9/);
+  if(process.env.GUIDE_SCREEN)await page.screenshot({path:process.env.GUIDE_SCREEN});
+  await next();
+  await next();
+  assert.equal(await f.locator('#components .lit').count(),0);
+  await click('slow');
+  await f.waitForFunction(()=>events.at(-1).mode==='slow');
+  await click('pause');
+  await paused();
+  await click('restart');
+  await f.waitForFunction(()=>document.querySelector('#trace-status').textContent.includes('Temps real'));
+  await click('stop');
   for (const delay of [500,1000]) {
     const source=(await f.inputValue('#sketch')).replaceAll('delay(500)','delay('+delay+')');
     await f.fill('#sketch',source);
     await simulate();
     await f.waitForFunction(()=>document.querySelector('#virtual').textContent.includes('superada'));
-    const times=await f.evaluate(()=>events.filter(e=>e.mask===4||e.mask===0));
+    const times=await f.evaluate(()=>events.filter((e,i)=>!i||events[i-1].mask!==e.mask));
     const i=times.findIndex(e=>e.mask===4);
     const interval=(times[i+1].cycles-times[i].cycles)/16000;
     console.log('D2',delay,interval);
     assert(Math.abs(interval-delay)<25);
-    await click('reopen');
+    await click('stop');
   }
   await f.evaluate(()=>{
     Object.defineProperty(navigator.serial,'requestPort',{value:async()=>{
@@ -108,33 +181,61 @@ const assert=require('node:assert/strict');
   await click('save-book');
   const file=await (await download).path();
   await click('exit-book');
-  await f.setInputFiles('#book-file',file);
+  const previous=JSON.parse(require('node:fs').readFileSync(file,'utf8'));
+  assert.equal(previous.parts.length,5);
+  previous.parts.pop();
+  await f.setInputFiles('#book-file',{name:'old.thosdruino',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(previous))});
+  await f.waitForSelector('#traffic-card');
+  await click('traffic-card');
   await f.waitForSelector('#catalog .passed');
   await click('resume');
   assert((await f.inputValue('#sketch')).includes('delay(1000)'));
-  assert.equal(await f.evaluate(()=>state.wires.length),2);
+  assert.equal(await f.evaluate(()=>state.wires.length),4);
   assert(await f.isDisabled('#upload'));
   console.log('Notebook restored');
   await simulate();
-  await click('reopen');
+
   await f.fill('#sketch','void setup() {\n  wrong();\n}\nvoid loop(){}');
   assert(await f.isDisabled('#upload'));
   await click('simulate');
   await f.waitForFunction(()=>document.querySelector('#errors').textContent);
   console.log((await f.textContent('#errors')).slice(0,160));
   assert.match(await f.textContent('#errors'),/ino:2/);
+  assert.match(await f.textContent('#advice'),/2 ·/);
   assert(await f.isDisabled('#upload'));
-  for(const index of [1,2,3]) {
+  for(const index of [1,2,3,4]) {
     await f.selectOption('#stage',{index});
-    await click('example');
-    await click('programa');
+    assert.match(await f.inputValue('#sketch'),/^\s*void setup\(\) \{\s*\}\s*void loop\(\) \{\s*\}\s*$/);
+    if(index===2)assert.equal((await f.textContent('#sample')).match(/#define/g).length,3);
+    await f.fill('#sketch',await f.textContent('#sample'));
     await simulate();
     await f.waitForFunction(()=>document.querySelector('#virtual').textContent.includes('superada'));
-    await click('reopen');
+    if(index===4) {
+      const masks=await f.evaluate(()=>events.map(e=>e.mask));
+      for(const value of [132,80,72])assert(masks.includes(value));
+      assert(!masks.some(v=>(v&144)===144));
+      assert.deepEqual(await f.evaluate(()=>[state.components.length,state.wires.length]),[2,7]);
+      assert(await f.evaluate(()=>!state.wires.some(w=>[w.from,w.to].some(e=>e.pin.startsWith('U9_')))));
+      if(process.env.GUIDE_SCREEN)await page.screenshot({path:'../doble.png'});
+    }
+    await click('stop');
+    if(index===2)assert(await f.evaluate(()=>events.some(e=>e.mask===28)));
     console.log('Passed part',index+1);
   }
-  assert.equal(await f.locator('#catalog .passed').count(),4);
-  await click('stop');
+  assert.equal(await f.locator('#catalog .passed').count(),5);
+  await click('from-code');
+  if(process.env.GUIDE_SCREEN)await page.screenshot({path:'../parts.png'});
+  const exportFive=page.waitForEvent('download');
+  await click('save-book');
+  const fifthFile=await (await exportFive).path();
+  await click('exit-book');
+  await f.setInputFiles('#book-file',fifthFile);
+  await f.waitForSelector('#traffic-card');
+  await click('resume');
+  assert.equal(await f.evaluate(()=>state.wires.length),7);
+  assert((await f.inputValue('#sketch')).includes('verdV 7'));
+  await f.selectOption('#stage',{index:0});
+  assert.equal(await f.evaluate(()=>state.wires.length),4);
   console.log(await f.evaluate(async()=>{
     const {lamps,uno}=await import('./lab/circuit.js');
     const check=(v,msg)=>{if(!v)throw Error(msg)};
@@ -163,18 +264,99 @@ const assert=require('node:assert/strict');
     check(!uno(),'unsupported board');
     return 'Circuit checks passed';
   }));
+  await f.fill('#sketch','void setup() {');
+  await page.reload();
+  const recovered=page.frames()[1];
+  await recovered.waitForSelector('#sketch');
+  assert.equal(await recovered.inputValue('#sketch'),'void setup() {');
+  assert.equal(await recovered.evaluate(()=>state.wires.length),4);
+  await recovered.click('#from-code');
+  await recovered.click('#exit-book');
+  await recovered.click('#book-back');
+  await recovered.waitForSelector('#programa');
+  assert(await recovered.evaluate(()=>document.querySelector('#sketch').dispatchEvent(new Event('paste',{cancelable:true}))));
+  console.log('Partial code recovered, free mode restored');
   await page.addInitScript(()=>Object.defineProperty(navigator,'serial',{value:undefined}));
   await page.goto('http://127.0.0.1:8742/thosdruino/index.html');
+  await page.evaluate(async()=>{const {prepare}=await import('./lab/circuit.js');prepare('R',false)});
+  await page.click('#btn-components');
+  const pin='#board-0 .pin-circle[data-pin="D2"]';
+  const hole='#board-1 .pin-circle[data-pin="U13_4"]';
+  await page.click(pin);
+  assert(await page.evaluate(()=>!state.wireMode && state.selectedBoard===0));
+  await page.click(hole);
+  assert(await page.evaluate(()=>!state.wireMode && state.selectedBoard===1 && !state.wires.length));
+  await page.click('#btn-mode');
+  await page.click(pin);
+  assert(await page.evaluate(()=>state.wireMode));
+  await page.click('#btn-components');
+  await page.click(hole);
+  assert(await page.evaluate(()=>!state.wireMode && !state.wires.length));
+  await page.keyboard.press('w');
+  assert.equal(await page.getAttribute('#btn-mode','aria-pressed'),'true');
   await page.click('#programa');
-  await page.click('#example');
-  await page.click('#programa');
+  assert(await page.isVisible('#sketch'));
+  assert(await page.isVisible('#palette'));
+  assert(await page.isHidden('#stage'));
+  assert(await page.evaluate(()=>!document.querySelector('#lab').matches(':modal')));
+  await page.fill('#sketch','const int led = 2;\n\nvoid setup() {\n  pinMode(led, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(led, HIGH);\n  delay(500);\n  digitalWrite(led, LOW);\n  delay(500);\n}');
+  for(const [id,pin] of [[0,'GND'],[1,'U12_4'],[0,'D2'],[1,'U13_4']]) {
+    await page.click('#board-'+id+' .pin-circle[data-pin="'+pin+'"]');
+  }
+  const wirePoint=async()=>page.locator('#wires .wire').first().evaluate(path=>{
+    const pt=path.getPointAtLength(path.getTotalLength()/2).matrixTransform(path.getScreenCTM());
+    return [pt.x,pt.y];
+  });
+  const point=await wirePoint();
+  await page.mouse.click(...point);
+  assert.equal(await page.locator('#wires .chosen').count(),1);
+  await page.keyboard.press('Delete');
+  assert.equal(await page.evaluate(()=>state.wires.length),1);
+  await page.keyboard.press('Control+z');
+  assert.equal(await page.evaluate(()=>state.wires.length),2);
+  await page.mouse.click(...point,{button:'right'});
+  await page.getByText('✕ Esborrar cable',{exact:true}).click();
+  assert.equal(await page.evaluate(()=>state.wires.length),1);
+  await page.click('#btn-undo');
+  await page.click('#btn-components');
+  await page.mouse.click(...point);
+  assert(await page.evaluate(()=>state.selectedWire===null && state.wires.length===2));
+  await page.click('#btn-mode');
+  console.log('Components, Cable, delete, undo OK');
+  await page.click('#btn-verify');
+  await page.click('#btn-verify-close');
+  const projectDownload=page.waitForEvent('download');
+  await page.click('#btn-save');
+  const project=await (await projectDownload).path();
+  const original=await page.inputValue('#sketch');
+  await page.fill('#sketch','other');
+  const picker=page.waitForEvent('filechooser');
+  await page.click('#btn-open');
+  await (await picker).setFiles(project);
+  await page.waitForFunction(source=>document.querySelector('#sketch').value===source,original);
   await page.click('#simulate');
   await page.waitForSelector('.lit');
+  assert(await page.isVisible('#sketch'));
+  assert.match(await page.textContent('#trace-status'),/Línia/);
+  if(process.env.GUIDE_SCREEN)await page.screenshot({path:'../codi.png'});
+  await page.click('#programa');
+  await page.waitForSelector('#running');
   await page.click('#reopen');
+  assert.equal(await page.inputValue('#sketch'),original);
+  assert.equal(await page.evaluate(()=>state.wires.length),2);
   assert(await page.isDisabled('#upload'));
   assert(await page.isVisible('#hex'));
   assert(await page.evaluate(async()=> (await (await fetch(document.querySelector('#hex').href)).text()).trim().endsWith(':00000001FF')));
   console.log('Direct access without serial and HEX OK');
+  await page.click('#stop');
+  legacy=true;
+  await page.click('#simulate');
+  await page.waitForSelector('.lit');
+  assert.match(await page.textContent('#trace-status'),/sense seguiment/);
+  assert(await page.isDisabled('#step'));
+  assert.equal(await page.textContent('#errors'),'');
+  assert(await page.isVisible('#hex'));
+  console.log('Valid HEX without ELF still runs');
   assert.equal(downloads,1);
   assert.deepEqual(errors,[]);
  } finally {await browser.close()}

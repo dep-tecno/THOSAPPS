@@ -1,11 +1,14 @@
+import {catalog} from './catalog.js';
 const $=id=>document.getElementById(id);
 const sessionKey='THOSDRUINO-QUADERN';
+import {prepare} from './circuit.js';
 const empty=()=>({boards:[],components:[],texts:[],wires:[]});
 function validate(book) {
   const check=ok=>{if(!ok) throw Error('Format de quadern no vàlid.')};
-  const index=i=>Number.isInteger(i)&&i>=0&&i<4;
+  const size=book?.parts?.length;
+  const index=i=>Number.isInteger(i)&&i>=0&&i<size;
   check(book?.format===sessionKey && book.version===1 && typeof book.owner==='string' &&
-    typeof book.group==='string' && Array.isArray(book.parts) && book.parts.length===4 &&
+    typeof book.group==='string' && Array.isArray(book.parts) && [4,$('stage').length].includes(size) &&
     index(book.current) && Array.isArray(book.passed) && book.passed.every(index) &&
     new Set(book.passed).size===book.passed.length);
   for(const entry of book.parts) {
@@ -30,6 +33,7 @@ function validate(book) {
       }
     }
   }
+  if(size===4)book.parts.push(null);
   return book;
 }
 function restore(circuit) {
@@ -49,30 +53,36 @@ function restore(circuit) {
 }
 export function notebook({loadPart,open,stop}) {
   const modal=$('book'), stage=$('stage');
+  const showFamilies=catalog();
   let book=null, free, switching=false;
   const capture=()=>({...JSON.parse(stateSnap()),view:{...state.view}});
   function save() {
     if(!book || switching) return;
-    book.parts[book.current]={code:$('sketch').value,circuit:capture()};
+    const previous=book.parts[book.current];
+    book.parts[book.current]={code:$('sketch').value,circuit:previous?.circuit??capture()};
     try {sessionStorage.setItem(sessionKey,JSON.stringify(book))}
     catch {$('storage').textContent='No s’ha pogut desar la sessió. Descarrega el quadern.'}
   }
   function display() {
     $('create').hidden=!!book;
     for(const id of ['active','exit-book','save-book']) $(id).hidden=!book;
+    showFamilies(book?book.passed.length:null);
     $('catalog').replaceChildren();
-    $('notebook').textContent=book?'Quadern � '+book.passed.length+'/4':'Quadern';
+    $('challenge').hidden=!book || !book.passed.includes(book.current);
+    $('next-part').disabled=!book || !book.passed.includes(book.current) || book.current===stage.length-1;
+    $('notebook').textContent=book?'Quadern · '+book.passed.length+'/'+stage.length:'Quadern';
     $('from-code').textContent=$('notebook').textContent;
     if(book) {
       $('identity').textContent=[book.owner,book.group].filter(Boolean).join(' · ');
-      $('total').textContent=book.passed.length+' de 4 parts superades';
+      $('total').textContent=book.passed.length+' de '+stage.length+' parts superades';
       $('meter').value=book.passed.length;
       $('resume').disabled=!book.passed.length;
     }
     Array.from(stage.options).forEach((option,i)=>{
       const button=document.createElement('button');
       const passed=book?.passed.includes(i);
-      button.textContent=(passed?'✓ ':'')+option.textContent;
+      button.textContent=(passed?'✓ ':'')+option.textContent+
+        (i===2 && book?.legacyYellowPassed && !passed?' · Groc anterior superat':'');
       button.classList.toggle('passed',!!passed);
       button.disabled=!book;
       button.onclick=()=>{change(i);modal.close();if(!$('lab').open)open()};
@@ -87,7 +97,11 @@ export function notebook({loadPart,open,stop}) {
     stage.selectedIndex=i;
     const entry=book.parts[i];
     loadPart(entry?.code ?? null);
-    if(entry || initial) restore(entry?.circuit??empty());
+    const double=i===4;
+    if(initial || double!==(state.components.length===2)) {
+      restore(empty());
+      prepare('RYG',true,true,double);
+    }
     switching=false;
     save();
     display();
@@ -95,6 +109,13 @@ export function notebook({loadPart,open,stop}) {
   }
   function activate(next) {
     if(!book) free={circuit:capture(),stage:stage.selectedIndex,code:$('sketch').value};
+    if($('lab').open)$('lab').close();
+    // Older books assessed yellow alone. Keep the saved code and the historical result.
+    if(!next.threeLights && next.passed.includes(2)) {
+      next.legacyYellowPassed=true;
+      next.passed=next.passed.filter(i=>i!==2);
+    }
+    next.threeLights=true;
     book=next;
     document.body.dataset.notebook='active';
     change(book.current,true);
@@ -103,7 +124,7 @@ export function notebook({loadPart,open,stop}) {
     e.preventDefault();
     const owner=$('owner').value.trim();
     if(!owner) return;
-    activate({format:sessionKey,version:1,owner,group:$('group').value.trim(),current:0,parts:Array(4).fill(null),passed:[]});
+    activate({format:sessionKey,version:1,owner,group:$('group').value.trim(),current:0,parts:Array(stage.length).fill(null),passed:[]});
     $('create').reset();
   };
   $('notebook').onclick=$('from-code').onclick=()=>{
@@ -112,10 +133,12 @@ export function notebook({loadPart,open,stop}) {
     $('book-error').textContent='';
     modal.showModal();
   };
+  modal.onclose=()=>{if(book && !$('lab').open)open()};
   $('book-back').onclick=()=>modal.close();
   $('resume').onclick=()=>$('catalog').children[book.passed.at(-1)].click();
   $('exit-book').onclick=()=>{
     if(!confirm('Has desat el quadern? Es tancarà la còpia temporal.'))return;
+    $('lab').close();
     book=null;
     try {sessionStorage.removeItem(sessionKey)} catch {}
     delete document.body.dataset.notebook;
@@ -147,7 +170,7 @@ export function notebook({loadPart,open,stop}) {
   };
   try {
     const saved=sessionStorage.getItem(sessionKey);
-    if(saved) activate(validate(JSON.parse(saved)));
+    if(saved) {activate(validate(JSON.parse(saved)));open()}
   } catch {$('storage').textContent='No s’ha pogut recuperar la sessió. Obre el fitxer del quadern.'}
   window.addEventListener('pagehide',save);
   return {change,save,active:()=>!!book,pass(){

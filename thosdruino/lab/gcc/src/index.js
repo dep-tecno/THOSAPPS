@@ -1,3 +1,4 @@
+// THOSDRUINO 2026-12-15: optional DWARF line info and ELF return for local tracing (AGPL-3.0-only).
 // @silinx/avr-gcc (#5934): an Arduino Uno's or Nano's sketch built to its .hex in the browser or in Node, by Arduino's own
 // avr-gcc 7.3.0 and binutils compiled to WebAssembly (the package's dist/tools/), with Arduino's sysroot (dist/sysroot/) and
 // its AVR core, Wire and SPI precompiled (dist/arduino/). Isomorphic, no dependency: the caller gives the package's files
@@ -83,7 +84,7 @@ export async function createAvrGcc({ read, require }) {
    * bytes), log (the tools' messages, the sketch's files and lines; then arduino-cli's two lines of its sizes, and its
    * "Sketch too big" or "Not enough memory" past the board's), cpp (the .ino made C++) }.
    */
-  async function buildSketch({ files, main = null, board = 'arduino-uno', fcpu = '16000000L' }) {
+  async function buildSketch({ files, trace = false, main = null, board = 'arduino-uno', fcpu = '16000000L' }) {
     if (!BOARDS[board]) throw new Error(`@silinx/avr-gcc: no board '${board}' (${Object.keys(BOARDS).join(', ')})`);
     const names = Object.keys(files).sort();
     const inos = names.filter((n) => /\.ino$/.test(n));
@@ -102,7 +103,7 @@ export async function createAvrGcc({ read, require }) {
     const objs = [];
     for (const src of sources) {
       const obj = `${src.replace(/[^\w.-]/g, '_')}.o`;
-      const r = await compile(src, obj, work, { board, fcpu });
+      const r = await compile(src, obj, work, { board, fcpu, extra: trace ? ['-gdwarf-2'] : [] });
       log += r.log; work = r.work;
       if (!r.ok) return { ok: false, hex: null, size: 0, log, cpp: cpp?.cpp ?? null };
       objs.push(obj);
@@ -117,6 +118,9 @@ export async function createAvrGcc({ read, require }) {
       work = r.work;
       if (r.code !== 0) return { ok: false, hex: null, size: 0, log, cpp: cpp?.cpp ?? null };
     }
+    if (!work['sketch.elf']?.byteLength || !work['sketch.hex']?.byteLength) {
+      return { ok:false, hex:null, size:0, log:log || 'La compilació no ha generat el programa complet. Torna a provar-ho.' };
+    }
     const hex = new TextDecoder().decode(work['sketch.hex']);
     // (the sizes arduino-cli checks after the link, its words: the flash's upload, the RAM's static data)
     const size = hexSize(hex), data = dataSize(work['sketch.elf']), b = BOARDS[board];
@@ -124,7 +128,7 @@ export async function createAvrGcc({ read, require }) {
       + `Global variables use ${data} bytes (${Math.round((100 * data) / b.ram)}%) of dynamic memory, leaving ${b.ram - data} bytes for local variables. Maximum is ${b.ram} bytes.\n`;
     if (size > b.flash) return { ok: false, hex: null, size, log: `${log}Sketch too big: ${size} bytes, the most ${board} takes is ${b.flash}\n`, cpp: cpp?.cpp ?? null };
     if (data > b.ram) return { ok: false, hex: null, size, log: `${log}Not enough memory: ${data} bytes of static data, ${board} has ${b.ram}\n`, cpp: cpp?.cpp ?? null };
-    return { ok: true, hex, size, data, log, cpp: cpp?.cpp ?? null };
+    return { ok: true, hex, size, data, elf: trace ? work['sketch.elf'] : undefined, log, cpp: cpp?.cpp ?? null };
   }
   return { buildSketch, compile, run, manifest, core: ARDUINO_CORE, tools: TOOLS };
 }

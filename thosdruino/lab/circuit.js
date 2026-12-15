@@ -54,26 +54,39 @@ export function lamps(board) {
   return result;
 }
 
-export function prepare(channels, wired) {
-  if ((state.boards.length||state.components.length||state.texts.length||state.wires.length) &&
-      !confirm('Vols substituir el muntatge actual? PodrÃ s recuperar-lo amb Desfer. El codi es conserva.')) return false;
+export function prepare(channels, wired, guided=false, double=false) {
+  if (!guided && (state.boards.length||state.components.length||state.texts.length||state.wires.length) &&
+      !confirm('Vols substituir el muntatge actual? Podràs recuperar-lo amb Desfer. El codi es conserva.')) return false;
   cancelWire();
   select(null);
   const board={id:state.boardId++,type:'uno',x:0,y:245};
   const proto={id:state.boardId++,type:'proto400',x:16,y:52};
   state.boards=[board,proto];
   state.texts=[];
-  state.components=[{id:state.compId++,type:'traffic-light',x:120,y:9,
-    mount:{boardId:proto.id,rotation:0,holes:[12,13,14,15].map(i=>'U'+i+'_0')}}];
+  const road=double?19:12, walk=7;
+  const moduleAt=col=>({id:state.compId++,type:'traffic-light',x:26.5+8*col,y:9,
+    mount:{boardId:proto.id,rotation:0,holes:[0,1,2,3].map(i=>'U'+(col+i)+'_0')}});
+  state.components=[moduleAt(road)];
+  if(double)state.components.push(moduleAt(walk));
   state.wires=[];
   if(wired) ['GND',...channels].forEach(ch=>{
     const i=['GND','R','Y','G'].indexOf(ch);
     state.wires.push({id:state.wireId++,color:['#111827','#ef4444','#eab308','#16a34a'][i],
       from:{kind:'board',id:board.id,pin:['GND','D2','~D3','D4'][i]},
-      to:{kind:'board',id:proto.id,pin:'U'+(12+i)+'_4'},points:[]});
+      to:{kind:'board',id:proto.id,pin:'U'+(road+i)+'_4'},points:[]});
   });
+  if(double && wired) {
+    // Bridge the two ground columns. The pedestrian module's Y terminal stays open.
+    const hole=(col,row)=>({kind:'board',id:proto.id,pin:'U'+col+'_'+row});
+    state.wires[0].to=hole(walk,4);
+    state.wires.push(
+      {id:state.wireId++,color:'#111827',from:hole(walk,2),to:hole(road,2),points:[]},
+      {id:state.wireId++,color:'#ef4444',from:{kind:'board',id:board.id,pin:'~D6'},to:hole(walk+1,4),points:[]},
+      {id:state.wireId++,color:'#16a34a',from:{kind:'board',id:board.id,pin:'D7'},to:hole(walk+3,4),points:[]}
+    );
+  }
   const {width,height}=document.getElementById('canvas').getBoundingClientRect();
-  const scale=Math.min(width/340,(height-75)/490);
+  const scale=Math.max(.1,Math.min(width/340,(height-75)/490));
   state.view={x:(width-300*scale)/2,y:10,s:scale};
   setMode(wired?'move':'wire');
   updateView();

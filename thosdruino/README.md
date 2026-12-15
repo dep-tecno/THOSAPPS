@@ -2,17 +2,43 @@
 
 Obriu [l’entrada](../thosdruino.html) o [l’aplicació directa](index.html) en Chrome d’escriptori, per HTTPS o amb un servidor estàtic a localhost. Els mòduls i els Workers necessiten aquest origen. Per provar-ho des de l’arrel del repositori podeu usar `python -m http.server 8742 --bind 127.0.0.1` i obrir http://127.0.0.1:8742/thosdruino.html. No hi ha cap servei de compilació.
 
+## Codi del muntatge lliure
+
+**Components** permet moure les peces i plaques. Només **Cable** permet traçar connexions i seleccionar cables. Canvieu de mode amb W. Feu servir Supr o el menú del botó dret per eliminar el cable seleccionat i Ctrl+Z per desfer.
+
+**Codi** obre o tanca el panell integrat sense sortir del llenç. Mentre escriviu, podeu continuar col·locant peces i connectant cables. També podeu enganxar text. El programa es desa localment i viatja amb el JSON del circuit. Els fitxers antics sense codi continuen sent vàlids. El muntatge lliure no avalua cap pràctica.
+
 ## A l’aula
 
-1. A **Quadern**, creeu un quadern amb nom o àlies i grup opcional, o obriu un fitxer .thosdruino. Trieu LABS I i la primera part. LABS II queda reservat.
-2. Prepareu les peces sense cables, feu servir el vostre muntatge o consulteu l’exemple. El semàfor del laboratori és el mòdul amb limitació de corrent incorporada i massa comuna. Connecteu GND, R a D2, Y a D3 i G a D4 segons la part. Amb un LED discret cal resistència en sèrie.
-3. A **Programa**, editeu el codi i premeu **Simula**. La finestra es recull. Observeu el circuit, torneu al codi o atureu-lo. Les parts 1 i 3 accepten parpelleigs amb fases de 100 a 3.000 ms. La 2 demana alternança cada segon i la 4 demana vermell, verd i groc durant 3, 3 i 1 segons, amb un marge del 10 %. Es comprova un cicle complet al mòdul connectat als pins indicats. L’exemple també permet assolir la marca. És un registre de pràctica editable, sense autenticació.
+1. A **Quadern**, creeu un quadern amb nom o àlies i grup opcional, o obriu un fitxer .thosdruino. Trieu LABS I, la targeta El semàfor i la primera part. Les altres targetes de LABS I i LABS II agrupen el material per afinitat i queden marcades com a pròximes. Només compten per al progrés les parts disponibles.
+2. El quadern mostra el circuit del semàfor preparat i bloquejat. Arrossegueu per desplaçar el circuit, useu la roda, dos dits o els botons + i − per canviar el zoom i premeu **Enquadra** per centrar-lo. **Amplia** dona tota la pantalla al circuit. Torneu amb **Torna al codi** o Esc. Amb el focus al circuit, també funcionen les fletxes, +, − i 0. El mòdul del laboratori incorpora limitació de corrent i té massa comuna. Reproduïu físicament les connexions GND, R a D2, Y a D3 i G a D4. Al mode lliure es poden continuar dibuixant circuits i fent servir un LED discret amb resistència.
+3. Escriviu el codi a **El meu programa**. Cada línia de l’exemple inclou una explicació amb `//`. Els comentaris són opcionals. En mode guiat s’impedeixen la còpia directa de l’exemple i l’enganxat a l’editor. El quadern admet el desament de codi incomplet. **Simula** executa a velocitat normal. **Lent** afegeix una pausa de lectura. **Pas a pas** atura l’Uno abans de la línia marcada i avança fins a la següent. També podeu fer pausa, continuar, reiniciar i aturar. La primera part fa parpellejar el LED vermell, la segona alterna el vermell i el verd, la tercera encén i apaga alhora els tres LEDs la quarta regula el semàfor i la cinquena coordina cotxes i vianants. Les parts 1 i 3 accepten parpelleigs amb fases de 100 a 3.000 ms. La 2 demana alternança cada segon i la 4 demana vermell, verd i groc durant 3, 3 i 1 segons, amb un marge del 10 %. Es comprova un cicle complet al mòdul connectat als pins indicats. Un cop superada la part, es mostra un repte opcional sense puntuació. És un registre de pràctica editable, sense autenticació.
 4. Si el programa s’ha simulat, **Carrega a l’Arduino** obre el selector. Trieu només l’Uno R3 del laboratori. La càrrega substitueix el programa anterior de la placa. Cap comprovació de programari certifica el muntatge físic. Una edició invalida el binari. Si falta Web Serial podeu descarregar el HEX.
-5. Cada part conserva codi i circuit propis. La primera vegada que es visita una altra part s’aprofita el muntatge actual. **Desa el quadern** descarrega totes les parts i el progrés. La còpia automàtica del quadern dura la sessió de la pestanya. Tanqueu el quadern en ordinadors compartits. En mode lliure es mantenen el JSON de circuit, el desament local original i el codi local per part. Els fitxers no desen cap binari ni autorització de port.
+5. Cada part nova comença amb les funcions setup() i loop() preparades. El quadern conserva el codi de cada part i comparteix el muntatge guiat entre les quatre primeres parts. A la cinquena s’afegeix el segon mòdul. Els circuits antics es conserven al fitxer del quadern. **Desa el quadern** descarrega totes les parts i el progrés. La còpia automàtica del quadern dura la sessió de la pestanya. Tanqueu el quadern en ordinadors compartits. En mode lliure es mantenen el JSON de circuit, el desament local original i el codi local per part. Els fitxers no desen cap binari ni autorització de port.
+
+## 5 · Semàfor doble (cotxes i vianants)
+
+A LABS I, obriu la targeta El semàfor i trieu la cinquena part. Els dos mòduls comparteixen GND. A la dreta, connecteu R, Y i G dels cotxes a D2, D3 i D4. A l’esquerra, connecteu R i G dels vianants a D6 i D7 i deixeu lliure Y. La V final dels noms vermellV i verdV significa vianants.
+
+| Temps | Cotxes | Vianants |
+|---|---|---|
+| 3 s | Vermell | Verd |
+| 3 s | Verd | Vermell |
+| 1 s | Groc | Vermell |
+
+El quadern admet fitxers anteriors amb quatre parts i hi afegeix la cinquena pendent.
+
+## Correcció del codi
+
+Els exemples associen noms als pins amb `#define vermell 2` sense punt i coma. El verd indica que una instrucció coincideix amb una de l’exemple, ignorant els comentaris de línia i les diferències habituals d’espaiat. Es poden escriure alternatives vàlides. El blau indica l’execució. El vermell destaca un possible error. Premeu la pista per seleccionar la línia que cal revisar. Les pistes no modifiquen el text i no substitueixen la compilació ni l’avaluació de la seqüència.
+
+En obrir un quadern antic es conserva el codi de la tercera part i queda indicat si s’havia superat la versió només amb el groc. El nou objectiu dels tres LEDs es comprova per separat.
 
 ## Implementació i proves
 
 El Worker de compilació rep el text de l’únic .ino i compila al navegador. El primer cop descarrega el paquet fixat de 9,8 MB des de registry.npmjs.org amb un GET sense credencials, referent ni dades del programa. Verifica SHA-256 i el desa a Cache Storage quan està disponible. Si es buida la memòria cau, cal tornar a tenir accés al registre. El HEX validat genera una sola imatge de memòria. El Worker d’AVR8js en rep una còpia i mostra les sortides a 16 MHz, amb mostreig visual aproximat de 4 ms. L’emulació pot alentir-se en ordinadors poc potents. El model comprova unions de protoboard, polaritat, una resistència per al LED discret i GND. No calcula intensitats. Es mantenen les altres plaques per dibuixar.
+
+El controlador de compilació incorpora una opció de depuració per al quadern. El Worker extreu les adreces de les línies del fitxer ELF amb DWARF 2, abans de descartar-lo. AVR8js relaciona el comptador de programa amb les línies de l’alumne. Amb l’optimització del compilador, diverses línies poden compartir adreça o no generar instruccions. Les biblioteques no es recorren pas a pas. El temps que mostra el seguiment correspon als cicles virtuals.
 
 Web Serial usa STK500v1 a 115200 baud, comprova la signatura ATmega328P, escriu pàgines de 128 bytes, rellegeix i compara abans de sortir del bootloader. La signatura identifica el xip. Cal seleccionar la placa correcta.
 

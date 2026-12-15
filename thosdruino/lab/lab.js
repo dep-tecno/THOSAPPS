@@ -1,25 +1,108 @@
+import {feedback} from './feedback.js';
+import {navigation} from './navigation.js';
 import {notebook} from './book.js';
-import {uno,lamps,prepare} from './circuit.js';
+import {uno,lamps} from './circuit.js';
 import {decodeHex,upload} from './uno.js';
 
 const $=id=>document.getElementById(id);
 const dialog=$('lab'), editor=$('sketch'), stage=$('stage');
 const parts=[
   ['R','Fes parpellejar el vermell. Canvia els dos temps de 500 a 1000 ms. Què observes?', [['R',500],['',500]]],
-  ['RG','Alterna el vermell i el verd cada segon. Conserva el cable del vermell i afegeix el verd.', [['R',1000],['G',1000]]],
-  ['Y','Afegeix el groc i fes-lo parpellejar. Pots deixar el vermell i el verd connectats.', [['Y',500],['',500]]],
-  ['RYG','Programa un cicle de semàfor. Vermell durant 3 s, verd durant 3 s i groc durant 1 s.', [['R',3000],['G',3000],['Y',1000]]]
+  ['RG','Alterna el vermell i el verd cada segon. Quan un s’encén, l’altre s’apaga.', [['R',1000],['G',1000]]],
+  ['RGY','Fes que els tres LEDs s’encenguin i s’apaguin alhora cada mig segon.', [['RGY',500],['',500]]],
+  ['RYG','Programa un cicle de semàfor. Vermell durant 3 s, verd durant 3 s i groc durant 1 s.', [['R',3000],['G',3000],['Y',1000]]],
+  ['RYGPV','Esquerra · vianants. Dreta · cotxes. Els vianants passen 3 s amb els cotxes en vermell. Després, els cotxes tenen 3 s de verd i 1 s de groc.', [['RV',3000],['GP',3000],['YP',1000]]]
 ];
-const names={R:'vermell',Y:'groc',G:'verd'}, pins={R:2,Y:3,G:4};
-function starter() {
+const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:3,G:4,P:6,V:7};
+function starter(explain=false) {
   const [channels,,steps]=parts[stage.selectedIndex];
-  const each=fn=>[...channels].map(fn).join('\n');
-  return each(c=>'const int '+names[c]+' = '+pins[c]+';')+
-    '\n\nvoid setup() {\n'+each(c=>'  pinMode('+names[c]+', OUTPUT);')+'\n}\n\nvoid loop() {\n'+
-    steps.map(([on,ms])=>each(c=>'  digitalWrite('+names[c]+', '+(on===c?'HIGH':'LOW')+');')+
-      '\n  delay('+ms+');').join('\n\n')+'\n}\n';
+  const rows=[];
+  const add=(code,note)=>rows.push(explain ? code+' // '+note : code);
+  const descriptions={R:'Vermell cotxes',Y:'Groc cotxes',G:'Verd cotxes',P:'Vermell vianants',V:'Verd vianants'};
+  const double=channels.includes('P');
+  for(const c of channels)add('#define '+names[c]+' '+pins[c],double?descriptions[c]:'Pin del LED '+names[c]);
+  rows.push('');
+  add('void setup() {','S’executa una vegada');
+  for(const c of channels) add('  pinMode('+names[c]+', OUTPUT);','D'+pins[c]+' és una sortida');
+  add('}', 'Fi de la configuració');
+  rows.push('');
+  add('void loop() {','Es repeteix contínuament');
+  steps.forEach(([on,ms],i)=>{
+    if(i)rows.push('');
+    // Turn the previous green off before allowing the other group to cross.
+    const writes=double?['YRPV','VPRG','GY'][i]:channels;
+    for(const c of writes) {
+      const high=on.includes(c);
+      add('  digitalWrite('+names[c]+', '+(high?'HIGH':'LOW')+');',double ? (high?'Encén ':'Apaga ')+({R:'vermell',Y:'groc',G:'verd',P:'vermell V',V:'verd V'})[c] : (high?'Encén':'Apaga')+' el '+names[c]);
+    }
+    const wait=ms===500?'mig segon':ms===1000?'un segon':(ms/1000)+' segons';
+    add('  delay('+ms+');','Espera '+wait);
+  });
+  add('}', 'Torna a començar el bucle');
+  return rows.join('\n')+'\n';
 }
-const key=()=> 'thosdruino.01.code.'+stage.selectedIndex;
+const guided=()=>!!document.body.dataset.notebook;
+let runMode='run', hasLines=false;
+function reference() {
+  $('sample').replaceChildren();
+  for(const line of starter(true).trimEnd().split('\n')) {
+    if(!line) {
+      $('sample').append('\n');
+      continue;
+    }
+    const pos=line.indexOf('//');
+    const note=document.createElement('span');
+    note.className='comment';
+    note.textContent=line.slice(pos);
+    $('sample').append(line.slice(0,pos),note,'\n');
+  }
+  $('sample').scrollTop=0;
+}
+const review=feedback(editor,$('numbers'),$('advice'));
+function numbers() {
+  review.update(guided()?starter():'');
+}
+editor.onscroll=()=>{$('numbers').scrollTop=editor.scrollTop};
+function manual(e) {
+  if(!guided())return;
+  e.preventDefault();
+  $('trace-status').textContent='Escriu el codi amb el teclat.';
+}
+for(const type of ['paste','drop','dragover'])editor.addEventListener(type,manual);
+editor.addEventListener('beforeinput',e=>{
+  if(['insertFromPaste','insertFromDrop','insertFromPasteAsQuotation'].includes(e.inputType))manual(e);
+});
+for(const type of ['copy','dragstart','contextmenu','selectstart'])$('sample').addEventListener(type,manual);
+function mark(line=0) {
+  const box=$('codebox');
+  box.classList.toggle('tracing',!!line);
+  if(!line)return;
+  const y=12+(line-1)*22;
+  box.style.setProperty('--mark',y+'px');
+  if(y<editor.scrollTop || y+24>editor.scrollTop+editor.clientHeight)editor.scrollTop=y-editor.clientHeight/2;
+}
+function fit() {
+  if(!guided())return;
+  const {width,height}=$('canvas').getBoundingClientRect();
+  const area=height-$('guide-nav').offsetHeight-14;
+  const scale=Math.max(.2,Math.min((width-20)/310,(area-8)/480));
+  state.view={s:scale,x:(width-300*scale)/2,y:(area-475*scale)/2};
+  updateView();
+}
+navigation(fit);
+new ResizeObserver(fit).observe($('canvas-wrap'));
+const freeKey='thosdruino.free.code';
+const template='\n\nvoid setup() {\n  \n}\n\nvoid loop() {\n  \n}\n';
+const blank='void setup() {\n  // Configura els pins\n}\n\nvoid loop() {\n  // Escriu les ordres\n}\n';
+function fitFree() {
+  const {width,height}=$('canvas').getBoundingClientRect();
+  const box=$('world').getBBox();
+  if(!width||!height||!box.width||!box.height)return;
+  const s=Math.min(state.view.s,(width-24)/box.width,(height-24)/box.height);
+  if(s<=0)return;
+  state.view={s,x:width/2-(box.x+box.width/2)*s,y:height/2-(box.y+box.height/2)*s};
+  updateView();
+}
 function storage(fn) {
   try {return fn()} catch { $('storage').textContent='No s’ha pogut accedir al desament local.' }
 }
@@ -27,10 +110,24 @@ let artifact, compiler, emulator, timer, busy=false, mask=0, seen=0, paths=[];
 const serial=!!navigator.serial && (document.featurePolicy?.allowsFeature('serial')??true);
 const idleUSB=serial?'USB · Sense carregar. Simula abans de carregar.':'USB no disponible. Usa Chrome d’escriptori amb HTTPS o descarrega el HEX després de simular.';
 function controls() {
-  $('simulate').disabled=!!compiler || busy || !uno();
+  const locked=!!compiler || busy || !uno() || !editor.value.trim();
+  $('simulate').disabled=locked;
+  $('from-code').disabled=busy;
+  $('pause').disabled=!emulator || busy;
+  $('pause').textContent=runMode==='paused'?'Continua':'Pausa';
+  $('restart').disabled=!artifact || busy;
+  for(const id of ['step','slow'])$(id).disabled=locked || (!!emulator&&!hasLines);
+  $('slow').setAttribute('aria-pressed',runMode==='slow'&&!!emulator?'true':'false');
   $('stop').disabled=busy || !(compiler||emulator);
   $('upload').disabled=busy || !serial || !artifact;
-  for(const id of ['stage','reset-code','pieces','example','back','keep','sketch']) $(id).disabled=busy;
+  for(const id of ['stage','reset-code','back','sketch','programa','notebook']) $(id).disabled=busy;
+  $('programa').setAttribute('aria-expanded',String(!guided()&&dialog.open));
+  if(!guided()) {
+    $('canvas-wrap').inert=busy;
+    $('tb-center').inert=busy;
+    $('palette').inert=busy;
+    $('props').inert=busy;
+  }
   $('direct').hidden=busy || top===window;
   $('running').hidden=!emulator || dialog.open;
 }
@@ -42,6 +139,10 @@ function stop() {
     worker.terminate();
   }
   compiler=emulator=null;
+  mark();
+  $('trace-status').textContent='';
+  runMode='run';
+  hasLines=false;
   $('components').classList.remove('simulating');
   $('components').querySelectorAll('.lit').forEach(el=>el.classList.remove('lit'));
   $('virtual').textContent='Circuit virtual · Aturat';
@@ -56,37 +157,66 @@ function invalidate() {
   $('errors').textContent='';
   $('usb').textContent=idleUSB;
   stop();
-  if(!uno()) $('virtual').textContent='Prepara les peces o afegeix un únic Arduino Uno R3 al llenç.';
+  if(!uno()) $('virtual').textContent='Per simular, afegeix un únic Arduino Uno R3 al llenç.';
 }
 function loadPart(code) {
   const [channels,goal]=parts[stage.selectedIndex];
   $('goal').textContent=goal;
-  $('pins').textContent='GND → GND\n'+[...channels].map(c=>'D'+pins[c]+'  → '+c+' · '+names[c]).join('\n');
-  editor.value=(code===undefined ? storage(()=>localStorage.getItem(key())) : code)??starter();
+  const double=guided() && stage.selectedIndex===4;
+  $('pedestrian-pins').hidden=!double;
+  $('guide-board').querySelector('strong').textContent=double?'05 · Semàfor doble':'01 · El semàfor';
+  $('lab-title').textContent=guided()?'El semàfor':'Codi del muntatge';
+  $('hex').download=guided()?'semafor-uno.hex':'muntatge-uno.hex';
+  editor.value=guided()?(code??template):(code??storage(()=>localStorage.getItem(freeKey)??localStorage.getItem('thosdruino.01.code.'+stage.selectedIndex))??blank);
+  $('lab').querySelector('label[for=sketch]').textContent=guided()?'El meu programa':'muntatge.ino';
+  $('extra').textContent=[
+    'Deixa el vermell encès 2 segons i apagat mig segon.',
+    'Fes que el verd duri el doble que el vermell.',
+    'Fes dues pampallugues ràpides i una pausa llarga.',
+    'Abans de passar al groc, fes parpellejar el verd tres vegades.',
+    'Fes parpellejar el verd dels vianants abans que tornin a passar els cotxes.'
+  ][stage.selectedIndex];
+  $('extra').parentElement.open=false;
+  editor.placeholder=guided()?'Escriu aquí el codi de l’exemple…':'';
+  editor.setSelectionRange(0,0);
+  editor.scrollTop=editor.scrollLeft=0;
+  reference();
+  numbers();
   invalidate();
 }
 function open() {
-  dialog.showModal();
+  if(!dialog.open) {
+    (guided()?document.body:$('app')).append(dialog);
+    dialog.show();
+    if(guided())fit();
+    else fitFree();
+  }
+  numbers();
+  editor.focus();
   controls();
 }
-$('programa').onclick=$('reopen').onclick=open;
+$('programa').onclick=()=>dialog.open?dialog.close():open();
+$('reopen').onclick=open;
 dialog.onclose=controls;
 dialog.oncancel=e=>{if(busy)e.preventDefault()};
-$('back').onclick=$('keep').onclick=()=>dialog.close();
+$('back').onclick=()=>dialog.close();
 $('stop').onclick=$('halt').onclick=stop;
-$('pieces').onclick=$('example').onclick=e=>{
-  if(prepare(parts[stage.selectedIndex][0],e.target.id==='example')) dialog.close();
-};
 editor.oninput=()=>{
+  numbers();
   invalidate();
   if(book.active())return book.save();
-  storage(()=>localStorage.setItem(key(),editor.value));
+  storage(()=>localStorage.setItem(freeKey,editor.value));
 };
 $('reset-code').onclick=()=>{
-  if(confirm('Vols substituir el codi d’aquesta part pel codi inicial?')) {
-    editor.value=starter();
+  if(confirm('Vols substituir el codi actual per un programa buit?')) {
+    editor.value=blank;
     editor.oninput();
   }
+};
+$('next-part').onclick=()=>{
+  if(busy||stage.selectedIndex>=parts.length-1)return;
+  book.change(stage.selectedIndex+1);
+  editor.focus();
 };
 stage.onchange=()=>{
   if(book.change(stage.selectedIndex))return;
@@ -105,10 +235,11 @@ window.addEventListener('circuitchange',()=>{
 let passed=false;
 function assess(index) {
   const [channels,,steps]=parts[index];
-  const lights=paths.filter(p=>channels.includes(p.channel) && p.label==='D'+pins[p.channel]);
-  const module=lights[0]?.component;
-  if(!module || ![...channels].every(c=>lights.some(p=>p.channel===c && p.component===module)))return ()=>{};
-  const connected=paths.filter(p=>p.component===module);
+  const [road,walk]=state.components;
+  const connected=paths.map(p=>({...p,channel:p.component===walk?({R:'P',G:'V'})[p.channel]:p.channel}))
+    .sort((a,b)=>'RGYPV'.indexOf(a.channel)-'RGYPV'.indexOf(b.channel));
+  if(![...channels].every(c=>connected.some(p=>p.channel===c && p.label==='D'+pins[c] &&
+    p.component===('PV'.includes(c)?walk:road))))return ()=>{};
   let current='', start=0, step=0;
   return cycles=>{
     const next=connected.filter(p=>mask&p.bit).map(p=>p.channel).join('');
@@ -160,12 +291,22 @@ function fail(message) {
   $('errors').textContent=message;
   if(!dialog.open) open();
 }
-$('simulate').onclick=()=>{
+function command(mode) {
+  if(!emulator)return simulate(mode);
+  emulator.postMessage(mode);
+}
+$('simulate').onclick=()=>emulator?command('run'):simulate('run');
+$('step').onclick=()=>command('step');
+$('slow').onclick=()=>command('slow');
+$('pause').onclick=()=>command(runMode==='paused'?'run':'paused');
+$('restart').onclick=()=>simulate('run');
+function simulate(mode) {
   invalidate();
   const source=editor.value, board=uno();
   if(!board) return;
   try {
-    compiler=new Worker(new URL('./compiler.js',import.meta.url),{type:'module'});
+    runMode=mode;
+    compiler=new Worker(new URL('./compiler.js?v=uno-20261215-2',import.meta.url),{type:'module'});
     $('build').textContent='Compilant al dispositiu… El primer cop es baixa AVR-GCC (9,8 MB).';
     controls();
     timer=setTimeout(()=>fail('Temps de compilació exhaurit.'),90000);
@@ -173,21 +314,26 @@ $('simulate').onclick=()=>{
     compiler.onmessage=({data})=>{
       if(data.error) {
         fail(data.error);
+        review.diagnostic(data.error);
         $('build').textContent='No compila';
         return;
       }
       try {
         const image=decodeHex(data.hex);
+        $('advice').hidden=true;
         compiler.terminate();
         compiler=null;
         $('build').textContent='Compila · '+image.size+' bytes';
         paths=lamps(board);
         seen=0;
         passed=false;
-        const check=assess(stage.selectedIndex);
-        emulator=new Worker(new URL('./simulator.js',import.meta.url),{type:'module'});
+        const check=guided()?assess(stage.selectedIndex):()=>{};
+        emulator=new Worker(new URL('./simulator.js?v=uno-20261215-2',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
-        emulator.onmessage=({data:{mask:value,cycles}})=>{
+        emulator.onmessage=({data:{mask:value,cycles,line,mode:currentMode,trace,error}})=>{
+          if(error)return fail(error);
+          runMode=currentMode;
+          hasLines=!!trace;
           if(!artifact) {
             clearTimeout(timer);
             artifact={source,board,image};
@@ -195,17 +341,24 @@ $('simulate').onclick=()=>{
             $('hex').hidden=false;
             $('usb').textContent=serial?'USB · A punt per carregar':idleUSB;
             $('components').classList.add('simulating');
-            dialog.close();
-            controls();
+
+          }
+          controls();
+          if(dialog.open) {
+            mark(line);
+            const status={paused:'En pausa',run:'Temps real',slow:'Lent',step:'Avançant'};
+            $('trace-status').textContent=trace ?
+              (line?'Línia '+line+' · ':'')+status[runMode]+' · '+Math.round(cycles/16000)+' ms':
+              'Simulació activa sense seguiment de línies. Recarrega la pàgina per tornar-ho a provar.';
           }
           mask=value;
           check(cycles);
           paint();
         };
-        emulator.postMessage(image.flash);
+        emulator.postMessage({flash:image.flash,lines:data.lines,mode});
       } catch(e) {fail(e.message)}
     };
-    compiler.postMessage(source);
+    compiler.postMessage({source,trace:true,guided:guided()});
   } catch(e) {fail(e.message)}
 };
 $('upload').onclick=async()=>{
