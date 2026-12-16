@@ -1,11 +1,11 @@
 import {switches,firstButton,familyOf,buttonCode,checkButtons} from './buttons.js';
 import {bindInputs} from './press.js';
 import {music,firstSound,soundCode,checkMusic} from './music.js';
-import {play,enableSound,describe} from './audio.js?v=uno-20261216-3';
-import {feedback} from './feedback.js?v=uno-20261216-2';
+import {play,enableSound,describe} from './audio.js?v=uno-20261216-4';
+import {feedback} from './feedback.js?v=uno-20261216-4';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-2';
-import {uno,lamps} from './circuit.js?v=uno-20261216-2';
+import {notebook} from './book.js?v=uno-20261216-4';
+import {uno,lamps} from './circuit.js?v=uno-20261216-4';
 import {decodeHex,upload} from './uno.js';
 
 const $=id=>document.getElementById(id);
@@ -76,7 +76,7 @@ editor.onscroll=()=>{$('numbers').scrollTop=editor.scrollTop};
 function manual(e) {
   if(!guided())return;
   e.preventDefault();
-  $('trace-status').textContent='Escriu el codi amb el teclat.';
+  status('trace','','','Escriu el codi amb el teclat.');
 }
 for(const type of ['paste','drop','dragover'])editor.addEventListener(type,manual);
 editor.addEventListener('beforeinput',e=>{
@@ -121,15 +121,45 @@ let buzzers=[],pitch=0;
 let artifact, compiler, emulator, timer, busy=false, mask=0, seen=0, paths=[];
 const serial=!!navigator.serial && (document.featurePolicy?.allowsFeature('serial')??true);
 const idleUSB=serial?'USB · Sense carregar. Simula abans de carregar.':'USB no disponible. Usa Chrome d’escriptori amb HTTPS o descarrega el HEX després de simular.';
+function status(key,brief,detail='',note='',tone=''){
+  const badge=$(key+'-brief');
+  if(badge.textContent!==brief)badge.textContent=brief;
+  if(badge.dataset.tone!==tone)badge.dataset.tone=tone;
+  const full=$(key==='trace'?'trace-status':key);
+  if(full.textContent!==detail)full.textContent=detail;
+  const hint=$(key+'-note');
+  if(hint.textContent!==note)hint.textContent=note;
+}
+function expandCode(expanded){
+  dialog.classList.toggle('code-large',expanded);
+  const button=$('expand-code');
+  button.setAttribute('aria-expanded',String(expanded));
+  button.title=expanded?'Torna a la vista anterior (Esc)':'Amplia el codi';
+  button.setAttribute('aria-label',button.title);
+  if(dialog.open)editor.focus({preventScroll:true});
+}
+$('expand-code').onclick=()=>expandCode(!dialog.classList.contains('code-large'));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && dialog.classList.contains('code-large') &&
+     !document.querySelector(':popover-open,dialog:modal')){
+    e.preventDefault();
+    expandCode(false);
+  }
+});
 function controls() {
   const locked=!!compiler || busy || !uno() || !editor.value.trim();
   $('simulate').disabled=locked;
   $('from-code').disabled=busy;
-  $('pause').disabled=!emulator || busy;
-  $('pause').textContent=runMode==='paused'?'Continua':'Pausa';
+  const toggle=$('simulate'), running=emulator && runMode==='run';
+  const label=running?'Pausa':'Simula';
+  if(toggle.title!==label){
+    toggle.title=label;
+    toggle.setAttribute('aria-label',label);
+    toggle.querySelector('span').textContent=label;
+    toggle.querySelector('path').setAttribute('d',running?'M8 5V19M16 5V19':'M6 4L19 12L6 20Z');
+  }
   $('restart').disabled=!artifact || busy;
-  for(const id of ['step','slow'])$(id).disabled=locked || (!!emulator&&!hasLines);
-  $('slow').setAttribute('aria-pressed',runMode==='slow'&&!!emulator?'true':'false');
+  $('step').disabled=locked || (!!emulator&&!hasLines);
   $('stop').disabled=busy || !(compiler||emulator);
   $('upload').disabled=busy || !serial || !artifact;
   for(const id of ['stage','reset-code','back','sketch','programa','notebook']) $(id).disabled=busy;
@@ -159,13 +189,13 @@ function stop() {
   $('pitch').textContent='Silenci';
   document.querySelectorAll('#components .sounding').forEach(el=>el.classList.remove('sounding'));
   mark();
-  $('trace-status').textContent='';
+  status('trace','');
   runMode='run';
   hasLines=false;
   $('components').classList.remove('simulating');
   $('components').querySelectorAll('.lit').forEach(el=>el.classList.remove('lit'));
-  $('virtual').textContent='Circuit virtual · Aturat';
-  if(!artifact) $('build').textContent='Compilació pendent';
+  status('virtual','○ Circuit','Circuit virtual · Aturat');
+  if(!artifact) status('build','○ Compila','Compilació pendent');
   controls();
 }
 function invalidate() {
@@ -174,10 +204,10 @@ function invalidate() {
   $('hex').removeAttribute('href');
   $('hex').hidden=true;
   $('errors').textContent='';
-  $('usb').textContent=idleUSB;
+  status('usb',serial?'○ USB':'Sense USB',idleUSB);
   stop();
   $('sound').hidden=!musical() && buttonLesson()?.n!==3 && !state.components.some(c=>c.type==='buzzer');
-  if(!uno()) $('virtual').textContent='Per simular, afegeix un únic Arduino Uno R3 al llenç.';
+  if(!uno()) status('virtual','! Circuit','','Per simular, afegeix un únic Arduino Uno R3 al llenç.','warn');
 }
 function loadPart(code) {
   const lesson=buttonLesson();
@@ -195,7 +225,7 @@ function loadPart(code) {
   $('lab-title').textContent=lesson?'El polsador':song?'Sons i melodies':guided()?'El semàfor':'Codi del muntatge';
   $('hex').download=lesson?'polsador-uno.hex':song?'melodia-uno.hex':guided()?'semafor-uno.hex':'muntatge-uno.hex';
   editor.value=guided()?(code??template):(code??storage(()=>localStorage.getItem(freeKey)??localStorage.getItem('thosdruino.01.code.'+stage.selectedIndex))??blank);
-  $('lab').querySelector('label[for=sketch]').textContent=guided()?'El meu programa':'muntatge.ino';
+
   $('extra').textContent=lesson?lesson.extra:song?song.extra:[
     'Deixa el vermell encès 2 segons i apagat mig segon.',
     'Fes que el verd duri el doble que el vermell.',
@@ -224,7 +254,7 @@ function open() {
 }
 $('programa').onclick=()=>dialog.open?dialog.close():open();
 $('reopen').onclick=open;
-dialog.onclose=controls;
+dialog.onclose=()=>{expandCode(false);controls()};
 dialog.oncancel=e=>{if(busy)e.preventDefault()};
 $('back').onclick=()=>dialog.close();
 $('stop').onclick=$('halt').onclick=stop;
@@ -311,7 +341,10 @@ function paint() {
     msg=paths.length?msg+' · '+status:(passed?'✓ Part superada · ':'')+status;
   } else if(!paths.length && !$('sound').hidden)msg='Revisa el brunzidor passiu. Connecta + a D3 i − a GND.';
   if(guideInput && !passed)msg=guideInput+(buzzers.length?' · '+describe(pitch):active.length?' · Encès '+active.join(', '):'');
-  $('virtual').textContent='Circuit virtual · '+msg;
+  const connected=paths.length || buzzers.length;
+  const brief=passed?'✓ Superada':!connected?'! Circuit':runMode==='paused'?'Ⅱ Circuit':'● Circuit';
+  status('virtual',brief,'Circuit virtual · '+msg,(!connected || guideInput && !passed)?msg:'',
+    passed?'ok':connected?'active':'warn');
   $('running').querySelector('span').textContent=msg;
 }
 // Selection and dragging can recreate the SVG nodes.
@@ -323,7 +356,7 @@ new MutationObserver(()=>{
 }).observe($('components'),{childList:true});
 function fail(message) {
   invalidate();
-  $('build').textContent='Simulació no disponible';
+  status('build','! Simulació','Simulació no disponible','','warn');
   $('errors').textContent=message;
   if(!dialog.open) open();
 }
@@ -331,10 +364,9 @@ function command(mode) {
   if(!emulator)return simulate(mode);
   emulator.postMessage(mode);
 }
-$('simulate').onclick=()=>emulator?command('run'):simulate('run');
+$('simulate').onclick=()=>command(emulator && runMode==='run'?'paused':'run');
 $('step').onclick=()=>command('step');
-$('slow').onclick=()=>command('slow');
-$('pause').onclick=()=>command(runMode==='paused'?'run':'paused');
+
 $('restart').onclick=()=>simulate('run');
 function simulate(mode) {
   invalidate();
@@ -343,8 +375,8 @@ function simulate(mode) {
   if(!$('sound').hidden)enableSound();
   try {
     runMode=mode;
-    compiler=new Worker(new URL('./compiler.js?v=uno-20261216-2',import.meta.url),{type:'module'});
-    $('build').textContent='Compilant al dispositiu… El primer cop es baixa AVR-GCC (9,8 MB).';
+    compiler=new Worker(new URL('./compiler.js?v=uno-20261216-4',import.meta.url),{type:'module'});
+    status('build','Compilant…','Compilant al dispositiu… El primer cop es baixa AVR-GCC (9,8 MB).','','active');
     controls();
     timer=setTimeout(()=>fail('Temps de compilació exhaurit.'),90000);
     compiler.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR-GCC.');
@@ -352,7 +384,7 @@ function simulate(mode) {
       if(data.error) {
         fail(data.error);
         review.diagnostic(data.error);
-        $('build').textContent='No compila';
+        status('build','! No compila','No compila','','warn');
         return;
       }
       try {
@@ -360,7 +392,7 @@ function simulate(mode) {
         $('advice').hidden=true;
         compiler.terminate();
         compiler=null;
-        $('build').textContent='Compila · '+image.size+' bytes';
+        status('build','✓ Compila','Compila · '+image.size+' bytes','','ok');
         buzzers=[];
         const inputs=[],lesson=buttonLesson();
         paths=lamps(board,buzzers,inputs);
@@ -372,7 +404,7 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex):null;
         const check=guided()&&!musical()&&!lesson?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-2',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-4',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
         releaseInputs=bindInputs(inputs,emulator);
         let lastLevels;
@@ -390,17 +422,18 @@ function simulate(mode) {
             artifact={source,board,image};
             $('hex').href=URL.createObjectURL(new Blob([data.hex],{type:'text/plain'}));
             $('hex').hidden=false;
-            $('usb').textContent=serial?'USB · A punt per carregar':idleUSB;
+            status('usb',serial?'○ USB':'Sense USB',serial?'USB · A punt per carregar':idleUSB);
             $('components').classList.add('simulating');
 
           }
           controls();
           if(dialog.open) {
             mark(line);
-            const status={paused:'En pausa',run:'Temps real',slow:'Lent',step:'Avançant'};
-            $('trace-status').textContent=trace ?
-              (line?'Línia '+line+' · ':'')+status[runMode]+' · '+Math.round(cycles/16000)+' ms':
-              'Simulació activa sense seguiment de línies. Recarrega la pàgina per tornar-ho a provar.';
+            const modeText={paused:'En pausa',run:'Temps real',step:'Avançant'}[runMode];
+            const row=line?'Línia '+line:'';
+            const missing='Simulació activa sense seguiment de línies. Recarrega la pàgina per tornar-ho a provar.';
+            status('trace',trace?row||modeText:'',trace?
+              (row?row+' · ':'')+modeText+' · '+Math.round(cycles/16000)+' ms':missing,trace?'':missing,'active');
           }
           mask=value;
           pitch=hz;
@@ -428,16 +461,17 @@ $('upload').onclick=async()=>{
   stop();
   busy=true;
   controls();
-  $('usb').textContent='USB · Tria el port de l’Uno R3…';
+  status('usb','Tria el port','USB · Tria el port de l’Uno R3…','','active');
   try {
     const port=await navigator.serial.requestPort();
     if(current!==artifact || current.source!==editor.value || current.board!==uno()) throw Error('Torna a simular.');
-    $('usb').textContent='USB · Escrivint i verificant…';
+    status('usb','Carregant…','USB · Escrivint i verificant…','','active');
     await upload(port,current.image);
-    $('usb').textContent='USB · Carregat i verificat a la placa';
+    status('usb','✓ Carregat','USB · Carregat i verificat a la placa','','ok');
   } catch(e) {
     const errors={NotFoundError:'Selecció cancel·lada.',SecurityError:'Permís denegat. Prova l’entrada directa.',
       NotAllowedError:'Permís denegat.',NetworkError:'Port ocupat o placa desconnectada.',InvalidStateError:'El port està ocupat.'};
-    $('usb').textContent='USB · Càrrega no confirmada. '+(errors[e.name]||e.message);
+    const reason='Càrrega no confirmada. '+(errors[e.name]||e.message);
+    status('usb','! USB','USB · '+reason,reason,'warn');
   } finally {busy=false;controls()}
 };

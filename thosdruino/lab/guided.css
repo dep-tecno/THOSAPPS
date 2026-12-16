@@ -52,10 +52,39 @@ body[data-notebook] #lab #goal {min-height:44px}
 }
 #lab #sketch {min-width:0;position:absolute;inset:0 0 0 38px;width:calc(100% - 38px);height:100%;background-attachment:local}
 #lab #numbers {position:absolute;inset:0;overflow:hidden;color:#7990ad}
-#trace-status {color:#64e3c5;min-height:21px}
-#lab #actions {gap:5px}
-#lab #actions button {padding:7px 9px}
-#lab #actions [aria-pressed=true] {border-color:#60e3c3;color:#60e3c3}
+#code-panel {container-type:inline-size}
+#lab #actions {display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#lab #actions label {font-size:13px;margin-right:auto}
+#lab #actions button {height:32px;min-width:30px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 6px;font-size:12px}
+#actions svg {width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#actions :is(#simulate,#stop) svg {fill:currentColor}
+#lab #actions #upload {background:#16446b;border-color:#487da7;color:#e3f4ff}
+#lab #actions #upload:hover {border-color:#87cbff}
+#lab #actions #stop:not(:disabled) {color:#ffa799}
+#lab #actions #expand-code[aria-expanded=true] {color:#60e3c3;border-color:currentColor}
+#lab #actions #expand-code[aria-expanded=true] path {d:path("M10 4V10H4M20 10H14V4M14 20V14H20M4 14H10V20")}
+#lab #code-status {display:flex;align-items:center;gap:9px;font-size:12px;flex-wrap:wrap;color:#b1c6da;white-space:nowrap}
+#code-status [data-tone=ok] {color:#6be7bb}
+#code-status [data-tone=active] {color:#89d4ff}
+#code-status [data-tone=warn],#usb-note {color:#ffad98}
+#lab #code-info {border-radius:50%;width:23px;height:23px;padding:0;font:italic bold 16px Georgia;margin-left:auto}
+#lab #code-details {position:fixed;inset:0;margin:auto;max-width:min(390px,90vw);border:1px solid #536b89;
+ background:#182539;color:#e3edf8;padding:18px;border-radius:12px;box-shadow:0 10px 60px #0009}
+#lab #code-details :is(p:not(:empty),a:not([hidden])) {display:block;margin-top:8px}
+#lab #code-message {font-size:13px;color:#ffd795}
+#code-message:not(:has(div:not(:empty))),#code-status span:empty {display:none}
+#lab #actions #simulate {width:72px}
+#lab #actions #simulate[aria-label="Pausa"] {background:#ffd287;color:#33250d}
+@container(max-width:367px){#actions #step span {display:none}}
+@container(max-width:341px){#actions #upload span {display:none} #lab #code-status {font-size:11px;gap:6px}}
+@container(max-width:330px){#lab #actions {gap:2px}}
+@container(max-width:267px){#actions #simulate span {display:none} #lab #actions #simulate {width:30px}}
+@media(min-width:591px){
+ body[data-notebook] #lab .workspace {min-height:0;grid-template-rows:minmax(0,1fr)}
+ body[data-notebook] #lab section {overflow:auto}
+ body[data-notebook] #lab #reference {min-height:0}
+ body[data-notebook] #lab #sample {min-height:120px;max-height:none}
+}
 body[data-notebook] #lab #next-part:disabled {display:none}
 @media(max-width:1080px) {
  body[data-notebook] {--circuit:30vw}
@@ -87,7 +116,7 @@ body:not([data-notebook]) #lab h2 {font-size:17px}
 body:not([data-notebook]) #lab .workspace {display:flex;flex:1}
 body:not([data-notebook]) #lab section:first-child {display:none}
 body:not([data-notebook]) #lab section:last-child {width:100%;padding:12px;gap:8px}
-body:not([data-notebook]) #lab #actions button {padding:6px 7px}
+body:not([data-notebook]) #lab header button {padding:5px 7px}
 #toolbar #programa[aria-expanded=true] {background:#143f3c;color:#67ebcf;border-color:#47e4ba}
 @media(max-width:1140px) {
   body:not([data-notebook]) #app:has(#lab[open]) aside:not(.is-folded) {width:155px}
@@ -126,7 +155,7 @@ body[data-notebook].circuit-large #lab[open] {visibility:hidden}
 #lab #codebox.tracing #numbers {background-image:none}
 #lab #codebox.tracing #sketch {background-image:linear-gradient(to bottom,transparent var(--mark),#285e94 var(--mark),#285e94 calc(var(--mark) + 22px),transparent calc(var(--mark) + 22px))}
 #lab #advice {color:#ffd2bc;background:#44272b;text-align:left;border-color:#985953;line-height:1.4}
-#trace-status:empty {display:none}
+
 
 #book.has-book {width:min(860px,96vw)}
 #book.has-book #active:not([hidden]) {grid-template-columns:1fr auto;align-items:center}
@@ -170,3 +199,8 @@ body[data-notebook].circuit-large #lab[open] {visibility:hidden}
 #lab #press-controls button[aria-pressed=true] {background:#74efbd;color:#102537}
 #components .pushed {filter:drop-shadow(0 0 4px #00ebae) brightness(1.6)}
 @media(max-width:850px){#button-pins{display:none}}
+
+body #lab.code-large[open] {position:fixed;inset:0;z-index:510;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0}
+body #lab.code-large[open] .workspace {display:flex}
+body #lab.code-large[open] section:first-child {display:none}
+body #lab.code-large[open] #code-panel {width:100%}

@@ -127,7 +127,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 </style>
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-2">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-4">
 </head>
 <body>
 
@@ -3355,7 +3355,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
 </dialog>
 <dialog id="lab" aria-labelledby="lab-title">
   <header><div><small id="lesson-index" class="guided-only">LABS I · <span>PRÀCTICA </span>01</small><h2 id="lab-title">El semàfor</h2></div>
-    <button class="guided-only" id="next-part" aria-label="Part següent" title="Part següent"><span>Part següent </span>→</button><button class="guided-only" id="from-code">Quadern</button><button id="back">Tanca ×</button></header>
+    <button class="guided-only" id="next-part" aria-label="Part següent" title="Part següent"><span>Part següent </span>→</button><button class="guided-only" id="from-code">Quadern</button><button id="reset-code">Nou programa</button><button id="back">Tanca ×</button></header>
   <div class="workspace">
     <section>
       <label for="stage">Tria la part</label>
@@ -3367,28 +3367,43 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <details id="challenge" hidden><summary>Repte opcional</summary><p id="extra"></p></details>
       </div>
     </section>
-    <section>
-      <div class="row"><label for="sketch">muntatge.ino</label><button id="reset-code">Nou programa</button></div>
+    <section id="code-panel">
+      <div id="actions" role="group" aria-label="Controls del codi">
+        <label for="sketch">CODI</label>
+        <button id="simulate" aria-label="Simula" title="Simula"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4L19 12L6 20Z"/></svg><span>Simula</span></button>
+        <button id="step" aria-label="Pas a pas" title="Pas a pas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L15 12L5 19ZM19 5V19"/></svg><span>Pas</span></button>
+        <button id="restart" aria-label="Reinicia" title="Reinicia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5V11H10M4 11A8 8 0 1 1 6 18"/></svg></button>
+        <button id="stop" aria-label="Atura" title="Atura"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5H19V19H5Z"/></svg></button>
+        <button id="upload" aria-label="Carrega a l’Arduino" title="Carrega a l’Arduino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M6 10L12 4L18 10M4 16V20H20V16"/></svg><span>Arduino</span></button>
+        <button id="expand-code" aria-label="Amplia el codi" title="Amplia el codi" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14"/></svg></button>
+      </div>
       <div id="codebox"><pre id="numbers" aria-hidden="true"></pre>
       <textarea id="sketch" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
       <button type="button" id="advice" title="Ves a la línia" hidden></button>
       <div id="press-controls" class="row" hidden></div>
       <div id="sound" hidden><output id="pitch">Silenci</output><span id="volume-controls"><label for="volume">Volum</label> <input id="volume" type="range" min="0" max="100" value="15"></span>
         <small id="audio-warning" hidden>So no disponible. Atura la simulació i torna a prémer Simula.</small></div>
-      <div id="trace-status"></div>
-      <div class="row" id="actions"><button id="simulate">▶ Simula</button><button id="slow">Lent</button><button id="pause">Pausa</button>
-        <button id="step">Pas a pas</button><button id="restart">Reinicia</button>
-        <button id="stop">Atura</button></div><div class="row">
-        <button id="upload">Carrega a l’Arduino</button><a id="hex" hidden download="semafor-uno.hex">Descarrega .hex</a></div>
-      <div role="status"><div id="build"></div><div id="virtual"></div><div id="usb"></div></div>
       <pre id="errors" role="alert"></pre>
       <div id="storage"></div>
-      <small>La càrrega no comprova el muntatge físic. <a href="lab/compiler.js" target="_blank" rel="noopener">Font del compilador</a> · <a href="./index.html" target="_top" id="direct">Obre l’app directament</a></small>
+      <div id="code-message" role="status"><div id="build-note"></div><div id="virtual-note"></div><div id="usb-note"></div><div id="trace-note"></div></div>
+      <div id="code-status">
+        <span id="build-brief"></span><span id="virtual-brief"></span><span id="usb-brief"></span>
+        <span id="trace-brief"></span>
+        <a id="hex" hidden download="semafor-uno.hex" title="Descarrega .hex" aria-label="Descarrega .hex">↓ .hex</a>
+        <button id="code-info" popovertarget="code-details" aria-label="Informació del programa" title="Informació del programa">i</button>
+      </div>
+      <div id="code-details" popover>
+        <strong>Informació del programa</strong>
+        <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
+        <p>La càrrega no comprova el muntatge físic.</p>
+        <a href="lab/compiler.js" target="_blank" rel="noopener">Font del compilador</a>
+        <a href="./index.html" target="_top" id="direct">Obre l’app directament</a>
+      </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-3"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-4"></script>
 
 </body>
 </html>

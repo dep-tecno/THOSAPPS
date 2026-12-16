@@ -62,10 +62,10 @@ const assert=require('node:assert/strict');
    if(i===5) {
      await p.waitForFunction(()=>window.analyser&&analyser.context.state==='running'&&document.querySelector('.sounding'));
      await audio(true);
-     await click('pause');
-     await p.waitForFunction(()=>document.querySelector('#pause').textContent==='Continua');
+     await click('simulate');
+     await p.waitForFunction(()=>document.querySelector('#simulate').textContent==='Simula');
      await audio(false);
-     await click('pause');
+     await click('simulate');
      await audio(true);
      if(process.env.GUIDE_SCREEN)await p.screenshot({path:'../so.png'});
    }

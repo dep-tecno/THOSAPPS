@@ -69,10 +69,9 @@ onmessage=({data})=>{
       if(row && !skip) {
         line=row;
         // Pause immediately before the first instruction of the source row.
-        if(mode==='step'||mode==='slow') {
+        if(mode==='step') {
           skip=true;
-          if(mode==='step')mode='paused';
-          else timer=setTimeout(resume,650);
+          mode='paused';
           sample(true);
           return;
         }
