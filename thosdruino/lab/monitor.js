@@ -174,6 +174,11 @@ export function serialMonitor({supported,fit,storage,controls,worker}){
   return {
     locked:()=>!!session,
     uploading(value){if(uploading!==value){uploading=value;update()}},
+    openLesson(end){
+      $('serial-end').value=end||'';
+      show(true);
+    },
+    practiceReady:()=>!usb() && rate.value==='9600',
     reset(){
       if(!panel.hidden)show(false);
       source.value='sim';

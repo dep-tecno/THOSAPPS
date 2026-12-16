@@ -13,13 +13,14 @@ onmessage=({data})=>{
   let mode=data.mode || 'run';
   const cpu=new CPU(new Uint16Array(flash.buffer,flash.byteOffset,16384),2048);
   const uart=new AVRUSART(cpu,usart0Config,16000000);
-  const tx=[],rx=[];
+  const tx=[],rx=[],received=[];
+  let incoming;
   let lastBaud=0;
   uart.onByteTransmit=byte=>tx.push(byte);
   function feed(){
-    if(rx.length && uart.writeByte(rx[0]))rx.shift();
+    if(rx.length && uart.writeByte(rx[0]))incoming=rx.shift();
   }
-  uart.onRxComplete=feed;
+  uart.onRxComplete=()=>{received.push(incoming);feed()};
   const low=new AVRIOPort(cpu,portDConfig), high=new AVRIOPort(cpu,portBConfig);
   for(const config of [timer0Config,timer1Config,timer2Config])new AVRTimer(cpu,config);
   // A 4 ms UI sample cannot resolve audio. Measure rising edges at CPU speed.
@@ -59,13 +60,13 @@ onmessage=({data})=>{
       if(!data.showD3)mask&=~8;
     }
     const baud=uart.rxEnable || uart.txEnable ? uart.baudRate : 0;
-    if(force || tx.length || baud!==lastBaud || (inputs.length && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
+    if(force || tx.length || received.length || baud!==lastBaud || (inputs.length && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
       sentHz=hz;
       last=mask;
       shown=line;
       lastInput=cpu.cycles;
       lastBaud=baud;
-      postMessage({baud,tx:tx.splice(0),held,valid,levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
+      postMessage({baud,tx:tx.splice(0),rx:received.splice(0),held,valid,levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
     }
   }
   function resume() {

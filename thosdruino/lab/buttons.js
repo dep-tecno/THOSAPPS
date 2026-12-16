@@ -1,6 +1,5 @@
 import {firstSound,music} from './music.js';
 export const firstButton=firstSound+music.length;
-export const familyOf=i=>i<firstSound?0:i<firstButton?1:2;
 const lessons=[
   ['Encén el LED','Llegeix D8 i encén el vermell mentre prems. Deixa’l anar per apagar-lo.','Prova de fer que el LED s’encengui en repòs.'],
   ['Una decisió amb if','Fes servir if i else per encendre el vermell mentre prems i apagar-lo quan deixes anar.','Canvia el vermell pel verd a D4.'],

@@ -1,16 +1,17 @@
-import {firstButton,familyOf,switches} from './buttons.js';
+import {firstSerial,familyOf,serialLessons} from './serial-lessons.js';
+import {firstButton,switches} from './buttons.js?v=uno-20261216-9';
 import {firstSound} from './music.js';
-import {catalog} from './catalog.js?v=uno-20261216-2';
+import {catalog} from './catalog.js?v=uno-20261216-9';
 const $=id=>document.getElementById(id);
 const sessionKey='THOSDRUINO-QUADERN';
-import {prepare} from './circuit.js?v=uno-20261216-2';
+import {prepare} from './circuit.js?v=uno-20261216-9';
 const empty=()=>({boards:[],components:[],texts:[],wires:[]});
 function validate(book) {
   const check=ok=>{if(!ok) throw Error('Format de quadern no vàlid.')};
   const size=book?.parts?.length;
   const index=i=>Number.isInteger(i)&&i>=0&&i<size;
   check(book?.format===sessionKey && book.version===1 && typeof book.owner==='string' &&
-    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,$('stage').length].includes(size) &&
+    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,$('stage').length].includes(size) &&
     index(book.current) && Array.isArray(book.passed) && book.passed.every(index) &&
     new Set(book.passed).size===book.passed.length);
   for(const entry of book.parts) {
@@ -77,6 +78,7 @@ export function notebook({loadPart,open,stop,restorePanels}) {
     if(book) {
       $('identity').textContent=[book.owner,book.group].filter(Boolean).join(' · ');
       $('total').textContent=book.passed.length+' de '+stage.length+' parts superades';
+      $('meter').max=stage.length;
       $('meter').value=book.passed.length;
       $('resume').disabled=!book.passed.length;
     }
@@ -90,22 +92,24 @@ export function notebook({loadPart,open,stop,restorePanels}) {
       button.onclick=()=>{change(i);modal.close();if(!$('lab').open)open()};
       $('catalog').append(button);
     });
-    showFamilies(book?.passed??null);
+    showFamilies(book?.passed??null,book?.current);
   }
   function change(i,initial=false) {
     if(!book) return false;
     if(!initial) save();
     switching=true;
+    const previous=book.current;
     book.current=i;
     stage.selectedIndex=i;
     const entry=book.parts[i];
-    loadPart(entry?.code ?? null);
     const double=i===4, sound=familyOf(i)===1, lesson=switches[i-firstButton];
     Array.from(stage.options).forEach((option,j)=>option.hidden=familyOf(j)!==familyOf(i));
-    if(initial || lesson || state.components.some(c=>c.type==="button") || double!==(state.components.length===2) || sound!==(state.components[0]?.type==='buzzer')) {
+    const serial=serialLessons[i-firstSerial];
+    if(initial || serial || previous>=firstSerial || lesson || state.components.some(c=>c.type==="button") || double!==(state.components.length===2) || sound!==(state.components[0]?.type==='buzzer')) {
       restore(empty());
-      prepare('RYG',true,true,double,sound,lesson);
+      prepare(serial?(serial.led?'R':''):'RYG',true,true,double,sound,lesson);
     }
+    loadPart(entry?.code ?? null);
     switching=false;
     save();
     display();

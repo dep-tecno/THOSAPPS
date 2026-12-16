@@ -1,4 +1,4 @@
-# THOSDRUINO · LABS I
+# THOSDRUINO · LABS I i LABS II
 
 Obriu [l’entrada](../thosdruino.html) o [l’aplicació directa](index.html) en Chrome d’escriptori, per HTTPS o amb un servidor estàtic a localhost. Els mòduls i els Workers necessiten aquest origen. Per provar-ho des de l’arrel del repositori podeu usar `python -m http.server 8742 --bind 127.0.0.1` i obrir http://127.0.0.1:8742/thosdruino.html. No hi ha cap servei de compilació.
 
@@ -10,7 +10,7 @@ Obriu [l’entrada](../thosdruino.html) o [l’aplicació directa](index.html) e
 
 ## A l’aula
 
-1. A **Quadern**, creeu un quadern amb nom o àlies i grup opcional, o obriu un fitxer .thosdruino. A LABS I podeu triar **El semàfor** (5 parts), **Sons i melodies** (6 parts) o **El polsador** (6 reptes amb 2 variants cadascun). Els quaderns anteriors de 4, 5 o 11 parts es poden tornar a obrir. Les targetes de LABS II agrupen el material per afinitat i queden marcades com a pròximes. Només compten per al progrés les parts disponibles.
+1. A **Quadern**, creeu un quadern amb nom o àlies i grup opcional, o obriu un fitxer .thosdruino. A LABS I podeu triar **El semàfor** (5 parts), **Sons i melodies** (6 parts) o **El polsador** (6 reptes amb 2 variants cadascun). A LABS II ja podeu obrir **Ens comuniquem amb l’Arduino** (6 parts). Els quaderns de 4, 5, 11 o 23 parts conserven el seu progrés en obrir-los. Només compten per al progrés les parts disponibles.
 2. El quadern mostra el circuit de cada activitat preparat i bloquejat. Arrossegueu per desplaçar el circuit, useu la roda, dos dits o els botons + i − per canviar el zoom i premeu **Enquadra** per centrar-lo. **Amplia** dona tota la pantalla al circuit. Torneu amb **Torna al codi** o Esc. Amb el focus al circuit, també funcionen les fletxes, +, − i 0. El mòdul de semàfor del laboratori incorpora limitació de corrent i té massa comuna. Reproduïu físicament les connexions GND, R a D2, Y a D3 i G a D4. Al mode lliure es poden continuar dibuixant circuits i fent servir un LED discret amb resistència.
 3. Escriviu el codi a **CODI**. Cada línia de l’exemple inclou una explicació amb `//`. Els comentaris són opcionals. En mode guiat s’impedeixen la còpia directa de l’exemple i l’enganxat a l’editor. El quadern admet el desament de codi incomplet. **Simula** inicia o reprèn l’execució. Mentre el programa funciona, el mateix botó es converteix en **Pausa**. **Pas** atura l’Uno abans de la línia marcada i avança fins a la següent. També podeu fer pausa, continuar, reiniciar i aturar. L’últim botó de la barra amplia el codi. Torneu a prémer-lo o feu servir Esc per recuperar la vista anterior. El botó ⓘ obre els detalls de la compilació, el circuit i l’USB. La primera part fa parpellejar el LED vermell, la segona alterna el vermell i el verd, la tercera encén i apaga alhora els tres LED, la quarta regula el semàfor i la cinquena coordina cotxes i vianants. Les parts 1 i 3 accepten parpelleigs amb fases de 100 a 3.000 ms. La 2 demana alternança cada segon i la 4 demana vermell, verd i groc durant 3, 3 i 1 segons, amb un marge del 10 %. Es comprova un cicle complet al mòdul connectat als pins indicats. Un cop superada la part, es mostra un repte opcional sense puntuació. És un registre de pràctica editable, sense autenticació.
 4. Si el programa s’ha simulat, **Arduino** obre el selector. Trieu només l’Uno R3 del laboratori. La càrrega substitueix el programa anterior de la placa. Cap comprovació de programari certifica el muntatge físic. Una edició invalida el binari. Si falta Web Serial podeu descarregar el HEX.
@@ -44,7 +44,7 @@ El simulador mesura els cicles entre polsos del pin D3 de l’Uno virtual i repr
 
 ## El polsador
 
-Cada repte té dues variants. L’objectiu es manté i canvien el muntatge i la lectura de l’entrada. Podeu fer les sis A, les sis B o comparar-les per parelles. Cada variant desa el seu propi codi i compta per separat en el progrés de 23 parts.
+Cada repte té dues variants. L’objectiu es manté i canvien el muntatge i la lectura de l’entrada. Podeu fer les sis A, les sis B o comparar-les per parelles. Cada variant desa el seu propi codi i compta per separat entre les 23 parts de LABS I.
 
 | Variant | Muntatge de cada entrada | Configuració | En repòs | En prémer |
 |---|---|---|---|---|
@@ -54,6 +54,14 @@ Cada repte té dues variants. L’objectiu es manté i canvien el muntatge i la 
 Premeu **Simula** i manteniu premut el polsador sobre la protoboard o el botó **Prem D8**. Amb el focus al botó també podeu mantenir premuda la barra espaiadora. La lectura del registre de l’Uno apareix al costat del pin. Seguiu les indicacions del circuit virtual per deixar anar, repetir o prémer D9.
 
 Els reptes treballen la lectura directa, la decisió amb `if` i `else`, dos controls independents, el timbre, la memòria d’estat i el semàfor a demanda. La comprovació avalua les entrades i la resposta de les sortides. Dues solucions amb el mateix comportament poden superar la prova encara que utilitzin instruccions diferents. El model del polsador és digital i ideal, sense rebots físics ni càlcul de tensions.
+
+## LABS II · Ens comuniquem amb l’Arduino
+
+El monitor s’obre a **Simulador**, a 9600 bauds. Les quatre primeres parts només necessiten l’Uno i el cable USB a l’aula. Practiqueu la salutació des de `setup()`, la diferència entre `print` i `println`, el comptador d’un segon i el retorn de les lletres A i B des del teclat.
+
+Les dues últimes parts fan servir el mòdul del semàfor amb GND i el terminal R a D2. Envieu primer `1` i després `0` amb el final de línia **Cap**. A l’última part, el monitor selecciona **LF** per enviar les paraules `on` i `off`. La comanda acaba amb un salt de línia. L’Uno respon ON o OFF i canvia l’estat del LED.
+
+El quadern comprova les dades del port sèrie virtual, els temps del comptador i la resposta del pin connectat segons l’activitat. Les lectures de la placa física no puntuen. La sisena part adapta la pràctica original 2.8 de control d’un LED des del PC.
 
 ## Monitor sèrie
 
@@ -71,7 +79,7 @@ El controlador de compilació incorpora una opció de depuració per al quadern.
 
 Web Serial usa STK500v1 a 115200 baud, comprova la signatura ATmega328P, escriu pàgines de 128 bytes, rellegeix i compara abans de sortir del bootloader. La signatura identifica el xip. Cal seleccionar la placa correcta.
 
-Amb Chrome i playwright-core disponibles, feu `npm pack --ignore-scripts @silinx/avr-gcc@0.1.0` en una carpeta temporal i definiu AVR_TGZ amb la ruta absoluta del .tgz. Executeu `node thosdruino/tests/lab.cjs`, `node thosdruino/tests/music.cjs`, `node thosdruino/tests/buttons.cjs` i `node thosdruino/tests/serial.cjs` des de l’arrel. Les peticions de prova es resolen des de fitxers locals. La prova física pendent és comparar el ritme del mateix HEX al simulador i a l’Uno, incloent-hi el reinici USB i la selecció real de port.
+Amb Chrome i playwright-core disponibles, feu `npm pack --ignore-scripts @silinx/avr-gcc@0.1.0` en una carpeta temporal i definiu AVR_TGZ amb la ruta absoluta del .tgz. Executeu `node thosdruino/tests/lab.cjs`, `node thosdruino/tests/music.cjs`, `node thosdruino/tests/buttons.cjs`, `node thosdruino/tests/serial.cjs` i `node thosdruino/tests/labs-two.cjs` des de l’arrel. Les peticions de prova es resolen des de fitxers locals. La prova física pendent és comparar el ritme del mateix HEX al simulador i a l’Uno, incloent-hi el reinici USB i la selecció real de port.
 
 ## Dependències locals i redistribució
 

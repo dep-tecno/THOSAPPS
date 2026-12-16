@@ -1,5 +1,5 @@
 // Group the existing teaching materials by what students do with the circuit.
-import {familyOf} from './buttons.js';
+import {familyOf,firstSerial} from './serial-lessons.js';
 const families=[
   [
     ['El semàfor','Del LED vermell al semàfor doble',['traffic-light','traffic-light']],
@@ -7,16 +7,25 @@ const families=[
     ['El polsador','Sis reptes amb resistència externa o interna',['button','resistor']]
   ],
   [
+    ['Ens comuniquem amb l’Arduino','Del primer missatge a les ordres on i off',['terminal']],
     ['Polsació i moviment','Polsador i detector de moviment PIR',['button','pir']],
     ['Llum i regulació','Lectures analògiques amb LDR i potenciòmetre',['ldr','pot']],
     ['Temperatura i humitat','Mesures ambientals amb DHT11',['dht11']],
     ['Distància','Mesura amb ultrasons',['hc-sr04']],
-    ['Comandament a distància','Lectura de codis infrarojos',['ky022']],
-    ['Port sèrie','Control del LED amb ordres des del teclat',['led']]
+    ['Comandament a distància','Lectura de codis infrarojos',['ky022']]
   ]
 ];
 
 function drawing(type) {
+  if(type==='terminal'){
+    return s('svg',{'aria-hidden':'true',viewBox:'0 0 136 80'},[
+      s('rect',{x:3,y:7,width:130,height:66,rx:7,fill:'#091421',stroke:'#76c3db','stroke-width':2}),
+      s('path',{d:'M4 23H132',stroke:'#43637c'}),
+      ...['#fa9385','#ffdb84','#6cdbbc'].map((fill,i)=>s('circle',{cx:13+i*9,cy:15,r:2.5,fill})),
+      s('text',{x:14,y:44,fill:'#72ebce','font-size':14,'font-family':'monospace'},'Hola, classe!'),
+      s('path',{d:'M15 54L21 59L15 64M26 64H35',stroke:'#76c3db','stroke-width':2,fill:'none'})
+    ]);
+  }
   const part=COMPS[type];
   const top=part.artTop||0;
   const svg=s('svg',{'aria-hidden':'true',viewBox:[-3,top-3,part.w+6,part.h-top+6].join(' ')});
@@ -35,11 +44,12 @@ export function catalog() {
     $('cards').replaceChildren();
     $('parts-panel').hidden=expanded<0;
     if(expanded>=0) {
-      $('parts-heading').textContent=families[0][expanded][0]+' · Tria la part';
-      Array.from($('catalog').children).forEach((button,j)=>button.hidden=familyOf(j)!==expanded);
+      $('parts-heading').textContent=families[family][expanded][0]+' · Tria la part';
+      Array.from($('catalog').children).forEach((button,j)=>button.hidden=familyOf(j)!==expanded+(family?families[0].length:0));
     }
     families[family].forEach(([name,description,parts],i)=>{
-      const ready=family===0;
+      const group=i+(family?families[0].length:0);
+      const ready=family===0 || i===0;
       const card=document.createElement('button');
       card.type='button';
       card.disabled=!ready;
@@ -51,11 +61,11 @@ export function catalog() {
       const detail=document.createElement('span');
       detail.textContent=description;
       const status=document.createElement('small');
-      const count=progress.filter(j=>familyOf(j)===i).length;
-      status.textContent=ready ? count+' / '+Array.from($('stage').options).filter((_,j)=>familyOf(j)===i).length+' parts superades' : 'Pròximament';
+      const count=progress.filter(j=>familyOf(j)===group).length;
+      status.textContent=ready ? count+' / '+Array.from($('stage').options).filter((_,j)=>familyOf(j)===group).length+' parts superades' : 'Pròximament';
       card.append(image,title,detail,status);
       if(ready) {
-        card.id=['traffic-card','music-card','button-card'][i];
+        card.id=['traffic-card','music-card','button-card','serial-card'][group];
         card.setAttribute('aria-controls','parts-panel');
         card.setAttribute('aria-expanded',String(expanded===i));
         card.onclick=()=>{
@@ -69,10 +79,16 @@ export function catalog() {
     });
   }
   tabs.forEach((tab,i)=>tab.onclick=()=>{family=i;expanded=-1;render()});
-  return count=>{
+  let previous;
+  return (count,current)=>{
     $('families').hidden=count===null;
     $('book').classList.toggle('has-book',count!==null);
-    if(count===null){family=0;expanded=-1;return}
+    if(count===null){family=0;expanded=-1;previous=undefined;return}
+    if(previous!==current){
+      const tab=current>=firstSerial?1:0;
+      if(family!==tab){family=tab;expanded=-1}
+      previous=current;
+    }
     progress=count;
     render();
   };

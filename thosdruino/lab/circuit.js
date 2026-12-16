@@ -85,7 +85,12 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
   const proto={id:state.boardId++,type:'proto400',x:16,y:52};
   state.boards=[board,proto];
   state.texts=[];
-  if(sound || lesson?.n===3) {
+  if(guided && !channels){
+    board.y=130;
+    state.boards=[board];
+    state.components=[];
+    state.wires=[];
+  } else if(sound || lesson?.n===3) {
     state.components=[{id:state.compId++,type:'buzzer',x:122,y:32,
       mount:{boardId:proto.id,rotation:0,holes:['U13_0','U16_0']}}];
     state.wires=[

@@ -4,6 +4,15 @@ const normalize=s=>clean(s).replace(/\s+/g,' ').replace(/\s*([(),;{}])\s*/g,'$1'
 const words=['void','setup','loop','pinMode','digitalWrite','delay','tone','noTone','digitalRead','INPUT','INPUT_PULLUP','OUTPUT','HIGH','LOW'];
 
 function hint(code) {
+  const call=code.match(/\b(serial)\s*\.\s*(\w+)\s*\(/i);
+  if(call){
+    const method=['begin','print','println','available','read','readStringUntil','write'].find(name=>
+      name.toLowerCase()===call[2].toLowerCase());
+    if(method && (call[1]!=='Serial' || call[2]!==method))
+      return 'Revisa les majúscules. Escriu Serial.'+method+'.';
+    if(/^Serial\.(?:begin|print|println|write)\s*\(.*\)$/.test(code))
+      return 'Afegeix un punt i coma després del parèntesi final.';
+  }
   if(/^#\s*define\s+\w+\s+\d+\s*;$/.test(code))
     return 'Treu el punt i coma del final de #define.';
   const macro=code.match(/^#\s*define\s+(\w+)\s*=\s*(\d+);?$/);
