@@ -8,7 +8,9 @@ export function describe(hz) {
 }
 function volume() {
   if(!gain)return;
-  const level=frequency && !document.hidden ? Number($('volume').value)*.001 : 0;
+  const slider=$('volume');
+  const value=$('volume-controls').hidden ? slider.defaultValue : slider.value;
+  const level=frequency && !document.hidden ? Number(value)*.001 : 0;
   gain.gain.setTargetAtTime(level,context.currentTime,.006);
 }
 // Only called from a user gesture, before compilation starts.

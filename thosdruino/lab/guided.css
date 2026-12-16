@@ -164,3 +164,9 @@ body[data-notebook].circuit-large #lab[open] {visibility:hidden}
 #sound output {color:#ffd47d;font-weight:600;flex:1}
 #volume {width:100px;accent-color:#5cd9bd}
 @media(max-width:850px){#sound-pins{display:none}}
+#button-pins {width:var(--circuit);padding:8px 14px;text-align:center;color:#98dcff;font:600 13px/1.5 system-ui}
+#press-controls[hidden] {display:none!important}
+#lab #press-controls button {touch-action:none;user-select:none;background:#15476c;border-color:#4998c9;color:white;font-weight:650}
+#lab #press-controls button[aria-pressed=true] {background:#74efbd;color:#102537}
+#components .pushed {filter:drop-shadow(0 0 4px #00ebae) brightness(1.6)}
+@media(max-width:850px){#button-pins{display:none}}

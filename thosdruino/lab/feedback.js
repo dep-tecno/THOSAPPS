@@ -1,7 +1,7 @@
 // Compare individual example statements without treating that comparison as compilation.
 const clean=s=>s.split('//')[0].trim();
 const normalize=s=>clean(s).replace(/\s+/g,' ').replace(/\s*([(),;{}])\s*/g,'$1');
-const words=['void','setup','loop','pinMode','digitalWrite','delay','tone','noTone','OUTPUT','HIGH','LOW'];
+const words=['void','setup','loop','pinMode','digitalWrite','delay','tone','noTone','digitalRead','INPUT','INPUT_PULLUP','OUTPUT','HIGH','LOW'];
 
 function hint(code) {
   if(/^#\s*define\s+\w+\s+\d+\s*;$/.test(code))

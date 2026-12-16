@@ -4,7 +4,7 @@ export function uno() {
 }
 
 // Collapse ideal conductors, keeping resistors as distinct edges.
-export function lamps(board,buzzers=[]) {
+export function lamps(board,buzzers=[],inputs=[]) {
   const nets=new Map();
   function root(key) {
     if (!nets.has(key)) return key;
@@ -18,6 +18,13 @@ export function lamps(board,buzzers=[]) {
     if(a!==b) nets.set(a,b);
   }
   const pin=(c,pin)=>net({kind:'comp',id:c.id,pin});
+  // The two legs on each side of the tactile switch are internally joined.
+  for(const c of state.components.filter(c=>c.type==='button')){
+    for(const [a,b] of [['1','2'],['3','4']]){
+      const x=pin(c,a),y=pin(c,b);
+      if(x!==y)nets.set(x,y);
+    }
+  }
   const terminals=new Map();
   for(const {id,net:alias} of BOARDS.uno.pins) {
     const n=net({kind:'board',id:board.id,pin:id});
@@ -34,6 +41,17 @@ export function lamps(board,buzzers=[]) {
   }
   const result=[];
   for(const c of state.components) {
+    if(c.type==='button'){
+      for(const [a,b] of [['1','3'],['3','1']]){
+        const signal=pin(c,a),label=single(signal),rail=single(pin(c,b));
+        if(!/^D[89]$/.test(label))continue;
+        const pulls=resistors.filter(pair=>pair.includes(signal));
+        const down=pulls.length===1 && single(pulls[0].find(x=>x!==signal))==='GND';
+        if((rail==='GND' && !pulls.length) || (rail==='5V' && down))
+          inputs.push({id:c.id,bit:Number(label.slice(1))-8,up:rail==='GND'});
+      }
+      continue;
+    }
     if(c.type==='buzzer') {
       if(single(pin(c,'+'))==='D3' && single(pin(c,'-'))==='GND')buzzers.push(c.id);
       continue;
@@ -58,7 +76,7 @@ export function lamps(board,buzzers=[]) {
   return result;
 }
 
-export function prepare(channels, wired, guided=false, double=false, sound=false) {
+export function prepare(channels, wired, guided=false, double=false, sound=false, lesson=null) {
   if (!guided && (state.boards.length||state.components.length||state.texts.length||state.wires.length) &&
       !confirm('Vols substituir el muntatge actual? Podràs recuperar-lo amb Desfer. El codi es conserva.')) return false;
   cancelWire();
@@ -67,7 +85,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
   const proto={id:state.boardId++,type:'proto400',x:16,y:52};
   state.boards=[board,proto];
   state.texts=[];
-  if(sound) {
+  if(sound || lesson?.n===3) {
     state.components=[{id:state.compId++,type:'buzzer',x:122,y:32,
       mount:{boardId:proto.id,rotation:0,holes:['U13_0','U16_0']}}];
     state.wires=[
@@ -75,7 +93,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       {id:state.wireId++,color:'#111827',from:{kind:'board',id:board.id,pin:'GND'},to:{kind:'board',id:proto.id,pin:'U16_4'},points:[]}
     ];
   } else {
-    const road=double?19:12, walk=7;
+    const road=lesson?21:double?19:12, walk=7;
     const moduleAt=col=>({id:state.compId++,type:'traffic-light',x:26.5+8*col,y:9,
       mount:{boardId:proto.id,rotation:0,holes:[0,1,2,3].map(i=>'U'+(col+i)+'_0')}});
     state.components=[moduleAt(road)];
@@ -96,6 +114,35 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         {id:state.wireId++,color:'#ef4444',from:{kind:'board',id:board.id,pin:'~D6'},to:hole(walk+1,4),points:[]},
         {id:state.wireId++,color:'#16a34a',from:{kind:'board',id:board.id,pin:'D7'},to:hole(walk+3,4),points:[]}
       );
+    }
+  }
+  if(lesson) {
+    const hole=pin=>({kind:'board',id:proto.id,pin});
+    const unoPin=pin=>({kind:'board',id:board.id,pin});
+    const link=(from,to,color,points=[])=>state.wires.push({id:state.wireId++,from,to,color,points});
+    const ground=hole(lesson.n===3?'U16_2':'U21_2');
+    for(const [bit,c] of (lesson.n===2?[2,11]:[2]).entries()){
+      const upper=(col,row)=>'U'+col+'_'+row;
+      const lower=(col,row)=>'L'+col+'_'+row;
+      const mount=(type,rotation,holes,value)=>{
+        const part={id:state.compId++,type,value,x:0,y:0,mount:{boardId:proto.id,rotation,holes}};
+        Object.assign(part,componentPose(part,componentDef(part)));
+        state.components.push(part);
+      };
+      mount('button',90,[upper(c+1,4),upper(c,4),lower(c+1,0),lower(c,0)]);
+      const x=34+c*8-12;
+      link(unoPin(bit?'~D9':'D8'),hole(upper(c,2)),bit?'#9333ea':'#0284c7',
+        [{x,y:bit?213:221},{x,y:104}]);
+      if(lesson.up){
+        const target=!bit && lesson.n===2?lower(11,3):lesson.n===3?'U16_3':upper(21,2);
+        link(hole(lower(c,4)),hole(target),'#111827');
+      }
+      else {
+        mount('resistor',0,[upper(c+1,0),upper(c+6,0)],'10kΩ');
+        link(hole(upper(c+6,2)),!bit && lesson.n===2?hole(upper(17,3)):ground,'#111827');
+        if(bit)link(hole(lower(2,3)),hole(lower(c,3)),'#e85648');
+        else link(unoPin('5V'),hole(lower(c,4)),'#e85648',[{x:66,y:470},{x:-6,y:470},{x:-6,y:192}]);
+      }
     }
   }
   const {width,height}=document.getElementById('canvas').getBoundingClientRect();

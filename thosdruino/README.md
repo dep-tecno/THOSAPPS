@@ -10,7 +10,7 @@ Obriu [l’entrada](../thosdruino.html) o [l’aplicació directa](index.html) e
 
 ## A l’aula
 
-1. A **Quadern**, creeu un quadern amb nom o àlies i grup opcional, o obriu un fitxer .thosdruino. A LABS I podeu triar **El semàfor** (5 parts) o **Sons i melodies** (6 parts). Els quaderns anteriors de 4 o 5 parts es poden tornar a obrir. Les altres targetes de LABS I i LABS II agrupen el material per afinitat i queden marcades com a pròximes. Només compten per al progrés les parts disponibles.
+1. A **Quadern**, creeu un quadern amb nom o àlies i grup opcional, o obriu un fitxer .thosdruino. A LABS I podeu triar **El semàfor** (5 parts), **Sons i melodies** (6 parts) o **El polsador** (6 reptes amb 2 variants cadascun). Els quaderns anteriors de 4, 5 o 11 parts es poden tornar a obrir. Les targetes de LABS II agrupen el material per afinitat i queden marcades com a pròximes. Només compten per al progrés les parts disponibles.
 2. El quadern mostra el circuit de cada activitat preparat i bloquejat. Arrossegueu per desplaçar el circuit, useu la roda, dos dits o els botons + i − per canviar el zoom i premeu **Enquadra** per centrar-lo. **Amplia** dona tota la pantalla al circuit. Torneu amb **Torna al codi** o Esc. Amb el focus al circuit, també funcionen les fletxes, +, − i 0. El mòdul de semàfor del laboratori incorpora limitació de corrent i té massa comuna. Reproduïu físicament les connexions GND, R a D2, Y a D3 i G a D4. Al mode lliure es poden continuar dibuixant circuits i fent servir un LED discret amb resistència.
 3. Escriviu el codi a **El meu programa**. Cada línia de l’exemple inclou una explicació amb `//`. Els comentaris són opcionals. En mode guiat s’impedeixen la còpia directa de l’exemple i l’enganxat a l’editor. El quadern admet el desament de codi incomplet. **Simula** executa a velocitat normal. **Lent** afegeix una pausa de lectura. **Pas a pas** atura l’Uno abans de la línia marcada i avança fins a la següent. També podeu fer pausa, continuar, reiniciar i aturar. La primera part fa parpellejar el LED vermell, la segona alterna el vermell i el verd, la tercera encén i apaga alhora els tres LED, la quarta regula el semàfor i la cinquena coordina cotxes i vianants. Les parts 1 i 3 accepten parpelleigs amb fases de 100 a 3.000 ms. La 2 demana alternança cada segon i la 4 demana vermell, verd i groc durant 3, 3 i 1 segons, amb un marge del 10 %. Es comprova un cicle complet al mòdul connectat als pins indicats. Un cop superada la part, es mostra un repte opcional sense puntuació. És un registre de pràctica editable, sense autenticació.
 4. Si el programa s’ha simulat, **Carrega a l’Arduino** obre el selector. Trieu només l’Uno R3 del laboratori. La càrrega substitueix el programa anterior de la placa. Cap comprovació de programari certifica el muntatge físic. Una edició invalida el binari. Si falta Web Serial podeu descarregar el HEX.
@@ -40,7 +40,20 @@ El brunzidor piezoelèctric passiu té polaritat. El muntatge preparat connecta 
 
 Comenceu amb **El primer so** i **Sons greus i aguts**. A **La sirena** repetiu dues notes amb un bucle. A **L’escala musical** doneu nom a les freqüències amb `#define`. Després toqueu **Una petita melodia** i modifiqueu l’exemple de **La meva cançó** per crear una frase pròpia.
 
-El simulador mesura els cicles entre polsos del pin D3 de l’Uno virtual i reprodueix el resultat amb Web Audio. El volum només afecta el navegador. La comprovació de la frase es fa quan torna a començar després del silenci. El timbre i el volum del brunzidor físic poden ser diferents.
+El simulador mesura els cicles entre polsos del pin D3 de l’Uno virtual i reprodueix el resultat amb Web Audio. A Sons i melodies, ajusteu el volum amb els controls de l’ordinador. La comprovació de la frase es fa quan torna a començar després del silenci. El timbre i el volum del brunzidor físic poden ser diferents.
+
+## El polsador
+
+Cada repte té dues variants. L’objectiu es manté i canvien el muntatge i la lectura de l’entrada. Podeu fer les sis A, les sis B o comparar-les per parelles. Cada variant desa el seu propi codi i compta per separat en el progrés de 23 parts.
+
+| Variant | Muntatge de cada entrada | Configuració | En repòs | En prémer |
+|---|---|---|---|---|
+| A | Polsador a 5 V i resistència de 10 kΩ entre entrada i GND | `INPUT` | `LOW` | `HIGH` |
+| B | Polsador a GND | `INPUT_PULLUP` | `HIGH` | `LOW` |
+
+Premeu **Simula** i manteniu premut el polsador sobre la protoboard o el botó **Prem D8**. Amb el focus al botó també podeu mantenir premuda la barra espaiadora. La lectura del registre de l’Uno apareix al costat del pin. Seguiu les indicacions del circuit virtual per deixar anar, repetir o prémer D9.
+
+Els reptes treballen la lectura directa, la decisió amb `if` i `else`, dos controls independents, el timbre, la memòria d’estat i el semàfor a demanda. La comprovació avalua les entrades i la resposta de les sortides. Dues solucions amb el mateix comportament poden superar la prova encara que utilitzin instruccions diferents. El model del polsador és digital i ideal, sense rebots físics ni càlcul de tensions.
 
 ## Implementació i proves
 
@@ -50,7 +63,7 @@ El controlador de compilació incorpora una opció de depuració per al quadern.
 
 Web Serial usa STK500v1 a 115200 baud, comprova la signatura ATmega328P, escriu pàgines de 128 bytes, rellegeix i compara abans de sortir del bootloader. La signatura identifica el xip. Cal seleccionar la placa correcta.
 
-Amb Chrome i playwright-core disponibles, feu `npm pack --ignore-scripts @silinx/avr-gcc@0.1.0` en una carpeta temporal i definiu AVR_TGZ amb la ruta absoluta del .tgz. Executeu `node thosdruino/tests/lab.cjs` i `node thosdruino/tests/music.cjs` des de l’arrel. Les peticions de prova es resolen des de fitxers locals. La prova física pendent és comparar el ritme del mateix HEX al simulador i a l’Uno, incloent-hi el reinici USB i la selecció real de port.
+Amb Chrome i playwright-core disponibles, feu `npm pack --ignore-scripts @silinx/avr-gcc@0.1.0` en una carpeta temporal i definiu AVR_TGZ amb la ruta absoluta del .tgz. Executeu `node thosdruino/tests/lab.cjs`, `node thosdruino/tests/music.cjs` i `node thosdruino/tests/buttons.cjs` des de l’arrel. Les peticions de prova es resolen des de fitxers locals. La prova física pendent és comparar el ritme del mateix HEX al simulador i a l’Uno, incloent-hi el reinici USB i la selecció real de port.
 
 ## Dependències locals i redistribució
 

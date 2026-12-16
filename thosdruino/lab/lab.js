@@ -1,15 +1,19 @@
+import {switches,firstButton,familyOf,buttonCode,checkButtons} from './buttons.js';
+import {bindInputs} from './press.js';
 import {music,firstSound,soundCode,checkMusic} from './music.js';
-import {play,enableSound,describe} from './audio.js';
-import {feedback} from './feedback.js?v=uno-20261216-1';
+import {play,enableSound,describe} from './audio.js?v=uno-20261216-3';
+import {feedback} from './feedback.js?v=uno-20261216-2';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-1';
-import {uno,lamps} from './circuit.js?v=uno-20261216-1';
+import {notebook} from './book.js?v=uno-20261216-2';
+import {uno,lamps} from './circuit.js?v=uno-20261216-2';
 import {decodeHex,upload} from './uno.js';
 
 const $=id=>document.getElementById(id);
 const dialog=$('lab'), editor=$('sketch'), stage=$('stage');
 music.forEach((lesson,i)=>stage.add(new Option('2.'+(i+1)+' · '+lesson.name)));
-const musical=()=>guided() && stage.selectedIndex>=firstSound;
+switches.forEach(lesson=>stage.add(new Option(lesson.name)));
+const musical=()=>guided() && familyOf(stage.selectedIndex)===1;
+const buttonLesson=()=>guided() && switches[stage.selectedIndex-firstButton];
 const parts=[
   ['R','Fes parpellejar el vermell. Canvia els dos temps de 500 a 1000 ms. Què observes?', [['R',500],['',500]]],
   ['RG','Alterna el vermell i el verd cada segon. Quan un s’encén, l’altre s’apaga.', [['R',1000],['G',1000]]],
@@ -19,6 +23,7 @@ const parts=[
 ];
 const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:3,G:4,P:6,V:7};
 function starter(explain=false) {
+  if(buttonLesson())return buttonCode(buttonLesson(),explain);
   if(musical())return soundCode(stage.selectedIndex,explain);
   const [channels,,steps]=parts[stage.selectedIndex];
   const rows=[];
@@ -111,6 +116,7 @@ function fitFree() {
 function storage(fn) {
   try {return fn()} catch { $('storage').textContent='No s’ha pogut accedir al desament local.' }
 }
+let releaseInputs,guideInput="";
 let buzzers=[],pitch=0;
 let artifact, compiler, emulator, timer, busy=false, mask=0, seen=0, paths=[];
 const serial=!!navigator.serial && (document.featurePolicy?.allowsFeature('serial')??true);
@@ -144,6 +150,9 @@ function stop() {
     worker.onmessage=worker.onerror=null;
     worker.terminate();
   }
+  releaseInputs?.();
+  releaseInputs=null;
+  guideInput="";
   compiler=emulator=null;
   play(0);
   pitch=0;
@@ -167,23 +176,27 @@ function invalidate() {
   $('errors').textContent='';
   $('usb').textContent=idleUSB;
   stop();
-  $('sound').hidden=!musical() && !state.components.some(c=>c.type==='buzzer');
+  $('sound').hidden=!musical() && buttonLesson()?.n!==3 && !state.components.some(c=>c.type==='buzzer');
   if(!uno()) $('virtual').textContent='Per simular, afegeix un únic Arduino Uno R3 al llenç.';
 }
 function loadPart(code) {
+  const lesson=buttonLesson();
+  $('button-pins').hidden=!lesson;
+  $('button-pins').textContent=lesson?lesson.pins:'';
   const song=musical()?music[stage.selectedIndex-firstSound]:null;
-  $('goal').textContent= song ? song.goal : parts[stage.selectedIndex][1];
-  $('lesson-index').lastChild.textContent=song?'02':'01';
-  $('guide-pins').hidden=!!song;
+  $('goal').textContent=lesson?lesson.goal:song ? song.goal : parts[stage.selectedIndex][1];
+  $('lesson-index').lastChild.textContent=lesson?'03':song?'02':'01';
+  $('guide-pins').hidden=!!song || !!lesson;
   $('sound-pins').hidden=!song;
+  $('volume-controls').hidden=!!song;
   const double=guided() && stage.selectedIndex===4;
   $('pedestrian-pins').hidden=!double;
-  $('guide-board').querySelector('strong').textContent=song?'02 · Sons i melodies':double?'05 · Semàfor doble':'01 · El semàfor';
-  $('lab-title').textContent=song?'Sons i melodies':guided()?'El semàfor':'Codi del muntatge';
-  $('hex').download=song?'melodia-uno.hex':guided()?'semafor-uno.hex':'muntatge-uno.hex';
+  $('guide-board').querySelector('strong').textContent=lesson?'03 · El polsador':song?'02 · Sons i melodies':double?'05 · Semàfor doble':'01 · El semàfor';
+  $('lab-title').textContent=lesson?'El polsador':song?'Sons i melodies':guided()?'El semàfor':'Codi del muntatge';
+  $('hex').download=lesson?'polsador-uno.hex':song?'melodia-uno.hex':guided()?'semafor-uno.hex':'muntatge-uno.hex';
   editor.value=guided()?(code??template):(code??storage(()=>localStorage.getItem(freeKey)??localStorage.getItem('thosdruino.01.code.'+stage.selectedIndex))??blank);
   $('lab').querySelector('label[for=sketch]').textContent=guided()?'El meu programa':'muntatge.ino';
-  $('extra').textContent=song?song.extra:[
+  $('extra').textContent=lesson?lesson.extra:song?song.extra:[
     'Deixa el vermell encès 2 segons i apagat mig segon.',
     'Fes que el verd duri el doble que el vermell.',
     'Fes dues pampallugues ràpides i una pausa llarga.',
@@ -228,7 +241,7 @@ $('reset-code').onclick=()=>{
   }
 };
 $('next-part').onclick=()=>{
-  if(busy||stage.selectedIndex>=stage.length-1||stage.selectedIndex===firstSound-1)return;
+  if(busy||stage.selectedIndex>=stage.length-1||familyOf(stage.selectedIndex)!==familyOf(stage.selectedIndex+1))return;
   book.change(stage.selectedIndex+1);
   editor.focus();
 };
@@ -297,6 +310,7 @@ function paint() {
     const status='D3 · '+(runMode==='paused'?'En pausa':describe(pitch));
     msg=paths.length?msg+' · '+status:(passed?'✓ Part superada · ':'')+status;
   } else if(!paths.length && !$('sound').hidden)msg='Revisa el brunzidor passiu. Connecta + a D3 i − a GND.';
+  if(guideInput && !passed)msg=guideInput+(buzzers.length?' · '+describe(pitch):active.length?' · Encès '+active.join(', '):'');
   $('virtual').textContent='Circuit virtual · '+msg;
   $('running').querySelector('span').textContent=msg;
 }
@@ -329,7 +343,7 @@ function simulate(mode) {
   if(!$('sound').hidden)enableSound();
   try {
     runMode=mode;
-    compiler=new Worker(new URL('./compiler.js?v=uno-20261216-1',import.meta.url),{type:'module'});
+    compiler=new Worker(new URL('./compiler.js?v=uno-20261216-2',import.meta.url),{type:'module'});
     $('build').textContent='Compilant al dispositiu… El primer cop es baixa AVR-GCC (9,8 MB).';
     controls();
     timer=setTimeout(()=>fail('Temps de compilació exhaurit.'),90000);
@@ -348,15 +362,27 @@ function simulate(mode) {
         compiler=null;
         $('build').textContent='Compila · '+image.size+' bytes';
         buzzers=[];
-        paths=lamps(board,buzzers);
+        const inputs=[],lesson=buttonLesson();
+        paths=lamps(board,buzzers,inputs);
+        const grade=lesson && checkButtons(lesson);
+        const ready=lesson && inputs.length===(lesson.n===2?2:1) &&
+          inputs.every(({bit,up},i)=>bit===i && up===lesson.up) &&
+          (lesson.n===3?buzzers.length:paths.length===3);
         seen=0;
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex):null;
-        const check=guided()&&!musical()?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-1',import.meta.url),{type:'module'});
+        const check=guided()&&!musical()&&!lesson?assess(stage.selectedIndex):()=>{};
+        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-2',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
-        emulator.onmessage=({data:{mask:value,cycles,line,mode:currentMode,trace,error,hz=0}})=>{
+        releaseInputs=bindInputs(inputs,emulator);
+        let lastLevels;
+        emulator.onmessage=({data:{held,valid,levels,mask:value,cycles,line,mode:currentMode,trace,error,hz=0}})=>{
           if(error)return fail(error);
+          if(inputs.length && levels!==lastLevels){
+            lastLevels=levels;
+            for(const label of $('press-controls').querySelectorAll('[data-bit]'))
+              label.textContent=levels&(1<<label.dataset.bit)?'HIGH':'LOW';
+          }
           runMode=currentMode;
           hasLines=!!trace;
           if(!artifact) {
@@ -382,13 +408,18 @@ function simulate(mode) {
             passed=true;
             book.pass();
           }
+          if(grade && !passed){
+            const verdict=ready?grade({held,valid,mask,hz,cycles}):'Revisa les connexions.';
+            if(verdict===true){passed=true;book.pass()}
+            else guideInput=verdict;
+          }
           check(cycles);
           paint();
         };
-        emulator.postMessage({flash:image.flash,lines:data.lines,mode,buzzer:buzzers.length>0,showD3:paths.some(p=>p.bit===8)});
+        emulator.postMessage({inputs,flash:image.flash,lines:data.lines,mode,buzzer:buzzers.length>0,showD3:paths.some(p=>p.bit===8)});
       } catch(e) {fail(e.message)}
     };
-    compiler.postMessage({source,trace:true,guided:guided(),sound:musical()});
+    compiler.postMessage({source,trace:true,guided:guided(),sound:musical(),button:!!buttonLesson()});
   } catch(e) {fail(e.message)}
 };
 $('upload').onclick=async()=>{

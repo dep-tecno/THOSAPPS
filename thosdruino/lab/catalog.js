@@ -1,9 +1,10 @@
 // Group the existing teaching materials by what students do with the circuit.
-import {firstSound} from './music.js';
+import {familyOf} from './buttons.js';
 const families=[
   [
     ['El semàfor','Del LED vermell al semàfor doble',['traffic-light','traffic-light']],
-    ['Sons i melodies','Del primer so a la teva cançó',['buzzer']]
+    ['Sons i melodies','Del primer so a la teva cançó',['buzzer']],
+    ['El polsador','Sis reptes amb resistència externa o interna',['button','resistor']]
   ],
   [
     ['Polsació i moviment','Polsador i detector de moviment PIR',['button','pir']],
@@ -35,7 +36,7 @@ export function catalog() {
     $('parts-panel').hidden=expanded<0;
     if(expanded>=0) {
       $('parts-heading').textContent=families[0][expanded][0]+' · Tria la part';
-      Array.from($('catalog').children).forEach((button,j)=>button.hidden=(j>=firstSound)!==(expanded===1));
+      Array.from($('catalog').children).forEach((button,j)=>button.hidden=familyOf(j)!==expanded);
     }
     families[family].forEach(([name,description,parts],i)=>{
       const ready=family===0;
@@ -50,11 +51,11 @@ export function catalog() {
       const detail=document.createElement('span');
       detail.textContent=description;
       const status=document.createElement('small');
-      const count=progress.filter(j=>(j>=firstSound)===(i===1)).length;
-      status.textContent=ready ? count+' / '+(i===0?firstSound:$('stage').length-firstSound)+' parts superades' : 'Pròximament';
+      const count=progress.filter(j=>familyOf(j)===i).length;
+      status.textContent=ready ? count+' / '+Array.from($('stage').options).filter((_,j)=>familyOf(j)===i).length+' parts superades' : 'Pròximament';
       card.append(image,title,detail,status);
       if(ready) {
-        card.id=i===0?'traffic-card':'music-card';
+        card.id=['traffic-card','music-card','button-card'][i];
         card.setAttribute('aria-controls','parts-panel');
         card.setAttribute('aria-expanded',String(expanded===i));
         card.onclick=()=>{

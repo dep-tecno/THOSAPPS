@@ -127,7 +127,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 </style>
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-1">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-2">
 </head>
 <body>
 
@@ -3321,6 +3321,7 @@ snapshot();
 document.getElementById('canvas-wrap').classList.add('move-mode');
 window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;document.body.scrollTop=0;});
 </script>
+<div id="button-pins" hidden></div>
 <div id="sound-pins" hidden>Brunzidor passiu · + a D3 · − a GND</div>
 <div class="guided-only" id="guide-pins"><span>GND · Comú</span><span>D2 · Vermell</span><span>D3 · Groc</span><span>D4 · Verd</span><strong id="pedestrian-pins" hidden>Vianants · D6 vermell · D7 verd · Y lliure</strong></div>
 <dialog id="book" aria-labelledby="book-title">
@@ -3371,8 +3372,9 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
       <div id="codebox"><pre id="numbers" aria-hidden="true"></pre>
       <textarea id="sketch" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
       <button type="button" id="advice" title="Ves a la línia" hidden></button>
-      <div id="sound" hidden><output id="pitch">Silenci</output><label for="volume">Volum</label><input id="volume" type="range" min="0" max="100" value="15">
-        <small id="audio-warning" hidden>So no disponible. Mou el control de volum per activar-lo.</small></div>
+      <div id="press-controls" class="row" hidden></div>
+      <div id="sound" hidden><output id="pitch">Silenci</output><span id="volume-controls"><label for="volume">Volum</label> <input id="volume" type="range" min="0" max="100" value="15"></span>
+        <small id="audio-warning" hidden>So no disponible. Atura la simulació i torna a prémer Simula.</small></div>
       <div id="trace-status"></div>
       <div class="row" id="actions"><button id="simulate">▶ Simula</button><button id="slow">Lent</button><button id="pause">Pausa</button>
         <button id="step">Pas a pas</button><button id="restart">Reinicia</button>
@@ -3386,7 +3388,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-1"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-3"></script>
 
 </body>
 </html>

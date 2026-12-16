@@ -1,15 +1,16 @@
+import {firstButton,familyOf,switches} from './buttons.js';
 import {firstSound} from './music.js';
-import {catalog} from './catalog.js?v=uno-20261216-1';
+import {catalog} from './catalog.js?v=uno-20261216-2';
 const $=id=>document.getElementById(id);
 const sessionKey='THOSDRUINO-QUADERN';
-import {prepare} from './circuit.js?v=uno-20261216-1';
+import {prepare} from './circuit.js?v=uno-20261216-2';
 const empty=()=>({boards:[],components:[],texts:[],wires:[]});
 function validate(book) {
   const check=ok=>{if(!ok) throw Error('Format de quadern no vàlid.')};
   const size=book?.parts?.length;
   const index=i=>Number.isInteger(i)&&i>=0&&i<size;
   check(book?.format===sessionKey && book.version===1 && typeof book.owner==='string' &&
-    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,$('stage').length].includes(size) &&
+    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,$('stage').length].includes(size) &&
     index(book.current) && Array.isArray(book.passed) && book.passed.every(index) &&
     new Set(book.passed).size===book.passed.length);
   for(const entry of book.parts) {
@@ -70,7 +71,7 @@ export function notebook({loadPart,open,stop}) {
 
     $('catalog').replaceChildren();
     $('challenge').hidden=!book || !book.passed.includes(book.current);
-    $('next-part').disabled=!book || !book.passed.includes(book.current) || book.current===firstSound-1 || book.current===stage.length-1;
+    $('next-part').disabled=!book || !book.passed.includes(book.current) || familyOf(book.current)!==familyOf(book.current+1) || book.current===stage.length-1;
     $('notebook').textContent=book?'Quadern · '+book.passed.length+'/'+stage.length:'Quadern';
     $('from-code').textContent=$('notebook').textContent;
     if(book) {
@@ -99,11 +100,11 @@ export function notebook({loadPart,open,stop}) {
     stage.selectedIndex=i;
     const entry=book.parts[i];
     loadPart(entry?.code ?? null);
-    const double=i===4, sound=i>=firstSound;
-    Array.from(stage.options).forEach((option,j)=>option.hidden=(j>=firstSound)!==sound);
-    if(initial || double!==(state.components.length===2) || sound!==(state.components[0]?.type==='buzzer')) {
+    const double=i===4, sound=familyOf(i)===1, lesson=switches[i-firstButton];
+    Array.from(stage.options).forEach((option,j)=>option.hidden=familyOf(j)!==familyOf(i));
+    if(initial || lesson || state.components.some(c=>c.type==="button") || double!==(state.components.length===2) || sound!==(state.components[0]?.type==='buzzer')) {
       restore(empty());
-      prepare('RYG',true,true,double,sound);
+      prepare('RYG',true,true,double,sound,lesson);
     }
     switching=false;
     save();

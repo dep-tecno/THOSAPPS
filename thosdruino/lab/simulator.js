@@ -26,6 +26,17 @@ onmessage=({data})=>{
     period=Math.min(interval,400000);
     previous=cpu.cycles;
   });
+  const inputs=data.inputs||[];
+  let held=0,valid=true,lastInput=-1e6;
+  function refresh(){
+    valid=true;
+    for(const {bit,up} of inputs){
+      const mode=high.pinState(bit);
+      if(mode!==(up?PinState.InputPullUp:PinState.Input))valid=false;
+      high.setPin(bit,held&(1<<bit)?!up:up && mode===PinState.InputPullUp);
+    }
+  }
+  if(inputs.length){high.addListener(refresh);refresh()}
   const trace=lines?.some(Boolean);
   if(!trace)mode='run';
   let last=-1, line=0, shown=-1, skip=false, timer, start=performance.now();
@@ -38,11 +49,12 @@ onmessage=({data})=>{
       if(cpu.cycles-previous>Math.max(160000,period*1.6))hz=0;
       if(!data.showD3)mask&=~8;
     }
-    if(force || mask!==last || line!==shown || hz!==sentHz) {
+    if(force || (inputs.length && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
       sentHz=hz;
       last=mask;
       shown=line;
-      postMessage({mask,line,cycles:cpu.cycles,mode,trace,hz});
+      lastInput=cpu.cycles;
+      postMessage({held,valid,levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
     }
   }
   function resume() {
@@ -73,6 +85,12 @@ onmessage=({data})=>{
     timer=setTimeout(tick,mode==='step'?0:Math.max(0,cpu.cycles/16000-(performance.now()-start)));
   }
   onmessage=({data})=>{
+    if(typeof data==='object'){
+      held=data.held;
+      refresh();
+      sample(true);
+      return;
+    }
     clearTimeout(timer);
     mode=data;
     sample(true);
