@@ -218,3 +218,13 @@ body #lab.code-large[open] {position:fixed;inset:0;z-index:510;width:100vw;heigh
 body #lab.code-large[open] .workspace {display:flex}
 body #lab.code-large[open] section:first-child {display:none}
 body #lab.code-large[open] #code-panel {width:100%}
+
+#reference[hidden],#briefing[hidden] {display:none!important}
+#briefing {overflow:auto;line-height:1.45;font-size:14px}
+#briefing h3,#requirements li::marker,#book #challenge-note,#total-challenges {color:#ffda8b}
+#requirements {padding-left:1.6em;margin:12px 0}
+#requirements li {margin-bottom:10px}
+#briefing p {font-size:13px;color:#bbcadc}
+#book #challenge-note {font-size:13px;margin:6px 0 10px}
+#book #catalog button.final-task:not(.passed) {border-color:#aa8247;color:#ffda8b}
+#book #catalog button.final-task:disabled {opacity:.75}

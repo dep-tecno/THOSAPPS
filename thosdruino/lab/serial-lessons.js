@@ -1,5 +1,5 @@
-import {firstButton,switches} from './buttons.js?v=uno-20261216-9';
-import {firstSound} from './music.js';
+import {firstButton,switches} from './buttons.js?v=uno-20261216-12';
+import {firstSound} from './music.js?v=uno-20261216-12';
 
 export const firstSerial=firstButton+switches.length;
 export const familyOf=i=>i<firstSound?0:i<firstButton?1:i<firstSerial?2:3;
@@ -86,7 +86,7 @@ export function checkSerial(part){
         if(value!==part.lines[step] || (step && part.timed && Math.abs(elapsed-1000)>120)){
           step=value===part.lines[0]?1:0;
           last=cycles;
-          return part.timed?'Comença per 1 i espera un segon entre nombres.':'Revisa el text, els espais i el salt de línia.';
+          return part.timed?'Comença per '+part.lines[0]+' i espera un segon entre línies.':'Revisa el text, els espais i el salt de línia.';
         }
         last=cycles;
         if(++step===part.lines.length)return true;

@@ -32,7 +32,7 @@ const assert=require('node:assert/strict');
  try{
  await click('labs-two');
  await click('serial-card');
- assert.equal(await p.locator('#catalog button:visible').count(),6);
+ assert.equal(await p.locator('#catalog button:visible').count(),8);
  if(process.env.GUIDE_SCREEN)await p.screenshot({path:'../labs2-serie.png'});
  await p.locator('#catalog button:visible').first().click();
  for(let i=23;i<29;i++){

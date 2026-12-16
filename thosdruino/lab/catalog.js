@@ -1,10 +1,10 @@
 // Group the existing teaching materials by what students do with the circuit.
-import {familyOf,firstSerial} from './serial-lessons.js';
+import {familyOf,partsOf,challengeAt,challenges,unlocked,firstChallenge} from './challenges.js?v=uno-20261216-12';
 const families=[
   [
     ['El semàfor','Del LED vermell al semàfor doble',['traffic-light','traffic-light']],
     ['Sons i melodies','Del primer so a la teva cançó',['buzzer']],
-    ['El polsador','Sis reptes amb resistència externa o interna',['button','resistor']]
+    ['El polsador','Sis parts amb resistència externa o interna',['button','resistor']]
   ],
   [
     ['Ens comuniquem amb l’Arduino','Del primer missatge a les ordres on i off',['terminal']],
@@ -44,7 +44,11 @@ export function catalog() {
     $('cards').replaceChildren();
     $('parts-panel').hidden=expanded<0;
     if(expanded>=0) {
-      $('parts-heading').textContent=families[family][expanded][0]+' · Tria la part';
+      $('parts-heading').textContent=families[family][expanded][0]+' · Tria una activitat';
+      const first=challenges.findIndex(task=>task.group===expanded+(family?families[0].length:0));
+      $('challenge-note').textContent=unlocked(firstChallenge+first,progress)?
+        '★ Reptes finals · Programa des de zero, sense exemple.':
+        '🔒 Supera totes les parts per obrir els dos reptes finals.';
       Array.from($('catalog').children).forEach((button,j)=>button.hidden=familyOf(j)!==expanded+(family?families[0].length:0));
     }
     families[family].forEach(([name,description,parts],i)=>{
@@ -61,8 +65,9 @@ export function catalog() {
       const detail=document.createElement('span');
       detail.textContent=description;
       const status=document.createElement('small');
-      const count=progress.filter(j=>familyOf(j)===group).length;
-      status.textContent=ready ? count+' / '+Array.from($('stage').options).filter((_,j)=>familyOf(j)===group).length+' parts superades' : 'Pròximament';
+      const done=progress.filter(j=>familyOf(j)===group);
+      const finals=done.filter(challengeAt).length;
+      status.textContent=ready ? (done.length-finals)+' / '+partsOf(group).length+' parts · '+finals+' / 2 reptes' : 'Pròximament';
       card.append(image,title,detail,status);
       if(ready) {
         card.id=['traffic-card','music-card','button-card','serial-card'][group];
@@ -85,7 +90,7 @@ export function catalog() {
     $('book').classList.toggle('has-book',count!==null);
     if(count===null){family=0;expanded=-1;previous=undefined;return}
     if(previous!==current){
-      const tab=current>=firstSerial?1:0;
+      const tab=familyOf(current)===3?1:0;
       if(family!==tab){family=tab;expanded=-1}
       previous=current;
     }

@@ -18,7 +18,7 @@ const assert=require('node:assert/strict');
  await click('notebook');await p.fill('#owner','Prova');await click('create button');
 
  await click('button-card');
- assert.equal(await p.locator('#catalog button:visible').count(),12);
+ assert.equal(await p.locator('#catalog button:visible').count(),14);
  await p.locator('#catalog button:visible').first().click();
  const status=async text=>p.waitForFunction(t=>document.querySelector('#virtual').textContent.includes(t),text,{timeout:6500});
  async function press(bit,canvas=false){

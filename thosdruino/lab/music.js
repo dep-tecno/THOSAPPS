@@ -50,8 +50,8 @@ export function soundCode(index,comments) {
 }
 
 const near=(x,y)=>Math.abs(x-y)<=y*.025;
-export function checkMusic(index) {
-  const part=music[index-firstSound], target=[];
+export function checkMusic(index,part=music[index-firstSound]) {
+  const target=[];
   for(let n=0;n<(part.repeats||1);n++)target.push(...part.score.map(pair=>pair.slice()));
   if(part.rest) {
     if(target.at(-1)[0]===0)target.at(-1)[1]+=part.rest;

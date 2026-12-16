@@ -1,4 +1,4 @@
-import {firstSound,music} from './music.js';
+import {firstSound,music} from './music.js?v=uno-20261216-12';
 export const firstButton=firstSound+music.length;
 const lessons=[
   ['Encén el LED','Llegeix D8 i encén el vermell mentre prems. Deixa’l anar per apagar-lo.','Prova de fer que el LED s’encengui en repòs.'],
@@ -80,10 +80,10 @@ export function buttonCode({n,up},explain) {
 }
 
 // Wait for stable input/output pairs in simulated time. Never grade the source text.
-export function checkButtons({n}) {
-  const steps=n===5?[[0,16],[1,8],[0,4],[0,16]]:
+export function checkButtons({n,steps:custom}) {
+  const steps=custom??(n===5?[[0,16],[1,8],[0,4],[0,16]]:
     n===4?[[0,0],[1,4],[0,4],[1,0],[0,0]]:
-    n===2?[[0,0],[1,4],[0,0],[2,16],[0,0]]:[[0,0],[1,4],[0,0]];
+    n===2?[[0,0],[1,4],[0,0],[2,16],[0,0]]:[[0,0],[1,4],[0,0]]);
   let index=0,start=null,phase=0;
   return ({held,mask,hz,cycles,valid})=>{
     if(!valid){index=0;start=null;return 'Revisa el pinMode dels polsadors.'}

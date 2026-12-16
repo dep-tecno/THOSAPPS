@@ -1,7 +1,8 @@
-import {firstSerial,familyOf,serialLessons} from './serial-lessons.js';
-import {firstButton,switches} from './buttons.js?v=uno-20261216-9';
-import {firstSound} from './music.js';
-import {catalog} from './catalog.js?v=uno-20261216-9';
+import {firstSerial,serialLessons} from './serial-lessons.js?v=uno-20261216-12';
+import {firstButton,switches} from './buttons.js?v=uno-20261216-12';
+import {firstSound} from './music.js?v=uno-20261216-12';
+import {catalog} from './catalog.js?v=uno-20261216-12';
+import {challengeAt,challenges,firstChallenge,familyOf,unlocked} from './challenges.js?v=uno-20261216-12';
 const $=id=>document.getElementById(id);
 const sessionKey='THOSDRUINO-QUADERN';
 import {prepare} from './circuit.js?v=uno-20261216-9';
@@ -11,7 +12,7 @@ function validate(book) {
   const size=book?.parts?.length;
   const index=i=>Number.isInteger(i)&&i>=0&&i<size;
   check(book?.format===sessionKey && book.version===1 && typeof book.owner==='string' &&
-    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,$('stage').length].includes(size) &&
+    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,$('stage').length].includes(size) &&
     index(book.current) && Array.isArray(book.passed) && book.passed.every(index) &&
     new Set(book.passed).size===book.passed.length);
   for(const entry of book.parts) {
@@ -66,20 +67,33 @@ export function notebook({loadPart,open,stop,restorePanels}) {
     try {sessionStorage.setItem(sessionKey,JSON.stringify(book))}
     catch {$('storage').textContent='No s’ha pogut desar la sessió. Descarrega el quadern.'}
   }
+  function nextIndex(){
+    if(!book || !book.passed.includes(book.current))return -1;
+    return Array.from(stage.options).findIndex((_,i)=>i>book.current &&
+      familyOf(i)===familyOf(book.current) && unlocked(i,book.passed));
+  }
   function display() {
     $('create').hidden=!!book;
     for(const id of ['active','exit-book','save-book']) $(id).hidden=!book;
 
     $('catalog').replaceChildren();
-    $('challenge').hidden=!book || !book.passed.includes(book.current);
-    $('next-part').disabled=!book || !book.passed.includes(book.current) || familyOf(book.current)!==familyOf(book.current+1) || book.current===stage.length-1;
-    $('notebook').textContent=book?'Quadern · '+book.passed.length+'/'+stage.length:'Quadern';
+    $('challenge').hidden=!book || !!challengeAt(book.current) || !book.passed.includes(book.current);
+    const next=nextIndex();
+    $('next-part').disabled=next<0;
+    const label=challengeAt(next)?'Repte següent':'Part següent';
+    $('next-part').title=label;
+    $('next-part').setAttribute('aria-label',label);
+    $('next-part').querySelector('span').textContent=label+' ';
+    const done=book?.passed.filter(i=>challengeAt(i)).length??0;
+    const parts=(book?.passed.length??0)-done;
+    $('notebook').textContent=book?'Quadern · '+parts+'/'+firstChallenge+' · ★ '+done+'/'+challenges.length:'Quadern';
     $('from-code').textContent=$('notebook').textContent;
     if(book) {
       $('identity').textContent=[book.owner,book.group].filter(Boolean).join(' · ');
-      $('total').textContent=book.passed.length+' de '+stage.length+' parts superades';
-      $('meter').max=stage.length;
-      $('meter').value=book.passed.length;
+      $('total').textContent=parts+' de '+firstChallenge+' parts superades';
+      $('total-challenges').textContent=done+' de '+challenges.length+' reptes superats';
+      $('meter').max=firstChallenge;
+      $('meter').value=parts;
       $('resume').disabled=!book.passed.length;
     }
     Array.from(stage.options).forEach((option,i)=>{
@@ -88,7 +102,11 @@ export function notebook({loadPart,open,stop,restorePanels}) {
       button.textContent=(passed?'✓ ':'')+option.textContent+
         (i===2 && book?.legacyYellowPassed && !passed?' · Groc anterior superat':'');
       button.classList.toggle('passed',!!passed);
-      button.disabled=!book;
+      const locked=!!book && !unlocked(i,book.passed);
+      option.disabled=locked;
+      button.disabled=!book || locked;
+      button.classList.toggle('final-task',!!challengeAt(i));
+      if(locked)button.textContent='🔒 '+button.textContent;
       button.onclick=()=>{change(i);modal.close();if(!$('lab').open)open()};
       $('catalog').append(button);
     });
@@ -96,15 +114,17 @@ export function notebook({loadPart,open,stop,restorePanels}) {
   }
   function change(i,initial=false) {
     if(!book) return false;
+    if(!unlocked(i,book.passed)){stage.selectedIndex=book.current;return true}
     if(!initial) save();
     switching=true;
     const previous=book.current;
     book.current=i;
     stage.selectedIndex=i;
     const entry=book.parts[i];
-    const double=i===4, sound=familyOf(i)===1, lesson=switches[i-firstButton];
+    const task=challengeAt(i);
+    const double=i===4, sound=familyOf(i)===1, lesson=task?.button??switches[i-firstButton];
     Array.from(stage.options).forEach((option,j)=>option.hidden=familyOf(j)!==familyOf(i));
-    const serial=serialLessons[i-firstSerial];
+    const serial=task?.serial??serialLessons[i-firstSerial];
     if(initial || serial || previous>=firstSerial || lesson || state.components.some(c=>c.type==="button") || double!==(state.components.length===2) || sound!==(state.components[0]?.type==='buzzer')) {
       restore(empty());
       prepare(serial?(serial.led?'R':''):'RYG',true,true,double,sound,lesson);
@@ -126,6 +146,7 @@ export function notebook({loadPart,open,stop,restorePanels}) {
     }
     next.threeLights=true;
     book=next;
+    if(!unlocked(book.current,book.passed))book.current=0;
     document.body.dataset.notebook='active';
     change(book.current,true);
   }
@@ -182,7 +203,7 @@ export function notebook({loadPart,open,stop,restorePanels}) {
     if(saved) {activate(validate(JSON.parse(saved)));open()}
   } catch {$('storage').textContent='No s’ha pogut recuperar la sessió. Obre el fitxer del quadern.'}
   window.addEventListener('pagehide',save);
-  return {change,save,active:()=>!!book,pass(){
+  return {change,next(){const i=nextIndex();return i>=0 && change(i)},save,active:()=>!!book,pass(){
     if(!book || book.passed.includes(book.current))return;
     book.passed.push(book.current);
     save();

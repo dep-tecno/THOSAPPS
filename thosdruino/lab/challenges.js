@@ -1,0 +1,38 @@
+import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-12';
+import {switches} from './buttons.js?v=uno-20261216-12';
+
+// Append new entries so the indices in saved notebooks remain stable.
+export const firstChallenge=firstSerial+serialLessons.length;
+export const challenges=[
+  {group:0,name:'Avís d’obres',goal:'Fes dos flaixos grocs seguits i una pausa llarga.',
+    instructions:['Encén el groc 250 ms i apaga’l 250 ms.','Torna’l a encendre 250 ms i apaga’l 1 segon.','Repeteix el cicle amb els altres LED apagats.'],
+    traffic:['RYG',null,[['Y',250],['',250],['Y',250],['',1000]]]},
+  {group:0,name:'Sortida de cursa',goal:'Programa els llums que donen la sortida als corredors.',
+    instructions:['Encén el vermell 1 segon.','Canvia al groc durant 500 ms i després al verd durant 1 segon. Només hi pot haver un llum encès.','Apaga tots els llums 500 ms i torna a començar.'],
+    traffic:['RYG',null,[['R',1000],['Y',500],['G',1000],['',500]]]},
+  {group:1,name:'El senyal secret',goal:'Fes sonar un senyal curt i un de llarg amb la mateixa nota.',
+    instructions:['Fes sonar un La (440 Hz) durant 200 ms.','Fes 200 ms de silenci i toca el mateix La durant 600 ms.','Espera 1 segon en silenci i repeteix el senyal.'],
+    score:[[440,200],[0,200],[440,600],[0,1000]]},
+  {group:1,name:'L’escala de baixada',goal:'Crea una sintonia descendent de quatre notes.',
+    instructions:['Toca Do agut (523 Hz), Sol (392 Hz) i Mi (330 Hz), 300 ms cadascuna, sense pauses.','Acaba amb un Do greu (262 Hz) de 600 ms.','Deixa 700 ms de silenci i repeteix la sintonia.'],
+    score:[[523,300],[392,300],[330,300],[262,600],[0,700]]},
+  {group:2,name:'Llum de fre',goal:'Fes que el semàfor indiqui si estàs frenant.',
+    instructions:['En repòs, encén només el verd.','Mentre prems D8, encén només el vermell.','Deixa anar D8 i comprova que torna el verd.'],
+    button:{...switches[0],steps:[[0,16],[1,4],[0,16]]}},
+  {group:2,name:'Encén i apaga',goal:'Controla un llum amb dos polsadors i fes que recordi l’última ordre.',
+    instructions:['Comença amb tots els LED apagats. Utilitza les resistències internes.','Prem D8 i deixa’l anar. Només el vermell ha de quedar encès.','Prem D9 i deixa’l anar. El vermell ha de quedar apagat.'],
+    button:{...switches[5],steps:[[0,0],[1,4],[0,4],[2,0],[0,0]]}},
+  {group:3,name:'Compte enrere',goal:'Anuncia la sortida d’una cursa pel monitor sèrie.',
+    instructions:['Configura la comunicació a 9600 bauds.','Mostra 3, 2, 1 i GO, en aquest ordre, cadascun en una línia.','Deixa passar 1 segon entre línies, també abans de GO.'],
+    serial:{lines:['3','2','1','GO'],timed:true}},
+  {group:3,name:'Llum a distància',goal:'Controla el LED vermell per escrit i confirma cada ordre.',
+    instructions:['Utilitza 9600 bauds i final de línia LF. Comença amb el LED apagat.','Envia llum des del monitor. El LED s’ha d’encendre i l’Uno ha de respondre ON.','Envia fosc. El LED s’ha d’apagar i l’Uno ha de respondre OFF. Escriu cada resposta en una línia.'],
+    serial:{led:true,end:'lf',commands:['llum','fosc'],reply:['ON','OFF']}}
+];
+export const challengeAt=i=>challenges[i-firstChallenge];
+export const familyOf=i=>challengeAt(i)?.group??guidedFamily(i);
+export const partsOf=group=>Array.from({length:firstChallenge},(_,i)=>i).filter(i=>guidedFamily(i)===group);
+export function unlocked(i,passed){
+  const task=challengeAt(i);
+  return !task || partsOf(task.group).every(j=>passed.includes(j));
+}

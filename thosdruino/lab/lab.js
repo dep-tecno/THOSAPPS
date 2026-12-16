@@ -1,13 +1,13 @@
-import {serialLessons,firstSerial,familyOf,serialCode,checkSerial} from './serial-lessons.js';
-import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-9';
+import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-12';
+import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-12';
 import {bindInputs} from './press.js';
-import {music,firstSound,soundCode,checkMusic} from './music.js';
+import {music,firstSound,soundCode,checkMusic} from './music.js?v=uno-20261216-12';
 import {play,enableSound,describe} from './audio.js?v=uno-20261216-4';
 import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=uno-20261216-9';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-9';
+import {notebook} from './book.js?v=uno-20261216-12';
 import {uno,lamps} from './circuit.js?v=uno-20261216-9';
 import {decodeHex,upload} from './uno.js?v=uno-20261216-10';
 
@@ -16,9 +16,12 @@ const dialog=$('lab'), editor=$('sketch'), stage=$('stage');
 music.forEach((lesson,i)=>stage.add(new Option('2.'+(i+1)+' · '+lesson.name)));
 switches.forEach(lesson=>stage.add(new Option(lesson.name)));
 serialLessons.forEach((lesson,i)=>stage.add(new Option('1.'+(i+1)+' · '+lesson.name)));
-const serialPart=()=>guided() && serialLessons[stage.selectedIndex-firstSerial];
+import {challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-12';
+challenges.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i%2)+' · '+task.name)));
+const challenge=()=>guided()?challengeAt(stage.selectedIndex):undefined;
+const serialPart=()=>challenge()?.serial??(guided() && serialLessons[stage.selectedIndex-firstSerial]);
 const musical=()=>guided() && familyOf(stage.selectedIndex)===1;
-const buttonLesson=()=>guided() && switches[stage.selectedIndex-firstButton];
+const buttonLesson=()=>challenge()?.button??(guided() && switches[stage.selectedIndex-firstButton]);
 const parts=[
   ['R','Fes parpellejar el vermell. Canvia els dos temps de 500 a 1000 ms. Què observes?', [['R',500],['',500]]],
   ['RG','Alterna el vermell i el verd cada segon. Quan un s’encén, l’altre s’apaga.', [['R',1000],['G',1000]]],
@@ -28,6 +31,7 @@ const parts=[
 ];
 const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:3,G:4,P:6,V:7};
 function starter(explain=false) {
+  if(challenge())return "";
   if(serialPart())return serialCode(serialPart(),explain);
   if(buttonLesson())return buttonCode(buttonLesson(),explain);
   if(musical())return soundCode(stage.selectedIndex,explain);
@@ -61,6 +65,17 @@ const guided=()=>!!document.body.dataset.notebook;
 let runMode='run', hasLines=false;
 function reference() {
   $('sample').replaceChildren();
+  const task=challenge();
+  $('reference').hidden=!!task;
+  $('briefing').hidden=!task;
+  if(task){
+    $('requirements').replaceChildren(...task.instructions.map(text=>{
+      const li=document.createElement('li');
+      li.textContent=text;
+      return li;
+    }));
+    return;
+  }
   for(const line of starter(true).trimEnd().split('\n')) {
     if(!line) {
       $('sample').append('\n');
@@ -234,8 +249,9 @@ function loadPart(code) {
   $('button-pins').textContent=serialTask?
     (serialTask.led?'GND · D2 a R · ':'Només l’Uno · ')+'9600 bauds · Final de línia: '+(serialTask.end?'LF':'Cap'):
     lesson?lesson.pins:'';
-  const song=musical()?music[stage.selectedIndex-firstSound]:null;
-  $('goal').textContent=serialTask?serialTask.goal:lesson?lesson.goal:song ? song.goal : parts[stage.selectedIndex][1];
+  const task=challenge();
+  const song=musical()?(task??music[stage.selectedIndex-firstSound]):null;
+  $('goal').textContent=task?task.goal:serialTask?serialTask.goal:lesson?lesson.goal:song ? song.goal : parts[stage.selectedIndex][1];
   $('lesson-index').lastChild.textContent=serialTask?'01':lesson?'03':song?'02':'01';
   $('guide-pins').hidden=!!song || !!lesson || !!serialTask;
   $('sound-pins').hidden=!song;
@@ -245,9 +261,9 @@ function loadPart(code) {
   $('guide-board').querySelector('strong').textContent=serialTask?'01 · Monitor sèrie':lesson?'03 · El polsador':song?'02 · Sons i melodies':double?'05 · Semàfor doble':'01 · El semàfor';
   $('lab-title').textContent=serialTask?'Ens comuniquem amb l’Arduino':lesson?'El polsador':song?'Sons i melodies':guided()?'El semàfor':'Codi del muntatge';
   $('hex').download=serialTask?'serie-uno.hex':lesson?'polsador-uno.hex':song?'melodia-uno.hex':guided()?'semafor-uno.hex':'muntatge-uno.hex';
-  editor.value=guided()?(code??template):(code??storage(()=>localStorage.getItem(freeKey)??localStorage.getItem('thosdruino.01.code.'+stage.selectedIndex))??blank);
+  editor.value=guided()?(code??(task?'':template)):(code??storage(()=>localStorage.getItem(freeKey)??localStorage.getItem('thosdruino.01.code.'+stage.selectedIndex))??blank);
 
-  $('extra').textContent=serialTask?serialTask.extra:lesson?lesson.extra:song?song.extra:[
+  $('extra').textContent=task?'':serialTask?serialTask.extra:lesson?lesson.extra:song?song.extra:[
     'Deixa el vermell encès 2 segons i apagat mig segon.',
     'Fes que el verd duri el doble que el vermell.',
     'Fes dues pampallugues ràpides i una pausa llarga.',
@@ -255,7 +271,7 @@ function loadPart(code) {
     'Fes parpellejar el verd dels vianants abans que tornin a passar els cotxes.'
   ][stage.selectedIndex];
   $('extra').parentElement.open=false;
-  editor.placeholder=guided()?'Escriu aquí el codi de l’exemple…':'';
+  editor.placeholder=task?'Escriu el programa des de zero…':guided()?'Escriu aquí el codi de l’exemple…':'';
   editor.setSelectionRange(0,0);
   editor.scrollTop=editor.scrollLeft=0;
   reference();
@@ -286,14 +302,12 @@ editor.oninput=()=>{
 };
 $('reset-code').onclick=()=>{
   if(confirm('Vols substituir el codi actual per un programa buit? El circuit es conservarà.')) {
-    editor.value=blank;
+    editor.value=challenge()?'':blank;
     editor.oninput();
   }
 };
 $('next-part').onclick=()=>{
-  if(busy||stage.selectedIndex>=stage.length-1||familyOf(stage.selectedIndex)!==familyOf(stage.selectedIndex+1))return;
-  book.change(stage.selectedIndex+1);
-  editor.focus();
+  if(!busy && book.next())editor.focus();
 };
 stage.onchange=()=>{
   if(book.change(stage.selectedIndex))return;
@@ -311,7 +325,7 @@ window.addEventListener('circuitchange',()=>{
 });
 let passed=false;
 function assess(index) {
-  const [channels,,steps]=parts[index];
+  const [channels,,steps]=challengeAt(index)?.traffic??parts[index];
   const [road,walk]=state.components;
   const connected=paths.map(p=>({...p,channel:p.component===walk?({R:'P',G:'V'})[p.channel]:p.channel}))
     .sort((a,b)=>'RGYPV'.indexOf(a.channel)-'RGYPV'.indexOf(b.channel));
@@ -353,7 +367,8 @@ function paint() {
   }
   seen|=mask;
   const observed=paths.filter(p=>seen&p.bit);
-  let msg=(passed?'✓ Part superada · ':'')+(!paths.length?'Revisa el cablejat, la polaritat i GND.':
+  const success=challenge()?'✓ Repte superat':'✓ Part superada';
+  let msg=(passed?success+' · ':'')+(!paths.length?'Revisa el cablejat, la polaritat i GND.':
     !observed.length?'Cap LED encès encara. Comprova els pins.':
     'Llum observada a '+observed.map(p=>p.label).join(', ')+' · '+(active.length?'Encès '+active.join(', '):'Apagat'));
   if(buzzers.length) {
@@ -362,14 +377,14 @@ function paint() {
     for(const id of buzzers)document.getElementById('comp-'+id)?.classList.toggle('sounding',!!sounding);
     $('pitch').textContent=describe(pitch);
     const status='D3 · '+(runMode==='paused'?'En pausa':describe(pitch));
-    msg=paths.length?msg+' · '+status:(passed?'✓ Part superada · ':'')+status;
+    msg=paths.length?msg+' · '+status:(passed?success+' · ':'')+status;
   } else if(!paths.length && !$('sound').hidden)msg='Revisa el brunzidor passiu. Connecta + a D3 i − a GND.';
   if(guideInput && !passed)msg=guideInput+(buzzers.length?' · '+describe(pitch):active.length?' · Encès '+active.join(', '):'');
   const task=serialPart();
-  if(task && passed)msg='✓ Part superada';
+  if(task && passed)msg=success;
   if(onboardOnly)msg='LED integrat L (D13) · '+(ledOn?'Encès':'Apagat');
   const connected=onboardOnly || paths.length || buzzers.length || (task && !task.led);
-  const brief=onboardOnly?(ledOn?'● L · D13':'○ L · D13'):passed?'✓ Superada':!connected?'! Circuit':runMode==='paused'?'Ⅱ Circuit':'● Circuit';
+  const brief=onboardOnly?(ledOn?'● L · D13':'○ L · D13'):passed?(challenge()?'✓ Superat':'✓ Superada'):!connected?'! Circuit':runMode==='paused'?'Ⅱ Circuit':'● Circuit';
   status('virtual',brief,'Circuit virtual · '+msg,(!connected || guideInput && !passed)?msg:'',
     onboardOnly?(ledOn?'led':''):passed?'ok':connected?'active':'warn');
   $('running').querySelector('span').textContent=msg;
@@ -430,7 +445,7 @@ function simulate(mode) {
           (lesson.n===3?buzzers.length:paths.length===3);
         seen=0;
         passed=false;
-        const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex):null;
+        const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
         emulator=new Worker(new URL('./simulator.js?v=uno-20261216-9',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
