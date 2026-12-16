@@ -127,7 +127,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 </style>
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-5">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-7">
 </head>
 <body>
 
@@ -245,6 +245,8 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
   </div>
   <div id="props-body"></div>
 </aside>
+<div id="code-divider" role="separator" aria-orientation="vertical" aria-label="Amplada del codi"
+  aria-controls="lab" tabindex="0" title="Arrossega o fes servir les fletxes per ajustar l’amplada. Doble clic per restablir-la."></div>
 </div>
 
 <script>
@@ -2782,7 +2784,7 @@ canvas.addEventListener('wheel',e=>{
   if(state.wireMode)updatePreview((x-state.view.x)/state.view.s,(y-state.view.y)/state.view.s);
 },{passive:false});
 document.addEventListener('keydown',e=>{
-  if(document.body.dataset.notebook || e.target.closest('dialog,input,textarea,select,[contenteditable=true]'))return;
+  if(document.body.dataset.notebook || e.target.closest('dialog,input,textarea,select,#code-divider,[contenteditable=true]'))return;
   if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return;}
   if((e.ctrlKey||e.metaKey)&&(e.key==='y'||(e.shiftKey&&e.key==='Z'))){e.preventDefault();redo();return;}
   if((e.ctrlKey||e.metaKey)&&e.key==='c'){e.preventDefault();copySelected();return;}
@@ -3404,7 +3406,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-6"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-7"></script>
 
 </body>
 </html>

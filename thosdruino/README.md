@@ -6,7 +6,7 @@ Obriu [l’entrada](../thosdruino.html) o [l’aplicació directa](index.html) e
 
 **Components** permet moure les peces i plaques. Només **Cable** permet traçar connexions i seleccionar cables. Canvieu de mode amb W. Feu servir Supr o el menú del botó dret per eliminar el cable seleccionat i Ctrl+Z per desfer.
 
-**Codi** obre o tanca el panell integrat sense sortir del llenç. Mentre escriviu, podeu continuar col·locant peces i connectant cables. També podeu enganxar text. La icona de document nou demana confirmació per buidar el codi i conserva el muntatge. El disquet descarrega `circuit.json` amb les plaques, els components, els cables, els textos i el codi, fins i tot si és incomplet. La carpeta permet recuperar el conjunt. Els fitxers antics sense codi continuen sent vàlids. El muntatge lliure no avalua cap pràctica.
+**Codi** obre o tanca el panell integrat sense sortir del llenç. Mentre escriviu, podeu continuar col·locant peces i connectant cables. També podeu enganxar text. Quan el circuit i el codi apareixen de costat, arrossegueu el separador o enfoqueu-lo i premeu les fletxes esquerra i dreta. El navegador recorda l’amplada. Feu doble clic al separador per recuperar l’amplada inicial. Els panells que es pleguen automàticament tornen a obrir-se quan hi ha prou espai. La icona de document nou demana confirmació per buidar el codi i conserva el muntatge. El disquet descarrega `circuit.json` amb les plaques, els components, els cables, els textos i el codi, fins i tot si és incomplet. La carpeta permet recuperar el conjunt. Els fitxers antics sense codi continuen sent vàlids. El muntatge lliure no avalua cap pràctica.
 
 ## A l’aula
 

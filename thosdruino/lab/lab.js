@@ -3,8 +3,9 @@ import {bindInputs} from './press.js';
 import {music,firstSound,soundCode,checkMusic} from './music.js';
 import {play,enableSound,describe} from './audio.js?v=uno-20261216-4';
 import {feedback} from './feedback.js?v=uno-20261216-4';
+import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-4';
+import {notebook} from './book.js?v=uno-20261216-7';
 import {uno,lamps} from './circuit.js?v=uno-20261216-4';
 import {decodeHex,upload} from './uno.js';
 
@@ -116,6 +117,7 @@ function fitFree() {
 function storage(fn) {
   try {return fn()} catch { $('storage').textContent='No s’ha pogut accedir al desament local.' }
 }
+const divider=codeDivider(dialog,fitFree,storage);
 let releaseInputs,guideInput="";
 let buzzers=[],pitch=0;
 let artifact, compiler, emulator, timer, busy=false, mask=0, seen=0, paths=[];
@@ -132,6 +134,7 @@ function status(key,brief,detail='',note='',tone=''){
 }
 function expandCode(expanded){
   dialog.classList.toggle('code-large',expanded);
+  if(!expanded && dialog.open && !guided())divider.layout();
   const button=$('expand-code');
   button.setAttribute('aria-expanded',String(expanded));
   button.title=expanded?'Torna a la vista anterior (Esc)':'Amplia el codi';
@@ -247,7 +250,7 @@ function open() {
     (guided()?document.body:$('app')).append(dialog);
     dialog.show();
     if(guided())fit();
-    else fitFree();
+    else {divider.layout();fitFree()}
   }
   numbers();
   editor.focus();
@@ -255,7 +258,7 @@ function open() {
 }
 $('programa').onclick=()=>dialog.open?dialog.close():open();
 $('reopen').onclick=open;
-dialog.onclose=()=>{expandCode(false);controls()};
+dialog.onclose=()=>{if(!dialog.open)divider.restore();expandCode(false);controls()};
 dialog.oncancel=e=>{if(busy)e.preventDefault()};
 $('stop').onclick=$('halt').onclick=stop;
 editor.oninput=()=>{
@@ -283,7 +286,7 @@ stage.onchange=()=>{
 stage.selectedIndex=Number(storage(()=>localStorage.getItem('thosdruino.01.stage')))||0;
 if(stage.selectedIndex<0) stage.selectedIndex=0;
 loadPart();
-const book=notebook({loadPart,open,stop});
+const book=notebook({loadPart,open,stop,restorePanels:divider.restore});
 window.addEventListener('circuitchange',()=>{
   if(book.active())book.save();
   else storage(saveCircuit);

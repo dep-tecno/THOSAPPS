@@ -53,7 +53,7 @@ function restore(circuit) {
   renderAll();
   snapshot();
 }
-export function notebook({loadPart,open,stop}) {
+export function notebook({loadPart,open,stop,restorePanels}) {
   const modal=$('book'), stage=$('stage');
   const showFamilies=catalog();
   let book=null, free, switching=false;
@@ -112,6 +112,7 @@ export function notebook({loadPart,open,stop}) {
     return true;
   }
   function activate(next) {
+    restorePanels();
     if(!book) free={circuit:capture(),stage:stage.selectedIndex,code:$('sketch').value};
     if($('lab').open)$('lab').close();
     // Older books assessed yellow alone. Keep the saved code and the historical result.
