@@ -207,6 +207,7 @@ function stop() {
   status('trace','');
   runMode='run';
   hasLines=false;
+  $('boards').classList.remove('d13-high');
   $('components').classList.remove('simulating');
   $('components').querySelectorAll('.lit').forEach(el=>el.classList.remove('lit'));
   status('virtual','○ Circuit','Circuit virtual · Aturat');
@@ -340,6 +341,10 @@ function assess(index) {
   };
 }
 function paint() {
+  // The onboard LED is independent of the breadboard and external lesson checks.
+  const ledOn=!!(mask & (1<<13));
+  $('boards').classList.toggle('d13-high',ledOn);
+  const onboardOnly=!guided() && !state.components.length;
   const active=[];
   for(const {element,bit,color,label} of paths) {
     element.style.setProperty('--glow',color);
@@ -362,10 +367,11 @@ function paint() {
   if(guideInput && !passed)msg=guideInput+(buzzers.length?' · '+describe(pitch):active.length?' · Encès '+active.join(', '):'');
   const task=serialPart();
   if(task && passed)msg='✓ Part superada';
-  const connected=paths.length || buzzers.length || (task && !task.led);
-  const brief=passed?'✓ Superada':!connected?'! Circuit':runMode==='paused'?'Ⅱ Circuit':'● Circuit';
+  if(onboardOnly)msg='LED integrat L (D13) · '+(ledOn?'Encès':'Apagat');
+  const connected=onboardOnly || paths.length || buzzers.length || (task && !task.led);
+  const brief=onboardOnly?(ledOn?'● L · D13':'○ L · D13'):passed?'✓ Superada':!connected?'! Circuit':runMode==='paused'?'Ⅱ Circuit':'● Circuit';
   status('virtual',brief,'Circuit virtual · '+msg,(!connected || guideInput && !passed)?msg:'',
-    passed?'ok':connected?'active':'warn');
+    onboardOnly?(ledOn?'led':''):passed?'ok':connected?'active':'warn');
   $('running').querySelector('span').textContent=msg;
 }
 // Selection and dragging can recreate the SVG nodes.

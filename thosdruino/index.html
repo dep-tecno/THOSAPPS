@@ -128,7 +128,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-8">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-11">
 </head>
 <body>
 
@@ -1647,6 +1647,16 @@ const BOARDS={
       g.appendChild(s('text',{x:252,y:91,'text-anchor':'middle','font-size':'3.5',fill:'rgba(255,255,255,0.3)','font-family':'monospace'},'ICSP'));
       // Status LEDs: ON, L, TX, RX
       [[264,28,'#00e676','ON'],[276,28,'#ffd700','L'],[264,40,'#81d4fa','TX'],[276,40,'#ff6060','RX']].forEach(([x,y,c,t])=>{
+        if(t==='L'){
+          const led=s('g',{'data-uno-led':'D13','aria-label':'LED integrat L · D13'});
+          led.append(
+            s('title',{},'LED integrat L · D13'),
+            s('circle',{cx:x,cy:y,r:5,fill:'#463918',stroke:'#c99943','stroke-width':.8}),
+            s('text',{x,y:y+2.2,'text-anchor':'middle','font-size':6.5,'font-weight':'bold',fill:'#ffe29e'},'L')
+          );
+          g.appendChild(led);
+          return;
+        }
         g.appendChild(s('circle',{cx:x,cy:y,r:3.5,fill:c,stroke:'rgba(0,0,0,0.35)','stroke-width':'0.5'}));
         g.appendChild(s('text',{x:x,y:y+1.5,'text-anchor':'middle','font-size':'3',fill:'rgba(0,0,0,0.75)','font-weight':'bold','font-family':'monospace'},t));
       });
@@ -3427,13 +3437,13 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=uno-20261216-9" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-9" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=uno-20261216-11" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-10"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-11"></script>
 
 </body>
 </html>

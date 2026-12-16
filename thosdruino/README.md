@@ -8,6 +8,27 @@ Obriu [l’entrada](../thosdruino.html) o [l’aplicació directa](index.html) e
 
 **Codi** obre o tanca el panell integrat sense sortir del llenç. Mentre escriviu, podeu continuar col·locant peces i connectant cables. També podeu enganxar text. Quan el circuit i el codi apareixen de costat, arrossegueu el separador o enfoqueu-lo i premeu les fletxes esquerra i dreta. El navegador recorda l’amplada. Feu doble clic al separador per recuperar l’amplada inicial. Els panells que es pleguen automàticament tornen a obrir-se quan hi ha prou espai. La icona de document nou demana confirmació per buidar el codi i conserva el muntatge. El disquet descarrega `circuit.json` amb les plaques, els components, els cables, els textos i el codi, fins i tot si és incomplet. La carpeta permet recuperar el conjunt. Els fitxers antics sense codi continuen sent vàlids. El muntatge lliure no avalua cap pràctica.
 
+### Prova sense components externs
+
+Afegiu només un Arduino Uno R3 al muntatge lliure i obriu **Codi**. El LED groc **L** de la placa virtual i l’indicador de la barra inferior segueixen la sortida D13. Aquest exemple fa dues pampallugues ràpides i una pausa llarga.
+
+```cpp
+#define led 13            // També podeu escriure LED_BUILTIN en lloc de 13
+void setup() {            // S’executa una vegada
+  pinMode(led, OUTPUT);   // Configura el LED integrat
+}                         // Fi de la configuració
+void loop() {             // Repeteix la seqüència
+  digitalWrite(led, HIGH); // Encén el LED
+  delay(200);              // Espera 200 ms
+  digitalWrite(led, LOW);  // Apaga el LED
+  delay(200);              // Espera 200 ms
+  digitalWrite(led, HIGH); // Segona pampalluga
+  delay(200);              // Espera 200 ms
+  digitalWrite(led, LOW);  // Apaga el LED
+  delay(1500);             // Espera un segon i mig
+}                          // Torna a començar
+```
+
 ## A l’aula
 
 1. A **Quadern**, creeu un quadern amb nom o àlies i grup opcional, o obriu un fitxer .thosdruino. A LABS I podeu triar **El semàfor** (5 parts), **Sons i melodies** (6 parts) o **El polsador** (6 reptes amb 2 variants cadascun). A LABS II ja podeu obrir **Ens comuniquem amb l’Arduino** (6 parts). Els quaderns de 4, 5, 11 o 23 parts conserven el seu progrés en obrir-los. Només compten per al progrés les parts disponibles.
@@ -79,7 +100,7 @@ El controlador de compilació incorpora una opció de depuració per al quadern.
 
 Web Serial usa STK500v1 a 115200 baud, comprova la signatura ATmega328P, escriu pàgines de 128 bytes, rellegeix i compara abans de sortir del bootloader. La signatura identifica el xip. Cal seleccionar la placa correcta.
 
-Amb Chrome i playwright-core disponibles, feu `npm pack --ignore-scripts @silinx/avr-gcc@0.1.0` en una carpeta temporal i definiu AVR_TGZ amb la ruta absoluta del .tgz. Executeu `node thosdruino/tests/lab.cjs`, `node thosdruino/tests/music.cjs`, `node thosdruino/tests/buttons.cjs`, `node thosdruino/tests/serial.cjs` i `node thosdruino/tests/labs-two.cjs` des de l’arrel. Les peticions de prova es resolen des de fitxers locals. Executeu també `node thosdruino/tests/uno-sync.cjs` per comprovar la sincronització amb resposta tardana, la pèrdua de la primera petició, la signatura incorrecta i el silenci del port. La prova física de comunicació amb un Uno amb CH340 a Windows va obtenir la signatura 1E 95 0F a 115200 bauds i la primera resposta uns 445 ms després del reinici per DTR. Aquesta prova no va escriure la memòria de programa. La prova física pendent és comparar el ritme del mateix HEX al simulador i a l’Uno, incloent-hi el reinici USB i la selecció real de port.
+Amb Chrome i playwright-core disponibles, feu `npm pack --ignore-scripts @silinx/avr-gcc@0.1.0` en una carpeta temporal i definiu AVR_TGZ amb la ruta absoluta del .tgz. Executeu `node thosdruino/tests/lab.cjs`, `node thosdruino/tests/music.cjs`, `node thosdruino/tests/buttons.cjs`, `node thosdruino/tests/serial.cjs`, `node thosdruino/tests/labs-two.cjs` i `node thosdruino/tests/builtin.cjs` des de l’arrel. Les peticions de prova es resolen des de fitxers locals. Executeu també `node thosdruino/tests/uno-sync.cjs` per comprovar la sincronització amb resposta tardana, la pèrdua de la primera petició, la signatura incorrecta i el silenci del port. La prova física de comunicació amb un Uno amb CH340 a Windows va obtenir la signatura 1E 95 0F a 115200 bauds i la primera resposta uns 445 ms després del reinici per DTR. Aquesta prova no va escriure la memòria de programa. El docent ha confirmat la càrrega USB del programa de dues pampallugues a l’Uno original i a l’AZ-Delivery amb CH340. La prova del simulador comprova els intervals de 200, 200, 200 i 1500 ms. No s’han mesurat instrumentalment els temps de les plaques físiques.
 
 ## Dependències locals i redistribució
 

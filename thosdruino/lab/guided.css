@@ -64,6 +64,7 @@ body[data-notebook] #lab #goal {min-height:44px}
 #lab #actions #expand-code[aria-expanded=true] {color:#60e3c3;border-color:currentColor}
 #lab #actions #expand-code[aria-expanded=true] path {d:path("M10 4V10H4M20 10H14V4M14 20V14H20M4 14H10V20")}
 #lab #code-status {display:flex;align-items:center;gap:9px;font-size:12px;flex-wrap:wrap;color:#b1c6da;white-space:nowrap}
+#code-status [data-tone=led] {color:#ffeb61}
 #code-status [data-tone=ok] {color:#6be7bb}
 #code-status [data-tone=active] {color:#89d4ff}
 #code-status [data-tone=warn],#usb-note {color:#ffad98}
@@ -139,6 +140,10 @@ body:not([data-notebook]) #lab section:last-child {width:100%;padding:12px;gap:8
 
 body:not([data-notebook]) #lab[open] {height:100%}
 body[data-notebook] #canvas-wrap {position:relative}
+#boards.d13-high [data-uno-led] circle {
+  fill:#ffeb61;stroke:#fff9b8;filter:drop-shadow(0 0 4px #ffb000) drop-shadow(0 0 6px #ffb000)
+}
+#boards.d13-high [data-uno-led] text {fill:#382300}
 body[data-notebook] #components:not(.simulating) [data-lamp] {filter:brightness(.55)}
 #pan-surface {position:absolute;inset:0;z-index:1;pointer-events:auto;cursor:grab;touch-action:none;user-select:none}
 #pan-surface:active {cursor:grabbing}
