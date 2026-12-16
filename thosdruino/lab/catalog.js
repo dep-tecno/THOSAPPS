@@ -1,8 +1,9 @@
 // Group the existing teaching materials by what students do with the circuit.
+import {firstSound} from './music.js';
 const families=[
   [
     ['El semàfor','Del LED vermell al semàfor doble',['traffic-light','traffic-light']],
-    ['El brunzidor','Dels primers sons a una melodia',['buzzer']]
+    ['Sons i melodies','Del primer so a la teva cançó',['buzzer']]
   ],
   [
     ['Polsació i moviment','Polsador i detector de moviment PIR',['button','pir']],
@@ -26,14 +27,18 @@ function drawing(type) {
 
 const $=id=>document.getElementById(id);
 export function catalog() {
-  let family=0, progress=0, expanded=false;
+  let family=0, progress=[], expanded=-1;
   const tabs=[$('labs-one'),$('labs-two')];
   function render() {
     tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===family)));
     $('cards').replaceChildren();
-    $('parts-panel').hidden=!expanded;
+    $('parts-panel').hidden=expanded<0;
+    if(expanded>=0) {
+      $('parts-heading').textContent=families[0][expanded][0]+' · Tria la part';
+      Array.from($('catalog').children).forEach((button,j)=>button.hidden=(j>=firstSound)!==(expanded===1));
+    }
     families[family].forEach(([name,description,parts],i)=>{
-      const ready=family===0 && i===0;
+      const ready=family===0;
       const card=document.createElement('button');
       card.type='button';
       card.disabled=!ready;
@@ -45,27 +50,28 @@ export function catalog() {
       const detail=document.createElement('span');
       detail.textContent=description;
       const status=document.createElement('small');
-      status.textContent=ready ? progress+' / '+$('stage').length+' parts superades' : 'Pròximament';
+      const count=progress.filter(j=>(j>=firstSound)===(i===1)).length;
+      status.textContent=ready ? count+' / '+(i===0?firstSound:$('stage').length-firstSound)+' parts superades' : 'Pròximament';
       card.append(image,title,detail,status);
       if(ready) {
-        card.id='traffic-card';
+        card.id=i===0?'traffic-card':'music-card';
         card.setAttribute('aria-controls','parts-panel');
-        card.setAttribute('aria-expanded',String(expanded));
+        card.setAttribute('aria-expanded',String(expanded===i));
         card.onclick=()=>{
-          expanded=!expanded;
-          $('parts-panel').hidden=!expanded;
-          card.setAttribute('aria-expanded',String(expanded));
-          if(expanded)$('parts-panel').scrollIntoView({block:'nearest'});
+          expanded=expanded===i?-1:i;
+          render();
+          $(card.id).focus({preventScroll:true});
+          if(expanded>=0)$('parts-panel').scrollIntoView({block:'nearest'});
         };
       }
       $('cards').append(card);
     });
   }
-  tabs.forEach((tab,i)=>tab.onclick=()=>{family=i;expanded=false;render()});
+  tabs.forEach((tab,i)=>tab.onclick=()=>{family=i;expanded=-1;render()});
   return count=>{
     $('families').hidden=count===null;
     $('book').classList.toggle('has-book',count!==null);
-    if(count===null){family=0;expanded=false;return}
+    if(count===null){family=0;expanded=-1;return}
     progress=count;
     render();
   };

@@ -1,14 +1,15 @@
-import {catalog} from './catalog.js';
+import {firstSound} from './music.js';
+import {catalog} from './catalog.js?v=uno-20261216-1';
 const $=id=>document.getElementById(id);
 const sessionKey='THOSDRUINO-QUADERN';
-import {prepare} from './circuit.js';
+import {prepare} from './circuit.js?v=uno-20261216-1';
 const empty=()=>({boards:[],components:[],texts:[],wires:[]});
 function validate(book) {
   const check=ok=>{if(!ok) throw Error('Format de quadern no vàlid.')};
   const size=book?.parts?.length;
   const index=i=>Number.isInteger(i)&&i>=0&&i<size;
   check(book?.format===sessionKey && book.version===1 && typeof book.owner==='string' &&
-    typeof book.group==='string' && Array.isArray(book.parts) && [4,$('stage').length].includes(size) &&
+    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,$('stage').length].includes(size) &&
     index(book.current) && Array.isArray(book.passed) && book.passed.every(index) &&
     new Set(book.passed).size===book.passed.length);
   for(const entry of book.parts) {
@@ -33,7 +34,7 @@ function validate(book) {
       }
     }
   }
-  if(size===4)book.parts.push(null);
+  while(book.parts.length<$('stage').length)book.parts.push(null);
   return book;
 }
 function restore(circuit) {
@@ -66,10 +67,10 @@ export function notebook({loadPart,open,stop}) {
   function display() {
     $('create').hidden=!!book;
     for(const id of ['active','exit-book','save-book']) $(id).hidden=!book;
-    showFamilies(book?book.passed.length:null);
+
     $('catalog').replaceChildren();
     $('challenge').hidden=!book || !book.passed.includes(book.current);
-    $('next-part').disabled=!book || !book.passed.includes(book.current) || book.current===stage.length-1;
+    $('next-part').disabled=!book || !book.passed.includes(book.current) || book.current===firstSound-1 || book.current===stage.length-1;
     $('notebook').textContent=book?'Quadern · '+book.passed.length+'/'+stage.length:'Quadern';
     $('from-code').textContent=$('notebook').textContent;
     if(book) {
@@ -88,6 +89,7 @@ export function notebook({loadPart,open,stop}) {
       button.onclick=()=>{change(i);modal.close();if(!$('lab').open)open()};
       $('catalog').append(button);
     });
+    showFamilies(book?.passed??null);
   }
   function change(i,initial=false) {
     if(!book) return false;
@@ -97,10 +99,11 @@ export function notebook({loadPart,open,stop}) {
     stage.selectedIndex=i;
     const entry=book.parts[i];
     loadPart(entry?.code ?? null);
-    const double=i===4;
-    if(initial || double!==(state.components.length===2)) {
+    const double=i===4, sound=i>=firstSound;
+    Array.from(stage.options).forEach((option,j)=>option.hidden=(j>=firstSound)!==sound);
+    if(initial || double!==(state.components.length===2) || sound!==(state.components[0]?.type==='buzzer')) {
       restore(empty());
-      prepare('RYG',true,true,double);
+      prepare('RYG',true,true,double,sound);
     }
     switching=false;
     save();

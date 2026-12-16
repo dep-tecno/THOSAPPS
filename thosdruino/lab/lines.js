@@ -44,7 +44,7 @@ export function sketchLines(elf) {
     }
     let file=1, line=1, pc=0, show=stmt;
     function emit() {
-      if(show && line>0 && ['semafor.ino','muntatge.ino'].includes(files[file]?.split('/').pop()) && !(pc%2)) map[pc/2]=line;
+      if(show && line>0 && ['semafor.ino','muntatge.ino','melodia.ino'].includes(files[file]?.split('/').pop()) && !(pc%2)) map[pc/2]=line;
     }
     p=program;
     while(p<end) {

@@ -13,6 +13,19 @@ onmessage=({data})=>{
   const cpu=new CPU(new Uint16Array(flash.buffer,flash.byteOffset,16384),2048);
   const low=new AVRIOPort(cpu,portDConfig), high=new AVRIOPort(cpu,portBConfig);
   for(const config of [timer0Config,timer1Config,timer2Config])new AVRTimer(cpu,config);
+  // A 4 ms UI sample cannot resolve audio. Measure rising edges at CPU speed.
+  const audio=data.buzzer;
+  let previous=-1, period=0, hz=0, sentHz=0;
+  if(audio)low.addListener((value,old)=>{
+    if(!(value&8) || (old&8) || low.pinState(3)!==PinState.High)return;
+    const interval=cpu.cycles-previous;
+    if(previous>=0 && interval>=3200 && interval<=400000 && Math.abs(interval-period)<interval*.025) {
+      const measured=Math.round(16000000/interval);
+      if(Math.abs(measured-hz)>hz*.015)hz=measured;
+    }
+    period=Math.min(interval,400000);
+    previous=cpu.cycles;
+  });
   const trace=lines?.some(Boolean);
   if(!trace)mode='run';
   let last=-1, line=0, shown=-1, skip=false, timer, start=performance.now();
@@ -21,10 +34,15 @@ onmessage=({data})=>{
     for(let i=0;i<14;i++) {
       if((i<8?low:high).pinState(i%8)===PinState.High)mask|=1<<i;
     }
-    if(force || mask!==last || line!==shown) {
+    if(audio) {
+      if(cpu.cycles-previous>Math.max(160000,period*1.6))hz=0;
+      if(!data.showD3)mask&=~8;
+    }
+    if(force || mask!==last || line!==shown || hz!==sentHz) {
+      sentHz=hz;
       last=mask;
       shown=line;
-      postMessage({mask,line,cycles:cpu.cycles,mode,trace});
+      postMessage({mask,line,cycles:cpu.cycles,mode,trace,hz});
     }
   }
   function resume() {

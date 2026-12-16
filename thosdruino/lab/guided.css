@@ -144,8 +144,8 @@ body[data-notebook].circuit-large #lab[open] {visibility:hidden}
 #book #cards button:enabled:hover,#book #cards button[aria-expanded=true] {background:#1b3c44}
 #book #cards small {margin-top:auto;padding-top:5px;font-size:12px}
 #book #cards button:enabled small {color:#64e7c7;font-weight:bold}
-#traffic-card small::after {content:' ↓';float:right}
-#traffic-card[aria-expanded=true] small::after {content:' ↑'}
+#cards [aria-expanded] small::after {content:' ↓';float:right}
+#cards [aria-expanded=true] small::after {content:' ↑'}
 .card-art {height:91px;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px;border-radius:7px;
  background-color:#0e1a2a;background-image:radial-gradient(#25384e 1px, transparent 1px);background-size:13px 13px}
 .card-art svg {height:100%;width:32%;min-width:0}
@@ -153,7 +153,14 @@ body[data-notebook].circuit-large #lab[open] {visibility:hidden}
 #parts-panel h3 {font-size:15px;margin:12px 0 8px}
 #guide-pins strong {width:100%;text-align:center;color:#e3edf8}
 #cards:has(> :nth-child(2):last-child) {grid-template-columns:repeat(2,minmax(0,1fr))}
-#book #catalog button:last-child:nth-child(odd) {grid-column:1/-1}
+#book #catalog button:nth-child(5) {grid-column:1/-1}
 #book #catalog {grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:680px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}#book #catalog{grid-template-columns:1fr}}
 @media(max-width:420px){#cards{grid-template-columns:1fr}}
+#guide-pins[hidden],.waves {display:none}
+#components.simulating .sounding .waves {display:block}
+#sound-pins {width:var(--circuit);padding:12px;color:#87e8d1;text-align:center;font-size:13px}
+#sound:not([hidden]) {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+#sound output {color:#ffd47d;font-weight:600;flex:1}
+#volume {width:100px;accent-color:#5cd9bd}
+@media(max-width:850px){#sound-pins{display:none}}

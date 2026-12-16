@@ -1,7 +1,7 @@
 // Compare individual example statements without treating that comparison as compilation.
 const clean=s=>s.split('//')[0].trim();
 const normalize=s=>clean(s).replace(/\s+/g,' ').replace(/\s*([(),;{}])\s*/g,'$1');
-const words=['void','setup','loop','pinMode','digitalWrite','delay','OUTPUT','HIGH','LOW'];
+const words=['void','setup','loop','pinMode','digitalWrite','delay','tone','noTone','OUTPUT','HIGH','LOW'];
 
 function hint(code) {
   if(/^#\s*define\s+\w+\s+\d+\s*;$/.test(code))
@@ -9,14 +9,14 @@ function hint(code) {
   const macro=code.match(/^#\s*define\s+(\w+)\s*=\s*(\d+);?$/);
   if(macro)return 'Escriu #define '+macro[1]+' '+macro[2]+' sense el signe igual ni el punt i coma.';
   if(/^const\s+int\s*=/.test(code))return 'Falta el nom de la constant entre int i el signe igual.';
-  if(!/^(?:void\b|pinmode\b|digitalwrite\b|delay\b)/i.test(code))return '';
+  if(!/^(?:void\b|pinmode\b|digitalwrite\b|tone\b|notone\b|delay\b)/i.test(code))return '';
   for(const token of code.match(/[a-zA-Z_]\w*/g)??[]) {
     const correct=words.find(w=>w.toLowerCase()===token.toLowerCase());
     if(correct && correct!==token)return 'Revisa les majúscules. Escriu '+correct+' en lloc de '+token+'.';
   }
-  if(/^(pinMode|digitalWrite|delay)\s*\(.*\)$/.test(code))return 'Afegeix un punt i coma després del parèntesi final.';
-  if(/^(pinMode|digitalWrite|delay)\s*\([^()]*;$/.test(code))return 'Tanca el parèntesi abans del punt i coma.';
-  if(/^(pinMode|digitalWrite)\s*\(\w+\s+\w+\)\s*;$/.test(code))return 'Separa els dos arguments amb una coma.';
+  if(/^(pinMode|digitalWrite|delay|tone|noTone)\s*\(.*\)$/.test(code))return 'Afegeix un punt i coma després del parèntesi final.';
+  if(/^(pinMode|digitalWrite|delay|tone|noTone)\s*\([^()]*;$/.test(code))return 'Tanca el parèntesi abans del punt i coma.';
+  if(/^(pinMode|digitalWrite|tone)\s*\(\w+\s+\w+\)\s*;$/.test(code))return 'Separa els dos arguments amb una coma.';
   return '';
 }
 

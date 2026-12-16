@@ -1,11 +1,15 @@
-import {feedback} from './feedback.js';
+import {music,firstSound,soundCode,checkMusic} from './music.js';
+import {play,enableSound,describe} from './audio.js';
+import {feedback} from './feedback.js?v=uno-20261216-1';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js';
-import {uno,lamps} from './circuit.js';
+import {notebook} from './book.js?v=uno-20261216-1';
+import {uno,lamps} from './circuit.js?v=uno-20261216-1';
 import {decodeHex,upload} from './uno.js';
 
 const $=id=>document.getElementById(id);
 const dialog=$('lab'), editor=$('sketch'), stage=$('stage');
+music.forEach((lesson,i)=>stage.add(new Option('2.'+(i+1)+' · '+lesson.name)));
+const musical=()=>guided() && stage.selectedIndex>=firstSound;
 const parts=[
   ['R','Fes parpellejar el vermell. Canvia els dos temps de 500 a 1000 ms. Què observes?', [['R',500],['',500]]],
   ['RG','Alterna el vermell i el verd cada segon. Quan un s’encén, l’altre s’apaga.', [['R',1000],['G',1000]]],
@@ -15,6 +19,7 @@ const parts=[
 ];
 const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:3,G:4,P:6,V:7};
 function starter(explain=false) {
+  if(musical())return soundCode(stage.selectedIndex,explain);
   const [channels,,steps]=parts[stage.selectedIndex];
   const rows=[];
   const add=(code,note)=>rows.push(explain ? code+' // '+note : code);
@@ -106,6 +111,7 @@ function fitFree() {
 function storage(fn) {
   try {return fn()} catch { $('storage').textContent='No s’ha pogut accedir al desament local.' }
 }
+let buzzers=[],pitch=0;
 let artifact, compiler, emulator, timer, busy=false, mask=0, seen=0, paths=[];
 const serial=!!navigator.serial && (document.featurePolicy?.allowsFeature('serial')??true);
 const idleUSB=serial?'USB · Sense carregar. Simula abans de carregar.':'USB no disponible. Usa Chrome d’escriptori amb HTTPS o descarrega el HEX després de simular.';
@@ -139,6 +145,10 @@ function stop() {
     worker.terminate();
   }
   compiler=emulator=null;
+  play(0);
+  pitch=0;
+  $('pitch').textContent='Silenci';
+  document.querySelectorAll('#components .sounding').forEach(el=>el.classList.remove('sounding'));
   mark();
   $('trace-status').textContent='';
   runMode='run';
@@ -157,19 +167,23 @@ function invalidate() {
   $('errors').textContent='';
   $('usb').textContent=idleUSB;
   stop();
+  $('sound').hidden=!musical() && !state.components.some(c=>c.type==='buzzer');
   if(!uno()) $('virtual').textContent='Per simular, afegeix un únic Arduino Uno R3 al llenç.';
 }
 function loadPart(code) {
-  const [channels,goal]=parts[stage.selectedIndex];
-  $('goal').textContent=goal;
+  const song=musical()?music[stage.selectedIndex-firstSound]:null;
+  $('goal').textContent= song ? song.goal : parts[stage.selectedIndex][1];
+  $('lesson-index').lastChild.textContent=song?'02':'01';
+  $('guide-pins').hidden=!!song;
+  $('sound-pins').hidden=!song;
   const double=guided() && stage.selectedIndex===4;
   $('pedestrian-pins').hidden=!double;
-  $('guide-board').querySelector('strong').textContent=double?'05 · Semàfor doble':'01 · El semàfor';
-  $('lab-title').textContent=guided()?'El semàfor':'Codi del muntatge';
-  $('hex').download=guided()?'semafor-uno.hex':'muntatge-uno.hex';
+  $('guide-board').querySelector('strong').textContent=song?'02 · Sons i melodies':double?'05 · Semàfor doble':'01 · El semàfor';
+  $('lab-title').textContent=song?'Sons i melodies':guided()?'El semàfor':'Codi del muntatge';
+  $('hex').download=song?'melodia-uno.hex':guided()?'semafor-uno.hex':'muntatge-uno.hex';
   editor.value=guided()?(code??template):(code??storage(()=>localStorage.getItem(freeKey)??localStorage.getItem('thosdruino.01.code.'+stage.selectedIndex))??blank);
   $('lab').querySelector('label[for=sketch]').textContent=guided()?'El meu programa':'muntatge.ino';
-  $('extra').textContent=[
+  $('extra').textContent=song?song.extra:[
     'Deixa el vermell encès 2 segons i apagat mig segon.',
     'Fes que el verd duri el doble que el vermell.',
     'Fes dues pampallugues ràpides i una pausa llarga.',
@@ -214,7 +228,7 @@ $('reset-code').onclick=()=>{
   }
 };
 $('next-part').onclick=()=>{
-  if(busy||stage.selectedIndex>=parts.length-1)return;
+  if(busy||stage.selectedIndex>=stage.length-1||stage.selectedIndex===firstSound-1)return;
   book.change(stage.selectedIndex+1);
   editor.focus();
 };
@@ -272,9 +286,17 @@ function paint() {
   }
   seen|=mask;
   const observed=paths.filter(p=>seen&p.bit);
-  const msg=(passed?'✓ Part superada · ':'')+(!paths.length?'Revisa el cablejat, la polaritat i GND.':
+  let msg=(passed?'✓ Part superada · ':'')+(!paths.length?'Revisa el cablejat, la polaritat i GND.':
     !observed.length?'Cap LED encès encara. Comprova els pins.':
     'Llum observada a '+observed.map(p=>p.label).join(', ')+' · '+(active.length?'Encès '+active.join(', '):'Apagat'));
+  if(buzzers.length) {
+    const sounding=pitch && runMode!=='paused';
+    play(sounding?pitch:0);
+    for(const id of buzzers)document.getElementById('comp-'+id)?.classList.toggle('sounding',!!sounding);
+    $('pitch').textContent=describe(pitch);
+    const status='D3 · '+(runMode==='paused'?'En pausa':describe(pitch));
+    msg=paths.length?msg+' · '+status:(passed?'✓ Part superada · ':'')+status;
+  } else if(!paths.length && !$('sound').hidden)msg='Revisa el brunzidor passiu. Connecta + a D3 i − a GND.';
   $('virtual').textContent='Circuit virtual · '+msg;
   $('running').querySelector('span').textContent=msg;
 }
@@ -304,9 +326,10 @@ function simulate(mode) {
   invalidate();
   const source=editor.value, board=uno();
   if(!board) return;
+  if(!$('sound').hidden)enableSound();
   try {
     runMode=mode;
-    compiler=new Worker(new URL('./compiler.js?v=uno-20261215-2',import.meta.url),{type:'module'});
+    compiler=new Worker(new URL('./compiler.js?v=uno-20261216-1',import.meta.url),{type:'module'});
     $('build').textContent='Compilant al dispositiu… El primer cop es baixa AVR-GCC (9,8 MB).';
     controls();
     timer=setTimeout(()=>fail('Temps de compilació exhaurit.'),90000);
@@ -324,13 +347,15 @@ function simulate(mode) {
         compiler.terminate();
         compiler=null;
         $('build').textContent='Compila · '+image.size+' bytes';
-        paths=lamps(board);
+        buzzers=[];
+        paths=lamps(board,buzzers);
         seen=0;
         passed=false;
-        const check=guided()?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=uno-20261215-2',import.meta.url),{type:'module'});
+        const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex):null;
+        const check=guided()&&!musical()?assess(stage.selectedIndex):()=>{};
+        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-1',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
-        emulator.onmessage=({data:{mask:value,cycles,line,mode:currentMode,trace,error}})=>{
+        emulator.onmessage=({data:{mask:value,cycles,line,mode:currentMode,trace,error,hz=0}})=>{
           if(error)return fail(error);
           runMode=currentMode;
           hasLines=!!trace;
@@ -352,13 +377,18 @@ function simulate(mode) {
               'Simulació activa sense seguiment de línies. Recarrega la pàgina per tornar-ho a provar.';
           }
           mask=value;
+          pitch=hz;
+          if(listen && !passed && listen(hz,cycles)) {
+            passed=true;
+            book.pass();
+          }
           check(cycles);
           paint();
         };
-        emulator.postMessage({flash:image.flash,lines:data.lines,mode});
+        emulator.postMessage({flash:image.flash,lines:data.lines,mode,buzzer:buzzers.length>0,showD3:paths.some(p=>p.bit===8)});
       } catch(e) {fail(e.message)}
     };
-    compiler.postMessage({source,trace:true,guided:guided()});
+    compiler.postMessage({source,trace:true,guided:guided(),sound:musical()});
   } catch(e) {fail(e.message)}
 };
 $('upload').onclick=async()=>{
