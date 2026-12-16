@@ -21,12 +21,13 @@ const pause = ms => new Promise(resolve=>setTimeout(resolve,ms));
 
 export async function upload(port,{flash,size}) {
   let reader,writer,opened=false;
-  const timeout = Error('La placa no respon. Comprova el port, el cable i el model Uno R3.');
+  let phase='el reinici';
+  const timeout=()=>new Error('La placa no respon durant '+phase+'. Comprova el port, el cable i el model Uno R3.');
   async function bounded(operation,ms=2000) {
     let timer;
     try {
       return await Promise.race([operation,new Promise((_,reject)=>{
-        timer=setTimeout(()=>reject(timeout),ms);
+        timer=setTimeout(()=>reject(timeout()),ms);
       })]);
     } finally {clearTimeout(timer)}
   }
@@ -36,7 +37,7 @@ export async function upload(port,{flash,size}) {
     const deadline=Date.now()+ms;
     while (pending.length<n+2) {
       const remaining=deadline-Date.now();
-      if (remaining<=0) throw timeout;
+      if (remaining<=0) throw timeout();
       const {value,done}=await bounded(reader.read(),remaining);
       if (done) throw Error('Placa desconnectada.');
       pending.push(...value);
@@ -50,24 +51,28 @@ export async function upload(port,{flash,size}) {
     opened=true;
     writer=port.writable.getWriter();
     await bounded(port.setSignals({dataTerminalReady:false}));
-    await pause(60);
+    await pause(100);
     await bounded(port.setSignals({dataTerminalReady:true}));
     await pause(80);
-    // Release the reader on a sync timeout to discard its pending read.
-    for(let i=0;i<6;i++) {
+    // A CH340 Uno on Windows responded ~445 ms after DTR. Early retries can
+    // queue several identical ACKs before the bootloader returns its signature.
+    phase='la sincronització inicial';
+    for(let i=0;i<3;i++) {
       reader=port.readable.getReader();
       pending=[];
-      try {await command([0x30],0,160); break}
+      try {await command([0x30],0,750); break}
       catch(e) {
-        if(i===5) throw e;
+        if(i===2 || e.name!=='Error') throw e;
         reader.releaseLock();
         reader=null;
       }
     }
+    phase='la identificació del microcontrolador';
     await command([0x50]);
     if ((await command([0x75],3)).join()!=='30,149,15') throw Error('Cal un ATmega328P.');
     // STK500v1 uses word addresses and 128-byte flash pages.
     for(const verify of [false,true]) {
+      phase=verify?'la verificació':'l’escriptura';
       for(let offset=0;offset<size;offset+=128) {
         await command([0x55,(offset>>1)&255,offset>>9]);
         const page=flash.subarray(offset,offset+128);
@@ -78,10 +83,12 @@ export async function upload(port,{flash,size}) {
         }
       }
     }
+    phase='la sortida del carregador';
     await command([0x51]);
   } finally {
     reader?.releaseLock();
     writer?.releaseLock();
+    phase='el tancament del port';
     if(opened) await bounded(port.close());
   }
 }

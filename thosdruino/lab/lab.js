@@ -9,7 +9,7 @@ import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
 import {notebook} from './book.js?v=uno-20261216-9';
 import {uno,lamps} from './circuit.js?v=uno-20261216-9';
-import {decodeHex,upload} from './uno.js';
+import {decodeHex,upload} from './uno.js?v=uno-20261216-10';
 
 const $=id=>document.getElementById(id);
 const dialog=$('lab'), editor=$('sketch'), stage=$('stage');
