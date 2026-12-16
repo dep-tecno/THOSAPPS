@@ -55,6 +55,14 @@ Premeu **Simula** i manteniu premut el polsador sobre la protoboard o el botó *
 
 Els reptes treballen la lectura directa, la decisió amb `if` i `else`, dos controls independents, el timbre, la memòria d’estat i el semàfor a demanda. La comprovació avalua les entrades i la resposta de les sortides. Dues solucions amb el mateix comportament poden superar la prova encara que utilitzin instruccions diferents. El model del polsador és digital i ideal, sense rebots físics ni càlcul de tensions.
 
+## Monitor sèrie
+
+Obriu **>_** al costat del zoom per desplegar el monitor sota el circuit. Arrossegueu el separador horitzontal per ajustar-ne l’alçada o feu-hi doble clic per recuperar la mida inicial. El navegador recorda la mida. **Neteja** buida les lectures i **×** tanca el monitor.
+
+- **Simulador** mostra les dades de la UART de l’Uno emulat. Trieu la mateixa velocitat que a `Serial.begin(9600)`. El monitor conserva un historial limitat de les darreres lectures, inclosa la sortida de `setup()` si obriu el monitor després de simular.
+- **Arduino USB** llegeix la placa física. Seleccioneu els bauds, premeu **Connecta** i trieu el port. Això pot reiniciar la placa. Desconnecteu el monitor abans de carregar un programa. El monitor no carrega cap codi ni es connecta automàticament.
+- Escriviu l’ordre, seleccioneu el final de línia (cap, LF, CR o CRLF) i premeu **Envia** o Retorn. Només s’envia a l’origen seleccionat. Les lectures no es desen al projecte.
+
 ## Implementació i proves
 
 El Worker de compilació rep el text de l’únic .ino i compila al navegador. El primer cop descarrega el paquet fixat de 9,8 MB des de registry.npmjs.org amb un GET sense credencials, referent ni dades del programa. Verifica SHA-256 i el desa a Cache Storage quan està disponible. Si es buida la memòria cau, cal tornar a tenir accés al registre. El HEX validat genera una sola imatge de memòria. El Worker d’AVR8js en rep una còpia i mostra les sortides a 16 MHz, amb mostreig visual aproximat de 4 ms. L’emulació pot alentir-se en ordinadors poc potents. El model comprova unions de protoboard, polaritat, una resistència per al LED discret i GND. No calcula intensitats. Es mantenen les altres plaques per dibuixar.
@@ -63,11 +71,11 @@ El controlador de compilació incorpora una opció de depuració per al quadern.
 
 Web Serial usa STK500v1 a 115200 baud, comprova la signatura ATmega328P, escriu pàgines de 128 bytes, rellegeix i compara abans de sortir del bootloader. La signatura identifica el xip. Cal seleccionar la placa correcta.
 
-Amb Chrome i playwright-core disponibles, feu `npm pack --ignore-scripts @silinx/avr-gcc@0.1.0` en una carpeta temporal i definiu AVR_TGZ amb la ruta absoluta del .tgz. Executeu `node thosdruino/tests/lab.cjs`, `node thosdruino/tests/music.cjs` i `node thosdruino/tests/buttons.cjs` des de l’arrel. Les peticions de prova es resolen des de fitxers locals. La prova física pendent és comparar el ritme del mateix HEX al simulador i a l’Uno, incloent-hi el reinici USB i la selecció real de port.
+Amb Chrome i playwright-core disponibles, feu `npm pack --ignore-scripts @silinx/avr-gcc@0.1.0` en una carpeta temporal i definiu AVR_TGZ amb la ruta absoluta del .tgz. Executeu `node thosdruino/tests/lab.cjs`, `node thosdruino/tests/music.cjs`, `node thosdruino/tests/buttons.cjs` i `node thosdruino/tests/serial.cjs` des de l’arrel. Les peticions de prova es resolen des de fitxers locals. La prova física pendent és comparar el ritme del mateix HEX al simulador i a l’Uno, incloent-hi el reinici USB i la selecció real de port.
 
 ## Dependències locals i redistribució
 
-- [avr8js 0.21.1](https://github.com/wokwi/avr8js) · MIT. [Llicència](lab/avr8js.LICENSE). Paquet ESM agrupat amb esbuild a partir de CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig, AVRTimer i timer0/1/2Config.
+- [avr8js 0.21.1](https://github.com/wokwi/avr8js) · MIT. [Llicència](lab/avr8js.LICENSE). Paquet ESM agrupat amb esbuild a partir de CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig, AVRTimer i timer0/1/2Config. El mòdul ESM `lab/usart.js` prové de `dist/esm/peripherals/usart.js` del mateix paquet i conserva la llicència MIT.
 - [@silinx/avr-gcc 0.1.0](https://www.npmjs.com/package/@silinx/avr-gcc/v/0.1.0) amb el controlador i els avisos a lab/gcc. El controlador JS i el Worker de compilació estan sota [AGPL-3.0-only](lab/AGPL-3.0.txt). AVR-GCC 7.3.0 i binutils 2.26 sota GPL, libgcc amb excepció d’execució, avr-libc 2.0.0 sota BSD i Arduino AVR Core 1.8.8 sota LGPL. Inclou el [manifest de fonts i llicències](lab/gcc/dist/LICENSES/SOURCES.md) i les sumes SHA-256 del paquet. Sense LTO.
 - El repositori no distribueix els binaris de la cadena de compilació. El [Worker independent](lab/compiler.js) i el [controlador](lab/gcc/src/index.js) es distribueixen en codi font amb la llicència AGPL indicada. Les llicències específiques d’aquests fitxers i de les dependències prevalen sobre l’avís general del repositori.
 

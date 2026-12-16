@@ -3,6 +3,7 @@ import {bindInputs} from './press.js';
 import {music,firstSound,soundCode,checkMusic} from './music.js';
 import {play,enableSound,describe} from './audio.js?v=uno-20261216-4';
 import {feedback} from './feedback.js?v=uno-20261216-4';
+import {serialMonitor} from './monitor.js';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
 import {notebook} from './book.js?v=uno-20261216-7';
@@ -122,6 +123,7 @@ let releaseInputs,guideInput="";
 let buzzers=[],pitch=0;
 let artifact, compiler, emulator, timer, busy=false, mask=0, seen=0, paths=[];
 const serial=!!navigator.serial && (document.featurePolicy?.allowsFeature('serial')??true);
+const monitor=serialMonitor({supported:serial,storage,controls,worker:()=>emulator,fit:()=>guided()?fit():fitFree()});
 const idleUSB=serial?'USB · Sense carregar. Simula abans de carregar.':'USB no disponible. Usa Chrome d’escriptori amb HTTPS o descarrega el HEX després de simular.';
 function status(key,brief,detail='',note='',tone=''){
   const badge=$(key+'-brief');
@@ -164,7 +166,10 @@ function controls() {
   $('restart').disabled=!artifact || busy;
   $('step').disabled=locked || (!!emulator&&!hasLines);
   $('stop').disabled=busy || !(compiler||emulator);
-  $('upload').disabled=busy || !serial || !artifact;
+  monitor.uploading(busy);
+  $('upload').disabled=busy || !serial || !artifact || monitor.locked();
+  const uploadTitle=monitor.locked()?'Desconnecta el monitor USB abans de carregar':'Carrega a l’Arduino';
+  if($('upload').title!==uploadTitle)$('upload').title=uploadTitle;
   for(const id of ['stage','reset-code','sketch','programa','notebook']) $(id).disabled=busy;
   $('programa').title=!guided() && dialog.open?'Tanca el codi':'Obre el codi del muntatge';
   $('programa').setAttribute('aria-expanded',String(!guided()&&dialog.open));
@@ -188,6 +193,7 @@ function stop() {
   releaseInputs=null;
   guideInput="";
   compiler=emulator=null;
+  monitor.stop();
   play(0);
   pitch=0;
   $('pitch').textContent='Silenci';
@@ -214,6 +220,7 @@ function invalidate() {
   if(!uno()) status('virtual','! Circuit','','Per simular, afegeix un únic Arduino Uno R3 al llenç.','warn');
 }
 function loadPart(code) {
+  monitor.reset();
   const lesson=buttonLesson();
   $('button-pins').hidden=!lesson;
   $('button-pins').textContent=lesson?lesson.pins:'';
@@ -407,12 +414,14 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex):null;
         const check=guided()&&!musical()&&!lesson?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-4',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-8',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
         releaseInputs=bindInputs(inputs,emulator);
         let lastLevels;
-        emulator.onmessage=({data:{held,valid,levels,mask:value,cycles,line,mode:currentMode,trace,error,hz=0}})=>{
+        emulator.onmessage=({data:{baud,tx,serialError,held,valid,levels,mask:value,cycles,line,mode:currentMode,trace,error,hz=0}})=>{
           if(error)return fail(error);
+          if(serialError)return monitor.error(serialError);
+          monitor.sample(baud,currentMode,tx);
           if(inputs.length && levels!==lastLevels){
             lastLevels=levels;
             for(const label of $('press-controls').querySelectorAll('[data-bit]'))
@@ -459,6 +468,7 @@ function simulate(mode) {
   } catch(e) {fail(e.message)}
 };
 $('upload').onclick=async()=>{
+  if(monitor.locked())return;
   const current=artifact;
   if(!current || current.source!==editor.value || current.board!==uno()) return invalidate();
   stop();

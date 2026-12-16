@@ -1,3 +1,4 @@
+import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
   AVRTimer, timer0Config, timer1Config, timer2Config} from './avr8js.js';
 
@@ -11,6 +12,14 @@ onmessage=({data})=>{
   const lines=data.lines;
   let mode=data.mode || 'run';
   const cpu=new CPU(new Uint16Array(flash.buffer,flash.byteOffset,16384),2048);
+  const uart=new AVRUSART(cpu,usart0Config,16000000);
+  const tx=[],rx=[];
+  let lastBaud=0;
+  uart.onByteTransmit=byte=>tx.push(byte);
+  function feed(){
+    if(rx.length && uart.writeByte(rx[0]))rx.shift();
+  }
+  uart.onRxComplete=feed;
   const low=new AVRIOPort(cpu,portDConfig), high=new AVRIOPort(cpu,portBConfig);
   for(const config of [timer0Config,timer1Config,timer2Config])new AVRTimer(cpu,config);
   // A 4 ms UI sample cannot resolve audio. Measure rising edges at CPU speed.
@@ -49,12 +58,14 @@ onmessage=({data})=>{
       if(cpu.cycles-previous>Math.max(160000,period*1.6))hz=0;
       if(!data.showD3)mask&=~8;
     }
-    if(force || (inputs.length && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
+    const baud=uart.rxEnable || uart.txEnable ? uart.baudRate : 0;
+    if(force || tx.length || baud!==lastBaud || (inputs.length && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
       sentHz=hz;
       last=mask;
       shown=line;
       lastInput=cpu.cycles;
-      postMessage({held,valid,levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
+      lastBaud=baud;
+      postMessage({baud,tx:tx.splice(0),held,valid,levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
     }
   }
   function resume() {
@@ -84,6 +95,13 @@ onmessage=({data})=>{
     timer=setTimeout(tick,mode==='step'?0:Math.max(0,cpu.cycles/16000-(performance.now()-start)));
   }
   onmessage=({data})=>{
+    if(data.rx){
+      if(uart.rxEnable && rx.length+data.rx.length<=4096){
+        rx.push(...data.rx);
+        feed();
+      }else postMessage({serialError:'Entrada no disponible o plena. Torna-ho a provar.'});
+      return;
+    }
     if(typeof data==='object'){
       held=data.held;
       refresh();

@@ -1,0 +1,42 @@
+#circuit-column {display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;container-type:inline-size}
+#circuit-column #canvas-wrap {min-height:0}
+#monitor {pointer-events:auto;background:#111c2c;color:#dae8f7;font:12px/1.35 system-ui}
+#monitor:not([hidden]) {display:flex;flex-direction:column;gap:5px;flex:none;padding:0 9px 9px;overflow:auto}
+#monitor-grip {height:10px;flex:none;display:grid;place-items:center;cursor:row-resize;touch-action:none;border-top:1px solid #35435a}
+#monitor-grip::before {content:'';width:48px;height:4px;border-radius:4px;background:#627b94}
+#monitor-grip:is(:focus-visible,:hover,:active)::before {background:#47e4ba}
+#monitor .serial-row {display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#monitor strong {font-size:13px;margin-right:auto}
+#monitor :is(button,input,select) {border:1px solid #405776;background:#203349;color:#eef6ff;font:600 12px system-ui;padding:4px 6px;border-radius:6px;min-height:27px}
+#monitor :is(button,select) {cursor:pointer}
+#monitor :disabled {opacity:.55;cursor:default}
+#monitor :is(button,select):hover {border-color:#47e4ba}
+#monitor #serial-close {font-size:18px;line-height:1;padding:2px 7px}
+#monitor #serial-text {min-width:60px;flex:1;background:#0a1321;user-select:text;font-weight:400}
+#monitor #serial-send {background:#47e4ba;color:#082a27}
+#monitor #serial-source {color:#73efcf;flex:1}
+#monitor #serial-source:has([value=usb]:checked) {color:#98d2ff}
+#monitor #serial-log {flex:1;min-height:38px;overflow:auto;padding:6px 8px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;cursor:text;
+ background:#080f1d;border:1px solid #35435a;border-radius:6px;color:#c7f5e8;font:13px/18px Consolas,monospace}
+#serial-status {color:#b4cbe0}
+#serial-status[data-warn=true] {color:#ffd185}
+#toolbar #monitor-free,#guide-nav #monitor-guide {font:bold 14px monospace}
+#toolbar #monitor-free[aria-expanded=true],#guide-nav #monitor-guide[aria-expanded=true] {background:#143f3c;color:#67ebcf;border-color:#47e4ba}
+@container(max-width:381px){
+  #circuit-column #guide-pct {display:none}
+  #circuit-column #guide-nav button {padding:0 5px;min-width:28px;font-size:12px}
+  #circuit-column #guide-nav :is(#guide-plus,#guide-minus) {font-size:18px}
+}
+@container(max-width:310px){
+  #monitor :is(button,input,select) {padding-inline:3px;font-size:11px}
+  #circuit-column #guide-nav {gap:2px}
+}
+@media(max-height:700px){
+  #monitor:not([hidden]) {gap:3px;padding-bottom:5px}
+  #monitor :is(button,input,select) {min-height:24px;padding-block:2px}
+  #monitor #serial-log {padding:3px 6px;font-size:12px;line-height:16px}
+}
+@media(max-width:850px){
+  body[data-notebook]:has(#monitor:not([hidden])) #app {height:49dvh}
+  body[data-notebook]:has(#monitor:not([hidden])) #lab {inset:49dvh 0 0;height:51dvh}
+}

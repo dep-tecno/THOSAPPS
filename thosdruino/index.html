@@ -127,7 +127,8 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 </style>
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-7">
+<link rel="stylesheet" href="lab/monitor.css">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-8">
 </head>
 <body>
 
@@ -156,6 +157,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 <button id="btn-img" title="Descarregar imatge PNG">🖼</button>
 <span class="tb-sep"></span>
 <button id="btn-zoom-in" title="Ampliar">+</button><span id="zoom-pct">100%</span><button id="btn-zoom-out" title="Reduir">−</button>
+<button id="monitor-free" title="Monitor sèrie" aria-label="Monitor sèrie" aria-controls="monitor" aria-expanded="false">&gt;_</button>
 <div id="modes" role="group" aria-label="Mode de treball">
 <button id="btn-components" aria-pressed="true" title="Selecciona i mou components i plaques (W)">✋ Components</button>
 <button id="btn-mode" aria-pressed="false" title="Connecta pins i selecciona cables (W)">🔗 Cable</button>
@@ -233,11 +235,36 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
     <div id="pal-list"></div>
   </div>
 </aside>
+<div id="circuit-column">
 <div id="canvas-wrap"><div id="pan-surface" class="guided-only" tabindex="0" role="group" aria-label="Desplaça el circuit amb les fletxes. Amplia amb +, redueix amb − i enquadra amb 0."></div>
 <div class="guided-only" id="guide-nav" role="group" aria-label="Vista del muntatge">
 <button id="guide-minus" aria-label="Redueix">−</button><span id="guide-pct">100%</span><button id="guide-plus" aria-label="Augmenta">+</button>
-<button id="guide-fit" title="Mostra tot el circuit">Enquadra</button><button id="guide-expand" aria-pressed="false">Amplia</button>
+<button id="guide-fit" title="Mostra tot el circuit">Enquadra</button><button id="monitor-guide" title="Monitor sèrie" aria-label="Monitor sèrie" aria-controls="monitor" aria-expanded="false">&gt;_</button><button id="guide-expand" aria-pressed="false">Amplia</button>
 </div><svg id="canvas" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><defs id="defs"></defs><g id="world"><g id="boards"></g><g id="components"></g><g id="wires"></g><g id="texts"></g><path id="wire-preview" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="" pointer-events="none" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))"/><g id="wire-preview-pts" pointer-events="none"></g><g id="mount-preview" pointer-events="none"></g><rect id="sel-box" fill="rgba(0,230,118,0.08)" stroke="#00e676" stroke-width="1" stroke-dasharray="4 3" pointer-events="none" display="none" x="0" y="0" width="0" height="0"/></g></svg></div>
+<section id="monitor" aria-label="Monitor sèrie" hidden>
+  <div id="monitor-grip" role="separator" aria-orientation="horizontal" aria-label="Alçada del monitor sèrie" tabindex="0" title="Arrossega per ajustar l’alçada. Doble clic per restablir-la."></div>
+  <div class="serial-row">
+    <strong>Monitor sèrie</strong>
+    <button id="serial-clear" title="Neteja les lectures">Neteja</button>
+    <button id="serial-close" aria-label="Tanca el monitor" title="Tanca el monitor">×</button>
+  </div>
+  <div class="serial-row">
+    <select id="serial-source" aria-label="Origen de les dades"><option value="sim">Simulador</option><option value="usb">Arduino USB</option></select>
+    <select id="serial-baud" aria-label="Velocitat en bauds" title="Bauds">
+      <option>300</option><option>1200</option><option>2400</option><option>4800</option><option selected>9600</option>
+      <option>19200</option><option>38400</option><option>57600</option><option>115200</option><option>230400</option>
+    </select>
+    <button id="serial-connect" hidden>Connecta</button>
+  </div>
+  <div id="serial-status" role="status"></div>
+  <pre id="serial-log" tabindex="0" aria-label="Lectures del monitor"></pre>
+  <form id="serial-form" class="serial-row">
+    <input id="serial-text" aria-label="Ordre" placeholder="Escriu una ordre…" maxlength="512" autocomplete="off" spellcheck="false">
+    <select id="serial-end" aria-label="Final de línia" title="Final de línia"><option value="">Cap</option><option value="lf">LF</option><option value="cr">CR</option><option value="both">CRLF</option></select>
+    <button id="serial-send">Envia</button>
+  </form>
+</section>
+</div>
 <aside id="props" aria-labelledby="props-title">
   <div class="panel-header" id="props-hdr">
     <span class="panel-title" id="props-title">Plaques</span>
@@ -2784,7 +2811,7 @@ canvas.addEventListener('wheel',e=>{
   if(state.wireMode)updatePreview((x-state.view.x)/state.view.s,(y-state.view.y)/state.view.s);
 },{passive:false});
 document.addEventListener('keydown',e=>{
-  if(document.body.dataset.notebook || e.target.closest('dialog,input,textarea,select,#code-divider,[contenteditable=true]'))return;
+  if(document.body.dataset.notebook || e.target.closest('dialog,input,textarea,select,#code-divider,#monitor,[contenteditable=true]'))return;
   if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return;}
   if((e.ctrlKey||e.metaKey)&&(e.key==='y'||(e.shiftKey&&e.key==='Z'))){e.preventDefault();redo();return;}
   if((e.ctrlKey||e.metaKey)&&e.key==='c'){e.preventDefault();copySelected();return;}
@@ -3406,7 +3433,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-7"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-8"></script>
 
 </body>
 </html>
