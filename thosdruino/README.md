@@ -6,7 +6,7 @@ Obriu [l’entrada](../thosdruino.html) o [l’aplicació directa](index.html) e
 
 **Components** permet moure les peces i plaques. Només **Cable** permet traçar connexions i seleccionar cables. Canvieu de mode amb W. Feu servir Supr o el menú del botó dret per eliminar el cable seleccionat i Ctrl+Z per desfer.
 
-**Codi** obre o tanca el panell integrat sense sortir del llenç. Mentre escriviu, podeu continuar col·locant peces i connectant cables. També podeu enganxar text. El programa es desa localment i viatja amb el JSON del circuit. Els fitxers antics sense codi continuen sent vàlids. El muntatge lliure no avalua cap pràctica.
+**Codi** obre o tanca el panell integrat sense sortir del llenç. Mentre escriviu, podeu continuar col·locant peces i connectant cables. També podeu enganxar text. La icona de document nou demana confirmació per buidar el codi i conserva el muntatge. El disquet descarrega `circuit.json` amb les plaques, els components, els cables, els textos i el codi, fins i tot si és incomplet. La carpeta permet recuperar el conjunt. Els fitxers antics sense codi continuen sent vàlids. El muntatge lliure no avalua cap pràctica.
 
 ## A l’aula
 
@@ -40,7 +40,7 @@ El brunzidor piezoelèctric passiu té polaritat. El muntatge preparat connecta 
 
 Comenceu amb **El primer so** i **Sons greus i aguts**. A **La sirena** repetiu dues notes amb un bucle. A **L’escala musical** doneu nom a les freqüències amb `#define`. Després toqueu **Una petita melodia** i modifiqueu l’exemple de **La meva cançó** per crear una frase pròpia.
 
-El simulador mesura els cicles entre polsos del pin D3 de l’Uno virtual i reprodueix el resultat amb Web Audio. A Sons i melodies, ajusteu el volum amb els controls de l’ordinador. La comprovació de la frase es fa quan torna a començar després del silenci. El timbre i el volum del brunzidor físic poden ser diferents.
+El simulador mesura els cicles entre polsos del pin D3 de l’Uno virtual i reprodueix el resultat amb Web Audio. A totes les pràctiques del quadern, ajusteu el volum amb els controls de l’ordinador. La comprovació de la frase es fa quan torna a començar després del silenci. El timbre i el volum del brunzidor físic poden ser diferents.
 
 ## El polsador
 

@@ -162,7 +162,8 @@ function controls() {
   $('step').disabled=locked || (!!emulator&&!hasLines);
   $('stop').disabled=busy || !(compiler||emulator);
   $('upload').disabled=busy || !serial || !artifact;
-  for(const id of ['stage','reset-code','back','sketch','programa','notebook']) $(id).disabled=busy;
+  for(const id of ['stage','reset-code','sketch','programa','notebook']) $(id).disabled=busy;
+  $('programa').title=!guided() && dialog.open?'Tanca el codi':'Obre el codi del muntatge';
   $('programa').setAttribute('aria-expanded',String(!guided()&&dialog.open));
   if(!guided()) {
     $('canvas-wrap').inert=busy;
@@ -218,7 +219,7 @@ function loadPart(code) {
   $('lesson-index').lastChild.textContent=lesson?'03':song?'02':'01';
   $('guide-pins').hidden=!!song || !!lesson;
   $('sound-pins').hidden=!song;
-  $('volume-controls').hidden=!!song;
+  $('volume-controls').hidden=guided();
   const double=guided() && stage.selectedIndex===4;
   $('pedestrian-pins').hidden=!double;
   $('guide-board').querySelector('strong').textContent=lesson?'03 · El polsador':song?'02 · Sons i melodies':double?'05 · Semàfor doble':'01 · El semàfor';
@@ -256,7 +257,6 @@ $('programa').onclick=()=>dialog.open?dialog.close():open();
 $('reopen').onclick=open;
 dialog.onclose=()=>{expandCode(false);controls()};
 dialog.oncancel=e=>{if(busy)e.preventDefault()};
-$('back').onclick=()=>dialog.close();
 $('stop').onclick=$('halt').onclick=stop;
 editor.oninput=()=>{
   numbers();
@@ -265,7 +265,7 @@ editor.oninput=()=>{
   storage(()=>localStorage.setItem(freeKey,editor.value));
 };
 $('reset-code').onclick=()=>{
-  if(confirm('Vols substituir el codi actual per un programa buit?')) {
+  if(confirm('Vols substituir el codi actual per un programa buit? El circuit es conservarà.')) {
     editor.value=blank;
     editor.oninput();
   }

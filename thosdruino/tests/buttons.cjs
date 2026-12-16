@@ -31,12 +31,17 @@ const assert=require('node:assert/strict');
    await p.mouse.down();
    await status('Deixa anar');
    assert.equal(await el.locator('span').textContent(),await p.locator('#stage').evaluate(s=>s.selectedIndex%2?'HIGH':'LOW'));
+   if(await p.isVisible('#pitch'))assert.match(await p.textContent('#pitch'),/La4 · 44[0-9] Hz/);
    await p.mouse.up();
  }
  try{
  for(let i=11;i<23;i++){
    await p.selectOption('#stage',{index:i});
-   if(i===17 || i===18)assert(await p.isVisible('#volume'));
+   if(i===17 || i===18){
+     assert(await p.isHidden('#volume'));
+     assert(await p.isHidden('label[for=volume]'));
+     assert(await p.isVisible('#pitch'));
+   }
    const sample=await p.textContent('#sample');
    assert(sample.includes(i%2?'INPUT)':'INPUT_PULLUP)'));
    if(i===11 || i===12){

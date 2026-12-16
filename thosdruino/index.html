@@ -127,7 +127,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 </style>
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-4">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-5">
 </head>
 <body>
 
@@ -151,8 +151,8 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 <button id="btn-undo" title="Desfer (Ctrl+Z)" disabled>↩</button>
 <button id="btn-redo" title="Refer (Ctrl+Y)" disabled>↪</button>
 <span class="tb-sep"></span>
-<button id="btn-save" title="Guardar projecte (JSON)">💾</button>
-<button id="btn-open" title="Obrir projecte">📂</button>
+<button id="btn-save" title="Desa el circuit i el codi (.json)" aria-label="Desa el circuit i el codi">💾</button>
+<button id="btn-open" title="Obre el circuit i el codi (.json)" aria-label="Obre el circuit i el codi">📂</button>
 <button id="btn-img" title="Descarregar imatge PNG">🖼</button>
 <span class="tb-sep"></span>
 <button id="btn-zoom-in" title="Ampliar">+</button><span id="zoom-pct">100%</span><button id="btn-zoom-out" title="Reduir">−</button>
@@ -3354,8 +3354,8 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
   </section>
 </dialog>
 <dialog id="lab" aria-labelledby="lab-title">
-  <header><div><small id="lesson-index" class="guided-only">LABS I · <span>PRÀCTICA </span>01</small><h2 id="lab-title">El semàfor</h2></div>
-    <button class="guided-only" id="next-part" aria-label="Part següent" title="Part següent"><span>Part següent </span>→</button><button class="guided-only" id="from-code">Quadern</button><button id="reset-code">Nou programa</button><button id="back">Tanca ×</button></header>
+  <header class="guided-only"><div><small id="lesson-index" class="guided-only">LABS I · <span>PRÀCTICA </span>01</small><h2 id="lab-title">El semàfor</h2></div>
+    <button class="guided-only" id="next-part" aria-label="Part següent" title="Part següent"><span>Part següent </span>→</button><button class="guided-only" id="from-code">Quadern</button></header>
   <div class="workspace">
     <section>
       <label for="stage">Tria la part</label>
@@ -3369,7 +3369,8 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
     </section>
     <section id="code-panel">
       <div id="actions" role="group" aria-label="Controls del codi">
-        <label for="sketch">CODI</label>
+        <label class="guided-only" for="sketch">CODI</label>
+        <button id="reset-code" aria-label="Nou programa" title="Nou programa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3H14L19 8V21H5ZM14 3V8H19M9 14H15M12 11V17"/></svg></button>
         <button id="simulate" aria-label="Simula" title="Simula"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4L19 12L6 20Z"/></svg><span>Simula</span></button>
         <button id="step" aria-label="Pas a pas" title="Pas a pas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L15 12L5 19ZM19 5V19"/></svg><span>Pas</span></button>
         <button id="restart" aria-label="Reinicia" title="Reinicia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5V11H10M4 11A8 8 0 1 1 6 18"/></svg></button>
@@ -3378,7 +3379,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <button id="expand-code" aria-label="Amplia el codi" title="Amplia el codi" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14"/></svg></button>
       </div>
       <div id="codebox"><pre id="numbers" aria-hidden="true"></pre>
-      <textarea id="sketch" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+      <textarea id="sketch" aria-label="Codi Arduino" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
       <button type="button" id="advice" title="Ves a la línia" hidden></button>
       <div id="press-controls" class="row" hidden></div>
       <div id="sound" hidden><output id="pitch">Silenci</output><span id="volume-controls"><label for="volume">Volum</label> <input id="volume" type="range" min="0" max="100" value="15"></span>
@@ -3403,7 +3404,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-4"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-6"></script>
 
 </body>
 </html>
