@@ -8,13 +8,21 @@
   <link rel="stylesheet" href="app.css">
   <link rel="stylesheet" href="apren.css">
   <link rel="stylesheet" href="neurones.css">
+  <link rel="stylesheet" href="imatges.css">
+  <link rel="stylesheet" href="quadern.css">
   <script defer src="models.js"></script>
   <script defer src="experiments.js"></script>
   <script defer src="charts.js"></script>
   <script defer src="questions.js"></script>
-  <script defer src="apren.js?v=2"></script>
-  <script defer src="neurones.js"></script>
-  <script defer src="app.js?v=apren-2"></script>
+  <script defer src="apren.js?v=3"></script>
+  <script defer src="neurones.js?v=3"></script>
+  <script defer src="vision/tf.min.js"></script>
+  <script defer src="vision/mobile.js"></script>
+  <script defer src="vision/samples.js"></script>
+  <script defer src="visio-model.js"></script>
+  <script defer src="imatges.js"></script>
+  <script defer src="quadern.js"></script>
+  <script defer src="app.js?v=apren-3"></script>
 </head>
 <body>
   <header>
@@ -36,11 +44,13 @@
     </div>
     <div class="utilities">
       <div class="segment"><button id="learn">Aprèn</button><button id="basic">Bàsic</button><button id="advanced">Avançat</button></div>
+      <button id="notebook" title="Quadern de pràctiques" aria-label="Quadern de pràctiques"><span data-icon="book"></span><span>Quadern</span></button>
       <button data-icon="open" id="open" title="Obre un projecte" aria-label="Obre un projecte"></button>
       <button data-icon="save" id="save" title="Desa el projecte" aria-label="Desa el projecte"></button>
       <button data-icon="help" id="help" title="Ajuda" aria-label="Ajuda"></button>
     </div>
   </header>
+  <div id="assignment" hidden></div>
   <main>
     <section id="fruitLesson" hidden aria-label="Poma o pera?"></section>
     <aside id="left"></aside>
@@ -48,7 +58,10 @@
     <aside id="right"></aside>
   </main>
   <input hidden type="file" id="file" accept=".json,application/json">
+  <input hidden type="file" id="bookFile" accept=".thosai,application/json">
+  <section id="paperBook" hidden></section>
   <dialog><form method="dialog"><button class="close" aria-label="Tanca" data-icon="close"></button></form><article></article></dialog>
+  <dialog id="bookDialog"></dialog>
   <div id="toast" role="status" hidden></div>
 </body>
 </html>

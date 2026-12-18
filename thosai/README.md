@@ -2,7 +2,7 @@
 
 [Obre el laboratori](https://tecno-apps.cat/thosai/) · [Tecno-Apps](https://tecno-apps.cat/)
 
-Sis laboratoris en català per experimentar amb l’aprenentatge automàtic sense programar. Els dos primers s’obren en mode **Aprèn**. El mode **Experimenta** dels dos primers laboratoris i el mode **Bàsic** dels altres quatre ofereixen en conjunt 26 passos amb preguntes i respostes raonades. El mode **Avançat** permet modificar més paràmetres.
+Sis laboratoris en català per experimentar amb l’aprenentatge automàtic sense programar. Els tres primers s’obren en mode **Aprèn**. El mode **Experimenta** dels tres primers laboratoris i el mode **Bàsic** dels altres tres ofereixen en conjunt 26 passos amb preguntes i respostes raonades. El mode **Avançat** permet modificar més paràmetres.
 
 ## Aprèn · Poma o pera?
 
@@ -28,6 +28,30 @@ Les animacions il·lustren el sentit del càlcul. El primer exercici presenta un
 
 El disquet desa el progrés, els paràmetres, les sis darreres proves i la reflexió en un projecte JSON. Els resultats es recalculen localment quan es recupera el projecte.
 
+## Aprèn · Com veu una màquina?
+
+Tria **Reconeixement d’imatges** o afegeix `#imatges` a l’adreça. Pots fer els 21 passos sense càmera.
+
+1. **Els píxels**. Comença amb una poma. Toca un quadradet, barreja els tres canals de color i descobreix per què fan falta 192 nombres per representar 8 × 8 píxels RGB.
+2. **Els patrons**. Classifica 16 fotos en dues cistelles. El model calcula els colors mitjans de cada zona i els compara amb una foto reservada. Mira al mapa on es concentren les diferències.
+3. **Els errors**. Prediu què passarà amb un cercle taronja si tots els cercles d’entrenament eren blaus. Varia els colors, el fons i la posició. Decideix quan convindria respondre «No ho sé».
+4. **Els gestos**. Tria les mostres sintètiques o captura les teves. Revisa-les, entrena el classificador, fes deu proves i juga a pedra, paper i tisores. Les mostres incloses reserven 12 imatges de cada gest per a les proves. Els resultats amb mans reals poden variar.
+5. **El repte**. Prepara tres classes amb fotos pròpies o tria la fruiteria de mostra. A la taula, busca la fila de la classe real i la columna de la predicció. Els encerts són a la diagonal. Acaba amb quatre preguntes sobre errors i responsabilitat.
+
+MobileNet extreu 256 característiques per imatge. L’entrenament ajusta una capa nova i conserva els pesos de MobileNet. En reobrir un projecte, prem **Recupera el model** si vols tornar a fer prediccions. Consulta els [recursos i les llicències](vision/CREDITS.md).
+
+## Quadern de pràctiques
+
+Obre **Quadern** o afegeix `#quadern` a l’adreça. Escriu un nom o àlies i, opcionalment, el grup. Hi ha 39 pràctiques en total. Els tres primers laboratoris comencen amb una targeta **Aprèn** i tots sis tenen sis experiments independents.
+
+Prem **Aprèn** per seguir el recorregut guiat del laboratori. La targeta mostra quants passos has completat. Si has saltat un bloc, prem **Comprova** per trobar el primer pas pendent. Quan hagis completat tots els passos, el quadern marcarà la pràctica com a superada. El progrés del quadern és independent del que fas fora del quadern.
+
+Abans de fer una prova, prem **Anota** i escriu què creus que passarà. Després, prem **Comprova**, interpreta el resultat i explica si coincideix amb la teva predicció. La comprovació revisa l’experiment. Les respostes obertes es comenten a classe.
+
+La pestanya conserva una còpia del quadern. Per continuar un altre dia, prem **Desa el quadern** i guarda el fitxer `.thosai`. En un ordinador compartit, prem **Tanca el quadern** en acabar. Per recuperar-lo, tria **Obre un quadern desat**. Pots imprimir les pràctiques en blanc o amb les anotacions.
+
+El quadern exclou les fotos pròpies. Per conservar-les cal desar el projecte d’imatges amb el disquet abans de sortir de la pràctica.
+
 ## Experimenta · Classificació de dades
 
 1. Obre **Experimenta**. L’exemple de les llunes ja està entrenat. Tria un lloc del mapa i prediu el color abans de tocar-lo.
@@ -41,7 +65,7 @@ El disquet desa el progrés, els paràmetres, les sis darreres proves i la refle
 | --- | --- | --- |
 | Classificació de dades | Separar punts de colors | Regressió logística, veïns més propers i xarxa neuronal |
 | Xarxes neuronals | Canviar capes, neurones i pesos | Retropropagació i descens del gradient amb moment |
-| Reconeixement d’imatges | Descobrir si el color pesa més que la forma | Comparació amb patrons mitjans de color per zones |
+| Reconeixement d’imatges | Comparar formes i colors, reconèixer gestos | Patrons de color per zones i aprenentatge per transferència amb MobileNet |
 | Predicció i regressió | Estimar el consum de calefacció | Mínims quadrats amb recta o paràbola |
 | Aprenentatge per reforç | Guiar un robot fins a la bandera | Q-learning tabular |
 | IA generativa | Explorar com influeixen el context i la temperatura | Model de n-grames amb recompte de continuacions |

@@ -30,10 +30,15 @@ const FruitLesson=(()=>{
   function stop(){
     clearInterval(interval);interval=null;frame=null;
   }
+  const defaults=()=>({step:0,phase:0,guess:null});
+  const progress=v=>Array.from({length:numberOfSteps},(_,i)=>i<v.step||i===v.step&&v.phase===maxPhase(i));
+  function validate(v){
+    return Number.isInteger(v.step)&&v.step>=0&&v.step<numberOfSteps&&
+       Number.isInteger(v.phase)&&v.phase>=0&&v.phase<=maxPhase(v.step)&&
+       [null,0,1].includes(v.guess)&&!(v.step===9&&v.phase>0&&v.guess===null);
+  }
   function restore(v){
-    if(!Number.isInteger(v.step)||v.step<0||v.step>=numberOfSteps||
-       !Number.isInteger(v.phase)||v.phase<0||v.phase>maxPhase(v.step)||
-       ![null,0,1].includes(v.guess)||(v.step===9&&v.phase>0&&v.guess===null))throw Error('Pas incorrecte');
+    if(!validate(v))throw Error('Pas incorrecte');
     stop();step=v.step;phase=v.phase;guess=v.guess;
   }
   const art=`<defs>
@@ -357,6 +362,7 @@ const FruitLesson=(()=>{
       step++;phase=0;render(true);
       if(window.innerWidth<781)$('fruitLesson').scrollIntoView({block:'start'});
     });
+    Notebook.guideRendered(final?'fruitNext':null);
     on('fruitBack',()=>{
       const active=!!frame;stop();
       if(!active){
@@ -390,5 +396,5 @@ const FruitLesson=(()=>{
     <p>El disquet desa el pas actual en un fitxer. Obre’l amb la carpeta per continuar un altre dia. Si tanques la pàgina sense desar, perdràs el progrés.</p>
     <p>«Experimenta» obre el mapa lliure amb altres dades. Si tornes a «Aprèn» durant la sessió, conservaràs el pas on eres.</p>`);
   }
-  return {render,stop,save,restore,showHelp,examples,exam,mystery,art};
+  return {render,stop,save,restore,validate,defaults,progress,showHelp,examples,exam,mystery,art};
 })();

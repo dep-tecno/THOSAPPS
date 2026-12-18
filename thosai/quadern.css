@@ -1,0 +1,67 @@
+#notebook{color:var(--mint)}
+#bookDialog{width:min(870px,95vw);max-height:93dvh;padding:clamp(14px,2vw,26px);line-height:1.45;overflow-wrap:anywhere}
+#bookDialog:has(form){width:min(530px,95vw)}
+#bookDialog>.row{justify-content:space-between;margin-bottom:12px}
+#bookDialog h2{font-size:20px}
+#bookDialog h3{margin:18px 0 10px}
+#bookDialog form{margin:20px 0;gap:12px}
+#bookDialog small{display:block;color:var(--soft);font-size:13px;font-weight:400;line-height:1.4;margin-top:3px}
+#bookDialog>small{margin:16px 0 12px}
+#bookDialog progress{appearance:auto;width:100%;height:10px;accent-color:var(--mint);margin:8px 0 14px}
+.bookCards,.bookList,.partNotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bookCards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bookCards button,.bookList button{padding:10px;text-align:left;white-space:normal;line-height:1.35;justify-content:start;min-width:0}
+.bookCards button{background:#121824}
+.bookCards button.active{border-color:var(--mint);background:#193436;color:var(--mint)}
+.bookCards button:hover{border-color:var(--mint)}
+.bookCards svg,.bookList svg{flex-shrink:0;width:18px}
+.bookList button>span,.bookList strong,.bookIdentity strong,.bookStrip b,#bookFeedback{color:var(--mint)}
+.bookList button>span{align-self:start;white-space:nowrap;min-width:2em;flex:none}
+.bookList button>div{min-width:0}
+.bookList .guideCard{grid-column:1/-1;background:#163137;border-color:#337764}
+.bookList .guideCard:hover{border-color:var(--mint)}
+#bookDialog .guideCard small:last-child{color:var(--mint)}
+.bookList .guideCard strong{white-space:nowrap}
+#jumpMissing{display:inline-flex;margin-left:10px}
+#bookDialog h3{color:var(--ink);font-size:16px;font-weight:650}
+.bookList strong,.bookCards small{margin-left:auto}
+.bookIdentity,.bookStrip,.bookActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bookIdentity{justify-content:space-between}
+.bookIdentity strong{font-size:17px}
+#bookError{color:var(--orange)}
+#assignment{padding:10px clamp(12px,1.7vw,34px);background:#14282d;border-bottom:1px solid #2c5653}
+.bookStrip span{flex:1 1 270px}
+.partNotes{margin-top:10px}
+.partNotes textarea{width:100%;min-height:60px;font:inherit;resize:vertical}
+#bookFeedback:not(:empty){margin-top:8px;overflow-wrap:anywhere}
+.practising #guide{display:none}
+.practising .vision[data-practice] .nnNav button:not(#imInfo){display:none}
+.practising .vision[data-practice] #visPrev{visibility:hidden}
+@media(min-width:840px) and (max-height:850px){
+  #bookDialog:not(:has(form)){padding:16px 21px}
+  #bookDialog>.row{margin-bottom:6px}
+  #bookDialog h3{margin:10px 0 7px}
+  #bookDialog progress{margin:5px 0 8px}
+  #bookDialog>small{margin:10px 0}
+  .bookList button,.bookCards button{padding:7px 10px}
+}
+@media(max-width:1260px){#notebook span:last-child{display:none}}
+@media(max-width:760px){.bookCards{grid-template-columns:repeat(2,minmax(0,1fr))}.bookList,.partNotes{grid-template-columns:1fr}.bookStrip span{flex-basis:100%}.bookStrip button,.bookActions button{padding:7px;font-size:13px}}
+@media(max-width:520px){.bookCards button{padding:7px;font-size:12px;gap:4px}.bookCards button svg{display:none}.bookCards button small{font-size:11px}.utilities>button{padding-inline:4px}.segment button{padding-inline:6px}}
+@media(max-width:520px){
+  .bookList .guideCard{display:grid;grid-template-columns:1fr auto;gap:4px 10px}
+  .guideCard div{grid-column:1/-1}
+  .guideCard strong{grid-row:1;grid-column:2}
+}
+@media(max-width:380px){header .segment button{font-size:11px;padding-inline:4px}.utilities>button{padding-inline:3px}}
+@media print{
+  body.printingBook> :not(#paperBook){display:none!important}
+  body.printingBook #paperBook[hidden]{display:block!important}
+  html:has(.printingBook),body.printingBook{background:white;color:#101827;color-scheme:light;font:10.5pt/1.35 "Segoe UI",sans-serif}
+  .bookPage{break-before:page;overflow-wrap:anywhere}
+  .bookPage:first-child{break-before:auto}
+  .bookPage h2{display:block;font-size:17pt}
+  .paperPart{border-top:1pt solid #4d6972;margin-top:5mm;padding-top:3mm;break-inside:avoid}
+  .paperPart h3{font-size:12pt;color:#09594f}
+  .paperPart p{margin:2mm 0;white-space:pre-wrap}
+}

@@ -49,7 +49,8 @@ const NeuralLesson=(()=>{
   let state=initial(),clock=null;
   const save=()=>structuredClone(state);
   const maxPhases=[2,1,1,1,1,1,4,1,1,3,1,4,1,1,3,1,1,1,1,1,1];
-  function restore(data){
+  const progress=v=>v.phases.map((p,i)=>p===maxPhases[i]);
+  function validate(data){
     const integer=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
     const validConfig=v=>integer(v.depth,1,3)&&[2,4,8].includes(v.size)&&[.01,.05,.25,.5,2].includes(v.rate)&&integer(v.rounds,1,200);
     const v=Object.fromEntries(Object.keys(initial()).map(k=>[k,data[k]]));
@@ -58,8 +59,12 @@ const NeuralLesson=(()=>{
       !integer(v.confidence,1,99)||!integer(v.layer,0,2)||![v.seen,v.speeds,v.widths].every(n=>integer(n,0,7))||
       !integer(v.epochs,1,200)||!integer(v.speed,0,2)||![2,4,8].includes(v.width)||!validConfig(v)||
       !Array.isArray(v.trials)||v.trials.length>6||!v.trials.every(validConfig)||typeof v.note!=='string'||v.note.length>1200||
-      ![.5,1,2].includes(v.pace))throw Error('Projecte de neurones incorrecte');
-    stop();state=v;
+      ![.5,1,2].includes(v.pace))return false;
+    return true;
+  }
+  function restore(data){
+    if(!validate(data))throw Error('Projecte de neurones incorrecte');
+    stop();state=structuredClone(Object.fromEntries(Object.keys(initial()).map(k=>[k,data[k]])));
   }
   function stop(){clearInterval(clock);clock=null}
   const phase=()=>state.phases[state.step-1];
@@ -471,6 +476,7 @@ const NeuralLesson=(()=>{
     on('nnGlossary',()=>dictionary());
     starts.forEach((v,i)=>on('block'+i,()=>move(v)));
     on('nnNext',()=>{if(k===21)$('basic').click();else move(k+1)});
+    Notebook.guideRendered(k===21?'nnNext':null);
     on('nnRestart',()=>{
       if(k!==21||!s.trials.length)return again();
       help(title('reset','Vols esborrar les proves i la reflexió?')+'<div class="row answers">'+btn('keep','','Conserva-les')+btn('eraseTrial','','Esborra-les')+'</div>');
@@ -557,5 +563,5 @@ const NeuralLesson=(()=>{
     <p>Les pràctiques independents parteixen dels mateixos pesos inicials per a una mateixa estructura. El pas 15 mostra una correcció amb una sola pera. A partir del 16 entrenem amb els 12 exemples i reservem cinc fruites per avaluar.</p>
     <p>El disquet desa els passos, les proves i el text del repte en un fitxer JSON. La carpeta permet recuperar-los. Desa abans de tancar.</p>`);
   }
-  return {render,stop,save,restore,showHelp};
+  return {render,stop,save,restore,validate,defaults:initial,progress,showHelp};
 })();

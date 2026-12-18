@@ -34,7 +34,7 @@ document.addEventListener('input',e=>{
   const el=e.target;
   if(el.type!=='range')return;
   el.style.setProperty('--fill',100*(el.value-el.min)/(el.max-el.min)+'%');
-  if($(el.id+'Val'))$(el.id+'Val').value=fmt(el.value,3)+el.dataset.unit;
+  if($(el.id+'Val'))$(el.id+'Val').value=el.dataset.display??(fmt(el.value,3)+el.dataset.unit);
 });
 const check=(id,label,state)=>`<label>${label}<input type="checkbox" id="${id}" ${state?'checked':''}></label>`;
 const select=(id,label,options,value)=>`<label class="field">${label}<select id="${id}">${Object.entries(options).map(([v,t])=>`<option value="${v}" ${v==value?'selected':''}>${t}</option>`).join('')}</select></label>`;
@@ -43,9 +43,9 @@ const key=(text,color)=>`<span class="key"><i class="line" style="--c:${color}">
 const tip=(heading,body)=>`<div class="card tip stack tight">${title('bulb',heading)}<p>${body}</p></div>`;
 let timer,toastTimer,lab=0,advanced=false,s,mode='probe',selected=null,edges=[],undo=[],lesson=0;
 const sessions=[];
-const learnMode=[true,true];
-const guides=[FruitLesson,NeuralLesson];
-const learning=()=>lab<2&&learnMode[lab];
+const learnMode=[true,true,true];
+const guides=[FruitLesson,NeuralLesson,VisionLesson];
+const learning=()=>lab<guides.length&&learnMode[lab];
 function toast(message){
   clearTimeout(toastTimer);$('toast').hidden=false;$('toast').textContent=message;
   toastTimer=setTimeout(()=>$('toast').hidden=true,3600);
@@ -93,8 +93,8 @@ function bindGuide(){
   on('next',()=>move(1));on('prev',()=>move(-1));
 }
 function toolbar(){
-  $('learn').hidden=lab>=2;
-  $('basic').textContent=lab<2?'Experimenta':'Bàsic';
+  $('learn').hidden=lab>=guides.length;
+  $('basic').textContent=lab<guides.length?'Experimenta':'Bàsic';
   document.querySelector('.actions').hidden=learning();
   $('run').innerHTML=icon(timer?'pause':'play')+(timer?'Pausa':lab===5?'Genera':'Entrena');
   $('step').disabled=!!timer;
@@ -229,8 +229,9 @@ function render(){
   toolbar();
   document.body.classList.toggle('learning',learning());
   $('fruitLesson').hidden=!learning();
-  $('fruitLesson').classList.toggle('neural',learning()&&lab===1);
-  $('fruitLesson').setAttribute('aria-label',lab===1?'Dins la xarxa neuronal':'Poma o pera?');
+  $('fruitLesson').classList.toggle('neural',learning()&&lab>=1);
+  $('fruitLesson').classList.toggle('vision',learning()&&lab===2);
+  $('fruitLesson').setAttribute('aria-label',['Poma o pera?','Dins la xarxa neuronal','Com veu una màquina?'][lab]||'Aprèn');
   for(const id of ['left','center','right'])$(id).hidden=learning();
   for(const guide of guides)guide.stop();
   if(learning()){
@@ -326,7 +327,7 @@ function observe(){
 }
 function activate(index,project){
   pause();
-  if(project&&index<2)learnMode[index]=false;
+  if(project&&index<guides.length)learnMode[index]=false;
   if(lab>=2)Experiments.stop();
   if(s)sessions[lab]={s,lesson,undo,mode};
   lab=index;$('lab').selectedIndex=lab;
@@ -341,7 +342,7 @@ function save(){
   const data=learning()?{format:'THOSAI',version:1,lab,apren:guides[lab].save()}:{format:'THOSAI',version:1,lab,advanced,lesson,s};
   const link=document.createElement('a');
   link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
-  link.download=learning()?(lab?'THOSAI-Neurones.json':'THOSAI-Poma-o-pera.json'):'THOSAI-'+(lab+1)+'.json';link.click();
+  link.download=learning()?['THOSAI-Poma-o-pera.json','THOSAI-Neurones.json','THOSAI-Imatges.json'][lab]:'THOSAI-'+(lab+1)+'.json';link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),3000);
   toast('S’ha preparat una còpia del laboratori actual.');
 }
@@ -368,7 +369,7 @@ async function loadProject(e){
   try{
     if(f.size>15000000)throw Error();
     const data=JSON.parse(await f.text());
-    if(data.format==='THOSAI'&&data.version===1&&[0,1].includes(data.lab)&&data.apren){
+    if(data.format==='THOSAI'&&data.version===1&&[0,1,2].includes(data.lab)&&data.apren){
       guides[data.lab].restore(data.apren);
       learnMode[data.lab]=true;activate(data.lab);toast('Has recuperat el pas on eres.');return;
     }
@@ -392,8 +393,10 @@ on('save',save);on('open',()=>$('file').click());on('file',loadProject,'change')
 on('lab',e=>activate(e.target.selectedIndex),'change');
 on('help',showHelp);
 for(const id of ['learn','advanced','basic'])on(id,()=>{
-  if(lab<2){pause();learnMode[lab]=id==='learn'}
+  if(lab<guides.length){pause();if(lab===2)Experiments.stop();learnMode[lab]=id==='learn'}
   advanced=id==='advanced';render();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('plot')?.classList.contains('full'))$('full').click()});
-activate(document.body.dataset.start==='neurones'||location.hash==='#neurones'?1:0);
+activate(document.body.dataset.start==='imatges'||location.hash==='#imatges'?2:document.body.dataset.start==='neurones'||location.hash==='#neurones'?1:0);
+Notebook.init();
+if(document.body.dataset.start==='quadern'||location.hash==='#quadern')$('notebook').click();
