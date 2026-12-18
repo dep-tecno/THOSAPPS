@@ -227,7 +227,8 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       bridge('U23_1','U29_1','#ef4444');
       bridge('U17_2','U21_2','#111827');
       bridge('U21_3','U26_3','#111827');
-      link(sensor.sonar?'~D10':'~D9','U20_4','#ea8c20',[{x:sensor.sonar?106:120,y:225},{x:194,y:225}]);
+      const useD10=sensor.sonar||sensor.door;
+      link(useD10?'~D10':'~D9','U20_4','#ea8c20',[{x:useD10?106:120,y:225},{x:194,y:225}]);
       if(sensor.pot){
         mount('pot',[4,5,6]);
         state.components.at(-1).value='10kΩ';
@@ -236,11 +237,11 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         link('A0','U5_4','#14b8a6',[{x:166,y:480},{x:306,y:480},{x:306,y:212},{x:74,y:212}]);
       }
       if(sensor.led){
-        const col=sensor.parking?11:10;
+        const col=sensor.parking||sensor.door?11:10;
         mount('traffic-light',[col,col+1,col+2,col+3]);
         bridge('U'+col+'_3','U17_3','#111827');
         link('D2','U'+(col+1)+'_4','#ef4444');
-        if(sensor.parking)link('~D3','U13_4','#eab308');
+        if(sensor.parking||sensor.yellow)link('~D3','U13_4','#eab308');
         link('D4','U'+(col+3)+'_4','#21a962');
       }
     }else if(sensor.environment){
@@ -409,7 +410,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       link(unoPin(bit?'~D9':'D8'),hole(upper(c,2)),bit?'#9333ea':'#0284c7',
         [{x,y:bit?213:221},{x,y:104}]);
       if(lesson.up){
-        const target=!bit && lesson.n===2?lower(11,3):lesson.n===3?'U16_3':sensor?.motor?upper(12,2):upper(21,sensor?.awning?1:2);
+        const target=!bit && lesson.n===2?lower(11,3):lesson.n===3?'U16_3':sensor?.motor?upper(12,2):sensor?.door?upper(17,1):upper(21,sensor?.awning?1:2);
         link(hole(lower(c,4)),hole(target),'#111827');
       }
       else {

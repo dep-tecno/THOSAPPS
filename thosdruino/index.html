@@ -128,7 +128,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-25">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-26">
 </head>
 <body>
 
@@ -3507,7 +3507,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
     </form>
     <div id="active" hidden>
       <strong id="identity"></strong>
-      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="107" aria-label="Parts superades"></progress>
+      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="113" aria-label="Parts superades"></progress>
       <button id="resume">Última activitat superada →</button>
     </div>
     <div id="families" hidden>
@@ -3572,6 +3572,33 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
           <input id="gas-value" type="number" min="0" max="1023" value="200" aria-label="Valor d’A0" title="Escriu un valor de 0 a 1023 i prem Retorn">
         </div>
         <button id="flame" type="button" aria-pressed="false">KY-026 · Activa el senyal</button>
+      </div>
+      <div id="door-scene" hidden>
+        <svg viewBox="0 0 384 76" role="img" aria-label="Porta corredissa segons l’angle del servo, senyal del semàfor i temps sense detecció">
+          <rect width="384" height="76" rx="8" fill="#15293c"/>
+          <path fill="#35516a" d="M12 16h186v53H12z"/>
+          <path fill="#ffe1a3" d="M64 16h82v53H64z"/>
+          <path fill="#e1ae6d" d="M83 16h44v42H83z"/>
+          <path fill="#fff3d4" d="M83 58h44l19 11H64z"/>
+          <g stroke="#d7f0f8" stroke-width="2" fill="#65abc6">
+            <g id="door-left">
+              <rect x="64" y="16" width="41" height="52"/>
+              <path d="M70 39l15-15M70 49l24-24M99 35v13"/>
+            </g>
+            <g id="door-right">
+              <rect x="105" y="16" width="41" height="52"/>
+              <path d="M118 39l15-15M118 49l22-22M111 35v13"/>
+            </g>
+          </g>
+          <path d="M10 69h190" stroke="#7999b4" stroke-width="3"/>
+          <rect x="10" y="4" width="190" height="14" rx="3" fill="#0c1a28"/>
+          <g font-family="system-ui,sans-serif" text-anchor="middle" fill="#e0f2fe" font-weight="700">
+            <text x="105" y="14" font-size="9" letter-spacing="2">ENTRADA</text>
+            <text id="door-signal" x="292" y="29" font-size="13"></text>
+            <text id="door-time" x="292" y="56" font-size="21" fill="#8ee7dd"></text>
+          </g>
+          <circle id="door-light" cx="187" cy="11" r="5"/>
+        </svg>
       </div>
       <div id="awning-scene" hidden>
         <svg viewBox="0 0 384 76" role="img" aria-label="Terrassa amb llum ambiental, pluja i tendal controlat pel servo">
@@ -3688,14 +3715,14 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <strong>Informació del programa</strong>
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
-        <a href="lab/compiler.js?v=uno-20261216-25" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-25" target="_top" id="direct">Obre l’app directament</a>
+        <a href="lab/compiler.js?v=uno-20261216-26" target="_blank" rel="noopener">Font del compilador</a>
+        <a href="./index.html?v=uno-20261216-26" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-25"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-26"></script>
 
 </body>
 </html>
