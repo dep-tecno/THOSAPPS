@@ -4,7 +4,7 @@ export function uno() {
 }
 
 // Collapse ideal conductors, keeping resistors as distinct edges.
-export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],garden=[],mics=[]) {
+export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],garden=[],mics=[],envParts=[]) {
   const nets=new Map();
   function root(key) {
     if (!nets.has(key)) return key;
@@ -49,6 +49,8 @@ export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],
       const bit=c.type==='ky020'?0:1;
       if(single(pin(c,'S'))==='D'+(8+bit))inputs.push({id:c.id,bit,up:true,balance:true});
     }
+    if(['mq2','flame-ir'].includes(c.type) && single(pin(c,'GND'))==='GND' && single(pin(c,'VCC'))==='5V' &&
+       (c.type==='mq2'?single(pin(c,'AO'))==='A0':single(pin(c,'DO'))==='D8'))envParts.push(c);
     if(c.type==='mic4' && single(pin(c,'GND'))==='GND' && single(pin(c,'VCC'))==='5V'){
       const ao=single(pin(c,'AO'))==='A0',digital=single(pin(c,'DO'))==='D8';
       if(ao||digital)mics.push({id:c.id,ao,digital});
@@ -121,9 +123,32 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       state.components.push(part);
     };
     link('GND','U21_4','#111827');
-    if(sensor.infrared){
-      const hole=pin=>({kind:'board',id:proto.id,pin});
-      const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from:hole(from),to:hole(to),color,points:[]});
+    const hole=pin=>({kind:'board',id:proto.id,pin});
+    const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from:hole(from),to:hole(to),color,points:[]});
+    if(sensor.environment){
+      if(sensor.mq){
+        mount('mq2',[1,2,3,4]);
+        link('A0','U4_4','#28b7b0',[{x:166,y:470},{x:302,y:470},{x:302,y:204},{x:66,y:204}]);
+      }
+      if(sensor.flame){
+        mount('flame-ir',[7,8,9,10]);
+        link('D8','U10_4','#9333ea',[{x:114,y:215}]);
+      }
+      if(sensor.mq&&sensor.flame){
+        bridge('U1_1','U9_1','#e85648');
+        bridge('U2_2','U8_2','#111827');
+      }
+      link('5V',sensor.mq?'U1_4':'U9_4','#e85648',[{x:66,y:470},{x:-6,y:470},{x:-6,y:186}]);
+      bridge(sensor.flame?'U8_3':'U2_3','U21_2','#111827');
+      if(sensor.led){
+        mount('traffic-light',[21,22,23,24]);
+        link('D2','U22_4','#ef4444');
+        if(sensor.colors){
+          link('~D3','U23_4','#eab308');
+          link('D4','U24_4','#21a962');
+        }
+      }
+    }else if(sensor.infrared){
       if(sensor.obstacle){
         const id=state.compId++;
         state.components.push({id,type:'ky032',x:29,y:12});
@@ -149,8 +174,6 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         if(sensor.n===5)link('~D3','U23_4','#eab308');
       }
     }else if(sensor.balance){
-      const hole=pin=>({kind:'board',id:proto.id,pin});
-      const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from:hole(from),to:hole(to),color,points:[]});
       function module(type,x,col){
         const id=state.compId++;
         state.components.push({id,type,x,y:8});
@@ -180,8 +203,6 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       else link('D8','U7_4','#0284c7',[{x:90,y:206}]);
       if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
     }else if(sensor.garden){
-      const hole=pin=>({kind:'board',id:proto.id,pin});
-      const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from:hole(from),to:hole(to),color,points:[]});
       if(sensor.soil)mount('yl-69',[2,3,4,5]);
       if(sensor.rain)mount('rain',[11,12,13,14]);
       if(sensor.soil&&sensor.rain){

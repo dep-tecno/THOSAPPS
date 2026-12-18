@@ -128,7 +128,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-20">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-21">
 </head>
 <body>
 
@@ -512,7 +512,36 @@ function gardenModule(soil){
     for(const {id,x} of pins)g.append(s('text',{x,y:74,'text-anchor':'middle',fill:'#fff','font-size':3.7},id),s('path',{d:'M'+x+' 77V84',stroke:'#dac290','stroke-width':2}));
   }};
 }
+function environmentModule(mq){
+  const pins=mq?['VCC','GND','DO','AO']:['AO','GND','VCC','DO'];
+  return {icon:mq?'💨':'🔥',label:mq?'MQ-2 · Gas i fum':'KY-026 · Flama',w:46,h:84,mountable:true,
+    pins:pins.map((id,i)=>({id,x:11+8*i,y:84})),
+    render(g,part,pins){
+      g.append(s('rect',{x:2,y:mq?3:16,width:42,height:mq?74:61,rx:4,fill:mq?'#18539a':'#18394a',stroke:'#092031'}));
+      if(mq){
+        g.append(s('circle',{cx:23,cy:23,r:20,fill:'#cfdbe4',stroke:'#677988'}),
+          s('circle',{cx:23,cy:23,r:16,fill:'#667a89',stroke:'#fff'}));
+        for(let i=-14;i<=14;i+=3){
+          const a=Math.sqrt(240-i*i);
+          g.append(s('path',{d:'M'+(23+i)+' '+(23-a)+'v'+2*a+'M'+(23-a)+' '+(23+i)+'h'+2*a,stroke:'#b1c2ce','stroke-width':0.8}));
+        }
+      }else{
+        g.append(s('path',{d:'M19 11V26M27 11V26',stroke:'#ccc','stroke-width':2}),
+          s('path',{d:'M14 17V10a9 9 0 0 1 18 0v7Z',fill:'#10111e',stroke:'#535569'}),
+          s('path',{d:'M17 10Q18 4 22 4',stroke:'#939bb0',fill:'none'}),
+          s('rect',{x:8,y:28,width:15,height:23,rx:2,fill:'#247cdd'}),
+          s('circle',{cx:15.5,cy:35,r:5,fill:'#efd191'}),
+          s('path',{d:'M12 35h7',stroke:'#583917'}),
+          s('rect',{x:29,y:30,width:9,height:18,fill:'#111825'}),
+          s('circle',{'data-flame':'',cx:34,cy:55,r:3,fill:'#562433'}));
+      }
+      g.append(s('text',{x:23,y:63,fill:'white','font-size':7,'text-anchor':'middle'},mq?'MQ-2':'KY-026'));
+      for(const {x,id} of pins)g.append(s('text',{x,y:74,'text-anchor':'middle',fill:'white','font-size':5},id==='GND'?'−':id==='VCC'?'+':id),s('path',{d:'M'+x+' 77V84',stroke:'#cca25d','stroke-width':2}));
+    }};
+}
 const COMPS={
+  'mq2':environmentModule(true),
+  'flame-ir':environmentModule(false),
   'yl-69':gardenModule(true),
   'rain':gardenModule(false),
   ...Object.fromEntries(DIP_PIN_COUNTS.map(count=>[`dip-${count}`,createDipPackage(count,count>=32)])),
@@ -2274,7 +2303,8 @@ function buildPalette(){
       {name:'ky023',icon:'🕹️',label:'KY023 Joystick'},
       {name:'ky040',icon:'🔄',label:'KY040 Encoder'},
       {name:'ky036',icon:'🖐️',label:'KY036 Tàctil Metal'},
-      {name:'ky026',icon:'🔥',label:'KY026 Flama'},
+      {name:'flame-ir',icon:'🔥',label:'KY-026 · Flama'},
+      {name:'mq2',icon:'💨',label:'MQ-2 · Gas i fum'},
       {name:'ky039',icon:'💓',label:'KY039 Pulsòmetre'}
     ]],
     ['📡 Comunicació',[
@@ -3429,7 +3459,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
     </form>
     <div id="active" hidden>
       <strong id="identity"></strong>
-      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="29" aria-label="Parts superades"></progress>
+      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="83" aria-label="Parts superades"></progress>
       <button id="resume">Última activitat superada →</button>
     </div>
     <div id="families" hidden>
@@ -3455,6 +3485,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
       <label for="stage">Tria una activitat</label>
       <select id="stage"><option>1 · LED vermell</option><option>2 · LEDs vermell i verd</option><option>3 · LEDs vermell, verd i groc</option><option>4 · Semàfor</option><option>5 · Semàfor doble (cotxes i vianants)</option></select>
       <p id="goal"></p>
+      <div id="env-note" hidden>Només estímuls virtuals. No generis gas, fum ni flames. Els llindars són didàctics.</div>
       <div id="briefing" class="guided-only" hidden>
         <h3>★ Repte final</h3>
         <ol id="requirements"></ol>
@@ -3483,6 +3514,14 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
       <div id="mic-panel" hidden role="group" aria-label="So simulat">
         <span>Micròfon virtual</span>
         <button type="button">Silenci</button><button type="button">So fluix</button><button type="button">So fort</button><button type="button">Picada</button>
+      </div>
+      <div id="env-panel" hidden role="group" aria-label="Senyals simulats">
+        <div id="gas-row">
+          <label for="gas">MQ-2 · A0</label>
+          <input id="gas" type="range" min="0" max="1023" value="200">
+          <input id="gas-value" type="number" min="0" max="1023" value="200" aria-label="Valor d’A0" title="Escriu un valor de 0 a 1023 i prem Retorn">
+        </div>
+        <button id="flame" type="button" aria-pressed="false">KY-026 · Activa el senyal</button>
       </div>
       <div id="garden-panel" hidden>
         <label id="soil-row">Humitat del sòl <input id="soil" type="range" min="0" max="100" value="0"><output for="soil" id="soil-value"></output></label>
@@ -3521,13 +3560,13 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=uno-20261216-9" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-20" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=uno-20261216-21" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-20"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-21"></script>
 
 </body>
 </html>

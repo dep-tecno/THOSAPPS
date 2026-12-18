@@ -1,6 +1,6 @@
-import {microphone} from './mic-signal.js?v=uno-20261216-20';
-import {attachSonar} from './distance.js?v=uno-20261216-20';
-import {attachDHT} from './dht.js?v=uno-20261216-20';
+import {microphone} from './mic-signal.js?v=uno-20261216-21';
+import {attachSonar} from './distance.js?v=uno-20261216-21';
+import {attachDHT} from './dht.js?v=uno-20261216-21';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
@@ -38,6 +38,13 @@ onmessage=({data})=>{
   }
   uart.onRxComplete=()=>{received.push(incoming);feed()};
   const low=new AVRIOPort(cpu,portDConfig), high=new AVRIOPort(cpu,portBConfig);
+  let env=null;
+  function setEnvironment(value){
+    env=value;
+    if(env.gas!=null)adc.channelValues[0]=env.gas*5/1024;
+    if(env.flame!=null)high.setPin(0,env.flame);
+  }
+  if(data.env)setEnvironment(data.env);
   for(const config of [timer0Config,timer1Config,timer2Config])new AVRTimer(cpu,config);
   if(data.analog)low.addListener(()=>{
     accumulate();
@@ -102,13 +109,13 @@ onmessage=({data})=>{
       force=true;
     }
     const baud=uart.rxEnable || uart.txEnable ? uart.baudRate : 0;
-    if(force || tx.length || received.length || baud!==lastBaud || ((inputs.length||mic) && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
+    if(force || tx.length || received.length || baud!==lastBaud || ((inputs.length||mic||env) && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
       sentHz=hz;
       last=mask;
       shown=line;
       lastInput=cpu.cycles;
       lastBaud=baud;
-      postMessage({hits,mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid,levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
+      postMessage({env,hits,mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid:valid&&(env?.flame==null||high.pinState(0)===PinState.Input),levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
     }
   }
   function resume() {
@@ -139,6 +146,7 @@ onmessage=({data})=>{
     timer=setTimeout(tick,mode==='step'?0:Math.max(0,cpu.cycles/16000-(performance.now()-start)));
   }
   onmessage=({data})=>{
+    if(data.env){setEnvironment(data.env);sample(true);return}
     if(data.ir!==undefined){
       held=(held&~irMask)|(data.ir&irMask);
       refresh();
