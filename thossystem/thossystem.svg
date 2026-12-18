@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="315" viewBox="0 0 560 315" role="img" aria-labelledby="title">
+  <title id="title">THOSsYSTEM · Control de la càrrega d’una bateria amb energia solar</title>
+  <rect width="560" height="315" fill="#1a1d27"/>
+  <g fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round">
+    <circle cx="60" cy="58" r="20"/>
+    <path d="M60 26V15m0 75v11M28 58H17m75 0h11M37 35l-8-8m54 54 8 8m-8-54 8-8M37 81l-8 8"/>
+  </g>
+  <g stroke="#00e676" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="#22263a">
+    <path d="M74 98h90l20 78H54Z"/>
+    <path fill="none" d="M68 123h102m-108 26h114M104 98l-7 78m37-78 7 78m-22 0v15m-28 0h56"/>
+    <rect x="239" y="106" width="124" height="62" rx="10"/>
+    <rect x="433" y="91" width="76" height="92" rx="10"/>
+    <path d="M458 91V80h26v11"/>
+    <path fill="#00e676" stroke="none" d="m477 104-24 38h16l-5 28 26-40h-17Z"/>
+    <path fill="none" d="M189 137h42m-11-8 11 8-11 8m151-8h54m-11-8 11 8-11 8M471 192v43H301v-59m-8 11 8-11 8 11"/>
+  </g>
+  <g font-family="Segoe UI, sans-serif" text-anchor="middle">
+    <text x="301" y="144" font-size="19" font-weight="600" fill="#e2e8f0">Controlador</text>
+    <text x="387" y="223" font-size="17" fill="#b5c3d8">Nivell de càrrega</text>
+    <text x="280" y="291" font-size="24" font-weight="700" fill="#00e676">THOSsYSTEM</text>
+  </g>
+</svg>
