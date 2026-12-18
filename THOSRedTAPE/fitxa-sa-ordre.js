@@ -92,7 +92,7 @@ function moveSituation(from,to) {
     current.ghost?.remove();
     current.row.classList.remove('sa-drag-placeholder');
     root.classList.remove('sa-is-dragging');
-    if(current.handle.hasPointerCapture(current.pointerId))current.handle.releasePointerCapture(current.pointerId);
+    if(current.list.hasPointerCapture(current.pointerId))current.list.releasePointerCapture(current.pointerId);
     if(!current.active)return;
     ignoreClick=true;
     setTimeout(()=>{ignoreClick=false;},0);
@@ -112,7 +112,9 @@ function moveSituation(from,to) {
     handle.focus({preventScroll:true});
     drag={handle,row:handle.closest('[data-sa-order]'),list:q('sa-card-list'),pointerId:event.pointerId,
       startY:event.clientY,startX:event.clientX,y:event.clientY,active:false,label:handle.getAttribute('aria-label')};
-    handle.setPointerCapture(event.pointerId);
+    // insertBefore desconnecta la targeta i pot fer perdre la captura al botó.
+    // La llista es manté connectada durant tot l’arrossegament.
+    drag.list.setPointerCapture(event.pointerId);
   });
   root.addEventListener('pointermove',event=>{
     if(!drag||event.pointerId!==drag.pointerId)return;
@@ -122,7 +124,7 @@ function moveSituation(from,to) {
   });
   root.addEventListener('pointerup',event=>{if(drag?.pointerId===event.pointerId)finishDrag();});
   root.addEventListener('pointercancel',event=>{if(drag?.pointerId===event.pointerId)finishDrag(true);});
-  root.addEventListener('lostpointercapture',event=>{if(drag?.pointerId===event.pointerId)finishDrag(true);});
+  root.addEventListener('lostpointercapture',event=>{if(drag?.pointerId===event.pointerId&&event.target===drag.list)finishDrag(true);});
   window.addEventListener('blur',()=>finishDrag(true));
   root.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&drag){event.preventDefault();finishDrag(true);return;}
