@@ -1,0 +1,461 @@
+// Quadern compartit pels sis laboratoris. Les claus de les pràctiques són estables.
+(() => {
+  'use strict';
+  const key = 'THOSMATERIAL-QUADERN';
+  const $ = id => document.getElementById(id);
+  const names = {traccio:'Tracció',compressio:'Compressió',flexio:'Flexió',torsio:'Torsió',duresa:'Duresa',impacte:'Impacte'};
+  const tensile = !!$('strain');
+  const current = tensile ? 'traccio' : document.querySelector('[data-test][aria-current]')?.dataset.test || 'compressio';
+  const experiments = [
+    {id:'traccio-diametre', lab:'traccio', title:'El doble de diàmetre',
+     cases:[['steel',100,10,'D'],['steel',100,20,'D']],
+     question:'En duplicar el diàmetre, què passa al punt D?',
+     choices:['La força es duplica.','La força es quadruplica i la tensió es manté.','La tensió es quadruplica.'], correct:1},
+    {id:'traccio-longitud',lab:'traccio',title:'Quina s’allarga més?',
+     cases:[['steel',100,10,'D'],['steel',200,10,'D']],
+     question:'Com canvia l’allargament quan dupliquem la longitud inicial?',
+     choices:['Es duplica i el percentatge de deformació es manté.','Es manté.','Es redueix a la meitat.'],correct:0},
+    {id:'traccio-limits',lab:'traccio',title:'Del límit elàstic al màxim',
+     cases:[['steel',100,10,'B'],['steel',100,10,'D']],
+     question:'Què ens indica el punt D d’aquest acer?',
+     choices:['Comença el tram proporcional.','La proveta ja no transmet força.','La tensió nominal arriba al màxim.'],correct:2},
+    {id:'compressio-esveltesa',lab:'compressio',title:'Una barra curta i una de llarga',
+     cases:[['steel',120,10,50],['steel',800,10,50]],
+     question:'Quina de les dues barres presenta vinclament en aquest model?',
+     choices:['La de 120 mm.','La de 800 mm.','Totes dues.'],correct:1},
+    {id:'flexio-suports',lab:'flexio',title:'La distància entre suports',
+     cases:[['steel',120,10,20],['steel',240,10,20]],
+     question:'Quina biga té més rigidesa a flexió, mesurada com a F/δ?',
+     choices:['La de 120 mm.','La de 240 mm.','Tenen la mateixa rigidesa.'],correct:0},
+    {id:'torsio-diametre',lab:'torsio',title:'El gir d’un eix',
+     cases:[['steel',800,10,5],['steel',800,20,5]],
+     question:'Per quin factor es multiplica el parell en duplicar el diàmetre?',
+     choices:['Per 2.','Per 4.','Per 16.'],correct:2},
+    {id:'duresa-penetracio',lab:'duresa',title:'La mateixa penetració',
+     cases:[['steel',null,null,50],['pvc',null,null,50]],
+     question:'Quin material requereix més força segons la simulació?',
+     choices:['El PVC.','L’acer.','Tots dos requereixen la mateixa força.'],correct:1},
+    {id:'impacte-model',lab:'impacte',title:'Què podem concloure del pèndol?',
+     cases:[['steel',null,null,100],['pvc',null,null,100]],
+     question:'Quina conclusió permeten les dues lectures iguals?',
+     choices:['L’animació actual no permet comparar la resistència a l’impacte dels materials.','L’acer i el PVC reals absorbeixen sempre la mateixa energia.','El PVC és més resistent.'],correct:0}
+  ];
+  const byId = id => experiments.find(e=>e.id===id);
+  const labels = {steel:'Acer baix en carboni',pvc:'PVC'};
+  const launch = document.createElement('button');
+  launch.id='open-book';
+  launch.textContent='Quadern';
+  launch.setAttribute('aria-haspopup','dialog');
+  document.querySelector('.app-header').append(launch);
+  const panel=document.createElement('section');
+  panel.id='book-guide';
+  panel.hidden=true;
+  document.querySelector('main').before(panel);
+  const modal=document.createElement('dialog');
+  modal.id='material-book';
+  modal.setAttribute('aria-labelledby','book-title');
+  modal.innerHTML=`
+    <div class="qb-head"><h2 id="book-title">Quadern de pràctiques</h2><button id="qb-back" aria-label="Torna al laboratori">×</button></div>
+    <div class="qb-body">
+      <form id="qb-create">
+        <p>Primer fes una predicció. Després pren dues mesures al laboratori i fes-les servir per explicar què ha passat.</p>
+        <div class="qb-row">
+          <label>Nom o àlies<input id="qb-owner" maxlength="50" required autocomplete="off"></label>
+          <label>Grup (opcional)<input id="qb-group" maxlength="30" autocomplete="off"></label>
+        </div>
+        <button class="qb-primary">Crea el quadern</button>
+      </form>
+      <div id="qb-index" hidden>
+        <div class="qb-row"><strong id="qb-person"></strong><span id="qb-counter"></span></div>
+        <progress id="qb-progress" aria-label="Pràctiques superades"></progress>
+        <button id="qb-resume">Reprèn l’última pràctica</button>
+        <div class="qb-row" id="qb-labs" role="group" aria-label="Laboratoris"></div>
+        <div id="qb-list"></div>
+      </div>
+      <p class="qb-note">El quadern es conserva en aquesta pestanya. Descarrega’l abans de sortir i tanca’l si comparteixes ordinador.</p>
+      <div class="qb-row">
+        <button id="qb-save" class="qb-primary">Desa el quadern</button>
+        <button id="qb-open">Obre un quadern desat</button>
+        <button id="qb-exit">Tanca el quadern</button>
+      </div>
+      <input id="qb-file" type="file" accept=".thosmaterial,application/json" hidden>
+      <p id="qb-error" role="alert"></p>
+    </div>`;
+  document.body.append(modal);
+  let book=null, selected=current, active=null;
+  // El lliscador mostra percentatges sencers. En mode guiat, fer coincidir
+  // el valor intern amb la lectura abans que l'assaig calculi les magnituds.
+  const loadStep=tensile?null:$('load').step;
+  function state(exp) {
+    return book.parts[exp.id] ||= {rows:[],answer:null,notes:''};
+  }
+  function passed(exp) {
+    const p=book.parts[exp.id];
+    return p?.rows.length===exp.cases.length && p.answer===exp.correct;
+  }
+  function validate(data) {
+    const str=(s,n)=>typeof s==='string' && s.length<=n;
+    if(data?.format!==key || data.version!==1 || !str(data.owner,50) || !data.owner.trim() ||
+       !str(data.group,30) || (data.last!==null && !byId(data.last)) ||
+       !data.parts || Array.isArray(data.parts) || typeof data.parts!=='object') throw Error();
+    for(const [id,p] of Object.entries(data.parts)) {
+      const exp=byId(id);
+      if(!exp || !Array.isArray(p?.rows) || p.rows.length>exp.cases.length ||
+        !p.rows.every(r=>str(r,350)) || !str(p.notes,1500) || (p.prediction!==undefined && !str(p.prediction,800)) ||
+        !(p.answer===null || (Number.isInteger(p.answer) && p.answer>=0 && p.answer<exp.choices.length))) throw Error();
+    }
+    return data;
+  }
+  function save() {
+    try {
+      if(book) sessionStorage.setItem(key,JSON.stringify(book));
+      else sessionStorage.removeItem(key);
+      return true;
+    } catch {
+      $('qb-error').textContent='La sessió temporal no està disponible. Descarrega el quadern abans de canviar de laboratori.';
+      return false;
+    }
+  }
+  function display() {
+    $('qb-create').hidden=!!book;
+    for(const id of ['qb-index','qb-exit','qb-save']) $(id).hidden=!book;
+    launch.textContent='Quadern';
+    if(!book) return;
+    const count=experiments.filter(passed).length;
+    $('qb-person').textContent=[book.owner,book.group].filter(Boolean).join(' · ');
+    $('qb-counter').textContent=count+' de '+experiments.length+' pràctiques superades';
+    $('qb-progress').max=experiments.length;
+    $('qb-progress').value=count;
+    $('qb-resume').disabled=!book.last;
+    $('qb-labs').replaceChildren();
+    for(const [lab,name] of Object.entries(names)) {
+      const b=document.createElement('button');
+      b.textContent=name;
+      b.setAttribute('aria-pressed',lab===selected);
+      b.onclick=()=>{selected=lab;display();};
+      $('qb-labs').append(b);
+    }
+    $('qb-list').replaceChildren();
+    experiments.filter(e=>e.lab===selected).forEach((exp,i)=>{
+      const b=document.createElement('button');
+      b.className='qb-card';
+      const progress=passed(exp)?'✓ Superada':(book.parts[exp.id]?.rows.length||book.parts[exp.id]?.prediction)?'En curs':'Comença →';
+      b.innerHTML=`<span><b>0${i+1} · ${exp.title}</b><small>${materialLessons[exp.id].ask}</small></span><strong>${progress}</strong>`;
+      b.onclick=()=>start(exp);
+      $('qb-list').append(b);
+    });
+  }
+  function start(exp) {
+    book.last=exp.id;
+    state(exp);
+    const saved=save();
+    if(exp.lab!==current) {
+      if(!saved) return;
+      const link=exp.lab==='traccio'?'index.html':'other-tests.html?test='+exp.lab;
+      location.href=link+'#quadern';
+      return;
+    }
+    active=exp;
+    if(location.hash!=='#quadern') history.replaceState(null,'','#quadern');
+    modal.close();
+    showGuide();
+    panel.scrollIntoView({block:'nearest'});
+  }
+  function setup([material,length,size]) {
+    const set=(id,value,event)=>{
+      $(id).value=value;
+      $(id).dispatchEvent(new Event(event,{bubbles:true}));
+    };
+    set('material',material,'change');
+    if(length!==null) set('length',length,'input');
+    if(size!==null) set(tensile?'diameter':'size',size,'input');
+    if(!size && !tensile) set('size',10,'input');
+  }
+  function capture([material,length,size,target]) {
+    if($('material').value!==material || (length!==null && +$('length').value!==length) ||
+      (size!==null && +$(tensile?'diameter':'size').value!==size)) return null;
+    if(tensile) {
+      const chosen=$('points').querySelector('[aria-pressed=true]');
+      if(chosen?.textContent!==target) return null;
+      return ['forceMetric','stressMetric','strainMetric','extensionMetric'].map(id=>$(id).textContent).join(' · ');
+    }
+    if(+$('load').value!==target*10) return null;
+    return ['metric1','metric2','metric4'].map(id=>$(id).textContent.replace('.',',')).join(' · ');
+  }
+  function config([mat,length,size,target]) {
+    return [labels[mat],length && 'L = '+length+' mm',size && (current==='flexio'?'costat':'Ø')+' '+size+' mm',
+      tensile?'punt '+target:target+' %'].filter(Boolean).join(' · ');
+  }
+  const columns = {
+    traccio:['Força F','Tensió σ','Deformació ε','Allargament ΔL'],
+    compressio:['Força','Escurçament','Fase'],
+    flexio:['Força F','Fletxa δ','Fase'],
+    torsio:['Parell T','Angle θ','Fase'],
+    duresa:['Força','Penetració','Fase'],
+    impacte:['Energia','Angle final','Fase']
+  };
+  function readings(exp,part) {
+    const table=document.createElement('table');
+    table.className='qb-table';
+    table.createCaption().textContent='Mesures registrades';
+    const headers=['Proveta',...columns[exp.lab]];
+    const head=table.createTHead().insertRow();
+    for(const text of headers) {
+      const cell=document.createElement('th');
+      cell.scope='col';
+      cell.textContent=text;
+      head.append(cell);
+    }
+    const body=table.createTBody();
+    part.rows.forEach((value,k)=>{
+      const row=body.insertRow(), label=document.createElement('th');
+      label.scope='row';
+      label.textContent=(k+1)+'. '+config(exp.cases[k]);
+      row.append(label);
+      const values=value.split(' · ');
+      headers.slice(1).forEach((name,j)=>{
+        const cell=row.insertCell();
+        cell.dataset.label=name;
+        cell.textContent=values[j]||'—';
+      });
+    });
+    return table;
+  }
+  function bindText(id,part,keyName) {
+    const field=$(id);
+    field.value=part[keyName]||'';
+    field.oninput=()=>{part[keyName]=field.value;save();};
+  }
+  function intro(exp,part,lesson) {
+    $('qb-task').innerHTML=`
+      <div class="qb-split">
+        <div>
+          <h3>${lesson.ask}</h3>
+          <p>${lesson.context}</p>
+          <p>${lesson.idea}</p>
+          <div class="qb-formula">${lesson.formula}</div>
+        </div>
+        <div class="qb-predict">
+          <p><b>Què canvia?</b> ${lesson.change}</p>
+          <p><b>Què mantenim?</b> ${lesson.fixed}</p>
+          <label for="qb-prediction">${lesson.predict}</label>
+          <textarea id="qb-prediction" rows="2" maxlength="800" placeholder="Crec que… perquè… (opcional)" ${part.rows.length?'readonly':''}></textarea>
+          <div class="qb-row">
+            <small>${part.rows.length?'Predicció inicial':'Pots equivocar-te. Ho comprovaràs amb les mesures.'}</small>
+            <button id="qb-begin" class="qb-primary">${part.rows.length?'Veure les mesures':'Comença l’assaig'} →</button>
+          </div>
+        </div>
+      </div>`;
+    bindText('qb-prediction',part,'prediction');
+    if(part.rows.length && !part.prediction) $('qb-prediction').placeholder='No vas escriure cap predicció.';
+    $('qb-begin').onclick=()=>showGuide('measure');
+  }
+
+  function measure(exp,part,lesson) {
+    const i=part.rows.length, task=exp.cases[i], box=$('qb-task');
+    if(!task) {
+      box.append(readings(exp,part));
+      const next=document.createElement('button');
+      next.textContent='Interpreta les dades →';
+      next.className='qb-primary';
+      next.onclick=()=>showGuide('explain');
+      box.append(next);
+      return;
+    }
+    const instruction=tensile?'Prem <b>'+task[3]+'</b> sota la gràfica.':
+      'Mou el lliscador «Intensitat de l’assaig» fins al <b>'+task[3]+' %</b>.';
+    box.innerHTML=`
+      <div class="qb-row"><h3>Mesura ${i+1} de ${exp.cases.length}</h3><span>${config(task)}</span></div>
+      <div class="qb-procedure">
+        <button id="qb-setup">1 · Prepara la proveta</button>
+        <p class="qb-look"><b>2 · Observa.</b> ${instruction} ${lesson.look[i]}</p>
+        <button id="qb-record" class="qb-primary">3 · Registra la mesura</button>
+      </div>
+      <details><summary>Recorda els conceptes i la fórmula</summary><p>${lesson.idea}</p><div class="qb-formula">${lesson.formula}</div></details>`;
+    if(i) {
+      const previous=document.createElement('details');
+      previous.innerHTML='<summary>Consulta la primera mesura</summary>';
+      previous.append(readings(exp,part));
+      box.append(previous);
+    }
+    $('qb-setup').onclick=()=>{
+      setup(task);
+      $('qb-feedback').textContent=tensile?'Proveta preparada. Selecciona el punt '+task[3]+' i registra la lectura.':'Proveta preparada. Ajusta la intensitat al '+task[3]+' % i registra la lectura.';
+    };
+    $('qb-record').onclick=()=>{
+      if($('play').textContent.includes('Pausa')) $('play').click();
+      if(!tensile) $('load').dispatchEvent(new Event('input',{bubbles:true}));
+      const value=capture(task);
+      if(!value) {
+        const [material,length,size,target]=task;
+        const feedback=$('qb-feedback');
+        if($('material').value!==material) feedback.textContent='Cal seleccionar '+labels[material]+'. Prem «Prepara la proveta» per configurar-la.';
+        else if(length && +$('length').value!==length) feedback.textContent='Revisa la longitud. Per a aquesta lectura ha de ser de '+length+' mm.';
+        else if(size && +$(tensile?'diameter':'size').value!==size) feedback.textContent='Revisa '+(current==='flexio'?'el costat':'el diàmetre')+'. Ha de ser de '+size+' mm.';
+        else feedback.textContent=tensile?'Prem la lletra '+target+' sota la gràfica abans de registrar la mesura.':'Ajusta la intensitat al '+target+' %. Pots afinar-la amb les fletxes del teclat.';
+        return;
+      }
+      part.rows.push(value);
+      book.last=exp.id;
+      save();showGuide();
+    };
+  }
+  function explain(exp,part,lesson) {
+    const box=$('qb-task');
+    const prediction=part.prediction?.trim();
+    box.append(readings(exp,part));
+    box.insertAdjacentHTML('beforeend',`
+      <div class="qb-split">
+        <div>
+          <h3>${exp.question}</h3>
+          <p>${lesson.compare}</p>
+          <div id="qb-answers" role="group" aria-label="Tria la conclusió"></div>
+          <div id="qb-verdict" role="status" tabindex="-1"></div>
+        </div>
+        <div class="qb-predict">
+          <div class="qb-formula">${lesson.formula}</div>
+          <p id="qb-original"></p>
+          <label for="qb-notes"><b>La teva conclusió</b> · ${lesson.reflect}</label>
+          <textarea id="qb-notes" maxlength="1500" rows="3" placeholder="Les dades mostren que… Ho sé perquè… (opcional)"></textarea>
+          <div id="qb-extra"></div>
+        </div>
+      </div>
+      <div class="qb-row qb-end">
+        <button id="qb-again">Repeteix les mesures</button>
+        <button id="qb-continue" class="qb-primary">Continua →</button>
+      </div>`);
+    $('qb-original').textContent=prediction?'La teva predicció · «'+prediction+'»':'';
+    bindText('qb-notes',part,'notes');
+    function feedback() {
+      const done=passed(exp), result=$('qb-verdict');
+      [...$('qb-answers').children].forEach((b,k)=>{
+        b.setAttribute('aria-pressed',part.answer===k);
+        b.disabled=done;
+      });
+      $('qb-continue').disabled=!done;
+      if(part.answer===null) return;
+      result.className=done?'qb-success':'qb-retry';
+      if(done) {
+        result.innerHTML='<b>✓ Pràctica superada</b><p>'+lesson.why+'</p><p>'+lesson.work+'</p>';
+        $('qb-extra').innerHTML='<b>Un pas més</b><p>'+lesson.challenge+'</p><details><summary>Comprova el raonament</summary><p>'+lesson.solution+'</p></details>';
+      } else {
+        result.textContent='Pista · '+lesson.tips[part.answer]+' Torna-ho a provar.';
+      }
+    }
+    exp.choices.forEach((choice,k)=>{
+      const b=document.createElement('button');
+      b.textContent=choice;
+      b.onclick=()=>{
+        part.answer=k;book.last=exp.id;save();feedback();
+        $('qb-verdict').focus({preventScroll:true});
+        $('qb-verdict').scrollIntoView({block:'nearest'});
+      };
+      $('qb-answers').append(b);
+    });
+    feedback();
+    const next=experiments.find(e=>e.lab===current && e!==exp && !passed(e));
+    $('qb-continue').textContent=next?'Pràctica següent →':'Torna al quadern';
+    $('qb-continue').onclick=()=>next?start(next):launch.click();
+    $('qb-again').onclick=()=>{
+      if(!confirm('Vols substituir les mesures i la resposta? Es conservaran la predicció i les observacions.'))return;
+      part.rows=[];part.answer=null;save();showGuide('intro');
+    };
+  }
+  function showGuide(step) {
+    if(!tensile) $('load').step=active?'10':loadStep;
+    panel.hidden=!active;
+    panel.replaceChildren();
+    if(!active) {
+      if(location.hash==='#quadern') history.replaceState(null,'',location.href.split('#')[0]);
+      return;
+    }
+    const exp=active, part=state(exp), lesson=materialLessons[exp.id];
+    const complete=part.rows.length===exp.cases.length;
+    const phase=step || (complete?'explain':part.rows.length?'measure':'intro');
+    panel.innerHTML=`
+      <div class="qb-row qb-top">
+        <strong>${names[current]} · ${exp.title}</strong>
+        <div class="qb-steps" role="group" aria-label="Passos de la pràctica">
+          <button data-step="intro">1 · Prediu</button>
+          <button data-step="measure">2 · Experimenta</button>
+          <button data-step="explain" ${complete?'':'disabled'}>3 · Interpreta</button>
+        </div>
+        <button id="qb-catalog">Pràctiques</button><button id="qb-free">Mode lliure</button>
+      </div>
+      <div id="qb-task"></div>
+      <p id="qb-feedback" role="status"></p>`;
+    for(const b of panel.querySelectorAll('[data-step]')) {
+      b.setAttribute('aria-pressed',b.dataset.step===phase);
+      b.onclick=()=>showGuide(b.dataset.step);
+    }
+    $('qb-catalog').onclick=()=>launch.click();
+    $('qb-free').onclick=()=>{active=null;showGuide();};
+    if(phase==='intro') intro(exp,part,lesson);
+    else if(phase==='measure') measure(exp,part,lesson);
+    else explain(exp,part,lesson);
+    if(panel.getBoundingClientRect().top<0) panel.scrollIntoView({block:'start'});
+  }
+  launch.onclick=()=>{
+    if($('play').textContent.includes('Pausa')) $('play').click();
+    selected=current;
+    display();
+    modal.showModal();
+  };
+  $('qb-back').onclick=()=>modal.close();
+  $('qb-create').onsubmit=e=>{
+    e.preventDefault();
+    const owner=$('qb-owner').value.trim();
+    if(!owner) return $('qb-owner').focus();
+    book={format:key,version:1,owner,group:$('qb-group').value.trim(),last:null,parts:{}};
+    $('qb-create').reset();
+    $('qb-error').textContent='';
+    save();display();
+  };
+  $('qb-resume').onclick=()=>start(byId(book.last));
+  $('qb-save').onclick=()=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(book)],{type:'application/json'}));
+    a.download='Quadern-'+book.owner.replace(/[^\p{L}\p{N}_ -]/gu,'_')+'.thosmaterial';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  };
+  $('qb-exit').onclick=()=>{
+    if(!confirm('Has desat el quadern? Es tancarà la còpia temporal d’aquesta pestanya.'))return;
+    active=null;book=null;
+    $('qb-error').textContent='';
+    save();showGuide();display();
+  };
+  $('qb-open').onclick=()=>$('qb-file').click();
+  $('qb-file').onchange=async e=>{
+    const file=e.target.files[0];
+    e.target.value='';
+    if(!file) return;
+    try {
+      if(file.size>1024*1024) throw Error();
+      const next=validate(JSON.parse(await file.text()));
+      if(book&&!confirm('Vols substituir el quadern actiu? Desa primer els canvis.'))return;
+      book=next;active=null;
+      selected=byId(book.last)?.lab||current;
+      $('qb-error').textContent='';
+      save();showGuide();display();
+    } catch { $('qb-error').textContent='No s’ha pogut obrir el quadern. Tria un fitxer .thosmaterial vàlid.'; }
+  };
+  function restore() {
+    try {
+      const raw=sessionStorage.getItem(key);
+      book=raw?validate(JSON.parse(raw)):null;
+      active=null;
+      if(location.hash==='#quadern') {
+        const exp=byId(book?.last);
+        if(exp?.lab===current) active=exp;
+        else if(!book) {
+          $('qb-error').textContent='Obre el quadern desat per continuar en aquest laboratori.';
+          launch.click();
+        }
+      }
+      showGuide();
+    } catch { $('qb-error').textContent='No s’ha pogut recuperar la sessió. Obre el fitxer del quadern.'; }
+  }
+  restore();
+  window.addEventListener('pageshow',e=>{if(e.persisted){restore();display();}});
+})();
