@@ -264,3 +264,5 @@ body #lab.code-large[open] #code-panel {width:100%}
 #lab #mic-panel button {font-size:12px;padding:6px 9px}
 #lab #mic-panel button[hidden] {display:none}
 #lab #mic-panel button[aria-pressed=true] {background:#74efbd;color:#102537}
+
+#components .pushed [data-tilt-ball] {transform:translateY(-17px);fill:#6ef5d0}

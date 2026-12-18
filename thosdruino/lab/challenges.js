@@ -1,6 +1,6 @@
-import {motion,finals} from './motion.js?v=uno-20261216-18';
-import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-18';
-import {switches} from './buttons.js?v=uno-20261216-18';
+import {motion,finals} from './motion.js?v=uno-20261216-19';
+import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-19';
+import {switches} from './buttons.js?v=uno-20261216-19';
 
 // Append new entries so the indices in saved notebooks remain stable.
 export const firstChallenge=firstSerial+serialLessons.length;
@@ -31,24 +31,27 @@ export const challenges=[
     serial:{led:true,end:'lf',commands:['llum','fosc'],reply:['ON','OFF']}}
 ];
 export const firstMotion=firstChallenge+challenges.length;
-import {analog,lightFinals} from './analog.js?v=uno-20261216-18';
+import {analog,lightFinals} from './analog.js?v=uno-20261216-19';
 export const firstAnalog=firstMotion+motion.length+finals.length;
-import {weather,weatherFinals} from './weather.js?v=uno-20261216-18';
+import {weather,weatherFinals} from './weather.js?v=uno-20261216-19';
 export const firstWeather=firstAnalog+analog.length+lightFinals.length;
-import {distances,distanceFinals} from './distance.js?v=uno-20261216-18';
+import {distances,distanceFinals} from './distance.js?v=uno-20261216-19';
 export const firstDistance=firstWeather+weather.length+weatherFinals.length;
 // Append each new card after the last two challenges to preserve notebook IDs.
-import {garden,gardenFinals} from './garden.js?v=uno-20261216-18';
+import {garden,gardenFinals} from './garden.js?v=uno-20261216-19';
 export const firstGarden=firstDistance+distances.length+distanceFinals.length;
-import {sounds,soundFinals} from './mic-lessons.js?v=uno-20261216-18';
+import {sounds,soundFinals} from './mic-lessons.js?v=uno-20261216-19';
 export const firstMic=firstGarden+garden.length+gardenFinals.length;
+import {balance,balanceFinals} from './balance.js?v=uno-20261216-19';
+export const firstBalance=firstMic+sounds.length+soundFinals.length;
 const cards=[
   {start:firstMotion,parts:motion,tasks:finals},
   {start:firstAnalog,parts:analog,tasks:lightFinals},
   {start:firstWeather,parts:weather,tasks:weatherFinals},
   {start:firstDistance,parts:distances,tasks:distanceFinals},
   {start:firstGarden,parts:garden,tasks:gardenFinals},
-  {start:firstMic,parts:sounds,tasks:soundFinals}
+  {start:firstMic,parts:sounds,tasks:soundFinals},
+  {start:firstBalance,parts:balance,tasks:balanceFinals}
 ];
 const cardAt=i=>cards.findLast(card=>i>=card.start);
 export const guidedCount=cards.reduce((total,card)=>total+card.parts.length,firstChallenge);

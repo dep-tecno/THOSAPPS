@@ -41,6 +41,10 @@ export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],
   }
   const result=[];
   for(const c of state.components) {
+    if(['ky020','ky002'].includes(c.type) && single(pin(c,'-'))==='GND' && single(pin(c,'+'))==='5V'){
+      const bit=c.type==='ky020'?0:1;
+      if(single(pin(c,'S'))==='D'+(8+bit))inputs.push({id:c.id,bit,up:true,balance:true});
+    }
     if(c.type==='mic4' && single(pin(c,'GND'))==='GND' && single(pin(c,'VCC'))==='5V'){
       const ao=single(pin(c,'AO'))==='A0',digital=single(pin(c,'DO'))==='D8';
       if(ao||digital)mics.push({id:c.id,ao,digital});
@@ -113,7 +117,31 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       state.components.push(part);
     };
     link('GND','U21_4','#111827');
-    if(sensor.mic){
+    if(sensor.balance){
+      const hole=pin=>({kind:'board',id:proto.id,pin});
+      const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from:hole(from),to:hole(to),color,points:[]});
+      function module(type,x,col){
+        const id=state.compId++;
+        state.components.push({id,type,x,y:8});
+        ['S','+','-'].forEach((pin,i)=>state.wires.push({id:state.wireId++,from:{kind:'comp',id,pin},
+          to:hole('U'+(col+i)+'_0'),color:[type==='ky020'?'#0284c7':'#9333ea','#e85648','#111827'][i],points:[]}));
+      }
+      if(sensor.tilt){
+        module('ky020',24,1);
+        link('D8','U1_4','#0284c7',[{x:42,y:228}]);
+      }
+      if(sensor.shock){
+        module('ky002',84,8);
+        link('~D9','U8_4','#9333ea',[{x:98,y:204}]);
+      }
+      if(sensor.tilt&&sensor.shock){
+        bridge('U2_1','U9_1','#e85648');
+        bridge('U3_2','U10_2','#111827');
+      }
+      link('5V',sensor.tilt?'U2_4':'U9_4','#e85648',[{x:66,y:470},{x:-6,y:470},{x:-6,y:186}]);
+      bridge(sensor.shock?'U10_3':'U3_3','U21_2','#111827');
+      if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
+    }else if(sensor.mic){
       mount('mic4',[4,5,6,7]);
       link('5V','U6_4','#e85648',[{x:66,y:470},{x:-6,y:470},{x:-6,y:190}]);
       state.wires.push({id:state.wireId++,from:{kind:'board',id:proto.id,pin:'U5_2'},to:{kind:'board',id:proto.id,pin:'U21_2'},points:[],color:'#111827'});

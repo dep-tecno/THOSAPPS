@@ -114,7 +114,7 @@ Referències de disseny consultades · [Arduino Web](https://github.com/Shubin12
 
 Cada targeta activa acaba amb dos reptes. Per obrir-los cal superar totes les parts de la targeta, incloses les dues variants de cada activitat del polsador. Es poden resoldre en qualsevol ordre. El circuit està muntat i l’editor comença totalment buit. Cal escriure també `setup()` i `loop()`. No hi ha exemple per copiar. La simulació comprova el comportament del programa i admet solucions diferents.
 
-El quadern compta per separat les 65 parts guiades i els 20 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
+El quadern compta per separat les 71 parts guiades i els 22 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
 
 ## LABS II · Polsació i moviment
 
@@ -155,3 +155,9 @@ El [KY-037](https://www.sensorkit.joy-it.net/en/sensors/ky-037) de quatre pins t
 El micròfon virtual no accedeix al micròfon de l’ordinador. El simulador genera un senyal idealitzat a 250 Hz amb tres nivells i simula cada picada amb un impuls de 100 ms. La sortida digital és HIGH en detectar so fort. L’amplitud de pic a pic es mesura en unitats del convertidor d’A0 i no equival a decibels. El simulador no reintrodueix el so del brunzidor al micròfon.
 
 A l’aula, ajusteu el llindar amb el cargol i comproveu el nivell de repòs de DO amb la primera part. Si el mòdul activa la sortida a LOW, adapteu la comparació dels exemples. Comproveu que el brunzidor no generi picades addicionals i separeu-lo del micròfon si cal.
+
+## LABS II · Moviment i equilibri
+
+El [KY-020](https://www.sensorkit.joy-it.net/en/sensors/ky-020) d’inclinació va a D8 i el [KY-002](https://www.sensorkit.joy-it.net/en/sensors/ky-002) de vibració va a D9. Comproveu la serigrafia de cada placa. S és el senyal, + va a 5 V i − a GND. Les entrades utilitzen INPUT_PULLUP i el contacte tancat dona LOW. Les sortides són el vermell del semàfor a D2 o el brunzidor passiu a D3.
+
+En simular, «Inclina» manté el contacte tancat fins a prémer «Posa dret». «Simula un cop» el tanca durant 120 ms de temps virtual. Espereu la indicació del simulador abans de fer el següent pas. Els contactes ideals no reprodueixen els rebots físics. A classe, comproveu l’orientació del KY-020 amb la primera part i ajusteu el temps entre cops si cal.

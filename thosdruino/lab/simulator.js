@@ -1,6 +1,6 @@
-import {microphone} from './mic-signal.js?v=uno-20261216-18';
-import {attachSonar} from './distance.js?v=uno-20261216-18';
-import {attachDHT} from './dht.js?v=uno-20261216-18';
+import {microphone} from './mic-signal.js?v=uno-20261216-19';
+import {attachSonar} from './distance.js?v=uno-20261216-19';
+import {attachDHT} from './dht.js?v=uno-20261216-19';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
@@ -60,7 +60,12 @@ onmessage=({data})=>{
   const sonar=data.sonar?attachSonar(cpu,high,PinState):null;
   const dht=data.dht?attachDHT(cpu,high,PinState):null;
   const inputs=data.inputs||[];
-  let motionUntil=0;
+  let motionUntil=0,hits=0,tilted=false,impact=false;
+  function setBalance(){
+    held=(held&~balanceMask)|(tilted?1:0)|(impact?2:0);
+    refresh();
+  }
+  const balanceMask=inputs.reduce((mask,p)=>p.balance?mask|1<<p.bit:mask,0);
   let held=0,valid=true,lastInput=-1e6;
   function refresh(){
     valid=true;
@@ -97,7 +102,7 @@ onmessage=({data})=>{
       shown=line;
       lastInput=cpu.cycles;
       lastBaud=baud;
-      postMessage({mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid,levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
+      postMessage({hits,mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid,levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
     }
   }
   function resume() {
@@ -128,6 +133,17 @@ onmessage=({data})=>{
     timer=setTimeout(tick,mode==='step'?0:Math.max(0,cpu.cycles/16000-(performance.now()-start)));
   }
   onmessage=({data})=>{
+    if(data.balance!==undefined){
+      if(data.balance===0)tilted=!tilted;
+      else if(!impact){
+        hits++;
+        impact=true;
+        cpu.addClockEvent(()=>{impact=false;setBalance()},120*16000);
+      }
+      setBalance();
+      sample(true);
+      return;
+    }
     if(data.noise!==undefined){mic?.select(data.noise);sample(true);return}
     if(data.garden){
       setGarden(data.garden);
@@ -149,7 +165,7 @@ onmessage=({data})=>{
     }
     if(typeof data==='object'){
       if(data.motion)motionUntil=cpu.cycles+48000000;
-      held=(data.held??held)|(motionUntil?2:0);
+      held=(data.held??held)|(motionUntil?2:0)|(held&balanceMask);
       refresh();
       sample(true);
       return;

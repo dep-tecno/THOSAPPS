@@ -1,5 +1,5 @@
 // Group the existing teaching materials by what students do with the circuit.
-import {familyOf,partsOf,challengeAt,unlocked} from './challenges.js?v=uno-20261216-18';
+import {familyOf,partsOf,challengeAt,unlocked} from './challenges.js?v=uno-20261216-19';
 const families=[
   [
     ['El semàfor','Del LED vermell al semàfor doble',['traffic-light','traffic-light']],
@@ -14,6 +14,7 @@ const families=[
     ['Distància','Mesura amb ultrasons',['hc-sr04']],
     ['L’hort intel·ligent','Humitat del sòl, pluja i reg',['yl-69','rain']],
     ['El món dels sons','Del micròfon a les picades de mans',['mic4','buzzer']],
+    ['Moviment i equilibri','Inclinació, vibració i avisos',['ky020','ky002']],
     ['Comandament a distància','Lectura de codis infrarojos',['ky022']]
   ]
 ];
@@ -55,7 +56,7 @@ export function catalog() {
     }
     families[family].forEach(([name,description,parts],i)=>{
       const group=i+(family?families[0].length:0);
-      const ready=family===0 || i<7;
+      const ready=family===0 || i<8;
       const card=document.createElement('button');
       card.type='button';
       card.disabled=!ready;
@@ -72,7 +73,7 @@ export function catalog() {
       status.textContent=ready ? (done.length-finals)+' / '+partsOf(group).length+' parts · '+finals+' / 2 reptes' : 'Pròximament';
       card.append(image,title,detail,status);
       if(ready) {
-        card.id=['traffic-card','music-card','button-card','serial-card','motion-card','analog-card','weather-card','distance-card','garden-card','mic-card'][group];
+        card.id=['traffic-card','music-card','button-card','serial-card','motion-card','analog-card','weather-card','distance-card','garden-card','mic-card','balance-card'][group];
         card.setAttribute('aria-controls','parts-panel');
         card.setAttribute('aria-expanded',String(expanded===i));
         card.onclick=()=>{

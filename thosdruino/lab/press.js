@@ -5,20 +5,20 @@ export function bindInputs(inputs,worker){
   const controller=new AbortController();
   const on=(el,event,handler)=>el.addEventListener(event,handler,{signal:controller.signal,capture:true});
   const active=new Map();
-  const controls=inputs.map(({bit,id,pir})=>{
+  const controls=inputs.map(({bit,id,pir,balance})=>{
     const button=document.createElement('button');
     button.type='button';
-    button.textContent=(pir?'Simula moviment':'Prem D'+(8+bit))+' · ';
+    button.textContent=(balance?(bit?'Simula un cop':'Inclina'):pir?'Simula moviment':'Prem D'+(8+bit))+' · ';
     const level=document.createElement('span');
     level.dataset.bit=bit;
     button.append(level);
     panel.append(button);
-    return {bit,button,pir,part:()=>document.getElementById('comp-'+id)};
+    return {bit,button,pir,balance,part:()=>document.getElementById('comp-'+id)};
   });
   function update(){
     let held=0;
-    for(const {bit,button,part,pir} of controls){
-      if(pir)continue;
+    for(const {bit,button,part,pir,balance} of controls){
+      if(pir||balance)continue;
       const down=[...active.values()].includes(bit);
       button.setAttribute('aria-pressed',String(down));
       part()?.classList.toggle('pushed',down);
@@ -37,7 +37,8 @@ export function bindInputs(inputs,worker){
   function release(key){
     if(active.delete(key))update();
   }
-  for(const {button,bit,pir} of controls){
+  for(const {button,bit,pir,balance} of controls){
+    if(balance){on(button,'click',()=>worker.postMessage({balance:bit}));continue}
     if(pir){on(button,"click",()=>worker.postMessage({motion:true}));continue}
     on(button,'pointerdown',e=>press(e,bit));
     on(button,'keydown',e=>{
@@ -49,8 +50,8 @@ export function bindInputs(inputs,worker){
     on(button,'blur',()=>release(button));
   }
   on(document.getElementById('pan-surface'),'pointerdown',e=>{
-    for(const {part,bit,pir} of controls){
-      if(pir)continue;
+    for(const {part,bit,pir,balance} of controls){
+      if(pir||balance)continue;
       const rect=part()?.getBoundingClientRect();
       if(rect && Math.abs(e.clientX-rect.x-rect.width/2)<Math.max(16,rect.width/2) &&
          Math.abs(e.clientY-rect.y-rect.height/2)<Math.max(16,rect.height/2))return press(e,bit);
