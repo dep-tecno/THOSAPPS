@@ -75,11 +75,11 @@ export function servoCode({n,pot,led,serial},explain){
 }
 
 // Grade the measured pulse train in CPU time, including dwell times between moves.
-export function checkServo({n,pot,serial,led}){
-  const sequence=n===0?[[60,500]]:n===1?[[45,1000],[135,1000]]:
+export function checkServo({n,pot,serial,led},customSequence){
+  const sequence=customSequence??(n===0?[[60,500]]:n===1?[[45,1000],[135,1000]]:
     n===2?[[30,600],[90,600],[150,600],[90,600]]:
     n===3?Array.from({length:48},(_,i)=>[30+5*Math.min(i,48-i),50]):
-    [[45,800],[90,400],[135,800],[90,400]];
+    [[45,800],[90,400],[135,800],[90,400]]);
   const targets=led?[0,49,50,100,25]:[0,25,50,75,100,0];
   let step=0,start=null,first=null,last=-1,line='',matched=false,failed=false;
   const retry='Revisa els angles i les pauses. Prem Reinicia.';

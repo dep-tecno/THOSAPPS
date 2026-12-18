@@ -130,7 +130,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-27">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-28">
 </head>
 <body>
 
@@ -3513,7 +3513,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
     </form>
     <div id="active" hidden>
       <strong id="identity"></strong>
-      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="119" aria-label="Parts superades"></progress>
+      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="125" aria-label="Parts superades"></progress>
       <button id="resume">Última activitat superada →</button>
     </div>
     <div id="families" hidden>
@@ -3578,6 +3578,27 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
           <input id="gas-value" type="number" min="0" max="1023" value="200" aria-label="Valor d’A0" title="Escriu un valor de 0 a 1023 i prem Retorn">
         </div>
         <button id="flame" type="button" aria-pressed="false">KY-026 · Activa el senyal</button>
+      </div>
+      <div id="arm-scene" hidden>
+        <svg viewBox="0 0 170 100" role="img" aria-label="Vista superior del braç segons els impulsos de D9">
+          <g transform="translate(85 86)">
+            <path d="M-61 -35 A70 70 0 0 1 61 -35" stroke="#33536a" fill="none" stroke-width="8"/>
+            <path d="M-61 -35 A70 70 0 0 1 61 -35" stroke="#9bb6cb" fill="none" stroke-width="6" stroke-dasharray="1.5 10.6"/>
+            <rect x="-24" y="-15" width="48" height="27" rx="5" fill="#2879a4" stroke="#64aacf"/>
+            <g id="arm-link">
+              <path d="M-9 0L-6 -44H6L9 0Z" fill="#d2e0eb" stroke="#617c92" stroke-width="2"/>
+              <path d="M0 -16V-35" stroke="#496679" stroke-width="5" stroke-linecap="round"/>
+              <path d="M-7 -61L-12 -52L-5 -43H5L12 -52L7 -61" stroke="#ffbb5a" stroke-width="5" fill="none" stroke-linejoin="round"/>
+              <circle r="10" fill="#e1eff8" stroke="#597588" stroke-width="2"/>
+              <circle r="5" fill="#39556c"/>
+              <path d="M-3 0H3M0 -3V3" stroke="#d2e0eb" stroke-width="1.5"/>
+            </g>
+          </g>
+          <g font-size="11" fill="#c1d9e8" font-weight="600" text-anchor="middle">
+            <text x="14" y="46">30°</text><text x="85" y="10">90°</text><text x="155" y="46">150°</text>
+          </g>
+        </svg>
+        <div><span id="arm-label"></span><ol id="arm-history"></ol></div>
       </div>
       <div id="scan-scene" hidden>
         <svg viewBox="0 0 180 100" role="img" aria-label="Vista de dalt de l’escàner i els obstacles a 45°, 90° i 135°">
@@ -3742,14 +3763,14 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <strong>Informació del programa</strong>
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
-        <a href="lab/compiler.js?v=uno-20261216-27" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-27" target="_top" id="direct">Obre l’app directament</a>
+        <a href="lab/compiler.js?v=uno-20261216-28" target="_blank" rel="noopener">Font del compilador</a>
+        <a href="./index.html?v=uno-20261216-28" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-27"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-28"></script>
 
 </body>
 </html>

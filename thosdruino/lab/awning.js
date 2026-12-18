@@ -1,5 +1,5 @@
-import {voltage} from './analog.js?v=uno-20261216-27';
-import {gardenValues} from './garden.js?v=uno-20261216-27';
+import {voltage} from './analog.js?v=uno-20261216-28';
+import {gardenValues} from './garden.js?v=uno-20261216-28';
 
 const lessons=[
   ['Sol o ombra?', 'Mou el control de llum. Escriu SOL al monitor quan A0 arribi a 512 i OMBRA per sota. Compara el percentatge de llum amb la lectura d’A0.', 'Què marca A0 al 25 %, al 50 % i al 75 %? El valor puja sempre al mateix ritme?'],

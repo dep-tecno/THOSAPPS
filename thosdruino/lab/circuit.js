@@ -397,7 +397,8 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
     const unoPin=pin=>({kind:'board',id:board.id,pin});
     const link=(from,to,color,points=[])=>state.wires.push({id:state.wireId++,from,to,color,points});
     const ground=hole(lesson.n===3?'U16_2':'U21_2');
-    for(const [bit,c] of (lesson.n===2?[2,11]:[2]).entries()){
+    const columns=lesson.n===2?[2,11]:sensor?.arm?[11]:[2];
+    for(const [bit,c] of columns.entries()){
       const upper=(col,row)=>'U'+col+'_'+row;
       const lower=(col,row)=>'L'+col+'_'+row;
       const mount=(type,rotation,holes,value)=>{
@@ -410,7 +411,8 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       link(unoPin(bit?'~D9':'D8'),hole(upper(c,2)),bit?'#9333ea':'#0284c7',
         [{x,y:bit?213:221},{x,y:104}]);
       if(lesson.up){
-        const target=!bit && lesson.n===2?lower(11,3):lesson.n===3?'U16_3':sensor?.motor?upper(12,2):sensor?.door?upper(17,1):upper(21,sensor?.awning?1:2);
+        const target=!bit && lesson.n===2?lower(11,3):lesson.n===3?'U16_3':
+          sensor?.motor?upper(12,2):sensor?.door?upper(17,1):sensor?.arm?upper(17,3):upper(21,sensor?.awning?1:2);
         link(hole(lower(c,4)),hole(target),'#111827');
       }
       else {

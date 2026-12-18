@@ -242,6 +242,12 @@ body #lab.code-large[open] #code-panel {width:100%}
 #lab #weather-panel #temp {accent-color:#ffab69}
 #weather-panel output {min-width:38px;white-space:nowrap;color:white}
 
+#arm-scene:not([hidden]) {display:flex;align-items:center;justify-content:space-evenly;gap:6px;border-radius:8px;background:#10273a;padding:5px;font-size:12px}
+#arm-scene svg {width:42%;max-height:clamp(64px,12vh,102px);min-width:0}
+#arm-scene>div {text-align:center;color:#b8cfe0}
+#arm-history {display:flex;justify-content:center;gap:4px;padding:0;margin:6px 0 0;list-style:none}
+#arm-history li {min-width:39px;border-radius:5px;padding:7px 3px;border:1px solid #41617a;background:#0a1828;color:#cee4f4;font:600 13px monospace}
+#arm-history li.active {background:#74efbd;color:#102537;border-color:#74efbd}
 #scan-scene:not([hidden]) {display:flex;align-items:center;justify-content:space-evenly;gap:6px;border-radius:8px;background:#10273a;padding:5px;font-size:12px}
 #scan-scene svg {width:44%;max-height:106px;flex-shrink:1;min-width:0}
 #scan-scene>div {text-align:center;color:#abcadd}
