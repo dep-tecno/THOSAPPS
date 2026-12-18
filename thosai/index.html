@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>THOSAI · Intel·ligència artificial · Tecno-Apps</title>
+  <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="app.css">
+  <script defer src="models.js"></script>
+  <script defer src="experiments.js"></script>
+  <script defer src="charts.js"></script>
+  <script defer src="questions.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="https://tecno-apps.cat/" target="_top" title="Torna a Tecno-Apps">
+      <svg viewBox="0 0 42 42" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 7a6 6 0 0 0-11 2q-6 2-5 9-6 7 2 12 0 6 6 6 4 5 8-1V7a6 6 0 0 1 11 2q6 2 5 9 6 7-2 12 0 6-6 6-4 5-8-1M10 9q0 5 5 5M7 30q4-1 4-5h4M5 18q3-2 6 1M21 20h-5M21 30h-5m5-15h6v-4m-6 11h10m-10 7h6v3"/>
+        <g fill="currentColor" stroke="none"><circle cx="27" cy="10" r="2.5"/><circle cx="32" cy="22" r="2.5"/><circle cx="27" cy="32" r="2.5"/></g>
+      </svg><span>THOS<b>AI</b></span>
+    </a>
+    <div class="labpick"><span data-icon="grid"></span><select id="lab" aria-label="Laboratori">
+      <option>Classificació de dades</option><option>Xarxes neuronals</option>
+      <option>Reconeixement d’imatges</option><option>Predicció i regressió</option>
+      <option>Aprenentatge per reforç</option><option>IA generativa</option>
+    </select><span data-icon="down"></span></div>
+    <div class="actions">
+      <button id="run" class="primary"></button>
+      <button id="step" title="Avança un pas"><span data-icon="step"></span>Pas a pas</button>
+      <button id="reset" title="Reinicia el model" aria-label="Reinicia el model" data-icon="reset"></button>
+    </div>
+    <div class="utilities">
+      <div class="segment"><button id="basic">Bàsic</button><button id="advanced">Avançat</button></div>
+      <button data-icon="open" id="open" title="Obre un projecte" aria-label="Obre un projecte"></button>
+      <button data-icon="save" id="save" title="Desa el projecte" aria-label="Desa el projecte"></button>
+      <button data-icon="help" id="help" title="Ajuda" aria-label="Ajuda"></button>
+    </div>
+  </header>
+  <main>
+    <aside id="left"></aside>
+    <section id="center"></section>
+    <aside id="right"></aside>
+  </main>
+  <input hidden type="file" id="file" accept=".json,application/json">
+  <dialog><form method="dialog"><button class="close" aria-label="Tanca" data-icon="close"></button></form><article></article></dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
