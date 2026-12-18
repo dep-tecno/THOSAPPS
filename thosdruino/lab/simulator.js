@@ -1,6 +1,6 @@
-import {microphone} from './mic-signal.js?v=uno-20261216-22';
-import {attachSonar} from './distance.js?v=uno-20261216-22';
-import {attachDHT} from './dht.js?v=uno-20261216-22';
+import {microphone} from './mic-signal.js?v=uno-20261216-23';
+import {attachSonar} from './distance.js?v=uno-20261216-23';
+import {attachDHT} from './dht.js?v=uno-20261216-23';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
@@ -38,6 +38,41 @@ onmessage=({data})=>{
   }
   uart.onRxComplete=()=>{received.push(incoming);feed()};
   const low=new AVRIOPort(cpu,portDConfig), high=new AVRIOPort(cpu,portBConfig);
+  // Integrate the signed bridge output on every port change, including PWM edges.
+  // Measuring only at UI refresh time aliases the waveform on D3.
+  let motor=null,sampleMotor;
+  if(data.motor){
+    // Twenty complete phase-correct Timer2 periods keep a steady PWM percentage.
+    const period=20*510*64;
+    let lastEdge=0,end=period,total=0,direction=0,updated=false;
+    motor={drive:0,turn:0,ready:false};
+    const integrate=()=>{
+      while(cpu.cycles>=end){
+        total+=direction*(end-lastEdge);
+        motor.drive=total/period;
+        // One turn per simulated second at full drive for visibility, not calibrated rpm.
+        motor.turn=(motor.turn+360*total/16000000)%360;
+        total=0;
+        lastEdge=end;
+        end+=period;
+        updated=true;
+      }
+      total+=direction*(cpu.cycles-lastEdge);
+      lastEdge=cpu.cycles;
+    };
+    low.addListener(()=>{
+      integrate();
+      const [enable,a,b]=[3,6,7].map(bit=>low.pinState(bit));
+      motor.ready=[enable,a,b].every(v=>v===PinState.Low||v===PinState.High);
+      direction=motor.ready&&enable===PinState.High?data.motor*(Number(a===PinState.High)-Number(b===PinState.High)):0;
+    });
+    sampleMotor=()=>{
+      integrate();
+      if(!updated)return false;
+      updated=false;
+      return true;
+    };
+  }
   // D9 is PB1. Decode complete high pulses and validate their repetition period.
   // Servo.write on Uno maps 0..180 degrees to 544..2400 microseconds.
   let servo=null,servoSample;
@@ -136,6 +171,7 @@ onmessage=({data})=>{
       onCycles=0;
       force=true;
     }
+    if(sampleMotor?.())force=true;
     servoSample?.();
     const baud=uart.rxEnable || uart.txEnable ? uart.baudRate : 0;
     if(force || tx.length || received.length || baud!==lastBaud || ((inputs.length||mic||env||servo) && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
@@ -144,7 +180,7 @@ onmessage=({data})=>{
       shown=line;
       lastInput=cpu.cycles;
       lastBaud=baud;
-      postMessage({servo,env,hits,mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid:valid&&(env?.flame==null||high.pinState(0)===PinState.Input),levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
+      postMessage({motor,servo,env,hits,mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid:valid&&(env?.flame==null||high.pinState(0)===PinState.Input),levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
     }
   }
   function resume() {

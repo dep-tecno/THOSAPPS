@@ -1,6 +1,6 @@
-import {motion,finals} from './motion.js?v=uno-20261216-22';
-import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-22';
-import {switches} from './buttons.js?v=uno-20261216-22';
+import {motion,finals} from './motion.js?v=uno-20261216-23';
+import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-23';
+import {switches} from './buttons.js?v=uno-20261216-23';
 
 // Append new entries so the indices in saved notebooks remain stable.
 export const firstChallenge=firstSerial+serialLessons.length;
@@ -31,25 +31,27 @@ export const challenges=[
     serial:{led:true,end:'lf',commands:['llum','fosc'],reply:['ON','OFF']}}
 ];
 export const firstMotion=firstChallenge+challenges.length;
-import {analog,lightFinals} from './analog.js?v=uno-20261216-22';
+import {analog,lightFinals} from './analog.js?v=uno-20261216-23';
 export const firstAnalog=firstMotion+motion.length+finals.length;
-import {weather,weatherFinals} from './weather.js?v=uno-20261216-22';
+import {weather,weatherFinals} from './weather.js?v=uno-20261216-23';
 export const firstWeather=firstAnalog+analog.length+lightFinals.length;
-import {distances,distanceFinals} from './distance.js?v=uno-20261216-22';
+import {distances,distanceFinals} from './distance.js?v=uno-20261216-23';
 export const firstDistance=firstWeather+weather.length+weatherFinals.length;
 // Append each new card after the last two challenges to preserve notebook IDs.
-import {garden,gardenFinals} from './garden.js?v=uno-20261216-22';
+import {garden,gardenFinals} from './garden.js?v=uno-20261216-23';
 export const firstGarden=firstDistance+distances.length+distanceFinals.length;
-import {sounds,soundFinals} from './mic-lessons.js?v=uno-20261216-22';
+import {sounds,soundFinals} from './mic-lessons.js?v=uno-20261216-23';
 export const firstMic=firstGarden+garden.length+gardenFinals.length;
-import {balance,balanceFinals} from './balance.js?v=uno-20261216-22';
+import {balance,balanceFinals} from './balance.js?v=uno-20261216-23';
 export const firstBalance=firstMic+sounds.length+soundFinals.length;
-import {infrared,infraredFinals} from './infrared.js?v=uno-20261216-22';
+import {infrared,infraredFinals} from './infrared.js?v=uno-20261216-23';
 export const firstInfrared=firstBalance+balance.length+balanceFinals.length;
-import {environment,environmentFinals} from './environment.js?v=uno-20261216-22';
+import {environment,environmentFinals} from './environment.js?v=uno-20261216-23';
 export const firstEnvironment=firstInfrared+infrared.length+infraredFinals.length;
-import {servoParts,servoFinals} from './servo.js?v=uno-20261216-22';
+import {servoParts,servoFinals} from './servo.js?v=uno-20261216-23';
 export const firstServo=firstEnvironment+environment.length+environmentFinals.length;
+import {motorParts,motorFinals} from './motor.js?v=uno-20261216-23';
+export const firstMotor=firstServo+servoParts.length+servoFinals.length;
 const cards=[
   {start:firstMotion,parts:motion,tasks:finals},
   {start:firstAnalog,parts:analog,tasks:lightFinals},
@@ -60,7 +62,8 @@ const cards=[
   {start:firstBalance,parts:balance,tasks:balanceFinals},
   {start:firstInfrared,parts:infrared,tasks:infraredFinals},
   {start:firstEnvironment,parts:environment,tasks:environmentFinals},
-  {start:firstServo,parts:servoParts,tasks:servoFinals}
+  {start:firstServo,parts:servoParts,tasks:servoFinals},
+  {start:firstMotor,parts:motorParts,tasks:motorFinals}
 ];
 const cardAt=i=>cards.findLast(card=>i>=card.start);
 export const guidedCount=cards.reduce((total,card)=>total+card.parts.length,firstChallenge);

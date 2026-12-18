@@ -128,7 +128,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-22">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-23">
 </head>
 <body>
 
@@ -724,6 +724,28 @@ const COMPS={
     g.appendChild(s('text',{x:45,y:55,'text-anchor':'middle','font-size':'7','fill':'#fff','font-weight':'bold','font-family':'monospace'},'SG90'));
     g.appendChild(s('rect',{x:12,y:20,width:66,height:5,rx:1,fill:'rgba(255,255,255,0.15)'}));
   }},
+  'l298n':{icon:'⚡',label:'L298N · Canal A',w:112,h:86,
+    pins:[{id:'OUT1',x:3,y:21},{id:'OUT2',x:3,y:40},...['VS','GND','5V','ENA','IN1','IN2'].map((id,i)=>({id,x:[10,26,42,66,82,98][i],y:84}))],
+    render(g,part,pins){
+      g.append(s('rect',{x:3,y:2,width:107,height:77,rx:4,fill:'#b82c35',stroke:'#7c1d29'}),
+        s('rect',{x:34,y:0,width:51,height:31,rx:2,fill:'#101720'}),
+        s('rect',{x:1,y:12,width:14,height:37,rx:2,fill:'#297bc0'}),
+        s('rect',{x:3,y:66,width:46,height:16,rx:2,fill:'#297bc0'}),
+        s('rect',{x:60,y:71,width:44,height:9,fill:'#131b24'}),
+        s('text',{x:61,y:43,'text-anchor':'middle',fill:'white','font-size':9,'font-weight':700},'L298N · A'),
+        s('text',{x:61,y:53,'text-anchor':'middle',fill:'#ffe0af','font-size':6},'5V-EN OFF'));
+      for(let x=37;x<=82;x+=5)g.append(s('path',{d:'M'+x+' 1v28',stroke:'#4f5b69','stroke-width':2}));
+      for(const pin of pins){
+        const {id,x,y}=pin,out=id.startsWith('OUT');
+        g.append(s('text',{x:out?17:x,y:out?y+2:63,'font-size':6,fill:'white','text-anchor':out?'start':'middle'},id));
+        if(out||x<50){
+          const cx=out?8:x,cy=out?y:74;
+          g.append(s('circle',{cx,cy,r:4.7,fill:'#ced5dd',stroke:'#455462'}),
+            s('path',{d:'M'+(cx-3)+' '+(cy+2)+'l6 -4',stroke:'#455462','stroke-width':1.4}));
+        }else g.append(s('path',{d:'M'+x+' 74v10',stroke:'#edc35c','stroke-width':2}));
+      }
+      for(const cy of [13,29])g.append(s('circle',{cx:97,cy,r:7,fill:'#28313c',stroke:'#e8edf2','stroke-width':2}));
+    }},
   'motor':{icon:'⚡',label:'Motor DC',w:80,h:90,pins:[{id:'+',x:24,y:2},{id:'-',x:56,y:2}],render(g){
     g.appendChild(s('circle',{cx:40,cy:42,r:32,fill:'#bdbdbd',stroke:'#424242','stroke-width':'2'}));
     g.appendChild(s('circle',{cx:40,cy:42,r:29,fill:'url(#silver)'}));
@@ -735,6 +757,10 @@ const COMPS={
       const a=i*Math.PI/4;
       g.appendChild(s('line',{x1:40+Math.cos(a)*12,y1:42+Math.sin(a)*12,x2:40+Math.cos(a)*22,y2:42+Math.sin(a)*22,stroke:'#616161','stroke-width':'1.5'}));
     }
+    const rotor=s('g',{'data-dc-rotor':''});
+    rotor.append(s('path',{d:'M40 20 L46 31 H34 Z',fill:'#00e4ce',stroke:'#0b4452'}),
+      s('path',{d:'M40 32V42',stroke:'#00e4ce','stroke-width':3}));
+    g.append(rotor);
     g.appendChild(s('circle',{cx:24,cy:8,r:5,fill:'#e53935',stroke:'#b71c1c','stroke-width':'1'}));
     g.appendChild(s('circle',{cx:56,cy:8,r:5,fill:'#212121',stroke:'#000','stroke-width':'1'}));
     g.appendChild(s('text',{x:24,y:11,'text-anchor':'middle','font-size':'6','fill':'#fff','font-weight':'bold'},'+'));
@@ -2264,6 +2290,7 @@ function buildPalette(){
       {name:'pot',icon:'🎚️',label:'Potenciòmetre'},
       {name:'servo',icon:'⚙️',label:'Servo SG90 · 180°'},
       {name:'supply5',icon:'🔌',label:'Font externa de 5 V'},
+      {name:'l298n',icon:'⚡',label:'L298N · Canal A'},
       {name:'motor',icon:'⚡',label:'Motor DC'},
       {name:'lcd',icon:'📺',label:'LCD 16×2'},
       {name:'ky019',icon:'🔌',label:'KY019 Relay'}
@@ -3382,7 +3409,7 @@ function verifyCircuit(){
   state.components.forEach(c=>{
     COMPS[c.type].pins.forEach(p=>{
       const r=p.id==='G'&&['ky009','ky011','ky016','traffic-light'].includes(c.type)?null:pinRole(p.id);
-      if((r||c.type==='servo')&&!connPins.has(`comp-${c.id}:${p.id}`))
+      if((r||['servo','l298n','motor'].includes(c.type))&&!connPins.has(`comp-${c.id}:${p.id}`))
         issues.push({l:'warn',m:`Pin ${p.id} de ${COMPS[c.type].label} sense connexió`});
     });
   });
@@ -3480,7 +3507,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
     </form>
     <div id="active" hidden>
       <strong id="identity"></strong>
-      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="89" aria-label="Parts superades"></progress>
+      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="95" aria-label="Parts superades"></progress>
       <button id="resume">Última activitat superada →</button>
     </div>
     <div id="families" hidden>
@@ -3507,6 +3534,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
       <label for="stage">Tria una activitat</label>
       <select id="stage"><option>1 · LED vermell</option><option>2 · LEDs vermell i verd</option><option>3 · LEDs vermell, verd i groc</option><option>4 · Semàfor</option><option>5 · Semàfor doble (cotxes i vianants)</option></select>
       <p id="goal"></p>
+      <div id="motor-note" hidden>Treballa al simulador. No connectis el motor directament a l’Uno. El model L298N té els ponts ENA i 5V-EN retirats.</div>
       <div id="env-note" hidden>Només estímuls virtuals. No generis gas, fum ni flames. Els llindars són didàctics.</div>
       <div id="briefing" class="guided-only" hidden>
         <h3>★ Repte final</h3>
@@ -3564,6 +3592,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <label>Temperatura <input id="temp" type="range" min="0" max="50" value="22"><output for="temp" id="temp-value"></output></label>
         <label>Humitat <input id="rh" type="range" min="20" max="90" value="50"><output for="rh" id="rh-value"></output></label>
       </div>
+      <output id="motor-state" hidden></output>
       <output id="servo-state" hidden></output>
       <div id="analog-panel" hidden><label for="analog-control" id="analog-label"></label><input id="analog-control" type="range" min="0" max="100" step="1" value="0"><output id="analog-value" for="analog-control"></output><span id="analog-led"></span></div>
       <div id="press-controls" class="row" hidden></div>
@@ -3582,14 +3611,14 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <strong>Informació del programa</strong>
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
-        <a href="lab/compiler.js?v=uno-20261216-22" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-22" target="_top" id="direct">Obre l’app directament</a>
+        <a href="lab/compiler.js?v=uno-20261216-23" target="_blank" rel="noopener">Font del compilador</a>
+        <a href="./index.html?v=uno-20261216-23" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-22"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-23"></script>
 
 </body>
 </html>

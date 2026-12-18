@@ -229,7 +229,7 @@ body #lab.code-large[open] #code-panel {width:100%}
 #book #catalog button.final-task:not(.passed) {border-color:#aa8247;color:#ffda8b}
 #book #catalog button.final-task:disabled {opacity:.75}
 
-#lab #servo-state:not([hidden]) {display:block;color:#78eed0;font:600 13px/1.5 system-ui}
+#lab #motor-state:not([hidden]),#lab #servo-state:not([hidden]) {display:block;color:#78eed0;font:600 13px/1.5 system-ui}
 #families .row {flex-wrap:wrap}
 #analog-panel:not([hidden]) {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600}
 #lab #analog-control {flex:1;min-width:80px;width:100px;accent-color:#59e2bc;cursor:pointer;padding:0}
@@ -255,10 +255,10 @@ body #lab.code-large[open] #code-panel {width:100%}
 #lab #distance::-moz-range-track {height:4px;background:#435975}
 #lab #distance::-moz-range-thumb {background:#ffcc70;width:12px;height:20px}
 
-#lab #env-note {font-size:12px;color:#ffda8b}
+#lab #motor-note,#lab #env-note {font-size:12px;color:#ffda8b}
 #lab #env-panel:not([hidden]),#lab #gas-row:not([hidden]) {display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px}
 #lab #gas-row {flex:1}
-#lab #env-panel [hidden],#lab #env-note[hidden] {display:none}
+#lab #env-panel [hidden],#lab #motor-note[hidden],#lab #env-note[hidden] {display:none}
 #lab #gas {min-width:70px;width:90px;flex:1;accent-color:#74efbd;padding:0}
 #lab #gas-value {width:63px;font:14px monospace;padding:4px}
 #lab #flame {font-size:12px;padding:6px 9px}
