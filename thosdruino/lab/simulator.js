@@ -1,5 +1,5 @@
-import {attachSonar} from './distance.js?v=uno-20261216-16';
-import {attachDHT} from './dht.js?v=uno-20261216-16';
+import {attachSonar} from './distance.js?v=uno-20261216-17';
+import {attachDHT} from './dht.js?v=uno-20261216-17';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
@@ -16,6 +16,12 @@ onmessage=({data})=>{
   let mode=data.mode || 'run';
   const cpu=new CPU(new Uint16Array(flash.buffer,flash.byteOffset,16384),2048);
   const adc=new AVRADC(cpu,adcConfig);
+  let garden=[0,0];
+  const setGarden=({positions,channels})=>{
+    garden=positions;
+    channels.forEach((value,i)=>{if(value!==null)adc.channelValues[i]=value*5/1024});
+  };
+  if(data.initialGarden)setGarden(data.initialGarden);
   let position=0,duty=0,windowStart=0,edge=0,onCycles=0,highD3=false;
   function accumulate(){
     if(highD3)onCycles+=cpu.cycles-edge;
@@ -89,7 +95,7 @@ onmessage=({data})=>{
       shown=line;
       lastInput=cpu.cycles;
       lastBaud=baud;
-      postMessage({reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid,levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
+      postMessage({garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid,levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
     }
   }
   function resume() {
@@ -120,6 +126,10 @@ onmessage=({data})=>{
     timer=setTimeout(tick,mode==='step'?0:Math.max(0,cpu.cycles/16000-(performance.now()-start)));
   }
   onmessage=({data})=>{
+    if(data.garden){
+      setGarden(data.garden);
+      return;
+    }
     if(data.distance!==undefined){sonar?.set(data.distance);return}
     if(data.climate){dht?.set(data.climate);return}
     if(data.volts!==undefined){

@@ -252,3 +252,10 @@ body #lab.code-large[open] #code-panel {width:100%}
 #lab #distance:disabled::-webkit-slider-thumb {visibility:hidden}
 #lab #distance::-moz-range-track {height:4px;background:#435975}
 #lab #distance::-moz-range-thumb {background:#ffcc70;width:12px;height:20px}
+
+#garden-panel:not([hidden]) {display:flex;flex-wrap:wrap;gap:6px 12px}
+#lab #garden-panel label:not([hidden]) {display:flex;align-items:center;gap:6px;flex:1;font-size:12px}
+#lab #garden-panel label[hidden] {display:none}
+#lab #garden-panel input {min-width:60px;width:80px;padding:0;flex:1;accent-color:#6dcfff}
+#lab #garden-panel #soil {accent-color:#74efbd}
+#garden-panel output {min-width:38px;white-space:nowrap;color:white}

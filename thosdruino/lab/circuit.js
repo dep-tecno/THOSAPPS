@@ -4,7 +4,7 @@ export function uno() {
 }
 
 // Collapse ideal conductors, keeping resistors as distinct edges.
-export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[]) {
+export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],garden=[]) {
   const nets=new Map();
   function root(key) {
     if (!nets.has(key)) return key;
@@ -41,6 +41,8 @@ export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[])
   }
   const result=[];
   for(const c of state.components) {
+    if(['yl-69','rain'].includes(c.type) && single(pin(c,'GND'))==='GND' && single(pin(c,'VCC'))==='5V' &&
+       single(pin(c,'AO'))===(c.type==='yl-69'?'A0':'A1'))garden.push(c);
     if(c.type==='hc-sr04' && single(pin(c,'G'))==='GND' && single(pin(c,'V'))==='5V' &&
        single(pin(c,'T'))==='D8' && single(pin(c,'E'))==='D9')sonars.push(c);
     if(c.type==='dht11' && single(pin(c,'G'))==='GND' && single(pin(c,'V'))==='5V' && single(pin(c,'D'))==='D8')
@@ -107,7 +109,23 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       state.components.push(part);
     };
     link('GND','U21_4','#111827');
-    if(sensor.sonar){
+    if(sensor.garden){
+      const hole=pin=>({kind:'board',id:proto.id,pin});
+      const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from:hole(from),to:hole(to),color,points:[]});
+      if(sensor.soil)mount('yl-69',[2,3,4,5]);
+      if(sensor.rain)mount('rain',[11,12,13,14]);
+      if(sensor.soil&&sensor.rain){
+        bridge('U2_1','U11_1','#ef4444');
+        bridge('U3_2','U12_2','#111827');
+      }
+      bridge(sensor.rain?'U12_3':'U3_3','U21_3','#111827');
+      link('5V',sensor.soil?'U2_4':'U11_4','#ef4444',[{x:66,y:470},{x:-6,y:470},{x:-6,y:190}]);
+      if(sensor.soil)link('A0','U5_4','#28b7b0',[{x:166,y:485},{x:308,y:485},{x:308,y:197},{x:74,y:197}]);
+      if(sensor.rain)link('A1','U14_4','#a876ff',[{x:180,y:471},{x:298,y:471},{x:298,y:211},{x:146,y:211}]);
+      if(sensor.led)mount('traffic-light',[21,22,23,24]);
+      if(sensor.red)link('D2','U22_4','#ef4444');
+      if(sensor.green)link('D4','U24_4','#21a962');
+    }else if(sensor.sonar){
       const id=state.compId++;
       state.components.push({id,type:'hc-sr04',x:7,y:9});
       for(const [pin,col,color] of [['V',1,'#e85648'],['T',3,'#0284c7'],['E',7,'#9333ea'],['G',9,'#111827']]){

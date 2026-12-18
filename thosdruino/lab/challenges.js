@@ -1,6 +1,6 @@
-import {motion,finals} from './motion.js?v=uno-20261216-16';
-import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-16';
-import {switches} from './buttons.js?v=uno-20261216-16';
+import {motion,finals} from './motion.js?v=uno-20261216-17';
+import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-17';
+import {switches} from './buttons.js?v=uno-20261216-17';
 
 // Append new entries so the indices in saved notebooks remain stable.
 export const firstChallenge=firstSerial+serialLessons.length;
@@ -31,18 +31,21 @@ export const challenges=[
     serial:{led:true,end:'lf',commands:['llum','fosc'],reply:['ON','OFF']}}
 ];
 export const firstMotion=firstChallenge+challenges.length;
-import {analog,lightFinals} from './analog.js?v=uno-20261216-16';
+import {analog,lightFinals} from './analog.js?v=uno-20261216-17';
 export const firstAnalog=firstMotion+motion.length+finals.length;
-import {weather,weatherFinals} from './weather.js?v=uno-20261216-16';
+import {weather,weatherFinals} from './weather.js?v=uno-20261216-17';
 export const firstWeather=firstAnalog+analog.length+lightFinals.length;
-import {distances,distanceFinals} from './distance.js?v=uno-20261216-16';
+import {distances,distanceFinals} from './distance.js?v=uno-20261216-17';
 export const firstDistance=firstWeather+weather.length+weatherFinals.length;
 // Append each new card after the last two challenges to preserve notebook IDs.
+import {garden,gardenFinals} from './garden.js?v=uno-20261216-17';
+export const firstGarden=firstDistance+distances.length+distanceFinals.length;
 const cards=[
   {start:firstMotion,parts:motion,tasks:finals},
   {start:firstAnalog,parts:analog,tasks:lightFinals},
   {start:firstWeather,parts:weather,tasks:weatherFinals},
-  {start:firstDistance,parts:distances,tasks:distanceFinals}
+  {start:firstDistance,parts:distances,tasks:distanceFinals},
+  {start:firstGarden,parts:garden,tasks:gardenFinals}
 ];
 const cardAt=i=>cards.findLast(card=>i>=card.start);
 export const guidedCount=cards.reduce((total,card)=>total+card.parts.length,firstChallenge);

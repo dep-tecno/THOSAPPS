@@ -128,7 +128,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-16">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-17">
 </head>
 <body>
 
@@ -490,7 +490,31 @@ function drawPiezoHousing(g,x,y,radius){
   g.appendChild(s('ellipse',{cx:x-radius*.25,cy:y-radius*.46,rx:radius*.44,ry:radius*.09,fill:'#a4a9ac',opacity:.26}));
 }
 
+function gardenModule(soil){
+  const pins=['VCC','GND','DO','AO'].map((id,i)=>({id,x:20+8*i,y:84}));
+  return {label:soil?'YL-69':'Pluja',w:64,h:84,pins,mountable:true,render(g){
+    for(const x of [23,41])g.append(s('path',{d:'M'+x+' 33v14',stroke:x===23?'#ef5350':'#a3b2c4','stroke-width':2}));
+    if(soil){
+      g.append(s('path',{d:'M15 36V7L21 1L27 7V26H37V7L43 1L49 7V36Z',fill:'#29493c',stroke:'#76c8a9'}));
+      for(const x of [21,43])g.append(s('path',{d:'M'+x+' 7v21',stroke:'#dbc998','stroke-width':6}));
+      g.append(s('rect',{x:13,y:3,width:38,height:26,rx:4,fill:'#56cfff',opacity:0,'data-moisture':''}));
+    }else{
+      g.append(s('rect',{x:5,y:2,width:54,height:34,rx:3,fill:'#172b42',stroke:'#98b1c6'}));
+      for(let i=0;i<9;i++)g.append(s('path',{d:'M'+(i%2?13:8)+' '+(6+3*i)+'h42',stroke:'#d5deeb','stroke-width':1.4}));
+      for(const [cx,cy] of [[17,10],[44,23],[30,15],[20,26],[49,8]])g.append(s('circle',{cx,cy,r:4,fill:'#4ac8ff',stroke:'#b6f0ff',opacity:0,'data-moisture':''}));
+    }
+    g.append(s('rect',{x:11,y:43,width:42,height:34,rx:2,fill:'#11609a',stroke:'#71c6de'}),
+      s('rect',{x:14,y:47,width:12,height:12,fill:'#429ffc'}),
+      s('circle',{cx:20,cy:53,r:4,fill:'#c6d6e5'}),
+      s('path',{d:'M17 53h6',stroke:'#263240'}),
+      s('rect',{x:31,y:48,width:16,height:9,fill:'#111827'}),
+      s('text',{x:32,y:66,'text-anchor':'middle',fill:'white','font-size':6},soil?'YL-69':'PLUJA'));
+    for(const {id,x} of pins)g.append(s('text',{x,y:74,'text-anchor':'middle',fill:'#fff','font-size':3.7},id),s('path',{d:'M'+x+' 77V84',stroke:'#dac290','stroke-width':2}));
+  }};
+}
 const COMPS={
+  'yl-69':gardenModule(true),
+  'rain':gardenModule(false),
   ...Object.fromEntries(DIP_PIN_COUNTS.map(count=>[`dip-${count}`,createDipPackage(count,count>=32)])),
   'dip-24-wide':createDipPackage(24,true),
   'dip-28-wide':createDipPackage(28,true),
@@ -2194,6 +2218,8 @@ function buildPalette(){
       {name:'ky038',icon:'🎤',label:'KY038 Micròfon'}
     ]],
     ['📡 IR i Proximitat',[
+      {name:'yl-69',icon:'🌱',label:'YL-69 Humitat del sòl'},
+      {name:'rain',icon:'🌧️',label:'Sensor de pluja'},
       {name:'hc-sr04',icon:'📡',label:'HC-SR04 Ultrasònic'},
       {name:'ky005',icon:'📡',label:'KY005 IR TX'},
       {name:'ky022',icon:'📡',label:'KY022 IR RX'},
@@ -3425,6 +3451,10 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
       <div id="codebox"><pre id="numbers" aria-hidden="true"></pre>
       <textarea id="sketch" aria-label="Codi Arduino" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
       <button type="button" id="advice" title="Ves a la línia" hidden></button>
+      <div id="garden-panel" hidden>
+        <label id="soil-row">Humitat del sòl <input id="soil" type="range" min="0" max="100" value="0"><output for="soil" id="soil-value"></output></label>
+        <label id="rain-row">Placa de pluja <input id="rain" type="range" min="0" max="100" value="0"><output for="rain" id="rain-value"></output></label>
+      </div>
       <div id="distance-panel" hidden>
         <label for="distance">Obstacle</label>
         <svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true">
@@ -3458,13 +3488,13 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=uno-20261216-9" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-16" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=uno-20261216-17" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-16"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-17"></script>
 
 </body>
 </html>
