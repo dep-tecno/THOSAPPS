@@ -368,6 +368,6 @@ const Experiments=(()=>{
     if(i===4)return arr(a.q,25,25,row=>arr(row,4,4,v=>num(v,-5000,5000)))&&arr(a.walls,0,23,v=>int(v,1,23))&&arr(a.path,0,25,v=>int(v,0,24))&&int(a.pos,0,24)&&int(a.turn,0,100)&&int(a.episodes,0,1e8)&&int(a.speed,1,80)&&int(a.goal,10,200)&&int(a.cost,-10,0)&&int(a.hit,-50,0)&&int(a.explore,0,100)&&int(a.score,-5000,200)&&str(a.message,300)&&arr(a.log,0,100,r=>int(r.score,-5000,200)&&typeof r.success==='boolean');
     return str(a.training,8000)&&str(a.prompt,160)&&str(a.text,10000)&&num(a.temp,.1,2)&&int(a.context,1,8);
   }
-  return {lessons,initial,stop,render,refresh,reset,step,run,paint,validate,help:()=>'<h3>Com funciona?</h3><p>'+extra[lab-2]+'</p>'+lessons[lab-2].map(([h,p])=>'<h3>'+h+'</h3><p>'+p+'</p>').join('')};
+  return {lessons,initial,stop,render,refresh,reset,step,run,paint,validate,fit,help:()=>'<h3>Com funciona?</h3><p>'+extra[lab-2]+'</p>'+lessons[lab-2].map(([h,p])=>'<h3>'+h+'</h3><p>'+p+'</p>').join('')};
 })();
 

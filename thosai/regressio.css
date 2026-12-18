@@ -1,0 +1,58 @@
+#rgHelp{margin-left:auto}
+#rgScene{display:flex;flex-direction:column;justify-content:center;gap:14px;min-width:0;flex:1}
+#rgScene>svg{display:block;width:100%;max-height:370px;overflow:visible}
+#rgScene .rgGraph{font:500 17px "Segoe UI",sans-serif}
+.rgLabel text{stroke:#132032;stroke-width:5;paint-order:stroke;stroke-linejoin:round}
+.rgWhy.rgUpdated div{animation:none}
+#rgScene>small,#rgScene>p{font-size:15px;color:#c2d1e4}
+#rgScene>h3{font-size:20px}
+#rgScene.rgInteractive svg{touch-action:none;cursor:crosshair;user-select:none}
+#rgScene [data-end]{cursor:ns-resize}
+.rgTrace{stroke-dasharray:600;stroke-dashoffset:0;animation:rgLine .85s ease-out both}
+.rgDelay{animation-delay:.45s}
+@keyframes rgLine{from{stroke-dashoffset:600}}
+.rgMetrics,.rgBins{display:flex;gap:9px}
+.rgMetric,.rgBins button{flex:1 1 0;min-width:0;border:1px solid #35485d;border-radius:12px;background:#121e2e;padding:12px;display:grid;align-content:center;gap:4px;text-align:center}
+.rgMetric small,.rgBins small{color:#c3d4e5;line-height:1.28;font-size:14px}
+.rgMetric strong,.rgBins b{color:var(--mint);font-size:clamp(17px,1.7vw,23px)}
+.rgMetric.warm strong{color:#ffc079}
+.rgMetric.warn strong{color:#ff9097}
+.rgTable{width:100%;border:1px solid #384e63;border-spacing:0;border-radius:12px;overflow:hidden;text-align:center;background:#132032;font-size:16px;line-height:1.3}
+.rgTable th,.rgTable td{padding:10px 6px}
+.rgTable th{color:#d7e5f7;background:#243348;font-weight:600}
+.rgTable td{border-top:1px solid #344558}
+.rgTable td:nth-child(2){color:#91d1ff}
+.rgTable td:last-child{color:#ffcd8b}
+.rgTags{display:flex;gap:7px;flex-wrap:wrap}
+.rgTags button,.rgBins button{flex:1 1 40%;white-space:normal;line-height:1.35;min-height:54px}
+.rgTags button{cursor:grab}
+.rgBins button{border:2px dashed #426d73}
+.rgBins button:hover{border-color:var(--mint)}
+.rgBins button b{font-size:16px}
+.rgBins small{display:block;margin-top:3px}
+#rgRetry:empty{display:none}
+#rgNote{font:inherit;width:100%;resize:vertical;min-height:85px}
+.regression .rgConclusion{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
+.regression .fruitTask{grid-template-columns:minmax(0,1fr)}
+.regression .fruitTask select{width:100%;min-width:0}
+.regression .fruitTask label{font-size:15px}
+.regression .fruitTask output{color:var(--mint);white-space:nowrap}
+.regression .fruitText>#rgNext{flex:none}
+.rgWhy{background:#122335;border:1px solid #35485d;border-radius:10px;padding:10px 14px;font-size:16px}
+.rgWhy summary{cursor:pointer;color:var(--mint);font-weight:600}
+.rgWhy div{padding-top:4px;animation:rgCalc .4s ease both;animation-delay:calc(.36s * var(--i))}
+.rgWhy b{color:#ffce85}
+@keyframes rgCalc{from{transform:translateY(-5px);opacity:0}}
+@media(max-width:780px){
+  #rgHelp{margin:0}
+  #rgScene{gap:9px}
+  #rgScene .rgGraph{font-size:19px}
+  .rgTable,.rgTags button,.rgBins button b,.rgWhy{font-size:14px}
+  .rgTable th,.rgTable td{padding:8px 3px}
+  .rgMetric,.rgBins button{padding:8px 4px}
+  .rgMetric strong{font-size:16px}
+  .rgMetric small,.rgBins small{font-size:12px;overflow-wrap:anywhere}
+  .rgMetrics,.rgBins{gap:5px}
+  .regression .boardTitle{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.rgTrace,.rgWhy div{animation:none}}

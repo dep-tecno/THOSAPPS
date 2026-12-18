@@ -2,7 +2,7 @@
 
 [Obre el laboratori](https://tecno-apps.cat/thosai/) · [Tecno-Apps](https://tecno-apps.cat/)
 
-Sis laboratoris en català per experimentar amb l’aprenentatge automàtic sense programar. Els tres primers s’obren en mode **Aprèn**. El mode **Experimenta** dels tres primers laboratoris i el mode **Bàsic** dels altres tres ofereixen en conjunt 26 passos amb preguntes i respostes raonades. El mode **Avançat** permet modificar més paràmetres.
+Sis laboratoris en català per experimentar amb l’aprenentatge automàtic sense programar. Els quatre primers s’obren en mode **Aprèn**. El mode **Experimenta** dels quatre primers laboratoris i el mode **Bàsic** dels altres dos ofereixen en conjunt 26 passos amb preguntes i respostes raonades. El mode **Avançat** permet modificar més paràmetres.
 
 ## Aprèn · Poma o pera?
 
@@ -40,9 +40,19 @@ Tria **Reconeixement d’imatges** o afegeix `#imatges` a l’adreça. Pots fer 
 
 MobileNet extreu 256 característiques per imatge. L’entrenament ajusta una capa nova i conserva els pesos de MobileNet. En reobrir un projecte, prem **Recupera el model** si vols tornar a fer prediccions. Consulta els [recursos i les llicències](vision/CREDITS.md).
 
+## Aprèn · Podem predir el futur?
+
+Tria **Predicció i regressió** o afegeix `#regressio` a l’adreça. Si divendres fa 12 °C, quanta energia necessitarà la calefacció de l’institut? Els 21 passos parteixen de mesures simulades. La il·lustració inicial mostra com varia la intensitat dels radiadors en un moment concret. La taula mostra l’energia consumida al llarg de cada dia.
+
+1. **Predir**. Compara dies freds i càlids. Fes una primera predicció i distingeix entre una categoria i una quantitat.
+2. **Dibuixar**. Col·loca les unitats als eixos i transforma cada fila en un punt. Pots fer servir els controls o tocar el gràfic.
+3. **Entrenar**. Arrossega els extrems de la teva recta. Observa els errors, intenta reduir-los i compara la teva recta amb la que minimitza l’error quadràtic mitjà. L’animació il·lustra rectes candidates. El simulador calcula directament els coeficients per mínims quadrats.
+4. **Comprovar**. Desplega **Per què?** per seguir el càlcul. Compara les prediccions amb una mesura reservada i prova què passa si fa molta més calor que durant l’entrenament.
+5. **Confiar-hi?** Canvia una lectura del sensor i compara tres models amb dades noves. Al repte final, escull un dels sis contextos, interpreta les dades, tria un model i escriu quan et refiaries de les seves prediccions.
+
 ## Quadern de pràctiques
 
-Obre **Quadern** o afegeix `#quadern` a l’adreça. Escriu un nom o àlies i, opcionalment, el grup. Hi ha 39 pràctiques en total. Els tres primers laboratoris comencen amb una targeta **Aprèn** i tots sis tenen sis experiments independents.
+Obre **Quadern** o afegeix `#quadern` a l’adreça. Escriu un nom o àlies i, opcionalment, el grup. Hi ha 40 pràctiques en total. Els quatre primers laboratoris comencen amb una targeta **Aprèn** i tots sis tenen sis experiments independents. Pots obrir un quadern anterior de 36 o 39 pràctiques i conservar els resultats i les notes.
 
 Prem **Aprèn** per seguir el recorregut guiat del laboratori. La targeta mostra quants passos has completat. Si has saltat un bloc, prem **Comprova** per trobar el primer pas pendent. Quan hagis completat tots els passos, el quadern marcarà la pràctica com a superada. El progrés del quadern és independent del que fas fora del quadern.
 
