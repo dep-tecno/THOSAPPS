@@ -427,6 +427,7 @@ function updateControls() {
   if (!playing) syncInputs();
   stopButton.disabled = !playing;
   runButton.disabled = stepButton.disabled = playing || !execution.length;
+  byId('guide-open').disabled = playing;
   byId('clear-program').disabled = playing;
   byId('load-project').disabled = playing;
   missionPicker.disabled = playing;
@@ -565,6 +566,59 @@ function showCurrent() {
   status(dynamic ? label : `Bloc ${cursor + 1} de ${execution.length} · ${label}`);
 }
 
+function mazeSevenHint() {
+  const [one, flag] = mission.route;
+  const near = ([x,y]) => Math.hypot(pose.x-x,pose.y-y) <= model.goalRadius;
+  if (pose.hitWall) {
+    if (pose.completed === 1 && pose.decision && Math.abs(pose.x-one[0]) > 3 * model.pixelsPerCm)
+      return 'Has topat després del gir. Fes el primer tram amb el bloc de cm i gira al centre de la fita 1.';
+    return 'Has topat amb un mur. Revisa amb «Pas a pas» on gires i quants graus gires.';
+  }
+  if (pose.completed === 0) {
+    if (near(flag)) return 'Has arribat a la bandera! Falta fer que el sensor decideixi el gir a la fita 1.';
+    if (!near(one)) return 'Primer avança fins al centre de la fita 1. Comprova «Obstacle» quan hi arribis.';
+  }
+  if (pose.completed === 1) {
+    if (pose.decision && near(flag)) return 'Ja ets a la bandera! Dins de «Si no», fes servir «Avança o recula en cm» amb l’opció «Avança».';
+    if (pose.decision) return 'El sensor ja ha vist el camí lliure. Dins de «Si no», ajusta els cm per arribar a la bandera.';
+    if (near(one)) return 'Ja has girat! Torna a mirar si hi ha mur. Repeteix la pregunta 2 cops des de la fita 1.';
+  }
+  return mission.tasks[pose.completed]?.hint ?? 'Acaba el programa amb el robot a la bandera.';
+}
+
+function basicHint() {
+  const check = mission.checks[pose.checks];
+  if (!check) return ({
+    'clap-race': 'Ja has esperat la picada. Ajusta la distància fins a la meta.',
+    'double-clap': 'El robot ha sentit les dues picades. Ara encén els dos LED.',
+    crossing: 'Atura els motors tan bon punt el sensor torni a veure el blanc.',
+    lighthouse: 'Al final han de quedar encesos els dos LED.',
+    'round-trip': 'Acaba el programa just quan tornis a la sortida.',
+    'rescue-signal': 'Acaba amb els dos LED apagats.'
+  })[mission.id] ?? mission.tip;
+  if (check.turn) return 'Volta ' + check.turn + ' de 3. ' + ({
+    ledOn:'Encén els dos LED dins de «Repeteix».',
+    beep:'Fes el bip amb els dos LED encesos.',
+    ledOff:'Apaga els dos LED després del bip.'
+  })[check.type];
+  if (check.type === 'distance') return check.option === 'forward'
+    ? 'Comença amb «Avança» de 30 cm. Tria el bloc que mesura en cm.'
+    : 'Després del bip, tria «Recula» de 30 cm.';
+  if (check.type === 'ledOn') return check.target === 'left' ? 'Encén el LED esquerre.' : 'Encén també el LED dret.';
+  if (check.type === 'waitLight') return check.option === 'left' ? 'Espera llum a l’esquerra.' : 'Ara espera llum a la dreta.';
+  return ({
+    waitClap:'Espera la picada de mans abans de sortir.',
+    waitDoubleClap:'Espera dues picades de mans amb tots dos LED apagats.',
+    waitBlack:'Activa «Moviment continu» endavant i espera el negre.',
+    waitWhite:'Continua avançant mentre esperes el blanc.',
+    stopDrive:'Quan detectis el blanc, afegeix «Atura els motors».',
+    waitButton:'Comença esperant que es premi el triangle ▲.',
+    beep:check.inRoundLoop ? 'Posa el bip dins de «Repeteix fins a prémer un botó» i tria ●.' : 'Fes el bip a la fita abans de recular.',
+    repeatUntilButton:'Fes que el bucle acabi quan es premi ●.',
+    endProgram:'Posa «Finalitza el programa» després del bucle.'
+  })[check.type] ?? mission.tip;
+}
+
 function start(singleStep) {
   if (!execution.length || playing) return;
   if (!current) reset();
@@ -682,15 +736,23 @@ function tick(time) {
       else if (mission?.cargo) status(model.deliveryHint(pose,mission,map));
       else if (mission?.id==='rover-dock' && pose.disc.roll>1e-6) status('Has desplaçat el rover. Escurça una mica el primer avanç.');
       else if (mission?.discGoal && map.id==='rover' && pose.completed>=mission.tasks.length && !model.delivered(pose,map)) status('El rover ha de quedar dins del taller verd.');
-      else if (mission?.checks) status(`Has completat ${pose.checks} de ${mission.checks.length} passos. Revisa l’ordre i l’estat final del robot.`);
+      else if (mission?.checks) status(basicHint());
+      else if (mission?.id === 'maze-smart') status(mazeSevenHint());
       else if (mission?.tasks) status(mission.tasks[pose.completed]?.hint ??
-        (mission.bothLeds ? 'Acaba a la segona balisa amb els dos LED encesos.' : 'Atura’t al centre de l’última fita.'));
+        (mission.bothLeds ? 'Acaba a l’última fita amb els dos LED encesos.' : 'Atura’t al centre de l’última fita.'));
       else if (mission?.level) status('Encara no ets a la bandera. Cada casella fa 20 cm.');
       else if (block.type === 'drive') status('Afegeix una espera després de «Moviment continu» perquè el robot tingui temps de moure’s.');
       else if (mission?.id === 'line-stop') status('Segueix la línia, atura’t davant la barrera i encén tots dos LED.');
-      else if (mission?.sensorFinish) status('Recull les tres mostres i acaba amb el sensor davant la roca.');
+      else if (mission?.sensorFinish) status((pose.samples ?? 0) < 3
+        ? 'Fes un bip al mineral ' + ((pose.samples ?? 0) + 1) + '.'
+        : 'Ja tens les tres mostres. Acaba amb «Avança fins a un obstacle».');
       else if (mission?.battery) status('Passa per les dues fites i acaba a la base.');
-      else if (mission?.avoidWalls && pose.hitWall) status('Has tocat un mur. Reinicia i prova un altre recorregut.');
+      else if (mission?.avoidWalls && pose.hitWall) status(({
+        'mars-crater':'Has tocat el cràter. Deixa més espai abans de girar.',
+        'rover-craters':'Has tocat un cràter. Separa’t una mica més de la vora.',
+        'coral-reef':'Has tocat un escull. Deixa més espai per a les rodes.',
+        'castle-courts':'Has topat amb un mur o has arribat al fossat. Revisa el pas pel pont.'
+      })[mission.id] ?? 'Has tocat un mur. Revisa on gires amb «Pas a pas».');
       else if (map.id==='castle' && mission) status('Atura’t dins del cercle de la bandera.');
       else if (mission?.requireSensor) status('Acaba dins la balisa amb «Avança fins a un obstacle».');
       else if (map.id==='rover' && mission) status('Atura’t dins del cercle de la bandera.');
@@ -698,13 +760,16 @@ function tick(time) {
       else if (map.id === 'maze' && mission?.route && model.routeProgress([...trail,pose],mission) === mission.route.length) {
         status(mission.bothLeds ? 'Acaba a la T amb tots dos LED encesos.' : 'Atura’t dins de l’última fita.');
       }
-      else if (mission?.route) status(`Has completat ${model.routeProgress(trail, mission)} de ${mission.route.length} fites. Continua provant!`);
+      else if (mission?.route) status(`Has completat ${model.routeProgress([...trail,pose], mission)} de ${mission.route.length} fites. ${mission.tip ?? mission.objective}`);
+      else if (mission?.tip) status(mission.tip);
       else status('Programa acabat.');
       return;
     }
     if (stepOnly) {
       halt();
-      const feedback = block.type === 'ifElse' ? (result.finished ? 'Sí → Aleshores' : 'No → Si no') : 'Pas completat';
+      const feedback = block.type === 'ifElse' && block.option === 'obstacle'
+        ? (result.finished ? 'Obstacle detectat → Aleshores' : 'Camí lliure → Si no')
+        : block.type === 'ifElse' ? (result.finished ? 'Sí → Aleshores' : 'No → Si no') : 'Pas completat';
       status(`${feedback}. Següent bloc · ${commands[current.block.type].label}`);
       return;
     }
@@ -806,7 +871,7 @@ function draw() {
   if (customView && mission) {
     const goals = factory ? ' · ' + customView.counter(pose,mission) : mission.route ? ' · ' + progress + '/' + mission.route.length : '';
     const battery = mission.battery ? (coral ? ' · O₂ ' : castle || factory || site || city || map.track || map.pitch ? ' · ⏳ ' : ' · 🔋 ') + Math.max(0,mission.battery-(pose.seconds||0)).toFixed(1) + ' s' : '';
-    const message = mission.objective + goals + battery + (mission.traffic ? pose.gates.length?' · 1/2 Amb cotxe':' · 2/2 Carrer lliure' : '');
+    const message = (goals + battery + (mission.traffic ? pose.gates.length?' · 1/2 Amb cotxe':' · 2/2 Carrer lliure' : '')).replace(/^ · /, '');
     if (byId('objective').textContent !== message) byId('objective').textContent = message;
   }
   const chase = byId('camera-view').getAttribute('aria-pressed') === 'true';
@@ -979,15 +1044,32 @@ function changeScene() {
   mission = generated?.mission ?? model.missionById(selectedScene);
   const mapId = mission?.map ?? selectedScene.slice(5);
   map = generated?.map ?? maps.find((item) => item.id === mapId) ?? maps[0];
-  const objective = byId('objective');
-  objective.hidden = !mission;
-  objective.textContent = mission?.objective ?? '';
+  renderBrief();
   const board = model.boardFor(map);
   const sceneName = `${board.label} · ${mission?.label ?? 'Mode lliure'}`;
   missionPicker.textContent = `▦ ${board.shortLabel ?? board.label} · ${mission?.shortLabel ?? mission?.label ?? 'Mode lliure'}`;
   missionPicker.title = `Tria un tauler i una missió. Actual: ${sceneName}`;
   missionPicker.setAttribute('aria-label', missionPicker.title);
   reset();
+}
+
+function renderBrief() {
+  byId('mission-brief').hidden = !mission;
+  byId('objective').textContent = '';
+  if (!mission) return;
+  byId('guide-open').hidden = !mission.tip;
+  byId('guide-title').textContent = mission.label;
+  byId('guide-tip').textContent = mission.tip ?? '';
+  byId('maze-readings').hidden = mission.id !== 'maze-smart';
+  const usesObstacle = mission.traffic || mission.tasks?.some(task => task.obstacle !== undefined);
+  byId('guide-branches').hidden = !usesObstacle || mission.id === 'maze-smart';
+  for (const id of ['mission-steps', 'guide-steps']) {
+    byId(id).replaceChildren(...(mission.instructions ?? [mission.objective]).map(text => {
+      const item = document.createElement('li');
+      item.textContent = text;
+      return item;
+    }));
+  }
 }
 
 function openPage(id) {
@@ -1192,10 +1274,15 @@ function showCatalogMissions() {
     title.textContent = choice.label;
     if (choice.budget) title.textContent += '  ' + stars(bestScore(choice.id));
     const description = document.createElement('span');
-    description.textContent = choice.objective;
-    if (choice.budget) description.textContent += '  ★★ Sense topar · ★★★ ' + choice.budget + (choice.budget === 1 ? ' bloc' : ' blocs o menys') +
-      (choice.battery && !['castle','coral','disk','tipping','spin','slapshot','pitching'].includes(board.id) ? ' · Bateria de '+choice.battery+' s' : '');
+    description.textContent = choice.instructions?.length > 1
+      ? choice.instructions.map((text,i) => (i+1) + '. ' + text).join('\n') : choice.objective;
     option.append(title, description);
+    if (choice.budget) {
+      const rating = document.createElement('span');
+      rating.className = 'rating';
+      rating.textContent = '★★ Sense topar · ★★★ ' + choice.budget + (choice.budget === 1 ? ' bloc' : ' blocs o menys');
+      option.append(rating);
+    }
     if (book && !choice.id.startsWith('free:')) {
       const page = book.pages[choice.id];
       const state = document.createElement('small');
@@ -1403,6 +1490,7 @@ editor.addEventListener('drop', (event) => {
 });
 
 buildCatalog();
+byId('guide-open').addEventListener('click', () => byId('mission-help').showModal());
 missionPicker.addEventListener('click', () => {
   catalogBoardId = model.boardFor(map).id;
   showCatalogMissions();
@@ -1498,7 +1586,7 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (event.key === 'Escape' && track.dataset.mode === 'expanded') setTrackMode(expandedFrom);
-  if (playing || event.defaultPrevented || event.altKey || results.open || missionCatalog.open || bookDialog.open || edisonDialog.open ||
+  if (playing || event.defaultPrevented || event.altKey || results.open || byId('mission-help').open || missionCatalog.open || bookDialog.open || edisonDialog.open ||
       event.target.isContentEditable || event.target.closest('input, textarea, select')) return;
   if (event.ctrlKey || event.metaKey) {
     const key = event.key.toLowerCase();

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>THOSROBOT · Tecno-Apps</title>
-  <link rel="stylesheet" href="app.css?v=20261214-6">
-  <script src="model.js?v=20261214-5" defer></script>
+  <link rel="stylesheet" href="app.css?v=guides-1">
+  <script src="model.js?v=guides-1" defer></script>
   <script src="assets/three.min.js" defer></script>
   <script src="edison-3d.js?v=20261213-3" defer></script>
   <script src="maze.js?v=20261213-8" defer></script>
@@ -35,7 +35,7 @@
   <script src="edison.js?v=20261213-6" defer></script>
   <script src="rewards.js?v=20261214-2" defer></script>
   <script src="diploma.js?v=20261214-1" defer></script>
-  <script src="app.js?v=20261214-11" defer></script>
+  <script src="app.js?v=guides-1" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -111,7 +111,11 @@
           <button type="button" id="hide-track">Plega</button>
         </div>
       </header>
-      <p id="objective"></p>
+      <div id="mission-brief" hidden>
+        <button id="guide-open" type="button" aria-haspopup="dialog" aria-controls="mission-help">Veure pista</button>
+        <ol id="mission-steps" aria-label="Passos de la missió"></ol>
+        <span id="objective"></span>
+      </div>
       <div class="viewport">
         <canvas id="canvas" width="640" height="440" aria-label="Mapa amb la posició del robot i el seu recorregut"></canvas>
         <div id="sensor-pad" role="group" aria-label="Sensors del robot virtual" hidden>
@@ -142,6 +146,67 @@
   <div id="drop-guide" aria-hidden="true" hidden>
     <span>Encaixa aquí</span>
   </div>
+  <dialog id="mission-help" aria-labelledby="guide-title">
+    <h2 id="guide-title"></h2>
+    <ol id="guide-steps"></ol>
+    <div id="guide-branches" hidden>
+      <p>Al bloc «Si», tria <strong>«Obstacle»</strong>. Què detecta el sensor?</p>
+      <div>
+        <p>Hi ha un obstacle<br>↓<br><b>Aleshores</b></p>
+        <p>El camí és lliure<br>↓<br><b>Si no</b></p>
+      </div>
+    </div>
+    <div id="maze-readings" hidden>
+      <section>
+        <h3>1 · Abans del gir</h3>
+        <svg viewBox="0 0 300 210" role="img" aria-label="El robot mira cap a la dreta de la pantalla i detecta un mur.">
+          <defs>
+            <g id="maze-corner">
+              <rect x="-44" width="300" height="210" rx="8" fill="#101d32"/>
+              <path d="M-44 42 H106 V210 M106 42 V0 M106 118 H256" fill="none" stroke="#284669" stroke-width="76"/>
+              <path d="M30 4 V80 M68 4 V80 M68 80 H144 M68 156 H144 M144 80 V156" stroke="#6981a0" stroke-dasharray="4 4"/>
+              <path d="M256 210 H-44 M-8 80 H68" stroke="#53f5ff" stroke-width="5"/>
+              <path d="M68 80 V210 M144 156 V210" stroke="#b49aff" stroke-width="6"/>
+              <rect x="144" y="2" width="10" height="80" rx="3" fill="#363762" stroke="#b49aff" stroke-width="3"/>
+              <path d="M149 8 V76" stroke="#e0d9fc" stroke-width="2" stroke-dasharray="7 6"/>
+              <circle cx="106" cy="42" r="25" fill="#142c4e" stroke="#ffe699" stroke-width="2" stroke-dasharray="4 3"/>
+              <path d="M98 202 V179" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+              <path d="M100 177 L123 184 L100 192Z" fill="#ffe17f"/>
+            </g>
+            <g id="maze-bot" stroke="#091426" stroke-width="2">
+              <rect x="-12" y="-17" width="24" height="34" rx="5" fill="#0c1523"/>
+              <rect x="-16" y="-12" width="32" height="24" rx="7" fill="#fa933e"/>
+              <path d="M-10 -7 H-5 M-10 0 H-5 M-10 7 H-5" stroke="#ffd19e" stroke-linecap="round"/>
+              <path d="M1 -6 L10 0 L1 6Z" fill="#182532"/>
+              <path d="M15 -7 V-4 M15 4 V7" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+            </g>
+          </defs>
+          <g transform="translate(44 0)">
+          <use href="#maze-corner"/>
+          <path d="M122 39 L142 28 V56 L122 45Z" fill="#ffae6a" opacity=".45"/>
+          <path d="M121 42 H139 M133 36 L139 42 L133 48" stroke="#ffca94" stroke-width="3" fill="none"/>
+          <use href="#maze-bot" transform="translate(106 42)"/>
+          </g>
+        </svg>
+        <p>Hi ha un mur.<br><b>Aleshores</b> → Gira a la dreta.</p>
+      </section>
+      <section>
+        <h3>2 · Després del gir</h3>
+        <svg viewBox="0 0 300 210" role="img" aria-label="Des del mateix punt, el robot mira cap avall. El camí fins a la bandera és lliure.">
+          <g transform="translate(44 0)">
+          <use href="#maze-corner"/>
+          <path d="M103 58 L80 160 H132 L109 58Z" fill="#42e8ba" opacity=".28"/>
+          <path d="M106 62 V156 M96 146 L106 156 L116 146" stroke="#8affce" stroke-width="5" fill="none"/>
+          <use href="#maze-bot" transform="translate(106 42) rotate(90)"/>
+          </g>
+        </svg>
+        <p>El camí és lliure.<br><b>Si no</b> → Avança en cm fins a la bandera.</p>
+      </section>
+    </div>
+    <p id="guide-tip"></p>
+    <form method="dialog"><button type="submit" autofocus>Torna als blocs</button></form>
+  </dialog>
+
   <dialog id="results" aria-labelledby="result-title" aria-describedby="result-feedback">
     <button id="result-close" aria-label="Tanca i mira el recorregut" title="Mira el recorregut">×</button>
     <h2 id="result-title">Missió superada!</h2>

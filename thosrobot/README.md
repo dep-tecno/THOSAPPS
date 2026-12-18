@@ -101,6 +101,8 @@ La pista s’obre acoblada a la dreta, en vista superior, amb el rastre activat.
 
 ## Catàleg de missions
 
+Les 100 missions tenen passos numerats i una pista pròpia. Prem **Veure pista** al costat de l’enunciat per consultar-la i **Torna als blocs** per continuar. Als reptes amb «Si» i «Obstacle», els colors indiquen quina part del bloc s’executa. A la missió 7 del Laberint de pedra, dos dibuixos mostren què detecta el robot abans i després del gir.
+
 El selector mostra els 12 **Playgrounds** en una graella de tres columnes i quatre files. La primera targeta, **Pista bàsica**, reuneix cinc activitats de recorregut, cinc d’interacció i dos reptes de síntesi. Les variants oberta, amb línia, de seguiment, amb obstacle i amb línia i obstacle s’activen segons la missió.
 
 | Pràctica | Missions bàsiques |
