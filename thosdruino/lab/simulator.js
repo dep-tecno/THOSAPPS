@@ -1,4 +1,5 @@
-import {attachDHT} from './dht.js?v=uno-20261216-15';
+import {attachSonar} from './distance.js?v=uno-20261216-16';
+import {attachDHT} from './dht.js?v=uno-20261216-16';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
@@ -48,6 +49,7 @@ onmessage=({data})=>{
     period=Math.min(interval,400000);
     previous=cpu.cycles;
   });
+  const sonar=data.sonar?attachSonar(cpu,high,PinState):null;
   const dht=data.dht?attachDHT(cpu,high,PinState):null;
   const inputs=data.inputs||[];
   let motionUntil=0;
@@ -87,7 +89,7 @@ onmessage=({data})=>{
       shown=line;
       lastInput=cpu.cycles;
       lastBaud=baud;
-      postMessage({reading:dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid,levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
+      postMessage({reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid,levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
     }
   }
   function resume() {
@@ -118,6 +120,7 @@ onmessage=({data})=>{
     timer=setTimeout(tick,mode==='step'?0:Math.max(0,cpu.cycles/16000-(performance.now()-start)));
   }
   onmessage=({data})=>{
+    if(data.distance!==undefined){sonar?.set(data.distance);return}
     if(data.climate){dht?.set(data.climate);return}
     if(data.volts!==undefined){
       position=data.position;

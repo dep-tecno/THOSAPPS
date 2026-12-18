@@ -128,7 +128,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-15">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-16">
 </head>
 <body>
 
@@ -3425,6 +3425,17 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
       <div id="codebox"><pre id="numbers" aria-hidden="true"></pre>
       <textarea id="sketch" aria-label="Codi Arduino" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
       <button type="button" id="advice" title="Ves a la línia" hidden></button>
+      <div id="distance-panel" hidden>
+        <label for="distance">Obstacle</label>
+        <svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true">
+          <rect x="1" y="1" width="13" height="20" rx="3" fill="#28759c"/>
+          <g fill="#20354b" stroke="#ccdae8" stroke-width="2"><circle cx="8" cy="6" r="3"/><circle cx="8" cy="16" r="3"/></g>
+          <path d="M17 7Q21 11 17 15M21 4Q28 11 21 18" fill="none" stroke="#70d3fd" stroke-width="2"/>
+        </svg>
+        <input id="distance" type="range" min="2" max="400" value="80" aria-label="Distància en centímetres">
+        <input id="cm" type="number" min="2" max="400" value="80" aria-label="Distància exacta en centímetres"> cm
+        <button id="remove-object" type="button">Retira l’obstacle</button>
+      </div>
       <div id="weather-panel" hidden>
         <label>Temperatura <input id="temp" type="range" min="0" max="50" value="22"><output for="temp" id="temp-value"></output></label>
         <label>Humitat <input id="rh" type="range" min="20" max="90" value="50"><output for="rh" id="rh-value"></output></label>
@@ -3447,13 +3458,13 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=uno-20261216-9" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-15" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=uno-20261216-16" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-15"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-16"></script>
 
 </body>
 </html>

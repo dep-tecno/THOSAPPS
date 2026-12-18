@@ -1,18 +1,18 @@
-import {firstSerial,serialLessons} from './serial-lessons.js?v=uno-20261216-15';
-import {firstButton,switches} from './buttons.js?v=uno-20261216-15';
-import {firstSound} from './music.js?v=uno-20261216-15';
-import {catalog} from './catalog.js?v=uno-20261216-15';
-import {sensorAt,firstWeather,firstAnalog,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=uno-20261216-15';
+import {firstSerial,serialLessons} from './serial-lessons.js?v=uno-20261216-16';
+import {firstButton,switches} from './buttons.js?v=uno-20261216-16';
+import {firstSound} from './music.js?v=uno-20261216-16';
+import {catalog} from './catalog.js?v=uno-20261216-16';
+import {sensorAt,firstDistance,firstWeather,firstAnalog,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=uno-20261216-16';
 const $=id=>document.getElementById(id);
 const sessionKey='THOSDRUINO-QUADERN';
-import {prepare} from './circuit.js?v=uno-20261216-15';
+import {prepare} from './circuit.js?v=uno-20261216-16';
 const empty=()=>({boards:[],components:[],texts:[],wires:[]});
 function validate(book) {
   const check=ok=>{if(!ok) throw Error('Format de quadern no vàlid.')};
   const size=book?.parts?.length;
   const index=i=>Number.isInteger(i)&&i>=0&&i<size;
   check(book?.format===sessionKey && book.version===1 && typeof book.owner==='string' &&
-    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,firstMotion,firstAnalog,firstWeather,$('stage').length].includes(size) &&
+    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,firstMotion,firstAnalog,firstWeather,firstDistance,$('stage').length].includes(size) &&
     index(book.current) && Array.isArray(book.passed) && book.passed.every(index) &&
     new Set(book.passed).size===book.passed.length);
   for(const entry of book.parts) {
@@ -126,7 +126,7 @@ export function notebook({loadPart,open,stop,restorePanels}) {
     Array.from(stage.options).forEach((option,j)=>option.hidden=familyOf(j)!==familyOf(i));
     const sensor=sensorAt(i);
     const serial=task?.serial??serialLessons[i-firstSerial];
-    if(initial || serial || previous>=firstSerial || lesson || state.components.some(c=>c.type==="button") || double!==(state.components.length===2) || sound!==(state.components[0]?.type==='buzzer')) {
+    if(initial || sensor || serial || previous>=firstSerial || lesson || state.components.some(c=>c.type==="button") || double!==(state.components.length===2) || sound!==(state.components[0]?.type==='buzzer')) {
       restore(empty());
       prepare(sensor?'R':serial?(serial.led?'R':''):'RYG',true,true,double,sound,lesson,sensor);
     }

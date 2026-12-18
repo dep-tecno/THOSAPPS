@@ -239,3 +239,16 @@ body #lab.code-large[open] #code-panel {width:100%}
 #lab #weather-panel input {min-width:55px;width:80px;padding:0;flex:1;accent-color:#6dcfff}
 #lab #weather-panel #temp {accent-color:#ffab69}
 #weather-panel output {min-width:38px;white-space:nowrap;color:white}
+
+#distance-panel:not([hidden]) {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px}
+#lab #distance {flex:1;min-width:80px;width:100px;accent-color:#6dcfff;padding:0;cursor:pointer}
+#lab #distance:disabled {opacity:.35}
+#lab #cm {width:56px;padding:4px;background:#0a1828;color:#74efbd;border:1px solid #496381;border-radius:5px}
+#lab #remove-object {font-size:12px;padding:5px 8px}
+
+#lab #distance {appearance:none;height:20px;background:transparent;border:0}
+#lab #distance::-webkit-slider-runnable-track {height:4px;border-radius:4px;background:linear-gradient(to right,#6dcfff var(--extent),#435975 var(--extent))}
+#lab #distance::-webkit-slider-thumb {appearance:none;width:12px;height:22px;border-radius:3px;margin-top:-9px;background:repeating-linear-gradient(135deg,#ffcc70 0 4px,#985626 4px 7px);border:1px solid #ffe4a8}
+#lab #distance:disabled::-webkit-slider-thumb {visibility:hidden}
+#lab #distance::-moz-range-track {height:4px;background:#435975}
+#lab #distance::-moz-range-thumb {background:#ffcc70;width:12px;height:20px}

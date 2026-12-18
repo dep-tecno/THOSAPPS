@@ -45,7 +45,7 @@ const assert=require('node:assert/strict');
  assert.equal(await p.locator('#catalog .passed').count(),0);
  await click('stop');
  for(let i=53;i<59;i++){
-   await p.selectOption('#stage',{index:i});
+   if(i!==53)await p.selectOption('#stage',{index:i});
    await start(await p.textContent('#sample'));
    for(const pair of checks[i-53])await adjust(pair);
    await status('superada');
@@ -55,7 +55,7 @@ const assert=require('node:assert/strict');
  await click('next-part');
  assert.equal(await p.inputValue('#sketch'),'');
  assert.equal(await p.textContent('#sample'),'');
- assert.equal(await p.textContent('#total'),'6 de 47 parts superades');
+ assert.equal(await p.textContent('#total'),'6 de 53 parts superades');
  assert.deepEqual(errors,[]);
  }catch(e){
  console.log(errors,await p.evaluate(()=>['errors','serial-status','serial-log','virtual'].map(id=>document.getElementById(id)?.textContent.slice(0,160))));

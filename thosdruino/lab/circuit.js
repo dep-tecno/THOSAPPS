@@ -4,7 +4,7 @@ export function uno() {
 }
 
 // Collapse ideal conductors, keeping resistors as distinct edges.
-export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[]) {
+export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[]) {
   const nets=new Map();
   function root(key) {
     if (!nets.has(key)) return key;
@@ -41,6 +41,8 @@ export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[]) {
   }
   const result=[];
   for(const c of state.components) {
+    if(c.type==='hc-sr04' && single(pin(c,'G'))==='GND' && single(pin(c,'V'))==='5V' &&
+       single(pin(c,'T'))==='D8' && single(pin(c,'E'))==='D9')sonars.push(c);
     if(c.type==='dht11' && single(pin(c,'G'))==='GND' && single(pin(c,'V'))==='5V' && single(pin(c,'D'))==='D8')
       climate.push(c);
     if(c.type==='pot' && single(pin(c,'G'))==='GND' && single(pin(c,'V'))==='5V' && single(pin(c,'W'))==='A0')
@@ -105,7 +107,18 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       state.components.push(part);
     };
     link('GND','U21_4','#111827');
-    if(sensor.dht){
+    if(sensor.sonar){
+      const id=state.compId++;
+      state.components.push({id,type:'hc-sr04',x:7,y:9});
+      for(const [pin,col,color] of [['V',1,'#e85648'],['T',3,'#0284c7'],['E',7,'#9333ea'],['G',9,'#111827']]){
+        state.wires.push({id:state.wireId++,from:{kind:'comp',id,pin},to:{kind:'board',id:proto.id,pin:'U'+col+'_0'},points:[],color});
+      }
+      link('5V','U1_4','#e85648',[{x:66,y:470},{x:-6,y:470},{x:-6,y:190}]);
+      link('D8','U3_4','#0284c7',[{x:58,y:221}]);
+      link('~D9','U7_4','#9333ea',[{x:90,y:201}]);
+      state.wires.push({id:state.wireId++,from:{kind:'board',id:proto.id,pin:'U9_2'},to:{kind:'board',id:proto.id,pin:'U21_2'},points:[],color:'#111827'});
+      if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
+    }else if(sensor.dht){
       mount('dht11',[6,7,8]);
       link('5V','U6_4','#e85648',[{x:66,y:470},{x:-6,y:470},{x:-6,y:190}]);
       link('D8','U7_4','#0284c7',[{x:90,y:206}]);

@@ -99,7 +99,7 @@ const assert=require('node:assert/strict');
  saved.parts.length=11;saved.current=10;saved.passed=[0,5,10];
  await p.setInputFiles('#book-file',{name:'old.thosdruino',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))});
  await p.waitForSelector('#button-card');
- assert.equal(await p.textContent('#total'),'3 de 47 parts superades');
+ assert.equal(await p.textContent('#total'),'3 de 53 parts superades');
  assert.deepEqual(errors,[]);
  console.log('Independent A/B sketches and 11-part migration OK');
  }catch(e){

@@ -114,7 +114,7 @@ Referències de disseny consultades · [Arduino Web](https://github.com/Shubin12
 
 Cada targeta activa acaba amb dos reptes. Per obrir-los cal superar totes les parts de la targeta, incloses les dues variants de cada activitat del polsador. Es poden resoldre en qualsevol ordre. El circuit està muntat i l’editor comença totalment buit. Cal escriure també `setup()` i `loop()`. No hi ha exemple per copiar. La simulació comprova el comportament del programa i admet solucions diferents.
 
-El quadern compta per separat les 47 parts guiades i els 14 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
+El quadern compta per separat les 53 parts guiades i els 16 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
 
 ## LABS II · Polsació i moviment
 
@@ -135,3 +135,9 @@ El muntatge utilitza el mòdul DHT11 de tres pins. Comproveu la serigrafia del m
 THOSDRUINO inclou la capçalera pròpia `"THOSDHT.h"` al compilador local. `THOSDHT sensor(8);` selecciona D8. Espereu dos segons abans de cada `sensor.llegir()`. Si retorna cert, `sensor.temperatura()` i `sensor.humitat()` donen la part entera de cada mesura. Si no hi ha resposta o la suma de comprovació falla, la lectura retorna fals. El monitor funciona a 9600 bauds.
 
 Els controls sota el codi modifiquen la pròxima lectura virtual. El model genera la resposta digital de 40 bits a D8 segons el [manual del DHT11](https://media.digikey.com/pdf/Data%20Sheets/Adafruit%20PDFs/DHT11_ProdManual.pdf). No modelitza la inèrcia tèrmica ni els errors de calibratge. Els reptes comproven les lectures, els missatges i l’estat del LED als llindars indicats. La gestió d’errors del programa de l’alumne s’ha de revisar a part.
+
+## LABS II · Distància
+
+El sensor HC-SR04 utilitza VCC a 5 V, GND, TRIG a D8 i ECHO a D9. El semàfor utilitza el vermell a D2 i el brunzidor passiu va a D3. Els exemples mostren les lectures al monitor a 9600 bauds. El control sota el codi permet moure l’obstacle entre 2 i 400 cm o escriure’n la distància. Amb «Retira l’obstacle», el programa ha de gestionar el temps d’espera sense eco.
+
+Seguint la [fitxa tècnica del sensor](https://cdn.sparkfun.com/assets/6/7/a/d/1/Ultrasonic_Ranging_Module_HC-SR04-R__SEN-28798.pdf), el model respon a un impuls de 10 µs o més, amb 58 µs d’eco per centímetre i un interval mínim de 60 ms entre mesures acceptades. Els exemples utilitzen `pulseInLong` amb un límit de 30 ms i deixen 200 ms entre lectures. El model és ideal i no té en compte la inclinació, el material de l’objecte ni la temperatura.

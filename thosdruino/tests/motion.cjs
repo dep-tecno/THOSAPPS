@@ -49,7 +49,7 @@ const assert=require('node:assert/strict');
    await p.waitForFunction(()=>document.querySelector('#press-controls [data-bit="1"]').textContent==='HIGH');
  };
  for(let i=37;i<43;i++){
-   await p.selectOption('#stage',{index:i});
+   if(i!==37)await p.selectOption('#stage',{index:i});
    const sample=await p.textContent('#sample');
    await start(sample);
    if(i<40){await press();if(i===39)await press()}
@@ -61,7 +61,7 @@ const assert=require('node:assert/strict');
  await click('next-part');
  assert.equal(await p.inputValue('#sketch'),'');
  assert.equal(await p.textContent('#sample'),'');
- assert.equal(await p.textContent('#total'),'6 de 47 parts superades');
+ assert.equal(await p.textContent('#total'),'6 de 53 parts superades');
  assert.deepEqual(errors,[]);
  }catch(e){
  console.log(errors,await p.evaluate(()=>['errors','serial-status','serial-log','virtual'].map(id=>document.getElementById(id)?.textContent.slice(0,160))));

@@ -1,6 +1,6 @@
-import {motion,finals} from './motion.js?v=uno-20261216-15';
-import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-15';
-import {switches} from './buttons.js?v=uno-20261216-15';
+import {motion,finals} from './motion.js?v=uno-20261216-16';
+import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-16';
+import {switches} from './buttons.js?v=uno-20261216-16';
 
 // Append new entries so the indices in saved notebooks remain stable.
 export const firstChallenge=firstSerial+serialLessons.length;
@@ -31,15 +31,35 @@ export const challenges=[
     serial:{led:true,end:'lf',commands:['llum','fosc'],reply:['ON','OFF']}}
 ];
 export const firstMotion=firstChallenge+challenges.length;
-import {analog,lightFinals} from './analog.js?v=uno-20261216-15';
+import {analog,lightFinals} from './analog.js?v=uno-20261216-16';
 export const firstAnalog=firstMotion+motion.length+finals.length;
-import {weather,weatherFinals} from './weather.js?v=uno-20261216-15';
+import {weather,weatherFinals} from './weather.js?v=uno-20261216-16';
 export const firstWeather=firstAnalog+analog.length+lightFinals.length;
-export const guidedCount=firstChallenge+motion.length+analog.length+weather.length;
-export const challengeAt=i=>i>=firstWeather?weatherFinals[i-firstWeather-weather.length]:i>=firstAnalog?lightFinals[i-firstAnalog-analog.length]:i>=firstMotion?finals[i-firstMotion-motion.length]:challenges[i-firstChallenge];
-export const sensorAt=i=>weather[i-firstWeather]??analog[i-firstAnalog]??motion[i-firstMotion]??challengeAt(i)?.sensor;
-export const familyOf=i=>i>=firstWeather?6:i>=firstAnalog?5:i>=firstMotion?4:challengeAt(i)?.group??guidedFamily(i);
-export const partsOf=group=>group===6?weather.map((_,i)=>firstWeather+i):group===5?analog.map((_,i)=>firstAnalog+i):group===4?motion.map((_,i)=>firstMotion+i):Array.from({length:firstChallenge},(_,i)=>i).filter(i=>guidedFamily(i)===group);
+import {distances,distanceFinals} from './distance.js?v=uno-20261216-16';
+export const firstDistance=firstWeather+weather.length+weatherFinals.length;
+// Append each new card after the last two challenges to preserve notebook IDs.
+const cards=[
+  {start:firstMotion,parts:motion,tasks:finals},
+  {start:firstAnalog,parts:analog,tasks:lightFinals},
+  {start:firstWeather,parts:weather,tasks:weatherFinals},
+  {start:firstDistance,parts:distances,tasks:distanceFinals}
+];
+const cardAt=i=>cards.findLast(card=>i>=card.start);
+export const guidedCount=cards.reduce((total,card)=>total+card.parts.length,firstChallenge);
+export function challengeAt(i){
+  const card=cardAt(i);
+  return card?card.tasks[i-card.start-card.parts.length]:challenges[i-firstChallenge];
+}
+export function sensorAt(i){
+  const card=cardAt(i);
+  return card?.parts[i-card.start]??challengeAt(i)?.sensor;
+}
+export const familyOf=i=>cardAt(i)?.tasks[0].group??challengeAt(i)?.group??guidedFamily(i);
+export function partsOf(group){
+  const card=cards.find(c=>c.tasks[0].group===group);
+  return card?card.parts.map((_,i)=>card.start+i):
+    Array.from({length:firstChallenge},(_,i)=>i).filter(i=>guidedFamily(i)===group);
+}
 export function unlocked(i,passed){
   const task=challengeAt(i);
   return !task || partsOf(task.group).every(j=>passed.includes(j));
