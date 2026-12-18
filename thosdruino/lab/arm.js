@@ -1,4 +1,4 @@
-import {checkServo} from './servo.js?v=uno-20261216-29';
+import {checkServo} from './servo.js?v=uno-20261216-30';
 
 const lessons=[
   ['On comença la llista?', 'Desa 45°, 75° i 135° en una llista anomenada angles. Demana angles[1]. Com que els índexs comencen a 0, el braç anirà a la segona posició.', 'Canvia l’índex 1 per 0 i després per 2. Quin angle obtens en cada cas?'],

@@ -242,6 +242,10 @@ body #lab.code-large[open] #code-panel {width:100%}
 #lab #weather-panel #temp {accent-color:#ffab69}
 #weather-panel output {min-width:38px;white-space:nowrap;color:white}
 
+#irrigation-scene:not([hidden]) {background:#10273a;border-radius:8px;padding:3px}
+#irrigation-scene svg {display:block;width:100%;height:clamp(78px,13vh,106px)}
+#lab #dry-soil {color:#ffd69a;border-color:#956938;background:#49341f;padding:5px 8px;font-size:12px}
+#lab #dry-soil[hidden] {display:none}
 #box-scene:not([hidden]) {background:#10273a;border-radius:8px;padding:3px}
 #box-scene svg {display:block;width:100%;height:clamp(72px,12vh,102px)}
 #arm-scene:not([hidden]) {display:flex;align-items:center;justify-content:space-evenly;gap:6px;border-radius:8px;background:#10273a;padding:5px;font-size:12px}

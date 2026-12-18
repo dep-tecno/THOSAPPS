@@ -1,6 +1,6 @@
-import {motion,finals} from './motion.js?v=uno-20261216-29';
-import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-29';
-import {switches} from './buttons.js?v=uno-20261216-29';
+import {motion,finals} from './motion.js?v=uno-20261216-30';
+import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-30';
+import {switches} from './buttons.js?v=uno-20261216-30';
 
 // Append new entries so the indices in saved notebooks remain stable.
 export const firstChallenge=firstSerial+serialLessons.length;
@@ -31,39 +31,41 @@ export const challenges=[
     serial:{led:true,end:'lf',commands:['llum','fosc'],reply:['ON','OFF']}}
 ];
 export const firstMotion=firstChallenge+challenges.length;
-import {analog,lightFinals} from './analog.js?v=uno-20261216-29';
+import {analog,lightFinals} from './analog.js?v=uno-20261216-30';
 export const firstAnalog=firstMotion+motion.length+finals.length;
-import {weather,weatherFinals} from './weather.js?v=uno-20261216-29';
+import {weather,weatherFinals} from './weather.js?v=uno-20261216-30';
 export const firstWeather=firstAnalog+analog.length+lightFinals.length;
-import {distances,distanceFinals} from './distance.js?v=uno-20261216-29';
+import {distances,distanceFinals} from './distance.js?v=uno-20261216-30';
 export const firstDistance=firstWeather+weather.length+weatherFinals.length;
 // Append each new card after the last two challenges to preserve notebook IDs.
-import {garden,gardenFinals} from './garden.js?v=uno-20261216-29';
+import {garden,gardenFinals} from './garden.js?v=uno-20261216-30';
 export const firstGarden=firstDistance+distances.length+distanceFinals.length;
-import {sounds,soundFinals} from './mic-lessons.js?v=uno-20261216-29';
+import {sounds,soundFinals} from './mic-lessons.js?v=uno-20261216-30';
 export const firstMic=firstGarden+garden.length+gardenFinals.length;
-import {balance,balanceFinals} from './balance.js?v=uno-20261216-29';
+import {balance,balanceFinals} from './balance.js?v=uno-20261216-30';
 export const firstBalance=firstMic+sounds.length+soundFinals.length;
-import {infrared,infraredFinals} from './infrared.js?v=uno-20261216-29';
+import {infrared,infraredFinals} from './infrared.js?v=uno-20261216-30';
 export const firstInfrared=firstBalance+balance.length+balanceFinals.length;
-import {environment,environmentFinals} from './environment.js?v=uno-20261216-29';
+import {environment,environmentFinals} from './environment.js?v=uno-20261216-30';
 export const firstEnvironment=firstInfrared+infrared.length+infraredFinals.length;
-import {servoParts,servoFinals} from './servo.js?v=uno-20261216-29';
+import {servoParts,servoFinals} from './servo.js?v=uno-20261216-30';
 export const firstServo=firstEnvironment+environment.length+environmentFinals.length;
-import {motorParts,motorFinals} from './motor.js?v=uno-20261216-29';
+import {motorParts,motorFinals} from './motor.js?v=uno-20261216-30';
 export const firstMotor=firstServo+servoParts.length+servoFinals.length;
-import {parkingParts,parkingFinals} from './parking.js?v=uno-20261216-29';
+import {parkingParts,parkingFinals} from './parking.js?v=uno-20261216-30';
 export const firstParking=firstMotor+motorParts.length+motorFinals.length;
-import {awningParts,awningFinals} from './awning.js?v=uno-20261216-29';
+import {awningParts,awningFinals} from './awning.js?v=uno-20261216-30';
 export const firstAwning=firstParking+parkingParts.length+parkingFinals.length;
-import {doorParts,doorFinals} from './door.js?v=uno-20261216-29';
+import {doorParts,doorFinals} from './door.js?v=uno-20261216-30';
 export const firstDoor=firstAwning+awningParts.length+awningFinals.length;
-import {scanParts,scanFinals} from './scan.js?v=uno-20261216-29';
+import {scanParts,scanFinals} from './scan.js?v=uno-20261216-30';
 export const firstScan=firstDoor+doorParts.length+doorFinals.length;
-import {armParts,armFinals} from './arm.js?v=uno-20261216-29';
+import {armParts,armFinals} from './arm.js?v=uno-20261216-30';
 export const firstArm=firstScan+scanParts.length+scanFinals.length;
-import {boxParts,boxFinals} from './box.js?v=uno-20261216-29';
+import {boxParts,boxFinals} from './box.js?v=uno-20261216-30';
 export const firstBox=firstArm+armParts.length+armFinals.length;
+import {irrigationParts,irrigationFinals} from './irrigation.js?v=uno-20261216-30';
+export const firstIrrigation=firstBox+boxParts.length+boxFinals.length;
 const cards=[
   {start:firstMotion,parts:motion,tasks:finals},
   {start:firstAnalog,parts:analog,tasks:lightFinals},
@@ -81,7 +83,8 @@ const cards=[
   {start:firstDoor,parts:doorParts,tasks:doorFinals},
   {start:firstScan,parts:scanParts,tasks:scanFinals},
   {start:firstArm,parts:armParts,tasks:armFinals},
-  {start:firstBox,parts:boxParts,tasks:boxFinals}
+  {start:firstBox,parts:boxParts,tasks:boxFinals},
+  {start:firstIrrigation,parts:irrigationParts,tasks:irrigationFinals}
 ];
 const cardAt=i=>cards.findLast(card=>i>=card.start);
 export const guidedCount=cards.reduce((total,card)=>total+card.parts.length,firstChallenge);

@@ -130,7 +130,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-29">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-30">
 </head>
 <body>
 
@@ -3513,7 +3513,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
     </form>
     <div id="active" hidden>
       <strong id="identity"></strong>
-      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="131" aria-label="Parts superades"></progress>
+      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="137" aria-label="Parts superades"></progress>
       <button id="resume">Última activitat superada →</button>
     </div>
     <div id="families" hidden>
@@ -3578,6 +3578,37 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
           <input id="gas-value" type="number" min="0" max="1023" value="200" aria-label="Valor d’A0" title="Escriu un valor de 0 a 1023 i prem Retorn">
         </div>
         <button id="flame" type="button" aria-pressed="false">KY-026 · Activa el senyal</button>
+      </div>
+      <div id="irrigation-scene" hidden>
+        <svg viewBox="0 0 372 102" role="img" aria-label="Test amb sonda, humitat del sòl i objectiu al 60 %">
+          <rect x="11" y="90" width="145" height="4" rx="2" fill="#46617a"/>
+          <path d="M25 51H142L131 90H36Z" fill="#cd7653" stroke="#f0a887" stroke-width="2"/>
+          <path d="M34 54H133L125 84H42Z" fill="#a1764e"/>
+          <path id="irrigation-soil" d="M34 54H133L125 84H42Z" fill="#3b241d"/>
+          <rect x="19" y="47" width="129" height="10" rx="3" fill="#e99a68"/>
+          <path d="M70 46V19M70 35Q57 30 55 21M70 38Q82 35 85 26" stroke="#78c887" stroke-width="3" fill="none"/>
+          <path d="M64 31Q43 34 39 15Q62 12 64 31M70 23Q59 7 76 4Q86 16 70 23" fill="#7be69e"/>
+          <path d="M75 36Q77 17 96 20Q93 39 75 36" fill="#48bea1"/>
+          <path d="M70 57V76M70 65L56 73M70 69L82 81M64 69L64 78" stroke="#f8cc8d" fill="none" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M34 40V75M42 40V75" stroke="#d4dfe8" stroke-width="3"/>
+          <rect x="29" y="32" width="18" height="12" rx="3" fill="#299c96"/>
+          <g id="irrigation-pipe">
+            <path d="M172 17H120Q110 17 110 27V30" stroke="#7eaac1" stroke-width="9" fill="none"/>
+            <rect x="102" y="24" width="16" height="7" rx="2" fill="#bad5ea"/>
+            <circle cx="142" cy="17" r="11" fill="#243f58" stroke="#97b1c2" stroke-width="2"/>
+            <rect id="irrigation-lever" x="129" y="14" width="26" height="6" rx="2" fill="#ffbf52"/>
+            <path id="irrigation-stream" d="M110 32V47" stroke="#54ddff" stroke-width="5" stroke-dasharray="6 4"/>
+          </g>
+          <g font-family="system-ui,sans-serif" fill="#cfe2ee" font-weight="600">
+            <text x="188" y="22" font-size="13">Humitat del sòl</text>
+            <text id="irrigation-percent" x="357" y="23" text-anchor="end" fill="#7befd3" font-size="18"></text>
+            <rect x="188" y="33" width="168" height="10" rx="5" fill="#36536a"/>
+            <rect id="irrigation-level" x="188" y="33" width="0" height="10" rx="5" fill="#5edabb"/>
+            <path d="M289 29V48" stroke="#ffcb78" stroke-width="2"/>
+            <text x="289" y="62" text-anchor="middle" fill="#ffd18a" font-size="12">Objectiu 60 %</text>
+            <text id="irrigation-flow" x="188" y="88" font-size="13"></text>
+          </g>
+        </svg>
       </div>
       <div id="box-scene" hidden>
         <svg viewBox="0 0 360 96" role="img" aria-label="Roda de quatre xifres, última lectura del monitor i pestell de la caixa">
@@ -3727,6 +3758,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         </svg>
       </div>
       <div id="garden-panel" hidden>
+        <button id="dry-soil" type="button" hidden>Asseca el sòl</button>
         <label id="soil-row">Humitat del sòl <input id="soil" type="range" min="0" max="100" value="0"><output for="soil" id="soil-value"></output></label>
         <label id="rain-row">Placa de pluja <input id="rain" type="range" min="0" max="100" value="0"><output for="rain" id="rain-value"></output></label>
       </div>
@@ -3800,14 +3832,14 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <strong>Informació del programa</strong>
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
-        <a href="lab/compiler.js?v=uno-20261216-29" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-29" target="_top" id="direct">Obre l’app directament</a>
+        <a href="lab/compiler.js?v=uno-20261216-30" target="_blank" rel="noopener">Font del compilador</a>
+        <a href="./index.html?v=uno-20261216-30" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-29"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-30"></script>
 
 </body>
 </html>

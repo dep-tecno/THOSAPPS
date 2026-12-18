@@ -142,6 +142,18 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
     link('GND',sensor.motor?'U12_4':'U21_4','#111827');
     const hole=pin=>({kind:'board',id:proto.id,pin});
     const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from:hole(from),to:hole(to),color,points:[]});
+    function wireGarden(){
+      if(sensor.soil)mount('yl-69',[2,3,4,5]);
+      if(sensor.rain)mount('rain',[11,12,13,14]);
+      if(sensor.soil&&sensor.rain){
+        bridge('U2_1','U11_1','#ef4444');
+        bridge('U3_2','U12_2','#111827');
+      }
+      bridge(sensor.rain?'U12_3':'U3_3',sensor.servo?'U17_3':'U21_3','#111827');
+      link('5V',sensor.soil?'U2_4':'U11_4','#ef4444',[{x:66,y:470},{x:-6,y:470},{x:-6,y:190}]);
+      if(sensor.soil)link('A0','U5_4','#28b7b0',[{x:166,y:485},{x:308,y:485},{x:308,y:197},{x:74,y:197}]);
+      if(sensor.rain)link('A1','U14_4','#a876ff',[{x:180,y:471},{x:298,y:471},{x:298,y:211},{x:146,y:211}]);
+    }
     function wireAnalog(){
       const hole=pin=>({kind:'board',id:proto.id,pin});
       const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from,to,color,points:[]});
@@ -171,6 +183,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       }
       if(sensor.led){mount('traffic-light',[21,22,23,24]);link('~D3','U23_4','#eab308')}
     }
+    if(sensor.irrigation)wireGarden();
     if(sensor.sonar){
       const id=state.compId++;
       state.components.push({id,type:'hc-sr04',x:sensor.parking?-1:7,y:9});
@@ -222,8 +235,9 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
           state.wires.push({id:state.wireId++,from:{kind:'comp',id,pin},to:hole('U'+col+'_0'),color,points:[]});
         }
       };
-      connect('servo',sensor.awning?167:146,0,[['G',17,'#754432'],['S',20,'#ea8c20'],['V',23,'#ef4444']]);
-      connect('supply5',sensor.awning?260:241,22,[['GND',26,'#111827'],['5V',29,'#ef4444']]);
+      const wide=sensor.awning||sensor.irrigation&&sensor.rain;
+      connect('servo',wide?167:146,0,[['G',17,'#754432'],['S',20,'#ea8c20'],['V',23,'#ef4444']]);
+      connect('supply5',wide?260:241,22,[['GND',26,'#111827'],['5V',29,'#ef4444']]);
       bridge('U23_1','U29_1','#ef4444');
       bridge('U17_2','U21_2','#111827');
       bridge('U21_3','U26_3','#111827');
@@ -322,16 +336,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       else link('D8','U7_4','#0284c7',[{x:90,y:206}]);
       if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
     }else if(sensor.garden){
-      if(sensor.soil)mount('yl-69',[2,3,4,5]);
-      if(sensor.rain)mount('rain',[11,12,13,14]);
-      if(sensor.soil&&sensor.rain){
-        bridge('U2_1','U11_1','#ef4444');
-        bridge('U3_2','U12_2','#111827');
-      }
-      bridge(sensor.rain?'U12_3':'U3_3','U21_3','#111827');
-      link('5V',sensor.soil?'U2_4':'U11_4','#ef4444',[{x:66,y:470},{x:-6,y:470},{x:-6,y:190}]);
-      if(sensor.soil)link('A0','U5_4','#28b7b0',[{x:166,y:485},{x:308,y:485},{x:308,y:197},{x:74,y:197}]);
-      if(sensor.rain)link('A1','U14_4','#a876ff',[{x:180,y:471},{x:298,y:471},{x:298,y:211},{x:146,y:211}]);
+      wireGarden();
       if(sensor.led)mount('traffic-light',[21,22,23,24]);
       if(sensor.red)link('D2','U22_4','#ef4444');
       if(sensor.green)link('D4','U24_4','#21a962');

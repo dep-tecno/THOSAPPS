@@ -1,6 +1,8 @@
-import {microphone} from './mic-signal.js?v=uno-20261216-29';
-import {attachSonar} from './distance.js?v=uno-20261216-29';
-import {attachDHT} from './dht.js?v=uno-20261216-29';
+import {soilModel} from './valve.js?v=uno-20261216-30';
+import {gardenValues} from './garden.js?v=uno-20261216-30';
+import {microphone} from './mic-signal.js?v=uno-20261216-30';
+import {attachSonar} from './distance.js?v=uno-20261216-30';
+import {attachDHT} from './dht.js?v=uno-20261216-30';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
@@ -23,6 +25,7 @@ onmessage=({data})=>{
     channels.forEach((value,i)=>{if(value!==null)adc.channelValues[i]=value*5/1024});
   };
   if(data.initialGarden)setGarden(data.initialGarden);
+  const plot=data.irrigated?soilModel(garden[0]):null;
   let position=0,duty=0,windowStart=0,edge=0,onCycles=0,highD3=false;
   function accumulate(){
     if(highD3)onCycles+=cpu.cycles-edge;
@@ -79,7 +82,7 @@ onmessage=({data})=>{
   if(data.servo){
     const bit=data.servo==='D10'?2:1,signal=1<<bit;
     let rise=null,period=0,lastPulse=-Infinity,lastSample=0;
-    servo={target:null,angle:90};
+    servo={target:null,angle:plot?45:90};
     high.addListener((value,old)=>{
       if(!((value^old)&signal))return;
       if(value&signal){
@@ -180,6 +183,13 @@ onmessage=({data})=>{
     }
     if(sampleMotor?.())force=true;
     servoSample?.();
+    if(plot){
+      const percent=plot.sample(servo,cpu.cycles);
+      if(percent!==garden[0]){
+        garden[0]=percent;
+        adc.channelValues[0]=gardenValues(...garden)[0]*5/1024;
+      }
+    }
     const baud=uart.rxEnable || uart.txEnable ? uart.baudRate : 0;
     if(force || tx.length || received.length || baud!==lastBaud || ((inputs.length||mic||env||servo) && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
       sentHz=hz;
@@ -237,7 +247,13 @@ onmessage=({data})=>{
       return;
     }
     if(data.noise!==undefined){mic?.select(data.noise);sample(true);return}
+    if(data.drySoil&&plot){plot.dry();sample(true);return}
     if(data.garden){
+      // A rain slider change must not restore the initial moisture on A0.
+      if(plot){
+        data.garden.positions[0]=garden[0];
+        data.garden.channels[0]=null;
+      }
       setGarden(data.garden);
       return;
     }
