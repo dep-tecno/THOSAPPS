@@ -5,7 +5,34 @@ export function bindInputs(inputs,worker){
   const controller=new AbortController();
   const on=(el,event,handler)=>el.addEventListener(event,handler,{signal:controller.signal,capture:true});
   const active=new Map();
-  const controls=inputs.map(({bit,id,pir,balance})=>{
+  let ir=0;
+  for(const {bit} of inputs.filter(input=>input.ir)){
+    const row=document.createElement('div');
+    row.className='ir-controls';
+    row.setAttribute('role','group');
+    row.setAttribute('aria-label',bit?'Superfície':'Detector frontal');
+    const signal=document.createElement('span');
+    signal.dataset.bit=bit;
+    const label=document.createElement('span');
+    label.append('D'+(8+bit)+' · ',signal);
+    row.append(label);
+    const options=bit?['Fons blanc','Línia negra']:['Pas lliure','Obstacle'];
+    options.forEach((text,i)=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=text;
+      button.dataset.ir=bit+'-'+i;
+      button.setAttribute('aria-pressed',String(!i));
+      on(button,'click',()=>{
+        ir=(ir&~(1<<bit))|(i<<bit);
+        for(const other of row.querySelectorAll('button'))other.setAttribute('aria-pressed',String(other===button));
+        worker.postMessage({ir});
+      });
+      row.append(button);
+    });
+    panel.append(row);
+  }
+  const controls=inputs.filter(input=>!input.ir).map(({bit,id,pir,balance})=>{
     const button=document.createElement('button');
     button.type='button';
     button.textContent=(balance?(bit?'Simula un cop':'Inclina'):pir?'Simula moviment':'Prem D'+(8+bit))+' · ';
@@ -64,6 +91,7 @@ export function bindInputs(inputs,worker){
   for(const {button} of controls)button.setAttribute("aria-pressed","false");
   return ()=>{
     controller.abort();
+    for(const input of inputs.filter(p=>p.ir))document.getElementById('comp-'+input.id)?.querySelector('[data-ir-led]')?.setAttribute('fill','#4e2431');
     for(const {part} of controls)part()?.classList.remove('pushed');
     panel.replaceChildren();
     panel.hidden=true;

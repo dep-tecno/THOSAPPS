@@ -1,14 +1,14 @@
-import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-19';
-import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-19';
-import {bindInputs} from './press.js?v=uno-20261216-19';
-import {music,firstSound,soundCode,checkMusic} from './music.js?v=uno-20261216-19';
+import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-20';
+import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-20';
+import {bindInputs} from './press.js?v=uno-20261216-20';
+import {music,firstSound,soundCode,checkMusic} from './music.js?v=uno-20261216-20';
 import {play,enableSound,describe} from './audio.js?v=uno-20261216-4';
 import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=uno-20261216-9';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-19';
-import {uno,lamps} from './circuit.js?v=uno-20261216-19';
+import {notebook} from './book.js?v=uno-20261216-20';
+import {uno,lamps} from './circuit.js?v=uno-20261216-20';
 import {decodeHex,upload} from './uno.js?v=uno-20261216-10';
 
 const $=id=>document.getElementById(id);
@@ -16,14 +16,15 @@ const dialog=$('lab'), editor=$('sketch'), stage=$('stage');
 music.forEach((lesson,i)=>stage.add(new Option('2.'+(i+1)+' · '+lesson.name)));
 switches.forEach(lesson=>stage.add(new Option(lesson.name)));
 serialLessons.forEach((lesson,i)=>stage.add(new Option('1.'+(i+1)+' · '+lesson.name)));
-import {balance,balanceFinals,balanceCode,checkBalance} from './balance.js?v=uno-20261216-19';
-import {sounds,soundFinals,soundLessonCode,checkMic} from './mic-lessons.js?v=uno-20261216-19';
-import {garden,gardenFinals,gardenCode,gardenValues,checkGarden} from './garden.js?v=uno-20261216-19';
-import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js?v=uno-20261216-19';
-import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-19';
-import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-19';
-import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-19";
-import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-19';
+import {infrared,infraredFinals,infraredCode,checkInfrared} from './infrared.js?v=uno-20261216-20';
+import {balance,balanceFinals,balanceCode,checkBalance} from './balance.js?v=uno-20261216-20';
+import {sounds,soundFinals,soundLessonCode,checkMic} from './mic-lessons.js?v=uno-20261216-20';
+import {garden,gardenFinals,gardenCode,gardenValues,checkGarden} from './garden.js?v=uno-20261216-20';
+import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js?v=uno-20261216-20';
+import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-20';
+import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-20';
+import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-20";
+import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-20';
 challenges.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i%2)+' · '+task.name)));
 motion.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i)+' · '+task.name)));
@@ -40,6 +41,8 @@ sounds.forEach((task,i)=>stage.add(new Option('7.'+(i+1)+' · '+task.name)));
 soundFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 balance.forEach((task,i)=>stage.add(new Option('8.'+(i+1)+' · '+task.name)));
 balanceFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
+infrared.forEach((task,i)=>stage.add(new Option('9.'+(i+1)+' · '+task.name)));
+infraredFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 const challenge=()=>guided()?challengeAt(stage.selectedIndex):undefined;
 const serialPart=()=>sensor()??challenge()?.serial??(guided() && serialLessons[stage.selectedIndex-firstSerial]);
 const musical=()=>guided() && familyOf(stage.selectedIndex)===1;
@@ -54,6 +57,7 @@ const parts=[
 const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:3,G:4,P:6,V:7};
 function starter(explain=false) {
   if(challenge())return "";
+  if(sensor()?.infrared)return infraredCode(sensor(),explain);
   if(sensor()?.balance)return balanceCode(sensor(),explain);
   if(sensor()?.mic)return soundLessonCode(sensor(),explain);
   if(sensor()?.garden)return gardenCode(sensor(),explain);
@@ -282,6 +286,11 @@ function invalidate() {
   $('sound').hidden=!musical() && buttonLesson()?.n!==3 && !state.components.some(c=>c.type==='buzzer');
   if(!uno()) status('virtual','! Circuit','','Per simular, afegeix un únic Arduino Uno R3 al llenç.','warn');
 }
+const sensorCards={
+  2:['Polsació i moviment','moviment'],3:['Llum i regulació','llum'],4:['Temperatura i humitat','dht11'],
+  5:['Distància','distancia'],6:['L’hort intel·ligent','hort'],7:['El món dels sons','ky037'],
+  8:['Moviment i equilibri','equilibri'],9:['Obstacles i línies','infrarojos']
+};
 function loadPart(code) {
   monitor.reset();
   const lesson=buttonLesson(),serialTask=serialPart();
@@ -294,15 +303,18 @@ function loadPart(code) {
   const task=challenge();
   const song=musical()?(task??music[stage.selectedIndex-firstSound]):null;
   $('goal').textContent=task?task.goal:serialTask?serialTask.goal:lesson?lesson.goal:song ? song.goal : parts[stage.selectedIndex][1];
-  $('lesson-index').lastChild.textContent=sensor()?.balance?'08':sensor()?.mic?'07':sensor()?.garden?'06':sensor()?.sonar?'05':sensor()?.dht?'04':sensor()?.analog?'03':sensor()?'02':serialTask?'01':lesson?'03':song?'02':'01';
+  const card=sensor()?familyOf(stage.selectedIndex)-2:0;
+  const number=card?String(card).padStart(2,'0'):serialTask?'01':lesson?'03':song?'02':'01';
+  const [title,file]=sensorCards[card]??[];
+  $('lesson-index').lastChild.textContent=number;
   $('guide-pins').hidden=!!song || !!lesson || !!serialTask;
   $('sound-pins').hidden=!song;
   $('volume-controls').hidden=guided();
   const double=guided() && stage.selectedIndex===4;
   $('pedestrian-pins').hidden=!double;
-  $('guide-board').querySelector('strong').textContent=sensor()?.balance?'08 · Moviment i equilibri':sensor()?.mic?'07 · El món dels sons':sensor()?.garden?'06 · L’hort intel·ligent':sensor()?.sonar?'05 · Distància':sensor()?.dht?'04 · Temperatura i humitat':sensor()?.analog?'03 · Llum i regulació':sensor()?'02 · Polsació i moviment':serialTask?'01 · Monitor sèrie':lesson?'03 · El polsador':song?'02 · Sons i melodies':double?'05 · Semàfor doble':'01 · El semàfor';
-  $('lab-title').textContent=sensor()?.balance?'Moviment i equilibri':sensor()?.mic?'El món dels sons':sensor()?.garden?'L’hort intel·ligent':sensor()?.sonar?'Distància':sensor()?.dht?'Temperatura i humitat':sensor()?.analog?'Llum i regulació':sensor()?'Polsació i moviment':serialTask?'Ens comuniquem amb l’Arduino':lesson?'El polsador':song?'Sons i melodies':guided()?'El semàfor':'Codi del muntatge';
-  $('hex').download=sensor()?.balance?'equilibri-uno.hex':sensor()?.mic?'ky037-uno.hex':sensor()?.garden?'hort-uno.hex':sensor()?.sonar?'distancia-uno.hex':sensor()?.dht?'dht11-uno.hex':sensor()?.analog?'llum-uno.hex':sensor()?'moviment-uno.hex':serialTask?'serie-uno.hex':lesson?'polsador-uno.hex':song?'melodia-uno.hex':guided()?'semafor-uno.hex':'muntatge-uno.hex';
+  $('guide-board').querySelector('strong').textContent=title?number+' · '+title:serialTask?'01 · Monitor sèrie':lesson?'03 · El polsador':song?'02 · Sons i melodies':double?'05 · Semàfor doble':'01 · El semàfor';
+  $('lab-title').textContent=title||(serialTask?'Ens comuniquem amb l’Arduino':lesson?'El polsador':song?'Sons i melodies':guided()?'El semàfor':'Codi del muntatge');
+  $('hex').download=file?file+'-uno.hex':serialTask?'serie-uno.hex':lesson?'polsador-uno.hex':song?'melodia-uno.hex':guided()?'semafor-uno.hex':'muntatge-uno.hex';
   editor.value=guided()?(code??(task?'':template)):(code??storage(()=>localStorage.getItem(freeKey)??localStorage.getItem('thosdruino.01.code.'+stage.selectedIndex))??blank);
 
   $('extra').textContent=task?'':serialTask?serialTask.extra:lesson?lesson.extra:song?song.extra:[
@@ -459,7 +471,7 @@ function simulate(mode) {
   if(!$('sound').hidden)enableSound();
   try {
     runMode=mode;
-    compiler=new Worker(new URL('./compiler.js?v=uno-20261216-19',import.meta.url),{type:'module'});
+    compiler=new Worker(new URL('./compiler.js?v=uno-20261216-20',import.meta.url),{type:'module'});
     status('build','Compilant…','Compilant al dispositiu… El primer cop es baixa AVR-GCC (9,8 MB).','','active');
     controls();
     timer=setTimeout(()=>fail('Temps de compilació exhaurit.'),90000);
@@ -482,7 +494,7 @@ function simulate(mode) {
         paths=lamps(board,buzzers,inputs,analogParts,climate,sonars,probes,mics);
         inputs.sort((a,b)=>a.bit-b.bit);
         const task=serialPart();
-        const grade=task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
+        const grade=task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
         const ready=lesson && inputs.length===(lesson.n===2?2:1) &&
           inputs.every(({bit,up},i)=>bit===i && up===lesson.up) &&
           (lesson.n===3?buzzers.length:paths.length===3);
@@ -490,7 +502,7 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-19',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-20',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
         releaseInputs=bindInputs(inputs,emulator);
         let lastLevels;
@@ -500,6 +512,10 @@ function simulate(mode) {
           monitor.sample(baud,currentMode,tx);
           if(inputs.length && levels!==lastLevels){
             lastLevels=levels;
+            for(const input of inputs.filter(p=>p.ir)){
+              const low=!(levels&(1<<input.bit));
+              document.getElementById('comp-'+input.id)?.querySelector('[data-ir-led]')?.setAttribute('fill',low?'#ff4646':'#4e2431');
+            }
             for(const input of inputs.filter(p=>p.balance)){
               const detected=!!(held&(1<<input.bit));
               const btn=$('press-controls').querySelector('[data-bit="'+input.bit+'"]').parentElement;
@@ -553,7 +569,9 @@ function simulate(mode) {
           }
           if(grade && !passed){
             const verdict=task?grade({hits,mic,garden,reading,position,duty,tx,rx,cycles,mask,baud,held,hz,valid,active:monitor.practiceReady(),
-              connected:task?.balance?(!task.tilt||inputs.some(p=>p.balance&&p.bit===0))&&(!task.shock||inputs.some(p=>p.balance&&p.bit===1))&&
+              connected:task?.infrared?(!task.obstacle||inputs.some(p=>p.ir&&p.bit===0))&&(!task.track||inputs.some(p=>p.ir&&p.bit===1))&&
+                (!task.led||[4,16].every(bit=>paths.some(p=>p.bit===bit)))&&(task.n!==5||paths.some(p=>p.bit===8))&&(!task.buzz||buzzers.length):
+                task?.balance?(!task.tilt||inputs.some(p=>p.balance&&p.bit===0))&&(!task.shock||inputs.some(p=>p.balance&&p.bit===1))&&
                 (!task.led||paths.some(p=>p.bit===4))&&(!task.buzz||buzzers.length):
                 task?.mic?mics.length===1&&(task.ao?mics[0].ao:mics[0].digital)&&
                 (!task.led||paths.some(p=>p.bit===4))&&(!task.buzz||buzzers.length):

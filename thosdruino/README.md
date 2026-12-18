@@ -114,7 +114,7 @@ Referències de disseny consultades · [Arduino Web](https://github.com/Shubin12
 
 Cada targeta activa acaba amb dos reptes. Per obrir-los cal superar totes les parts de la targeta, incloses les dues variants de cada activitat del polsador. Es poden resoldre en qualsevol ordre. El circuit està muntat i l’editor comença totalment buit. Cal escriure també `setup()` i `loop()`. No hi ha exemple per copiar. La simulació comprova el comportament del programa i admet solucions diferents.
 
-El quadern compta per separat les 71 parts guiades i els 22 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
+El quadern compta per separat les 77 parts guiades i els 24 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
 
 ## LABS II · Polsació i moviment
 
@@ -161,3 +161,9 @@ A l’aula, ajusteu el llindar amb el cargol i comproveu el nivell de repòs de 
 El [KY-020](https://www.sensorkit.joy-it.net/en/sensors/ky-020) d’inclinació va a D8 i el [KY-002](https://www.sensorkit.joy-it.net/en/sensors/ky-002) de vibració va a D9. Comproveu la serigrafia de cada placa. S és el senyal, + va a 5 V i − a GND. Les entrades utilitzen INPUT_PULLUP i el contacte tancat dona LOW. Les sortides són el vermell del semàfor a D2 o el brunzidor passiu a D3.
 
 En simular, «Inclina» manté el contacte tancat fins a prémer «Posa dret». «Simula un cop» el tanca durant 120 ms de temps virtual. Espereu la indicació del simulador abans de fer el següent pas. Els contactes ideals no reprodueixen els rebots físics. A classe, comproveu l’orientació del KY-020 amb la primera part i ajusteu el temps entre cops si cal.
+
+## LABS II · Obstacles i línies
+
+La targeta combina el [lector de línia KY-033](https://www.sensorkit.joy-it.net/en/sensors/ky-033) i un [detector frontal KY-032](https://sensorkit.joy-it.net/en/sensors/ky-032) de referència. Confirmeu el model del detector frontal i la serigrafia dels pins al material de l’aula. El simulador assumeix que el pont EN del KY-032 està posat. No cal connectar EN a l’Uno. Amb OUT a D8, LOW indica obstacle i HIGH indica pas lliure. La sortida S del KY-033 va a D9, amb HIGH sobre la línia negra i LOW sobre el fons blanc. Comproveu aquestes polaritats amb les parts 9.1 i 9.4 i ajusteu la sensibilitat dels sensors físics.
+
+El model digital respon als controls de pas i superfície. No calcula la reflexió de materials ni la distància. Un sol lector detecta si és sobre la franja, però no pot indicar a quin costat queda quan la perd. El semàfor representa les decisions de moviment. Al segon repte D3 controla el brunzidor i el groc queda sense connectar. El lector doble antic es conserva per als muntatges desats.

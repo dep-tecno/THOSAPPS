@@ -41,6 +41,10 @@ export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],
   }
   const result=[];
   for(const c of state.components) {
+    if(c.type==='ky032' && single(pin(c,'G'))==='GND' && single(pin(c,'V'))==='5V' && single(pin(c,'O'))==='D8')
+      inputs.push({id:c.id,bit:0,ir:true,up:false});
+    if(c.type==='line-ir' && single(pin(c,'-'))==='GND' && single(pin(c,'+'))==='5V' && single(pin(c,'S'))==='D9')
+      inputs.push({id:c.id,bit:1,ir:true,up:false});
     if(['ky020','ky002'].includes(c.type) && single(pin(c,'-'))==='GND' && single(pin(c,'+'))==='5V'){
       const bit=c.type==='ky020'?0:1;
       if(single(pin(c,'S'))==='D'+(8+bit))inputs.push({id:c.id,bit,up:true,balance:true});
@@ -117,7 +121,34 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       state.components.push(part);
     };
     link('GND','U21_4','#111827');
-    if(sensor.balance){
+    if(sensor.infrared){
+      const hole=pin=>({kind:'board',id:proto.id,pin});
+      const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from:hole(from),to:hole(to),color,points:[]});
+      if(sensor.obstacle){
+        const id=state.compId++;
+        state.components.push({id,type:'ky032',x:29,y:12});
+        for(const [pin,col,color] of [['G',1,'#111827'],['V',2,'#e85648'],['O',4,'#0284c7']]){
+          state.wires.push({id:state.wireId++,from:{kind:'comp',id,pin},to:hole('U'+col+'_0'),color,points:[]});
+        }
+        link('D8','U4_4','#0284c7',[{x:66,y:220}]);
+      }
+      if(sensor.track){
+        mount('line-ir',[8,9,10]);
+        link('~D9','U8_4','#9333ea',[{x:98,y:204}]);
+      }
+      if(sensor.track&&sensor.obstacle){
+        bridge('U2_1','U9_1','#e85648');
+        bridge('U1_2','U10_2','#111827');
+      }
+      link('5V',sensor.obstacle?'U2_4':'U9_4','#e85648',[{x:66,y:470},{x:-6,y:470},{x:-6,y:186}]);
+      bridge(sensor.track?'U10_3':'U1_3','U21_2','#111827');
+      if(sensor.led){
+        mount('traffic-light',[21,22,23,24]);
+        link('D2','U22_4','#ef4444');
+        link('D4','U24_4','#21a962');
+        if(sensor.n===5)link('~D3','U23_4','#eab308');
+      }
+    }else if(sensor.balance){
       const hole=pin=>({kind:'board',id:proto.id,pin});
       const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from:hole(from),to:hole(to),color,points:[]});
       function module(type,x,col){

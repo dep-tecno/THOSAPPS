@@ -1,6 +1,6 @@
-import {microphone} from './mic-signal.js?v=uno-20261216-19';
-import {attachSonar} from './distance.js?v=uno-20261216-19';
-import {attachDHT} from './dht.js?v=uno-20261216-19';
+import {microphone} from './mic-signal.js?v=uno-20261216-20';
+import {attachSonar} from './distance.js?v=uno-20261216-20';
+import {attachDHT} from './dht.js?v=uno-20261216-20';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
@@ -65,12 +65,18 @@ onmessage=({data})=>{
     held=(held&~balanceMask)|(tilted?1:0)|(impact?2:0);
     refresh();
   }
+  const irMask=inputs.reduce((mask,p)=>p.ir?mask|1<<p.bit:mask,0);
   const balanceMask=inputs.reduce((mask,p)=>p.balance?mask|1<<p.bit:mask,0);
   let held=0,valid=true,lastInput=-1e6;
   function refresh(){
     valid=true;
-    for(const {bit,up} of inputs){
+    for(const {bit,up,ir} of inputs){
       const mode=high.pinState(bit);
+      if(ir){
+        if(mode!==PinState.Input && mode!==PinState.InputPullUp)valid=false;
+        high.setPin(bit,bit===0?!(held&1):!!(held&2));
+        continue;
+      }
       if(mode!==(up?PinState.InputPullUp:PinState.Input))valid=false;
       high.setPin(bit,held&(1<<bit)?!up:up && mode===PinState.InputPullUp);
     }
@@ -133,6 +139,12 @@ onmessage=({data})=>{
     timer=setTimeout(tick,mode==='step'?0:Math.max(0,cpu.cycles/16000-(performance.now()-start)));
   }
   onmessage=({data})=>{
+    if(data.ir!==undefined){
+      held=(held&~irMask)|(data.ir&irMask);
+      refresh();
+      sample(true);
+      return;
+    }
     if(data.balance!==undefined){
       if(data.balance===0)tilted=!tilted;
       else if(!impact){
@@ -165,7 +177,7 @@ onmessage=({data})=>{
     }
     if(typeof data==='object'){
       if(data.motion)motionUntil=cpu.cycles+48000000;
-      held=(data.held??held)|(motionUntil?2:0)|(held&balanceMask);
+      held=(data.held??held)|(motionUntil?2:0)|(held&(balanceMask|irMask));
       refresh();
       sample(true);
       return;

@@ -128,7 +128,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-19">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-20">
 </head>
 <body>
 
@@ -946,23 +946,23 @@ const COMPS={
     g.appendChild(s('line',{x1:26,y1:56,x2:26,y2:62,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     g.appendChild(s('line',{x1:38,y1:56,x2:38,y2:62,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
   }},
-  'ky032':{icon:'📡',label:'KY032 Obstacle',w:58,h:62,pins:[{id:'G',x:10,y:60},{id:'V',x:20,y:60},{id:'O',x:38,y:60},{id:'E',x:48,y:60}],render(g){
+  'ky032':{icon:'📡',label:'KY-032 · Obstacles',w:58,h:62,pins:[{id:'G',x:10,y:60},{id:'V',x:20,y:60},{id:'O',x:38,y:60},{id:'E',x:48,y:60}],render(g){
     // PCB
     g.appendChild(s('rect',{x:4,y:8,width:50,height:46,rx:3,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'2'}));
-    // IR TX LED (dark)
-    g.appendChild(s('circle',{cx:18,cy:26,r:8,fill:'#0a0800',stroke:'#2a2000','stroke-width':'1.5'}));
-    g.appendChild(s('ellipse',{cx:16,cy:22,rx:3.5,ry:2.5,fill:'rgba(255,255,255,0.12)'}));
-    // IR RX LED
-    g.appendChild(s('circle',{cx:40,cy:26,r:8,fill:'#1a0800',stroke:'#2a2000','stroke-width':'1.5'}));
-    g.appendChild(s('ellipse',{cx:38,cy:22,rx:3.5,ry:2.5,fill:'rgba(255,255,255,0.12)'}));
-    // Labels
-    g.appendChild(s('text',{x:18,y:40,'text-anchor':'middle','font-size':'4','fill':'#aaa'},'TX'));
-    g.appendChild(s('text',{x:40,y:40,'text-anchor':'middle','font-size':'4','fill':'#aaa'},'RX'));
-    // Comparator IC
-    g.appendChild(s('rect',{x:20,y:16,width:18,height:10,rx:1,fill:'#111',stroke:'#333','stroke-width':'0.5'}));
-    g.appendChild(s('text',{x:29,y:23,'text-anchor':'middle','font-size':'4','fill':'#555','font-family':'monospace'},'LM393'));
-    // Leads
-    [10,20,38,48].forEach(x=>{
+    // Keep the original connector coordinates for saved diagrams.
+    for(const x of [14,44]){
+      g.append(s('rect',{x:x-6,y:3,width:12,height:15,rx:4,fill:x===14?'#382e61':'#101522',stroke:'#9ba7ba'}),
+        s('ellipse',{cx:x-2,cy:8,rx:2,ry:3,fill:'#fff',opacity:.23}),
+        s('rect',{x:x-6,y:22,width:12,height:16,rx:1,fill:'#197bc4',stroke:'#0b3860'}),
+        s('circle',{cx:x,cy:28,r:4,fill:'#e5ce84'}),
+        s('path',{d:'M'+(x-3)+' 28h6',stroke:'#47361f'}));
+    }
+    g.append(s('rect',{x:23,y:12,width:12,height:16,rx:1,fill:'#111927'}),
+      s('text',{x:29,y:22,'text-anchor':'middle','font-size':4,fill:'#a2acb0'},'555'),
+      s('rect',{x:39,y:39,width:12,height:5,rx:1,fill:'#ffda66',stroke:'#6f560c'}));
+    g.append(s('circle',{'data-ir-led':'',cx:29,cy:37,r:3,fill:'#4e2431'}));
+    [10,20,38,48].forEach((x,i)=>{
+      g.append(s('text',{x,y:50,fill:'white','font-size':5,'text-anchor':'middle'},['−','+','OUT','EN'][i]));
       g.appendChild(s('line',{x1:x,y1:54,x2:x,y2:60,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     });
   }},
@@ -1226,7 +1226,21 @@ const COMPS={
     // Leads
     [14,25,36].forEach(x=>{g.appendChild(s('line',{x1:x,y1:52,x2:x,y2:58,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
   }},
-  'ky033':{icon:'➡️',label:'KY033 Line Follow',w:60,h:64,pins:[{id:'L',x:14,y:62},{id:'-',x:30,y:62},{id:'R',x:46,y:62}],render(g){
+  'line-ir':{icon:'➡️',label:'KY-033 · Lector de línia',w:42,h:80,mountable:true,
+    pins:[{id:'S',x:13,y:80},{id:'+',x:21,y:80},{id:'-',x:29,y:80}],render(g,part,pins){
+      g.append(s('rect',{x:5,y:5,width:32,height:68,rx:3,fill:'#155482',stroke:'#80a9c7'}),
+        s('rect',{x:8,y:2,width:26,height:16,rx:2,fill:'#121927',stroke:'#586079'}),
+        s('circle',{cx:15,cy:10,r:5,fill:'#312d54',stroke:'#767b8d'}),
+        s('circle',{cx:27,cy:10,r:5,fill:'#050915',stroke:'#767b8d'}),
+        s('rect',{x:10,y:25,width:14,height:20,rx:2,fill:'#379de8'}),
+        s('circle',{cx:17,cy:31,r:5,fill:'#d9c385'}),
+        s('path',{d:'M14 31h6',stroke:'#423222'}),
+        s('rect',{x:27,y:24,width:7,height:17,fill:'#101b2b'}),
+        s('circle',{'data-ir-led':'',cx:30,cy:48,r:3,fill:'#4e2431'}),
+        s('text',{x:21,y:59,fill:'white','font-size':6,'text-anchor':'middle'},'KY-033'));
+      for(const {x,id} of pins)g.append(s('text',{x,y:70,fill:'white','font-size':6,'text-anchor':'middle'},id),s('path',{d:'M'+x+' 73V80',stroke:'#dec481','stroke-width':2}));
+    }},
+  'ky033':{icon:'➡️',label:'Lector doble · Dibuix antic',w:60,h:64,pins:[{id:'L',x:14,y:62},{id:'-',x:30,y:62},{id:'R',x:46,y:62}],render(g){
     // PCB
     g.appendChild(s('rect',{x:4,y:14,width:52,height:40,rx:3,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'1.5'}));
     // Left TCRT5000 sensor housing
@@ -2238,8 +2252,8 @@ function buildPalette(){
       {name:'hc-sr04',icon:'📡',label:'HC-SR04 Ultrasònic'},
       {name:'ky005',icon:'📡',label:'KY005 IR TX'},
       {name:'ky022',icon:'📡',label:'KY022 IR RX'},
-      {name:'ky032',icon:'📡',label:'KY032 Obstacle'},
-      {name:'ky033',icon:'➡️',label:'KY033 Seguidor Línia'}
+      {name:'ky032',icon:'📡',label:'KY-032 · Obstacles'},
+      {name:'line-ir',icon:'➡️',label:'KY-033 · Lector de línia'}
     ]],
     ['🧲 Magnètics',[
       {name:'ky003',icon:'🧲',label:'KY003 Hall Digital'},
@@ -3507,13 +3521,13 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=uno-20261216-9" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-19" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=uno-20261216-20" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-19"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-20"></script>
 
 </body>
 </html>

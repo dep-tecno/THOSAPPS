@@ -1,18 +1,18 @@
-import {firstSerial,serialLessons} from './serial-lessons.js?v=uno-20261216-19';
-import {firstButton,switches} from './buttons.js?v=uno-20261216-19';
-import {firstSound} from './music.js?v=uno-20261216-19';
-import {catalog} from './catalog.js?v=uno-20261216-19';
-import {sensorAt,firstBalance,firstMic,firstGarden,firstDistance,firstWeather,firstAnalog,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=uno-20261216-19';
+import {firstSerial,serialLessons} from './serial-lessons.js?v=uno-20261216-20';
+import {firstButton,switches} from './buttons.js?v=uno-20261216-20';
+import {firstSound} from './music.js?v=uno-20261216-20';
+import {catalog} from './catalog.js?v=uno-20261216-20';
+import {sensorAt,firstInfrared,firstBalance,firstMic,firstGarden,firstDistance,firstWeather,firstAnalog,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=uno-20261216-20';
 const $=id=>document.getElementById(id);
 const sessionKey='THOSDRUINO-QUADERN';
-import {prepare} from './circuit.js?v=uno-20261216-19';
+import {prepare} from './circuit.js?v=uno-20261216-20';
 const empty=()=>({boards:[],components:[],texts:[],wires:[]});
 function validate(book) {
   const check=ok=>{if(!ok) throw Error('Format de quadern no vàlid.')};
   const size=book?.parts?.length;
   const index=i=>Number.isInteger(i)&&i>=0&&i<size;
   check(book?.format===sessionKey && book.version===1 && typeof book.owner==='string' &&
-    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,firstMotion,firstAnalog,firstWeather,firstDistance,firstGarden,firstMic,firstBalance,$('stage').length].includes(size) &&
+    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,firstMotion,firstAnalog,firstWeather,firstDistance,firstGarden,firstMic,firstBalance,firstInfrared,$('stage').length].includes(size) &&
     index(book.current) && Array.isArray(book.passed) && book.passed.every(index) &&
     new Set(book.passed).size===book.passed.length);
   for(const entry of book.parts) {

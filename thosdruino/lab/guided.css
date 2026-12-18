@@ -266,3 +266,12 @@ body #lab.code-large[open] #code-panel {width:100%}
 #lab #mic-panel button[aria-pressed=true] {background:#74efbd;color:#102537}
 
 #components .pushed [data-tilt-ball] {transform:translateY(-17px);fill:#6ef5d0}
+
+#press-controls .ir-controls {display:flex;flex:1 1 270px;gap:5px;align-items:center;font-size:12px}
+#press-controls .ir-controls>span {min-width:72px;color:#99d6ff;font-weight:600}
+#lab #press-controls .ir-controls button {flex:1;font-size:12px;padding:5px 6px}
+.ir-controls button::before {content:'';display:inline-block;width:11px;height:11px;vertical-align:-1px;margin-right:6px;border-radius:2px;border:1px solid #8997aa}
+.ir-controls [data-ir="0-0"]::before {border-style:dashed}
+.ir-controls [data-ir="0-1"]::before {background:repeating-linear-gradient(45deg,#f8be50 0 3px,#342f34 3px 6px)}
+.ir-controls [data-ir="1-0"]::before {background:#fff}
+.ir-controls [data-ir="1-1"]::before {background:linear-gradient(90deg,white 25%,#101010 25% 75%,white 75%)}
