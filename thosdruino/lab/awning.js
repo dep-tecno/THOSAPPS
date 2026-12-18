@@ -1,5 +1,5 @@
-import {voltage} from './analog.js?v=uno-20261216-26';
-import {gardenValues} from './garden.js?v=uno-20261216-26';
+import {voltage} from './analog.js?v=uno-20261216-27';
+import {gardenValues} from './garden.js?v=uno-20261216-27';
 
 const lessons=[
   ['Sol o ombra?', 'Mou el control de llum. Escriu SOL al monitor quan A0 arribi a 512 i OMBRA per sota. Compara el percentatge de llum amb la lectura d’A0.', 'Què marca A0 al 25 %, al 50 % i al 75 %? El valor puja sempre al mateix ritme?'],
@@ -11,7 +11,7 @@ const lessons=[
 ];
 function config(n){
   const servo=n>0,rain=n>=3,button=n===5||n===7;
-  return {awning:true,n,ldr:true,servo,rain,button,serial:true,pins:['5 V → LDR → A0 → 10 kΩ → GND',
+  return {awning:true,n,ldr:true,servo,rain,button,serial:true,pins:['5 V → LDR (fotoresistència) → A0 → 10 kΩ → GND',
     rain?'Pluja AO a A1':'',servo?'SG90 · D9, 5 V externs i GND comú':'',button?'Polsador D8 i GND':'','9600 bauds'].filter(Boolean).join(' · ')};
 }
 export const awningParts=lessons.map(([name,goal,extra],n)=>({...config(n),name,goal,extra}));

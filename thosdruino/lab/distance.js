@@ -1,5 +1,5 @@
 // HC-SR04 on PB0 (TRIG) and PB1 (ECHO), 16 MHz Uno.
-export function attachSonar(cpu,port,PinState){
+export function attachSonar(cpu,port,PinState,probe){
   let start=null,next=0,distance=80,sample=null;
   port.setPin(1,false);
   port.addListener(()=>{
@@ -10,10 +10,12 @@ export function attachSonar(cpu,port,PinState){
     start=null;
     if(mode!==PinState.Low || duration<160 || cpu.cycles<next)return;
     next=cpu.cycles+60000*16;
-    const cm=distance;
+    // Capture the scene at TRIG, even if the arm moves before the echo arrives.
+    const reading=probe?probe():{cm:distance};
+    const {cm}=reading;
     const end=()=>{
       port.setPin(1,false);
-      sample={cm,at:cpu.cycles};
+      sample={...reading,at:cpu.cycles};
     };
     if(cm===null){end();return}
     cpu.addClockEvent(()=>port.setPin(1,true),250*16);

@@ -242,6 +242,13 @@ body #lab.code-large[open] #code-panel {width:100%}
 #lab #weather-panel #temp {accent-color:#ffab69}
 #weather-panel output {min-width:38px;white-space:nowrap;color:white}
 
+#scan-scene:not([hidden]) {display:flex;align-items:center;justify-content:space-evenly;gap:6px;border-radius:8px;background:#10273a;padding:5px;font-size:12px}
+#scan-scene svg {width:44%;max-height:106px;flex-shrink:1;min-width:0}
+#scan-scene>div {text-align:center;color:#abcadd}
+#scan-controls {display:flex;justify-content:center;gap:5px;margin-bottom:3px}
+#scan-controls label {display:grid;gap:2px;color:#d0e7f7}
+#lab #scan-controls input {width:53px;padding:4px 2px 4px 5px;font-size:14px;background:#081729;color:#ffca70;border:1px solid #48657d;border-radius:5px}
+#scan-reading {display:block;font-weight:600;color:#80ebd7;margin-top:3px}
 #door-scene svg,#awning-scene svg,#parking-scene svg {display:block;width:100%;height:clamp(48px,9vh,76px)}
 #door-scene[hidden],#awning-scene[hidden],#parking-scene[hidden] {display:none}
 #distance-panel:not([hidden]) {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px}

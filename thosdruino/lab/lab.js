@@ -1,14 +1,14 @@
-import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-26';
-import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-26';
-import {bindInputs} from './press.js?v=uno-20261216-26';
-import {music,firstSound,soundCode,checkMusic} from './music.js?v=uno-20261216-26';
+import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-27';
+import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-27';
+import {bindInputs} from './press.js?v=uno-20261216-27';
+import {music,firstSound,soundCode,checkMusic} from './music.js?v=uno-20261216-27';
 import {play,enableSound,describe} from './audio.js?v=uno-20261216-4';
 import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=uno-20261216-9';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-26';
-import {uno,lamps} from './circuit.js?v=uno-20261216-26';
+import {notebook} from './book.js?v=uno-20261216-27';
+import {uno,lamps} from './circuit.js?v=uno-20261216-27';
 import {decodeHex,upload} from './uno.js?v=uno-20261216-10';
 
 const $=id=>document.getElementById(id);
@@ -16,21 +16,22 @@ const dialog=$('lab'), editor=$('sketch'), stage=$('stage');
 music.forEach((lesson,i)=>stage.add(new Option('2.'+(i+1)+' · '+lesson.name)));
 switches.forEach(lesson=>stage.add(new Option(lesson.name)));
 serialLessons.forEach((lesson,i)=>stage.add(new Option('1.'+(i+1)+' · '+lesson.name)));
-import {doorParts,doorFinals,doorCode,checkDoor,doorDisplay} from './door.js?v=uno-20261216-26';
-import {awningParts,awningFinals,awningCode,checkAwning,lightValue,rainValue} from './awning.js?v=uno-20261216-26';
-import {parkingParts,parkingFinals,parkingCode,checkParking} from './parking.js?v=uno-20261216-26';
-import {motorParts,motorFinals,motorCode,checkMotor} from './motor.js?v=uno-20261216-26';
-import {servoParts,servoFinals,servoCode,checkServo} from './servo.js?v=uno-20261216-26';
-import {environment,environmentFinals,environmentCode,checkEnvironment} from './environment.js?v=uno-20261216-26';
-import {infrared,infraredFinals,infraredCode,checkInfrared} from './infrared.js?v=uno-20261216-26';
-import {balance,balanceFinals,balanceCode,checkBalance} from './balance.js?v=uno-20261216-26';
-import {sounds,soundFinals,soundLessonCode,checkMic} from './mic-lessons.js?v=uno-20261216-26';
-import {garden,gardenFinals,gardenCode,gardenValues,checkGarden} from './garden.js?v=uno-20261216-26';
-import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js?v=uno-20261216-26';
-import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-26';
-import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-26';
-import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-26";
-import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-26';
+import {scanParts,scanFinals,scanCode,checkScan,scanDisplay} from './scan.js?v=uno-20261216-27';
+import {doorParts,doorFinals,doorCode,checkDoor,doorDisplay} from './door.js?v=uno-20261216-27';
+import {awningParts,awningFinals,awningCode,checkAwning,lightValue,rainValue} from './awning.js?v=uno-20261216-27';
+import {parkingParts,parkingFinals,parkingCode,checkParking} from './parking.js?v=uno-20261216-27';
+import {motorParts,motorFinals,motorCode,checkMotor} from './motor.js?v=uno-20261216-27';
+import {servoParts,servoFinals,servoCode,checkServo} from './servo.js?v=uno-20261216-27';
+import {environment,environmentFinals,environmentCode,checkEnvironment} from './environment.js?v=uno-20261216-27';
+import {infrared,infraredFinals,infraredCode,checkInfrared} from './infrared.js?v=uno-20261216-27';
+import {balance,balanceFinals,balanceCode,checkBalance} from './balance.js?v=uno-20261216-27';
+import {sounds,soundFinals,soundLessonCode,checkMic} from './mic-lessons.js?v=uno-20261216-27';
+import {garden,gardenFinals,gardenCode,gardenValues,checkGarden} from './garden.js?v=uno-20261216-27';
+import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js?v=uno-20261216-27';
+import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-27';
+import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-27';
+import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-27";
+import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-27';
 challenges.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i%2)+' · '+task.name)));
 motion.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i)+' · '+task.name)));
@@ -61,6 +62,8 @@ awningParts.forEach((task,i)=>stage.add(new Option('4.'+(i+1)+' · '+task.name))
 awningFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 doorParts.forEach((task,i)=>stage.add(new Option('5.'+(i+1)+' · '+task.name)));
 doorFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
+scanParts.forEach((task,i)=>stage.add(new Option('6.'+(i+1)+' · '+task.name)));
+scanFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 const challenge=()=>guided()?challengeAt(stage.selectedIndex):undefined;
 const serialPart=()=>sensor()??challenge()?.serial??(guided() && serialLessons[stage.selectedIndex-firstSerial]);
 const musical=()=>guided() && familyOf(stage.selectedIndex)===1;
@@ -75,6 +78,7 @@ const parts=[
 const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:3,G:4,P:6,V:7};
 function starter(explain=false) {
   if(challenge())return "";
+  if(sensor()?.scan)return scanCode(sensor(),explain);
   if(sensor()?.door)return doorCode(sensor(),explain);
   if(sensor()?.awning)return awningCode(sensor(),explain);
   if(sensor()?.parking)return parkingCode(sensor(),explain);
@@ -280,6 +284,8 @@ function stop() {
   $('garden-panel').hidden=true;
   $('soil').oninput=$('rain').oninput=null;
   $('components').querySelectorAll('[data-moisture]').forEach(el=>el.setAttribute('opacity',0));
+  $('scan-scene').hidden=true;
+  $('scan-controls').replaceChildren();
   $('door-scene').hidden=true;
   $('awning-scene').hidden=true;
   $('parking-scene').hidden=true;
@@ -330,7 +336,7 @@ const sensorCards={
 const actuatorCards={
   13:['El servomotor','servo'],14:['El motor de corrent continu','motor'],
   15:['L’aparcament automàtic','aparcament'],16:['El tendal automàtic','tendal'],
-  17:['La porta temporitzada','porta']
+  17:['La porta temporitzada','porta'],18:['L’escàner d’ultrasons','escaner']
 };
 function loadPart(code) {
   monitor.reset();
@@ -523,7 +529,7 @@ function simulate(mode) {
   if(!$('sound').hidden)enableSound();
   try {
     runMode=mode;
-    compiler=new Worker(new URL('./compiler.js?v=uno-20261216-26',import.meta.url),{type:'module'});
+    compiler=new Worker(new URL('./compiler.js?v=uno-20261216-27',import.meta.url),{type:'module'});
     status('build','Compilant…','Compilant al dispositiu… El primer cop es baixa AVR-GCC (9,8 MB).','','active');
     controls();
     timer=setTimeout(()=>fail('Temps de compilació exhaurit.'),90000);
@@ -547,7 +553,8 @@ function simulate(mode) {
         const mq=envParts.find(c=>c.type==='mq2'),flame=envParts.find(c=>c.type==='flame-ir');
         inputs.sort((a,b)=>a.bit-b.bit);
         const task=serialPart();
-        const grade=task?.door?checkDoor(task):task?.awning?checkAwning(task):task?.parking?checkParking(task):task?.motor?checkMotor(task):task?.servo?checkServo(task):task?.environment?checkEnvironment(task):task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
+        const scan=task?.scan&&sonars.length===1?scanDisplay(task,scene=>emulator.postMessage({scan:scene})):null;
+        const grade=task?.scan?checkScan(task):task?.door?checkDoor(task):task?.awning?checkAwning(task):task?.parking?checkParking(task):task?.motor?checkMotor(task):task?.servo?checkServo(task):task?.environment?checkEnvironment(task):task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
         const ready=lesson && inputs.length===(lesson.n===2?2:1) &&
           inputs.every(({bit,up},i)=>bit===i && up===lesson.up) &&
           (lesson.n===3?buzzers.length:paths.length===3);
@@ -555,7 +562,7 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-26',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-27',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
         releaseInputs=bindInputs(inputs,emulator);
         const displayDoor=task?.door?doorDisplay(task):null;
@@ -612,6 +619,7 @@ function simulate(mode) {
             $('motor-state').textContent=motor.ready?direction+' · PWM '+pwm+' %':'Motor · Revisa D3, D6 i D7';
             $('comp-'+motors[0].id)?.querySelector('[data-dc-rotor]')?.setAttribute('transform','rotate('+motor.turn+' 40 42)');
           }
+          scan?.render(servo,reading);
           displayDoor?.(servo,held,value,cycles);
           if(task?.awning&&servo){
             const extent=Math.max(0,Math.min(1,(servo.angle-45)/90));
@@ -651,14 +659,14 @@ function simulate(mode) {
             book.pass();
           }
           if(grade && !passed){
-            const verdict=task?grade({motor,servo,env,hits,mic,garden,reading,position,duty,tx,rx,cycles,mask,baud,held,hz,valid,active:monitor.practiceReady(),
+            const verdict=task?grade({scene:scan?.scene,motor,servo,env,hits,mic,garden,reading,position,duty,tx,rx,cycles,mask,baud,held,hz,valid,active:monitor.practiceReady(),
               connected:task?.door?(!task.servo||servos.length===1&&servos[0].signal==='D10')&&
                 (!task.pir||inputs.some(p=>p.pir&&p.bit===1))&&(!task.button||inputs.some(p=>p.bit===0&&p.up))&&
                 [4,...(task.servo?[16]:[]),...(task.yellow?[8]:[])].every(bit=>paths.some(p=>p.bit===bit)):
                 task?.awning?analogParts.length===1&&analogParts[0].type==='ldr'&&
                 (!task.servo||servos.length===1&&servos[0].signal==='D9')&&(!task.rain||probes.some(p=>p.type==='rain'))&&
                 (!task.button||inputs.some(p=>p.bit===0&&p.up)):
-                task?.parking?sonars.length===1&&(!task.servo||servos.length===1&&servos[0].signal==='D10')&&
+                (task?.parking||task?.scan)?sonars.length===1&&(!task.servo||servos.length===1&&servos[0].signal==='D10')&&
                 (!task.led||[4,8,16].every(bit=>paths.some(p=>p.bit===bit))):
                 task?.motor?motors.length===1&&(!task.pot||analogParts.some(p=>p.type==='pot'))&&
                 (!task.button||inputs.some(p=>p.bit===0&&p.up)):
@@ -688,7 +696,7 @@ function simulate(mode) {
         const settings=positions=>({positions,channels:gardenValues(...positions).map((value,i)=>sensors[i]?value:null)});
         const initialGarden=probes.length?settings([0,0]):null;
         const env=mq||flame?{gas:mq?200:null,flame:flame?false:null}:null;
-        emulator.postMessage({motor:motors.length===1?motors[0].polarity:0,servo:servos.length===1?servos[0].signal:null,env,mic:mics.length===1?mics[0]:null,initialGarden,sonar:sonars.length===1,dht:climate.length===1,analog:task?.analog,inputs,flash:image.flash,lines:data.lines,mode,buzzer:buzzers.length>0,showD3:paths.some(p=>p.bit===8)});
+        emulator.postMessage({scan:scan?.scene,motor:motors.length===1?motors[0].polarity:0,servo:servos.length===1?servos[0].signal:null,env,mic:mics.length===1?mics[0]:null,initialGarden,sonar:sonars.length===1,dht:climate.length===1,analog:task?.analog,inputs,flash:image.flash,lines:data.lines,mode,buzzer:buzzers.length>0,showD3:paths.some(p=>p.bit===8)});
         if(env){
           const slider=$('gas'),field=$('gas-value'),button=$('flame');
           $('env-panel').hidden=false;
@@ -751,7 +759,7 @@ function simulate(mode) {
           });
           update();
         }
-        if(sonars.length===1){
+        if(sonars.length===1&&!task?.scan){
           const range=$('distance'),box=$('cm'),toggle=$('remove-object');
           const parking=task?.parking;
           $('distance-panel').querySelector('label').textContent=parking?'Cotxe':'Obstacle';

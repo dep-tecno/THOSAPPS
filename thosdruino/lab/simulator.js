@@ -1,6 +1,6 @@
-import {microphone} from './mic-signal.js?v=uno-20261216-26';
-import {attachSonar} from './distance.js?v=uno-20261216-26';
-import {attachDHT} from './dht.js?v=uno-20261216-26';
+import {microphone} from './mic-signal.js?v=uno-20261216-27';
+import {attachSonar} from './distance.js?v=uno-20261216-27';
+import {attachDHT} from './dht.js?v=uno-20261216-27';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
@@ -128,7 +128,13 @@ onmessage=({data})=>{
     previous=cpu.cycles;
   });
   const mic=data.mic?microphone(cpu,adc,high,data.mic):null;
-  const sonar=data.sonar?attachSonar(cpu,high,PinState):null;
+  let scan=data.scan;
+  const probe=()=>{
+    servoSample?.();
+    const sector=servo?.target==null?-1:[45,90,135].findIndex(a=>Math.abs(a-servo.angle)<=5);
+    return {bearing:sector<0?0:45*(sector+1),cm:scan.distances[sector]||null,revision:scan.revision};
+  };
+  const sonar=data.sonar?attachSonar(cpu,high,PinState,scan?probe:null):null;
   const dht=data.dht?attachDHT(cpu,high,PinState):null;
   const inputs=data.inputs||[];
   let motionUntil=0,hits=0,tilted=false,impact=false;
@@ -235,6 +241,7 @@ onmessage=({data})=>{
       setGarden(data.garden);
       return;
     }
+    if(data.scan){scan=data.scan;return}
     if(data.distance!==undefined){sonar?.set(data.distance);return}
     if(data.climate){dht?.set(data.climate);return}
     if(data.volts!==undefined){

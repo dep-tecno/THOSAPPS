@@ -9,7 +9,7 @@ const goals=[
 ];
 function config(n){
   const ldr=[4,5,7].includes(n),led=[2,3,5,6,7].includes(n);
-  return {analog:true,n,ldr,led,pins:(ldr?'5 V → LDR → A0 → 10 kΩ → GND':'Potenciòmetre · GND, cursor a A0, 5 V')+(led?' · Y a D3, GND':'')+' · 9600 bauds'};
+  return {analog:true,n,ldr,led,pins:(ldr?'5 V → LDR (fotoresistència) → A0 → 10 kΩ → GND':'Potenciòmetre · GND, cursor a A0, 5 V')+(led?' · Y a D3, GND':'')+' · 9600 bauds'};
 }
 export const analog=titles.map((name,n)=>({...config(n),name,goal:goals[n],extra:[
   'Quin valor llegeixes a mig recorregut?','Prova una escala del 0 al 10.',
