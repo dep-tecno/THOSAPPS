@@ -6,11 +6,13 @@
   <title>THOSAI · Intel·ligència artificial · Tecno-Apps</title>
   <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="apren.css">
   <script defer src="models.js"></script>
   <script defer src="experiments.js"></script>
   <script defer src="charts.js"></script>
   <script defer src="questions.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="apren.js"></script>
+  <script defer src="app.js?v=apren-1"></script>
 </head>
 <body>
   <header>
@@ -31,13 +33,14 @@
       <button id="reset" title="Reinicia el model" aria-label="Reinicia el model" data-icon="reset"></button>
     </div>
     <div class="utilities">
-      <div class="segment"><button id="basic">Bàsic</button><button id="advanced">Avançat</button></div>
+      <div class="segment"><button id="learn">Aprèn</button><button id="basic">Bàsic</button><button id="advanced">Avançat</button></div>
       <button data-icon="open" id="open" title="Obre un projecte" aria-label="Obre un projecte"></button>
       <button data-icon="save" id="save" title="Desa el projecte" aria-label="Desa el projecte"></button>
       <button data-icon="help" id="help" title="Ajuda" aria-label="Ajuda"></button>
     </div>
   </header>
   <main>
+    <section id="fruitLesson" hidden aria-label="Poma o pera?"></section>
     <aside id="left"></aside>
     <section id="center"></section>
     <aside id="right"></aside>

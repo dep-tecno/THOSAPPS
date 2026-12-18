@@ -1,0 +1,97 @@
+.learning .utilities{margin-left:auto}
+#toast{pointer-events:none}
+.learning main{display:block;max-width:1220px;padding:clamp(20px,4.2vh,50px) clamp(18px,4vw,48px)}
+#fruitLesson{font-size:clamp(16px,1.3vw,18px);line-height:1.55}
+.fruitHeading,.fruitFoot,.boardTitle,.fruitKey,.fruitKey span,.explanation strong{display:flex;align-items:center;gap:12px}
+.fruitHeading,.fruitFoot{justify-content:space-between}
+.fruitHeading{margin-bottom:clamp(18px,3vh,34px)}
+.fruitHeading h1{font-size:clamp(28px,3.2vw,42px);line-height:1.15;letter-spacing:-1.3px}
+.fruitProgress{width:min(360px,46%);color:var(--soft);font-size:15px;font-weight:550}
+.fruitProgress .row span:first-child,.boardTitle svg,.explanation strong{color:var(--mint)}
+.steps{display:flex;gap:5px;margin-top:8px}
+.steps i{height:6px;border-radius:4px;background:#323d53;flex:1}
+.steps .past{background:var(--mint)}
+.steps .present{background:var(--mint);box-shadow:0 0 0 2px #1f463f}
+.fruitDesk{display:grid;grid-template-columns:55% 45%;background:var(--panel);border:1px solid #323d51;border-radius:20px;overflow:hidden;min-height:clamp(460px,62vh,640px)}
+.fruitBoard,.fruitText{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.fruitBoard{background:radial-gradient(ellipse at 50% 35%,#263d52a3,transparent 71%),linear-gradient(90deg,#7bbcff09 1px,transparent 1px) center /32px 32px,linear-gradient(#7bbcff09 1px,transparent 1px) center /32px 32px,#121b29;border-right:1px solid #333e51;padding:21px 16px}
+.boardTitle{font-size:15px;font-weight:600;color:#c7d4e8;padding-inline:9px}
+#drawing{flex:1;display:grid;align-items:center}
+.boardArt{width:100%;display:block}
+.fruitText{padding:clamp(24px,3.25vw,48px);gap:20px}
+.fruitText h2{font-size:clamp(24px,2.1vw,32px);line-height:1.2;letter-spacing:-.65px;outline:none}
+.fruitText p,.report p{color:#c3cee0}
+.fruitText b{color:var(--ink);font-weight:650}
+.fruitTask{padding-top:19px;border-top:1px solid #343e51;display:grid;gap:15px}
+.fruitChoices{display:flex;gap:10px}
+.fruitChoices.vertical{flex-direction:column}
+.fruitText button{min-height:49px;white-space:normal;padding:11px 13px;font-size:16px;flex:auto;line-height:1.35}
+.fruitText .primary{font-size:17px}
+.fruitText button.tryAgain{border-color:var(--orange)}
+.fruitText summary{cursor:pointer;color:var(--mint);font-size:15px;width:fit-content}
+.fruitText details p,.fruitText .fruitRetry,.report p{font-size:15px;margin-top:8px}
+.fruitText .fruitRetry{color:#ffc396;margin:0}
+.explanation{padding:17px;background:#172e2e;border:1px solid #31534f;border-radius:12px}
+.explanation strong{font-size:16px;margin-bottom:6px}
+.explanation p{font-size:17px}
+.fruitFoot{margin-top:16px;display:grid;grid-template-columns:1fr auto 1fr}
+.fruitFoot button{justify-self:start;color:#c8d3e6;min-height:38px;font-size:14px}
+.fruitFoot button:last-child{justify-self:end}
+.fruitFoot small{font-size:14px}
+.fruitKey{justify-content:center;font-size:15px;gap:32px}
+.fruitKey i{width:13px;height:13px;display:block;background:var(--blue);border-radius:50%;border:1px solid white}
+.fruitKey span+span i{background:var(--orange);border-radius:0;transform:rotate(45deg)}
+.report{padding:clamp(8px,2vw,28px);font-size:clamp(14px,1.3vw,18px)}
+.report table{width:100%;border-collapse:collapse;text-align:left}
+.report caption{text-align:left;margin-bottom:18px;font-size:1.1em;font-weight:600}
+.report th,.report td{padding:10px 6px;border-bottom:1px solid #384359}
+.report th{color:#b9c9de;font-size:.92em}
+.report tr.incorrect{color:#ffb094;background:#492f3177}
+.report .summary{font-size:1.15em;color:var(--mint);margin-top:15px;font-weight:650}
+.report .missed{color:#ffb094}
+.report tfoot{font-weight:bold}
+@media(max-width:1100px){
+  header:has(#learn:not([hidden])){flex-wrap:wrap}
+  header:has(#learn:not([hidden])) .actions{order:4;flex-basis:100%;justify-content:center}
+  header:has(#learn:not([hidden])) .utilities{margin-left:auto}
+  .learning main{padding-inline:18px}
+  .fruitDesk{grid-template-columns:52% 48%}
+  .fruitBoard{padding:14px 6px}
+}
+@media(max-width:780px){
+  .learning main{padding:14px 12px}
+  .fruitDesk{display:flex;flex-direction:column;border-radius:14px}
+  .fruitBoard{padding:12px 6px;border-right:none;border-bottom:1px solid var(--border)}
+  .boardTitle,.fruitKey,.fruitProgress{font-size:13px}
+  .boardArt{max-height:300px}
+  .fruitHeading{margin-bottom:13px;gap:8px}
+  .fruitHeading h1{font-size:clamp(21px,5.6vw,28px)}
+  .fruitProgress{width:48%}
+  .fruitProgress .row{flex-wrap:wrap;gap:1px}
+  .steps{gap:2px;margin-top:4px}
+  .fruitText{padding:18px;gap:12px}
+  .fruitText h2{font-size:22px}
+  .fruitTask{gap:12px;padding-top:12px}
+  .fruitFoot{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+  .fruitFoot small{order:3;flex-basis:100%;text-align:center;font-size:12px}
+  .fruitChoices{gap:6px}
+  .fruitChoices button{padding-inline:6px}
+  .report th,.report td{padding:7px 3px}
+  .report{font-size:clamp(12px,3.45vw,16px);padding:10px}
+  .fruitText .explanation p{font-size:16px}
+}
+@media(max-width:520px){
+  header:has(#learn:not([hidden])) .utilities{width:100%;justify-content:space-between}
+  header:has(#learn:not([hidden])) .segment{margin:0}
+  header:has(#learn:not([hidden])) .segment button{font-size:12px;padding:5px 7px}
+  header:has(#learn:not([hidden])) .utilities>button{padding:4px}
+  .fruitProgress .row span:last-child{display:none}
+  .fruitProgress .row{justify-content:end}
+  .fruitBoard .boardArt{max-height:260px}
+  .fruitText{padding:15px}
+}
+@media(max-width:365px){
+  header:has(#learn:not([hidden])) .segment button{padding:4px}
+  header:has(#learn:not([hidden])) .utilities>button{padding:2px}
+  .fruitChoices button{font-size:14px}
+}

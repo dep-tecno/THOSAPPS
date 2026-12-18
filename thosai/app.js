@@ -43,6 +43,8 @@ const key=(text,color)=>`<span class="key"><i class="line" style="--c:${color}">
 const tip=(heading,body)=>`<div class="card tip stack tight">${title('bulb',heading)}<p>${body}</p></div>`;
 let timer,toastTimer,lab=0,advanced=false,s,mode='probe',selected=null,edges=[],undo=[],lesson=0;
 const sessions=[];
+let learnMode=true;
+const learning=()=>lab===0&&learnMode;
 function toast(message){
   clearTimeout(toastTimer);$('toast').hidden=false;$('toast').textContent=message;
   toastTimer=setTimeout(()=>$('toast').hidden=true,3600);
@@ -90,12 +92,18 @@ function bindGuide(){
   on('next',()=>move(1));on('prev',()=>move(-1));
 }
 function toolbar(){
+  $('learn').hidden=lab!==0;
+  $('basic').textContent=lab===0?'Experimenta':'Bàsic';
+  document.querySelector('.actions').hidden=learning();
   $('run').innerHTML=icon(timer?'pause':'play')+(timer?'Pausa':lab===5?'Genera':'Entrena');
   $('step').disabled=!!timer;
   $('step').hidden=[2,3].includes(lab)||lab===0&&s.method==='knn';
   $('step').title=lab===5?'Genera una paraula':lab===4?'Fes un moviment':'Entrena una època';
-  $('advanced').classList.toggle('active',advanced);
-  $('basic').classList.toggle('active',!advanced);
+  for(const id of ['learn','basic','advanced']){
+    const active=id===(learning()?'learn':advanced?'advanced':'basic');
+    $(id).classList.toggle('active',active);
+    $(id).setAttribute('aria-pressed',String(active));
+  }
 }
 function pause(){
   clearInterval(timer);timer=null;
@@ -218,6 +226,15 @@ function params(){
 }
 function render(){
   toolbar();
+  document.body.classList.toggle('learning',learning());
+  $('fruitLesson').hidden=!learning();
+  for(const id of ['left','center','right'])$(id).hidden=learning();
+  if(learning()){
+    observer.disconnect();
+    FruitLesson.render();
+    return;
+  }
+  FruitLesson.stop();
   if(lab>=2){Experiments.render();bindGuide();observe();return}
   $('left').innerHTML=dataPanel();
   $('center').innerHTML=guide()+plot()+`<div class="card" id="chartCard"><div class="row wrap">${title('chart','Evolució de l’error')}<div class="legend">${key('Entrenament','var(--mint)')}${key('Validació','var(--purple)')}</div></div><div class="chartbox"><canvas id="chart"></canvas></div><p id="interpret" class="small"></p></div>`;
@@ -264,6 +281,7 @@ function weightPanel(){
   },'input');
 }
 function refresh(){
+  if(learning())return;
   if(lab>=2){Experiments.refresh();return}
   const m=s.model,ready=m.steps>0||m.edited,knn=s.method==='knn';
   const [train,test]=ready?m.history.at(-1):[{},{}];
@@ -291,6 +309,7 @@ function refresh(){
   paint();
 }
 function paint(){
+  if(learning())return;
   if(lab>=2){Experiments.paint();return}
   Charts.map($('map'),s,!advanced&&lab===0&&lesson===2);
   if(lab)edges=Charts.network($('net'),s,selected);
@@ -304,6 +323,7 @@ function observe(){
 }
 function activate(index,project){
   pause();
+  if(project&&index===0)learnMode=false;
   if(lab>=2)Experiments.stop();
   if(s)sessions[lab]={s,lesson,undo,mode};
   lab=index;$('lab').selectedIndex=lab;
@@ -315,10 +335,10 @@ function activate(index,project){
 }
 function save(){
   pause();refresh();
-  const data={format:'THOSAI',version:1,lab,advanced,lesson,s};
+  const data=learning()?{format:'THOSAI',version:1,lab,apren:FruitLesson.save()}:{format:'THOSAI',version:1,lab,advanced,lesson,s};
   const link=document.createElement('a');
   link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
-  link.download='THOSAI-'+(lab+1)+'.json';link.click();
+  link.download=learning()?'THOSAI-Poma-o-pera.json':'THOSAI-'+(lab+1)+'.json';link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),3000);
   toast('S’ha preparat una còpia del laboratori actual.');
 }
@@ -345,11 +365,16 @@ async function loadProject(e){
   try{
     if(f.size>15000000)throw Error();
     const data=JSON.parse(await f.text());
+    if(data.format==='THOSAI'&&data.version===1&&data.lab===0&&data.apren){
+      FruitLesson.restore(data.apren);
+      learnMode=true;activate(0);toast('Has recuperat el pas on eres.');return;
+    }
     if(!checkProject(data))throw Error();
     advanced=data.advanced===true;activate(data.lab,data);toast('Projecte recuperat.');
   }catch{toast('El fitxer no és un projecte THOSAI vàlid.')}
 }
 function showHelp(){
+  if(learning())return FruitLesson.showHelp();
   const topic=lab<2?`<h3>1. Què volem descobrir?</h3><p>Imagina que X és la mida d’una fruita i Y n’és el pes. En podríem endevinar el tipus només amb aquestes dues mesures? Al mapa, cada color representa una classe, com ara pomes o peres.</p>
   <h3>2. Com funciona?</h3><p>Un exemple és un punt amb dues coordenades i una etiqueta de color. La màquina veu els punts plens. La frontera separa les zones on prediu cada color. Els cercles buits serveixen per avaluar-la.</p>
   <p>Comences amb un exemple ja entrenat. Amb el botó de la fletxa circular pots reiniciar els pesos. «Pas a pas» fa una volta completa per les dades, una època. «Entrena» en fa 200 i es pot aturar amb «Pausa».</p>
@@ -363,6 +388,9 @@ on('run',run);on('step',()=>step());on('reset',reset);
 on('save',save);on('open',()=>$('file').click());on('file',loadProject,'change');
 on('lab',e=>activate(e.target.selectedIndex),'change');
 on('help',showHelp);
-for(const id of ['advanced','basic'])on(id,()=>{advanced=id==='advanced';render()});
+for(const id of ['learn','advanced','basic'])on(id,()=>{
+  if(lab===0){pause();learnMode=id==='learn'}
+  advanced=id==='advanced';render();
+});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('plot')?.classList.contains('full'))$('full').click()});
 activate(0);
