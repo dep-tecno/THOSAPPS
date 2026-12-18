@@ -128,7 +128,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-24">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-25">
 </head>
 <body>
 
@@ -3507,7 +3507,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
     </form>
     <div id="active" hidden>
       <strong id="identity"></strong>
-      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="101" aria-label="Parts superades"></progress>
+      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="107" aria-label="Parts superades"></progress>
       <button id="resume">Última activitat superada →</button>
     </div>
     <div id="families" hidden>
@@ -3572,6 +3572,47 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
           <input id="gas-value" type="number" min="0" max="1023" value="200" aria-label="Valor d’A0" title="Escriu un valor de 0 a 1023 i prem Retorn">
         </div>
         <button id="flame" type="button" aria-pressed="false">KY-026 · Activa el senyal</button>
+      </div>
+      <div id="awning-scene" hidden>
+        <svg viewBox="0 0 384 76" role="img" aria-label="Terrassa amb llum ambiental, pluja i tendal controlat pel servo">
+          <defs>
+            <pattern id="awning-stripes" width="28" height="42" patternUnits="userSpaceOnUse">
+              <rect width="28" height="42" fill="#fff2d6"/><rect width="14" height="42" fill="#ed6043"/>
+            </pattern>
+            <pattern id="awning-drops" width="22" height="21" patternUnits="userSpaceOnUse">
+              <path d="M7 2l-4 9m15 0-3 7" stroke="#bae7ff" stroke-width="2" stroke-linecap="round"/>
+            </pattern>
+          </defs>
+          <rect width="384" height="76" rx="8" fill="#17283c"/>
+          <rect id="awning-day" width="384" height="76" rx="8" fill="#77c8ed"/>
+          <g id="awning-sun" fill="#ffd675">
+            <circle cx="46" cy="27" r="13"/>
+            <path d="M46 5v5m0 34v5M24 27h5m34 0h5M30 11l4 4m24 24 4 4M30 43l4-4m24-24 4-4" stroke="#ffe697" stroke-width="3" stroke-linecap="round"/>
+          </g>
+          <path d="M0 56Q54 31 121 58L275 56Q340 28 384 49V71H0Z" fill="#358477"/>
+          <path d="M0 69H384" stroke="#244254" stroke-width="10"/>
+          <rect x="101" y="6" width="182" height="63" rx="2" fill="#ecbd84"/>
+          <rect x="119" y="17" width="146" height="50" fill="#215066" stroke="#fdf1d9" stroke-width="3"/>
+          <path d="M192 17V67M119 43H265" stroke="#fdf1d9" stroke-width="3"/>
+          <path d="M129 38l14-14m-8 15 9-9m73 8 14-14m-8 15 9-9" stroke="#77a6bd" stroke-width="3"/>
+          <g id="awning-fabric">
+            <rect id="awning-shade" x="112" y="12" width="162" height="9" fill="#091325" opacity=".58"/>
+            <rect id="awning-cloth" x="108" y="9" width="168" height="5" fill="url(#awning-stripes)"/>
+            <g id="awning-trim">
+              <path d="M108 14H276" stroke="#9e412f" stroke-width="2"/>
+              <path d="M108 15H276" stroke="#ffeac4" stroke-width="2" stroke-dasharray="14 14"/>
+            </g>
+            <rect x="105" y="5" width="174" height="6" rx="2" fill="#59382d"/>
+          </g>
+          <path d="M145 58H239M162 58V70M222 58V70" stroke="#704937" stroke-width="4"/>
+          <path d="M82 61V36M303 61V36" stroke="#a07048" stroke-width="4"/>
+          <g fill="#4ab281"><circle cx="82" cy="35" r="13"/><circle cx="303" cy="35" r="13"/></g>
+          <path d="M71 54h22l-3 15H74ZM292 54h22l-3 15h-16Z" fill="#df7554"/>
+          <g id="awning-rain" opacity="0">
+            <path d="M2 0H99V66H2ZM285 0H382V66H285Z" fill="url(#awning-drops)"/>
+            <path d="M322 23a10 10 0 0 1 11-13 13 13 0 0 1 24 2 9 9 0 1 1 3 17h-31a7 7 0 0 1-7-6" fill="#b5cfdf"/>
+          </g>
+        </svg>
       </div>
       <div id="garden-panel" hidden>
         <label id="soil-row">Humitat del sòl <input id="soil" type="range" min="0" max="100" value="0"><output for="soil" id="soil-value"></output></label>
@@ -3647,14 +3688,14 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <strong>Informació del programa</strong>
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
-        <a href="lab/compiler.js?v=uno-20261216-24" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-24" target="_top" id="direct">Obre l’app directament</a>
+        <a href="lab/compiler.js?v=uno-20261216-25" target="_blank" rel="noopener">Font del compilador</a>
+        <a href="./index.html?v=uno-20261216-25" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-24"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-25"></script>
 
 </body>
 </html>

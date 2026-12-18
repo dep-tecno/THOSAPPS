@@ -1,14 +1,14 @@
-import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-24';
-import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-24';
-import {bindInputs} from './press.js?v=uno-20261216-24';
-import {music,firstSound,soundCode,checkMusic} from './music.js?v=uno-20261216-24';
+import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-25';
+import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-25';
+import {bindInputs} from './press.js?v=uno-20261216-25';
+import {music,firstSound,soundCode,checkMusic} from './music.js?v=uno-20261216-25';
 import {play,enableSound,describe} from './audio.js?v=uno-20261216-4';
 import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=uno-20261216-9';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-24';
-import {uno,lamps} from './circuit.js?v=uno-20261216-24';
+import {notebook} from './book.js?v=uno-20261216-25';
+import {uno,lamps} from './circuit.js?v=uno-20261216-25';
 import {decodeHex,upload} from './uno.js?v=uno-20261216-10';
 
 const $=id=>document.getElementById(id);
@@ -16,19 +16,20 @@ const dialog=$('lab'), editor=$('sketch'), stage=$('stage');
 music.forEach((lesson,i)=>stage.add(new Option('2.'+(i+1)+' · '+lesson.name)));
 switches.forEach(lesson=>stage.add(new Option(lesson.name)));
 serialLessons.forEach((lesson,i)=>stage.add(new Option('1.'+(i+1)+' · '+lesson.name)));
-import {parkingParts,parkingFinals,parkingCode,checkParking} from './parking.js?v=uno-20261216-24';
-import {motorParts,motorFinals,motorCode,checkMotor} from './motor.js?v=uno-20261216-24';
-import {servoParts,servoFinals,servoCode,checkServo} from './servo.js?v=uno-20261216-24';
-import {environment,environmentFinals,environmentCode,checkEnvironment} from './environment.js?v=uno-20261216-24';
-import {infrared,infraredFinals,infraredCode,checkInfrared} from './infrared.js?v=uno-20261216-24';
-import {balance,balanceFinals,balanceCode,checkBalance} from './balance.js?v=uno-20261216-24';
-import {sounds,soundFinals,soundLessonCode,checkMic} from './mic-lessons.js?v=uno-20261216-24';
-import {garden,gardenFinals,gardenCode,gardenValues,checkGarden} from './garden.js?v=uno-20261216-24';
-import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js?v=uno-20261216-24';
-import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-24';
-import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-24';
-import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-24";
-import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-24';
+import {awningParts,awningFinals,awningCode,checkAwning,lightValue,rainValue} from './awning.js?v=uno-20261216-25';
+import {parkingParts,parkingFinals,parkingCode,checkParking} from './parking.js?v=uno-20261216-25';
+import {motorParts,motorFinals,motorCode,checkMotor} from './motor.js?v=uno-20261216-25';
+import {servoParts,servoFinals,servoCode,checkServo} from './servo.js?v=uno-20261216-25';
+import {environment,environmentFinals,environmentCode,checkEnvironment} from './environment.js?v=uno-20261216-25';
+import {infrared,infraredFinals,infraredCode,checkInfrared} from './infrared.js?v=uno-20261216-25';
+import {balance,balanceFinals,balanceCode,checkBalance} from './balance.js?v=uno-20261216-25';
+import {sounds,soundFinals,soundLessonCode,checkMic} from './mic-lessons.js?v=uno-20261216-25';
+import {garden,gardenFinals,gardenCode,gardenValues,checkGarden} from './garden.js?v=uno-20261216-25';
+import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js?v=uno-20261216-25';
+import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-25';
+import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-25';
+import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-25";
+import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-25';
 challenges.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i%2)+' · '+task.name)));
 motion.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i)+' · '+task.name)));
@@ -55,6 +56,8 @@ motorParts.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)))
 motorFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 parkingParts.forEach((task,i)=>stage.add(new Option('3.'+(i+1)+' · '+task.name)));
 parkingFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
+awningParts.forEach((task,i)=>stage.add(new Option('4.'+(i+1)+' · '+task.name)));
+awningFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 const challenge=()=>guided()?challengeAt(stage.selectedIndex):undefined;
 const serialPart=()=>sensor()??challenge()?.serial??(guided() && serialLessons[stage.selectedIndex-firstSerial]);
 const musical=()=>guided() && familyOf(stage.selectedIndex)===1;
@@ -69,6 +72,7 @@ const parts=[
 const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:3,G:4,P:6,V:7};
 function starter(explain=false) {
   if(challenge())return "";
+  if(sensor()?.awning)return awningCode(sensor(),explain);
   if(sensor()?.parking)return parkingCode(sensor(),explain);
   if(sensor()?.motor)return motorCode(sensor(),explain);
   if(sensor()?.servo)return servoCode(sensor(),explain);
@@ -166,9 +170,9 @@ function fit() {
   const {width,height}=$('canvas').getBoundingClientRect();
   const area=height-$('guide-nav').offsetHeight-14;
   const boardOnly=!sensor() && serialPart() && !serialPart().led;
-  const motor=sensor()?.motor;
-  const scale=Math.max(.2,Math.min((width-20)/(motor?320:310),(area-8)/(boardOnly?230:motor?530:sensor()?.pir?516:480)));
-  state.view={s:scale,x:(width-300*scale)/2,y:(area-(motor?525:475)*scale)/2+(sensor()?.pir?12*scale:0)};
+  const motor=sensor()?.motor,awning=sensor()?.awning;
+  const scale=Math.max(.2,Math.min((width-20)/(awning?342:motor?320:310),(area-8)/(boardOnly?230:motor?530:sensor()?.pir?516:480)));
+  state.view={s:scale,x:(width-(awning?320:300)*scale)/2,y:(area-(motor?525:475)*scale)/2+(sensor()?.pir?12*scale:0)};
   updateView();
 }
 navigation(fit);
@@ -272,6 +276,7 @@ function stop() {
   $('garden-panel').hidden=true;
   $('soil').oninput=$('rain').oninput=null;
   $('components').querySelectorAll('[data-moisture]').forEach(el=>el.setAttribute('opacity',0));
+  $('awning-scene').hidden=true;
   $('parking-scene').hidden=true;
   $('cm').onkeydown=null;
   $('distance-panel').hidden=true;
@@ -320,7 +325,7 @@ const sensorCards={
 function loadPart(code) {
   monitor.reset();
   const lesson=buttonLesson(),serialTask=serialPart();
-  const motors=serialTask?.motor||serialTask?.servo||serialTask?.parking;
+  const motors=serialTask?.motor||serialTask?.servo||serialTask?.parking||serialTask?.awning;
   $('motor-note').hidden=!serialTask?.motor;
   if(serialTask&&(!motors||serialTask.serial))monitor.openLesson(serialTask.end);
   $('lesson-index').firstChild.textContent=motors?'LABS III · ':serialTask?'LABS II · ':'LABS I · ';
@@ -333,8 +338,8 @@ function loadPart(code) {
   const song=musical()?(task??music[stage.selectedIndex-firstSound]):null;
   $('goal').textContent=task?task.goal:serialTask?serialTask.goal:lesson?lesson.goal:song ? song.goal : parts[stage.selectedIndex][1];
   const card=sensor()?familyOf(stage.selectedIndex)-2:0;
-  const number=serialTask?.parking?'03':serialTask?.motor?'02':serialTask?.servo?'01':card?String(card).padStart(2,'0'):serialTask?'01':lesson?'03':song?'02':'01';
-  const [title,file]=serialTask?.parking?['L’aparcament automàtic','aparcament']:serialTask?.motor?['El motor de corrent continu','motor']:serialTask?.servo?['El servomotor','servo']:sensorCards[card]??[];
+  const number=serialTask?.awning?'04':serialTask?.parking?'03':serialTask?.motor?'02':serialTask?.servo?'01':card?String(card).padStart(2,'0'):serialTask?'01':lesson?'03':song?'02':'01';
+  const [title,file]=serialTask?.awning?['El tendal automàtic','tendal']:serialTask?.parking?['L’aparcament automàtic','aparcament']:serialTask?.motor?['El motor de corrent continu','motor']:serialTask?.servo?['El servomotor','servo']:sensorCards[card]??[];
   $('lesson-index').lastChild.textContent=number;
   $('guide-pins').hidden=!!song || !!lesson || !!serialTask;
   $('sound-pins').hidden=!song;
@@ -506,7 +511,7 @@ function simulate(mode) {
   if(!$('sound').hidden)enableSound();
   try {
     runMode=mode;
-    compiler=new Worker(new URL('./compiler.js?v=uno-20261216-24',import.meta.url),{type:'module'});
+    compiler=new Worker(new URL('./compiler.js?v=uno-20261216-25',import.meta.url),{type:'module'});
     status('build','Compilant…','Compilant al dispositiu… El primer cop es baixa AVR-GCC (9,8 MB).','','active');
     controls();
     timer=setTimeout(()=>fail('Temps de compilació exhaurit.'),90000);
@@ -530,7 +535,7 @@ function simulate(mode) {
         const mq=envParts.find(c=>c.type==='mq2'),flame=envParts.find(c=>c.type==='flame-ir');
         inputs.sort((a,b)=>a.bit-b.bit);
         const task=serialPart();
-        const grade=task?.parking?checkParking(task):task?.motor?checkMotor(task):task?.servo?checkServo(task):task?.environment?checkEnvironment(task):task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
+        const grade=task?.awning?checkAwning(task):task?.parking?checkParking(task):task?.motor?checkMotor(task):task?.servo?checkServo(task):task?.environment?checkEnvironment(task):task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
         const ready=lesson && inputs.length===(lesson.n===2?2:1) &&
           inputs.every(({bit,up},i)=>bit===i && up===lesson.up) &&
           (lesson.n===3?buzzers.length:paths.length===3);
@@ -538,7 +543,7 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-24',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-25',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
         releaseInputs=bindInputs(inputs,emulator);
         let lastLevels;
@@ -594,6 +599,13 @@ function simulate(mode) {
             $('motor-state').textContent=motor.ready?direction+' · PWM '+pwm+' %':'Motor · Revisa D3, D6 i D7';
             $('comp-'+motors[0].id)?.querySelector('[data-dc-rotor]')?.setAttribute('transform','rotate('+motor.turn+' 40 42)');
           }
+          if(task?.awning&&servo){
+            const extent=Math.max(0,Math.min(1,(servo.angle-45)/90));
+            const offset=Math.round(extent*34);
+            $('awning-cloth').setAttribute('height',5+offset);
+            $('awning-trim').setAttribute('transform','translate(0 '+offset+')');
+            $('awning-shade').setAttribute('height',9+offset);
+          }
           if(task?.parking){
             if(servo)$('parking-arm').setAttribute('transform','rotate('+(servo.angle-45)+' 305 41)');
             if(task.led)$('parking-lights').querySelectorAll('circle').forEach((lamp,i)=>{
@@ -626,7 +638,10 @@ function simulate(mode) {
           }
           if(grade && !passed){
             const verdict=task?grade({motor,servo,env,hits,mic,garden,reading,position,duty,tx,rx,cycles,mask,baud,held,hz,valid,active:monitor.practiceReady(),
-              connected:task?.parking?sonars.length===1&&(!task.servo||servos.length===1&&servos[0].signal==='D10')&&
+              connected:task?.awning?analogParts.length===1&&analogParts[0].type==='ldr'&&
+                (!task.servo||servos.length===1&&servos[0].signal==='D9')&&(!task.rain||probes.some(p=>p.type==='rain'))&&
+                (!task.button||inputs.some(p=>p.bit===0&&p.up)):
+                task?.parking?sonars.length===1&&(!task.servo||servos.length===1&&servos[0].signal==='D10')&&
                 (!task.led||[4,8,16].every(bit=>paths.some(p=>p.bit===bit))):
                 task?.motor?motors.length===1&&(!task.pot||analogParts.some(p=>p.type==='pot'))&&
                 (!task.button||inputs.some(p=>p.bit===0&&p.up)):
@@ -694,6 +709,11 @@ function simulate(mode) {
             btn.onclick=()=>emulator.postMessage({noise:i});
           });
         }
+        if(task?.awning){
+          $('awning-scene').hidden=false;
+          $('awning-fabric').setAttribute('visibility',task.servo?'visible':'hidden');
+          $('awning-rain').setAttribute('opacity',0);
+        }
         if(probes.length){
           $('garden-panel').hidden=false;
           const controls=[$('soil'),$('rain')];
@@ -701,7 +721,8 @@ function simulate(mode) {
             const positions=controls.map(el=>Number(el.value));
             sensors.forEach((probe,i)=>{
               if(!probe)return;
-              $(controls[i].id+'-value').textContent=positions[i]+' %';
+              $(controls[i].id+'-value').textContent=positions[i]+' %'+(task?.awning?' · A1 '+rainValue(positions[i]):'');
+              if(task?.awning)$('awning-rain').setAttribute('opacity',positions[i]/100);
               $('comp-'+probe.id)?.querySelectorAll('[data-moisture]').forEach(el=>el.setAttribute('opacity',positions[i]/100));
             });
             emulator.postMessage({garden:settings(positions)});
@@ -768,22 +789,29 @@ function simulate(mode) {
           };
           $('temp').oninput();
         }
-        if(task?.analog||task?.pot||(!task&&(servos.length||motors.length)&&analogParts[0]?.type==='pot')){
+        const freeSensor=!task&&(servos.length||motors.length)&&analogParts.length===1;
+        if(task?.awning||task?.analog||task?.pot||freeSensor){
+          const ldr=task?.ldr||freeSensor&&analogParts[0].type==='ldr';
           const slider=$('analog-control');
           $('analog-panel').hidden=false;
-          $('analog-label').textContent=task?.ldr?'Llum ambiental':'Potenciòmetre';
+          $('analog-label').textContent=ldr?'Llum ambiental':'Potenciòmetre';
           $('analog-led').textContent='';
           slider.value=0;
           slider.oninput=()=>{
             const position=Number(slider.value);
             $('analog-value').textContent=position+' %';
+            if(task?.awning){
+              $('analog-led').textContent='A0 '+lightValue(position);
+              $('awning-sun').setAttribute('opacity',position/100);
+              $('awning-day').setAttribute('opacity',position/100);
+            }
             $('components').querySelector('[data-dial]')?.setAttribute('transform','rotate('+(position*2.7-135)+' 34 26)');
             const light=$('components').querySelector('[data-light]');
             if(light){
               light.setAttribute('opacity',position/100);
               light.style.filter='drop-shadow(0 0 '+(position/10)+'px gold)';
             }
-            if(analogParts.length===1)emulator.postMessage({position,volts:voltage(task?.ldr,position)});
+            if(analogParts.length===1)emulator.postMessage({position,volts:voltage(ldr,position)});
           };
           slider.oninput();
         }

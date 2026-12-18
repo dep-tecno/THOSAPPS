@@ -142,6 +142,35 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
     link('GND',sensor.motor?'U12_4':'U21_4','#111827');
     const hole=pin=>({kind:'board',id:proto.id,pin});
     const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from:hole(from),to:hole(to),color,points:[]});
+    function wireAnalog(){
+      const hole=pin=>({kind:'board',id:proto.id,pin});
+      const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from,to,color,points:[]});
+      if(sensor.ldr){
+        const id=state.compId++;
+        state.components.push({id,type:'ldr',x:54,y:15});
+        bridge({kind:'comp',id,pin:'1'},hole('U4_0'),'#ef4444');
+        bridge({kind:'comp',id,pin:'2'},hole('U7_0'),'#14b8a6');
+        mount('resistor',[7,12]);
+        const resistor=state.components.at(-1);
+        resistor.mount.holes=['U7_2','U12_2'];
+        resistor.value='10kΩ';
+        Object.assign(resistor,componentPose(resistor,componentDef(resistor)));
+        bridge(hole('U12_3'),hole(sensor.servo?'U17_3':'U21_3'),'#111827');
+      }else{
+        mount('pot',[6,7,8]);
+        state.components.at(-1).value='10kΩ';
+        bridge(hole('U6_2'),hole('U21_2'),'#111827');
+      }
+      link('5V',sensor.ldr?'U4_4':'U8_4','#ef4444',[{x:66,y:470},{x:-6,y:470},{x:-6,y:185}]);
+      link('A0','U7_4','#14b8a6',[{x:166,y:480},{x:306,y:480},{x:306,y:206},{x:90,y:206}]);
+      if(sensor.rain){
+        mount('rain',[11,12,13,14]);
+        bridge(hole('U4_1'),hole('U11_1'),'#ef4444');
+        // GND shares column 12 with the grounded end of the LDR divider.
+        link('A1','U14_4','#a876ff',[{x:180,y:471},{x:298,y:471},{x:298,y:195},{x:146,y:195}]);
+      }
+      if(sensor.led){mount('traffic-light',[21,22,23,24]);link('~D3','U23_4','#eab308')}
+    }
     if(sensor.sonar){
       const id=state.compId++;
       state.components.push({id,type:'hc-sr04',x:sensor.parking?-1:7,y:9});
@@ -185,6 +214,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         link('A0','U7_4','#14b8a6',[{x:166,y:520},{x:308,y:520},{x:308,y:246},{x:90,y:246}]);
       }
     }else if(sensor.servo){
+      if(sensor.awning)wireAnalog();
       const connect=(type,x,y,pins)=>{
         const id=state.compId++;
         state.components.push({id,type,x,y});
@@ -192,8 +222,8 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
           state.wires.push({id:state.wireId++,from:{kind:'comp',id,pin},to:hole('U'+col+'_0'),color,points:[]});
         }
       };
-      connect('servo',146,0,[['G',17,'#754432'],['S',20,'#ea8c20'],['V',23,'#ef4444']]);
-      connect('supply5',241,22,[['GND',26,'#111827'],['5V',29,'#ef4444']]);
+      connect('servo',sensor.awning?167:146,0,[['G',17,'#754432'],['S',20,'#ea8c20'],['V',23,'#ef4444']]);
+      connect('supply5',sensor.awning?260:241,22,[['GND',26,'#111827'],['5V',29,'#ef4444']]);
       bridge('U23_1','U29_1','#ef4444');
       bridge('U17_2','U21_2','#111827');
       bridge('U21_3','U26_3','#111827');
@@ -310,28 +340,8 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       link('D8','U7_4','#0284c7',[{x:90,y:206}]);
       state.wires.push({id:state.wireId++,from:{kind:'board',id:proto.id,pin:'U8_2'},to:{kind:'board',id:proto.id,pin:'U21_2'},points:[],color:'#111827'});
       if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
-    }else if(sensor.analog){
-      const hole=pin=>({kind:'board',id:proto.id,pin});
-      const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from,to,color,points:[]});
-      if(sensor.ldr){
-        const id=state.compId++;
-        state.components.push({id,type:'ldr',x:54,y:15});
-        bridge({kind:'comp',id,pin:'1'},hole('U4_0'),'#ef4444');
-        bridge({kind:'comp',id,pin:'2'},hole('U7_0'),'#14b8a6');
-        mount('resistor',[7,12]);
-        const resistor=state.components.at(-1);
-        resistor.mount.holes=['U7_2','U12_2'];
-        resistor.value='10kΩ';
-        Object.assign(resistor,componentPose(resistor,componentDef(resistor)));
-        bridge(hole('U12_3'),hole('U21_3'),'#111827');
-      }else{
-        mount('pot',[6,7,8]);
-        state.components.at(-1).value='10kΩ';
-        bridge(hole('U6_2'),hole('U21_2'),'#111827');
-      }
-      link('5V',sensor.ldr?'U4_4':'U8_4','#ef4444',[{x:66,y:470},{x:-6,y:470},{x:-6,y:185}]);
-      link('A0','U7_4','#14b8a6',[{x:166,y:480},{x:306,y:480},{x:306,y:206},{x:90,y:206}]);
-      if(sensor.led){mount('traffic-light',[21,22,23,24]);link('~D3','U23_4','#eab308')}
+    }else if(sensor.analog||sensor.awning){
+      wireAnalog();
     }else if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
     if(sensor.buzz){
       mount('buzzer',[13,16]);
@@ -399,7 +409,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       link(unoPin(bit?'~D9':'D8'),hole(upper(c,2)),bit?'#9333ea':'#0284c7',
         [{x,y:bit?213:221},{x,y:104}]);
       if(lesson.up){
-        const target=!bit && lesson.n===2?lower(11,3):lesson.n===3?'U16_3':sensor?.motor?upper(12,2):upper(21,2);
+        const target=!bit && lesson.n===2?lower(11,3):lesson.n===3?'U16_3':sensor?.motor?upper(12,2):upper(21,sensor?.awning?1:2);
         link(hole(lower(c,4)),hole(target),'#111827');
       }
       else {

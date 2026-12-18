@@ -55,7 +55,7 @@ const assert=require('node:assert/strict');
  await click('next-part');
  assert.equal(await p.inputValue('#sketch'),'');
  assert.equal(await p.textContent('#sample'),'');
- assert.equal(await p.textContent('#total'),'6 de 101 parts superades');
+ assert.equal(await p.textContent('#total'),'6 de 107 parts superades');
  assert.deepEqual(errors,[]);
  }catch(e){
  console.log(errors,await p.evaluate(()=>['errors','serial-status','serial-log','virtual'].map(id=>document.getElementById(id)?.textContent.slice(0,160))));
