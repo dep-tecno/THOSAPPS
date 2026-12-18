@@ -1,18 +1,18 @@
-import {firstSerial,serialLessons} from './serial-lessons.js?v=uno-20261216-14';
-import {firstButton,switches} from './buttons.js?v=uno-20261216-14';
-import {firstSound} from './music.js?v=uno-20261216-14';
-import {catalog} from './catalog.js?v=uno-20261216-14';
-import {sensorAt,firstAnalog,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=uno-20261216-14';
+import {firstSerial,serialLessons} from './serial-lessons.js?v=uno-20261216-15';
+import {firstButton,switches} from './buttons.js?v=uno-20261216-15';
+import {firstSound} from './music.js?v=uno-20261216-15';
+import {catalog} from './catalog.js?v=uno-20261216-15';
+import {sensorAt,firstWeather,firstAnalog,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=uno-20261216-15';
 const $=id=>document.getElementById(id);
 const sessionKey='THOSDRUINO-QUADERN';
-import {prepare} from './circuit.js?v=uno-20261216-14';
+import {prepare} from './circuit.js?v=uno-20261216-15';
 const empty=()=>({boards:[],components:[],texts:[],wires:[]});
 function validate(book) {
   const check=ok=>{if(!ok) throw Error('Format de quadern no vàlid.')};
   const size=book?.parts?.length;
   const index=i=>Number.isInteger(i)&&i>=0&&i<size;
   check(book?.format===sessionKey && book.version===1 && typeof book.owner==='string' &&
-    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,firstMotion,firstAnalog,$('stage').length].includes(size) &&
+    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,firstMotion,firstAnalog,firstWeather,$('stage').length].includes(size) &&
     index(book.current) && Array.isArray(book.passed) && book.passed.every(index) &&
     new Set(book.passed).size===book.passed.length);
   for(const entry of book.parts) {

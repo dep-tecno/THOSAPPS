@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import {header} from './dht.js?v=uno-20261216-15';
 import { sketchLines } from './lines.js?v=uno-20261216-9';
 import { createAvrGcc } from './gcc/src/index.js?v=uno-20261216-2';
 
@@ -53,7 +54,7 @@ onmessage = async ({data}) => {
     const source=typeof data==='string'?data:data?.source;
     if(typeof source!=='string')throw Error('No s’ha rebut el codi. Torna a obrir l’editor.');
     const result = await (await toolchain()).buildSketch({
-      board:'arduino-uno', trace:!!data.trace, files:{[data.serial?'serie.ino':data.button?'polsador.ino':data.sound?'melodia.ino':data.guided?'semafor.ino':'muntatge.ino']:source}
+      board:'arduino-uno', trace:!!data.trace, files:{'THOSDHT.h':header,[data.serial?'serie.ino':data.button?'polsador.ino':data.sound?'melodia.ino':data.guided?'semafor.ino':'muntatge.ino']:source}
     });
     if (!result.ok) throw Error(result.log || 'Error de compilació');
     if(!result.hex)throw Error('No s’ha generat el HEX. Torna a compilar el programa.');

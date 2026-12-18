@@ -233,3 +233,9 @@ body #lab.code-large[open] #code-panel {width:100%}
 #lab #analog-control {flex:1;min-width:80px;width:100px;accent-color:#59e2bc;cursor:pointer;padding:0}
 #analog-value {color:#59e2bc;min-width:42px}
 #analog-led {color:#ffda8b}
+
+#weather-panel:not([hidden]) {display:flex;flex-wrap:wrap;gap:6px 12px}
+#lab #weather-panel label {display:flex;align-items:center;gap:6px;flex:1;font-size:12px}
+#lab #weather-panel input {min-width:55px;width:80px;padding:0;flex:1;accent-color:#6dcfff}
+#lab #weather-panel #temp {accent-color:#ffab69}
+#weather-panel output {min-width:38px;white-space:nowrap;color:white}

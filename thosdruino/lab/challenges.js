@@ -1,6 +1,6 @@
-import {motion,finals} from './motion.js?v=uno-20261216-14';
-import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-14';
-import {switches} from './buttons.js?v=uno-20261216-14';
+import {motion,finals} from './motion.js?v=uno-20261216-15';
+import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-15';
+import {switches} from './buttons.js?v=uno-20261216-15';
 
 // Append new entries so the indices in saved notebooks remain stable.
 export const firstChallenge=firstSerial+serialLessons.length;
@@ -31,13 +31,15 @@ export const challenges=[
     serial:{led:true,end:'lf',commands:['llum','fosc'],reply:['ON','OFF']}}
 ];
 export const firstMotion=firstChallenge+challenges.length;
-import {analog,lightFinals} from './analog.js?v=uno-20261216-14';
+import {analog,lightFinals} from './analog.js?v=uno-20261216-15';
 export const firstAnalog=firstMotion+motion.length+finals.length;
-export const guidedCount=firstChallenge+motion.length+analog.length;
-export const challengeAt=i=>i>=firstAnalog?lightFinals[i-firstAnalog-analog.length]:i>=firstMotion?finals[i-firstMotion-motion.length]:challenges[i-firstChallenge];
-export const sensorAt=i=>analog[i-firstAnalog]??motion[i-firstMotion]??challengeAt(i)?.sensor;
-export const familyOf=i=>i>=firstAnalog?5:i>=firstMotion?4:challengeAt(i)?.group??guidedFamily(i);
-export const partsOf=group=>group===5?analog.map((_,i)=>firstAnalog+i):group===4?motion.map((_,i)=>firstMotion+i):Array.from({length:firstChallenge},(_,i)=>i).filter(i=>guidedFamily(i)===group);
+import {weather,weatherFinals} from './weather.js?v=uno-20261216-15';
+export const firstWeather=firstAnalog+analog.length+lightFinals.length;
+export const guidedCount=firstChallenge+motion.length+analog.length+weather.length;
+export const challengeAt=i=>i>=firstWeather?weatherFinals[i-firstWeather-weather.length]:i>=firstAnalog?lightFinals[i-firstAnalog-analog.length]:i>=firstMotion?finals[i-firstMotion-motion.length]:challenges[i-firstChallenge];
+export const sensorAt=i=>weather[i-firstWeather]??analog[i-firstAnalog]??motion[i-firstMotion]??challengeAt(i)?.sensor;
+export const familyOf=i=>i>=firstWeather?6:i>=firstAnalog?5:i>=firstMotion?4:challengeAt(i)?.group??guidedFamily(i);
+export const partsOf=group=>group===6?weather.map((_,i)=>firstWeather+i):group===5?analog.map((_,i)=>firstAnalog+i):group===4?motion.map((_,i)=>firstMotion+i):Array.from({length:firstChallenge},(_,i)=>i).filter(i=>guidedFamily(i)===group);
 export function unlocked(i,passed){
   const task=challengeAt(i);
   return !task || partsOf(task.group).every(j=>passed.includes(j));

@@ -128,7 +128,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-14">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-15">
 </head>
 <body>
 
@@ -3425,6 +3425,10 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
       <div id="codebox"><pre id="numbers" aria-hidden="true"></pre>
       <textarea id="sketch" aria-label="Codi Arduino" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
       <button type="button" id="advice" title="Ves a la línia" hidden></button>
+      <div id="weather-panel" hidden>
+        <label>Temperatura <input id="temp" type="range" min="0" max="50" value="22"><output for="temp" id="temp-value"></output></label>
+        <label>Humitat <input id="rh" type="range" min="20" max="90" value="50"><output for="rh" id="rh-value"></output></label>
+      </div>
       <div id="analog-panel" hidden><label for="analog-control" id="analog-label"></label><input id="analog-control" type="range" min="0" max="100" step="1" value="0"><output id="analog-value" for="analog-control"></output><span id="analog-led"></span></div>
       <div id="press-controls" class="row" hidden></div>
       <div id="sound" hidden><output id="pitch">Silenci</output><span id="volume-controls"><label for="volume">Volum</label> <input id="volume" type="range" min="0" max="100" value="15"></span>
@@ -3443,13 +3447,13 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=uno-20261216-9" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-14" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=uno-20261216-15" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-14"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-15"></script>
 
 </body>
 </html>

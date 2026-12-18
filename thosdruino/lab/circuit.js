@@ -4,7 +4,7 @@ export function uno() {
 }
 
 // Collapse ideal conductors, keeping resistors as distinct edges.
-export function lamps(board,buzzers=[],inputs=[],analog=[]) {
+export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[]) {
   const nets=new Map();
   function root(key) {
     if (!nets.has(key)) return key;
@@ -41,6 +41,8 @@ export function lamps(board,buzzers=[],inputs=[],analog=[]) {
   }
   const result=[];
   for(const c of state.components) {
+    if(c.type==='dht11' && single(pin(c,'G'))==='GND' && single(pin(c,'V'))==='5V' && single(pin(c,'D'))==='D8')
+      climate.push(c);
     if(c.type==='pot' && single(pin(c,'G'))==='GND' && single(pin(c,'V'))==='5V' && single(pin(c,'W'))==='A0')
       analog.push(c);
     if(c.type==='ldr' && single(pin(c,'1'))==='5V' && single(pin(c,'2'))==='A0' &&
@@ -103,7 +105,13 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       state.components.push(part);
     };
     link('GND','U21_4','#111827');
-    if(sensor.analog){
+    if(sensor.dht){
+      mount('dht11',[6,7,8]);
+      link('5V','U6_4','#e85648',[{x:66,y:470},{x:-6,y:470},{x:-6,y:190}]);
+      link('D8','U7_4','#0284c7',[{x:90,y:206}]);
+      state.wires.push({id:state.wireId++,from:{kind:'board',id:proto.id,pin:'U8_2'},to:{kind:'board',id:proto.id,pin:'U21_2'},points:[],color:'#111827'});
+      if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
+    }else if(sensor.analog){
       const hole=pin=>({kind:'board',id:proto.id,pin});
       const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from,to,color,points:[]});
       if(sensor.ldr){

@@ -114,7 +114,7 @@ Referències de disseny consultades · [Arduino Web](https://github.com/Shubin12
 
 Cada targeta activa acaba amb dos reptes. Per obrir-los cal superar totes les parts de la targeta, incloses les dues variants de cada activitat del polsador. Es poden resoldre en qualsevol ordre. El circuit està muntat i l’editor comença totalment buit. Cal escriure també `setup()` i `loop()`. No hi ha exemple per copiar. La simulació comprova el comportament del programa i admet solucions diferents.
 
-El quadern compta per separat les 41 parts guiades i els 12 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
+El quadern compta per separat les 47 parts guiades i els 14 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
 
 ## LABS II · Polsació i moviment
 
@@ -127,3 +127,11 @@ Durant la simulació, **Simula moviment** activa D9 durant tres segons de temps 
 La tercera targeta utilitza el cursor del potenciòmetre o un divisor format per una LDR cap a 5 V i una resistència de 10 kΩ cap a GND. L’entrada és A0. La llum és relativa i la resistència simulada varia logarítmicament entre 100 kΩ i 1 kΩ. En un mòdul comercial cal comprovar la disposició del divisor i els pins. Si el divisor està invertit, també s’inverteix el sentit de les lectures.
 
 En simular, moveu el control sota el codi seguint els percentatges que es demanen. El monitor treballa a 9600 bauds. El LED groc del semàfor va a D3. El simulador mesura la fracció de temps que D3 està a HIGH en finestres de 50 ms de temps virtual per representar la brillantor.
+
+## LABS II · Temperatura i humitat
+
+El muntatge utilitza el mòdul DHT11 de tres pins. Comproveu la serigrafia del mòdul físic abans de connectar VCC a 5 V, GND a GND i DATA a D8. En les activitats amb avís, connecteu el vermell del semàfor a D2 i la massa comuna a GND.
+
+THOSDRUINO inclou la capçalera pròpia `"THOSDHT.h"` al compilador local. `THOSDHT sensor(8);` selecciona D8. Espereu dos segons abans de cada `sensor.llegir()`. Si retorna cert, `sensor.temperatura()` i `sensor.humitat()` donen la part entera de cada mesura. Si no hi ha resposta o la suma de comprovació falla, la lectura retorna fals. El monitor funciona a 9600 bauds.
+
+Els controls sota el codi modifiquen la pròxima lectura virtual. El model genera la resposta digital de 40 bits a D8 segons el [manual del DHT11](https://media.digikey.com/pdf/Data%20Sheets/Adafruit%20PDFs/DHT11_ProdManual.pdf). No modelitza la inèrcia tèrmica ni els errors de calibratge. Els reptes comproven les lectures, els missatges i l’estat del LED als llindars indicats. La gestió d’errors del programa de l’alumne s’ha de revisar a part.
