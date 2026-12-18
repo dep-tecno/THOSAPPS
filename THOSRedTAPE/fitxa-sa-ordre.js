@@ -23,7 +23,7 @@ function reorderSituations(order, focusIndex) {
     if(states)row.querySelectorAll('details').forEach((d,j)=>{d.open=states[j];});
   });
   root.querySelector('[data-sa-drag="'+focusIndex+'"]')?.focus({preventScroll:true});
-  q('notice').textContent='SA moguda a la posició '+(focusIndex+1)+' de '+s.sa.length+'.';
+  q('notice').textContent=(typeof saLabel==='function'?saLabel():'SA')+' moguda a la posició '+(focusIndex+1)+' de '+s.sa.length+'.';
 }
 
 function moveSituation(from,to) {
@@ -34,6 +34,7 @@ function moveSituation(from,to) {
 }
 
 (()=>{
+  const label=()=>typeof saLabel==='function'?saLabel():'SA';
   let drag=null, ignoreClick=false;
   const reducedMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -79,7 +80,7 @@ function moveSituation(from,to) {
     drag.ghost=ghost;
     row.classList.add('sa-drag-placeholder');
     root.classList.add('sa-is-dragging');
-    handle.setAttribute('aria-label','Movent SA. Prem Esc per cancel·lar.');
+    handle.setAttribute('aria-label','Movent '+label()+'. Prem Esc per cancel·lar.');
     scrollWhileDragging();
   }
 
@@ -101,7 +102,7 @@ function moveSituation(from,to) {
       [...current.list.children].sort((a,b)=>Number(a.dataset.saOrder)-Number(b.dataset.saOrder)).forEach(card=>current.list.appendChild(card));
       current.handle.setAttribute('aria-label',current.label);
       current.handle.focus({preventScroll:true});
-      q('notice').textContent=cancelled?'Moviment cancel·lat.':'La SA conserva la mateixa posició.';
+      q('notice').textContent=cancelled?'Moviment cancel·lat.':'La '+label()+' conserva la mateixa posició.';
     }else reorderSituations(order,to);
   }
 
@@ -134,6 +135,6 @@ function moveSituation(from,to) {
   root.addEventListener('click',event=>{
     if(!event.target.closest('[data-sa-drag]'))return;
     event.preventDefault();
-    if(!ignoreClick)q('notice').textContent='Arrossega aquest botó o fes servir les fletxes amunt i avall per moure la SA.';
+    if(!ignoreClick)q('notice').textContent='Arrossega aquest botó o fes servir les fletxes amunt i avall per moure la '+label()+'.';
   });
 })();

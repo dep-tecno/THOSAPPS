@@ -38,7 +38,7 @@ const FitxaProjecte = (() => {
     const oldSA=new Map((base.planificacio?.situacions||[]).map(a=>[a.id,a]));
     const selectedCE=cat.ces.filter((c,i)=>s.ce[i]).map(c=>c.id);
     const situations=s.sa.map(a=>({
-      ...oldSA.get(a.id), id:a.id, titol:a.title,
+      ...oldSA.get(a.id), id:a.id, titol:a.title, repteIntegrat:a.challenge||undefined,
       origen:a.orientationGroup?'proposta-orientacions':a.sourceTopics?.length?'fusionada':a.topic===undefined||e.customTopics.some(([id])=>id===a.topic)?'contingut-propi':'proposta-catalog',
       contingutOrigen:a.sourceTitle || e.profiles[a.topic]?.[0] || a.title,
       contingutsOrigen:a.contentTexts?.length?[...a.contentTexts]:[a.sourceTitle || e.profiles[a.topic]?.[0] || a.title],
@@ -67,7 +67,7 @@ const FitxaProjecte = (() => {
         grup:undefined,quatrimestre:null,quatrimestreInici:centerOptative?s.quatrimestreStart:'',quatrimestreFi:centerOptative?s.quatrimestreEnd:''},
       curriculum:{...base.curriculum,catalogId:[s.stage,s.year,centerOptative?s.motherSheet+':'+s.motherSubject:s.subject,e.sheet?.normativa||''].join(':'),
         materiaMare:centerOptative?s.motherSubject:'',materiaMareFitxa:centerOptative?s.motherSheet:'',normativa:e.sheet?.normativa|| (s.stage==='ESO'?'Decret 175/2022':''),font:e.font,catalogHash,competencies,sabers},
-      planificacio:{...base.planificacio,unitatTemporal:centerOptative?'quatrimestre':'anual',horesSetmanals:number(s.hours),setmanesEstimades:number(s.weeks),horesMarge:number(s.margin),
+      planificacio:{...base.planificacio,organitzacio:e.profiles[0]?.[9]?.challenge?'UD':undefined,unitatTemporal:centerOptative?'quatrimestre':'anual',horesSetmanals:number(s.hours),setmanesEstimades:number(s.weeks),horesMarge:number(s.margin),
         periode:centerOptative?{tipus:'quatrimestre',numero:null,duradaLectivaMesos:4,inici:s.quatrimestreStart,fi:s.quatrimestreEnd,grup:undefined}:null,
         situacions:situations,avaluacio:{...base.planificacio?.avaluacio,instruments:e.instruments.map((nom,i)=>({nom,pes:number(s.weights[i])})),
           text:s.assessment,recuperacio:s.recovery},bibliografia:s.bib.split('\n').map(titol=>({titol})),bibliografiaText:s.bib},
@@ -156,7 +156,7 @@ const FitxaProjecte = (() => {
       s.criteria[i]=ce.criteria.map((t,j)=>selected.criteris.some(x=>x.id===code(t,ce.id,j)));
       selected.criteris.forEach(cr=>{const j=ce.criteria.findIndex((t,k)=>code(t,ce.id,k)===cr.id);s.criterionTexts[i][j]=cr.enunciat;});
     });
-    s.sa=p.situacions.map(a=>({...s.sa.find(x=>x.id===a.id),id:a.id,title:a.titol,hours:a.horesPrevistes??'',trim:a.trimestre??null,quatrimestre:a.quatrimestre??(centerOptative?Number(id.quatrimestre):null),date:a.dataInici,
+    s.sa=p.situacions.map(a=>({...s.sa.find(x=>x.id===a.id),id:a.id,title:a.titol,challenge:a.repteIntegrat,hours:a.horesPrevistes??'',trim:a.trimestre??null,quatrimestre:a.quatrimestre??(centerOptative?Number(id.quatrimestre):null),date:a.dataInici,
       sab:a.saberIds.map(x=>e.saberIds.indexOf(x)),competenciaIds:[...a.competenciaIds],
       contentTexts:a.contingutsOrigen?.length?[...a.contingutsOrigen]:[a.contingutOrigen],
       unmatchedTexts:[...(a.contingutsSenseCorrespondencia||[])],unmatchedResolved:!!a.correspondenciaComprovada,

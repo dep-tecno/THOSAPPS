@@ -45,7 +45,7 @@ async function readFitxaProject(file){
     await FitxaProjecte.validate(project);
     pendingProject=project;
     const id=project.identificacio;
-    q('import-summary').textContent=[id.professor,id.materia,id.materiaMare?'Matèria mare: '+id.materiaMare:'',id.tipusMateria==='optativa-centre'?'Proposta de 4 mesos':'',id.nivell+' '+id.etapa,id.cursAcademic,project.planificacio.situacions.length+' SA'].filter(Boolean).join(' · ');
+    q('import-summary').textContent=[id.professor,id.materia,id.materiaMare?'Matèria mare: '+id.materiaMare:'',id.tipusMateria==='optativa-centre'?'Proposta de 4 mesos':'',id.nivell+' '+id.etapa,id.cursAcademic,project.planificacio.situacions.length+(project.planificacio.organitzacio==='UD'?' UD':' SA')].filter(Boolean).join(' · ');
     q('import-catalog').textContent='Es recuperarà el currículum desat al projecte i totes les seleccions de la Fitxa.';
     // Comparar amb el catàleg instal·lat sense canviar l'estat del professor.
     let list=id.etapa==='ESO'?[...catalegESO,...catalegReligioESO]:[...catalegBATX,...catalegReligioBATX];
