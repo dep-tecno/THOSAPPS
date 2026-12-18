@@ -9,10 +9,10 @@
 //   const gcc = await createAvrGcc({ read: (p) => fs.promises.readFile(new URL(`../dist/${p}`, import.meta.url)) });
 //   const r = await gcc.buildSketch({ files: { 'blink.ino': 'void setup() {}\nvoid loop() {}\n' } });
 //   r.ok, r.hex, r.size, r.messages, r.log
-import { compileSteps, linkSteps, BOARDS, ARDUINO_CORE } from './flags.js';
+import { compileSteps, linkSteps, BOARDS, ARDUINO_CORE } from './flags.js?v=uno-20261216-29';
 import { sketchCpp } from './sketch.js';
 
-export { BOARDS, ARDUINO_CORE, compileSteps, linkSteps } from './flags.js';
+export { BOARDS, ARDUINO_CORE, compileSteps, linkSteps } from './flags.js?v=uno-20261216-29';
 export { sketchCpp, inoFunctions } from './sketch.js';
 
 const TOOLS = ['cc1', 'cc1plus', 'as', 'ld', 'ar', 'objcopy'];

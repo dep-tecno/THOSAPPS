@@ -237,7 +237,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         link('A0','U5_4','#14b8a6',[{x:166,y:480},{x:306,y:480},{x:306,y:212},{x:74,y:212}]);
       }
       if(sensor.led){
-        const col=sensor.parking||sensor.door?11:10;
+        const col=sensor.parking||sensor.door||sensor.box?11:10;
         mount('traffic-light',[col,col+1,col+2,col+3]);
         bridge('U'+col+'_3','U17_3','#111827');
         link('D2','U'+(col+1)+'_4','#ef4444');
@@ -341,7 +341,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       link('D8','U7_4','#0284c7',[{x:90,y:206}]);
       state.wires.push({id:state.wireId++,from:{kind:'board',id:proto.id,pin:'U8_2'},to:{kind:'board',id:proto.id,pin:'U21_2'},points:[],color:'#111827'});
       if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
-    }else if(sensor.analog||sensor.awning){
+    }else if(sensor.analog||sensor.awning||sensor.box){
       wireAnalog();
     }else if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
     if(sensor.buzz){
@@ -397,7 +397,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
     const unoPin=pin=>({kind:'board',id:board.id,pin});
     const link=(from,to,color,points=[])=>state.wires.push({id:state.wireId++,from,to,color,points});
     const ground=hole(lesson.n===3?'U16_2':'U21_2');
-    const columns=lesson.n===2?[2,11]:sensor?.arm?[11]:[2];
+    const columns=lesson.n===2?[2,11]:sensor?.box?[sensor.led?8:11]:sensor?.arm?[11]:[2];
     for(const [bit,c] of columns.entries()){
       const upper=(col,row)=>'U'+col+'_'+row;
       const lower=(col,row)=>'L'+col+'_'+row;
@@ -412,8 +412,8 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         [{x,y:bit?213:221},{x,y:104}]);
       if(lesson.up){
         const target=!bit && lesson.n===2?lower(11,3):lesson.n===3?'U16_3':
-          sensor?.motor?upper(12,2):sensor?.door?upper(17,1):sensor?.arm?upper(17,3):upper(21,sensor?.awning?1:2);
-        link(hole(lower(c,4)),hole(target),'#111827');
+          sensor?.motor?upper(12,2):sensor?.door?upper(17,1):sensor?.arm?upper(17,3):upper(21,sensor?.awning||sensor?.box?1:2);
+        link(hole(lower(c,4)),hole(target),'#111827',sensor?.box?[{x:202,y:186},{x:202,y:96}]:[]);
       }
       else {
         mount('resistor',0,[upper(c+1,0),upper(c+6,0)],'10kΩ');

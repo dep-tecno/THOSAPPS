@@ -242,6 +242,8 @@ body #lab.code-large[open] #code-panel {width:100%}
 #lab #weather-panel #temp {accent-color:#ffab69}
 #weather-panel output {min-width:38px;white-space:nowrap;color:white}
 
+#box-scene:not([hidden]) {background:#10273a;border-radius:8px;padding:3px}
+#box-scene svg {display:block;width:100%;height:clamp(72px,12vh,102px)}
 #arm-scene:not([hidden]) {display:flex;align-items:center;justify-content:space-evenly;gap:6px;border-radius:8px;background:#10273a;padding:5px;font-size:12px}
 #arm-scene svg {width:42%;max-height:clamp(64px,12vh,102px);min-width:0}
 #arm-scene>div {text-align:center;color:#b8cfe0}

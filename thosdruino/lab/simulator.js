@@ -1,6 +1,6 @@
-import {microphone} from './mic-signal.js?v=uno-20261216-28';
-import {attachSonar} from './distance.js?v=uno-20261216-28';
-import {attachDHT} from './dht.js?v=uno-20261216-28';
+import {microphone} from './mic-signal.js?v=uno-20261216-29';
+import {attachSonar} from './distance.js?v=uno-20261216-29';
+import {attachDHT} from './dht.js?v=uno-20261216-29';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,

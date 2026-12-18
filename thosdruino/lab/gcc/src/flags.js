@@ -35,7 +35,8 @@ export function compileSteps(src, obj, { board = 'arduino-uno', fcpu = '16000000
 
 /** The link (collect2's ld, the ATmega328P's startup and libraries) and the .hex (objcopy): [{ tool, args }]. */
 export const linkSteps = (objs, archives, elf = 'sketch.elf', hex = 'sketch.hex') => [
-  { tool: 'ld', args: ['-mavr5', '-T', '/sysroot/ldscripts/avr5.x', '-Tdata', '0x800100', '-o', elf, '/sysroot/avr/lib/crtatmega328p.o', '-L/sysroot/gcc/lib',
+  // Use the Uno reset vector even if a sketch declares a global named "start".
+  { tool: 'ld', args: ['-mavr5', '-e', '__vectors', '-T', '/sysroot/ldscripts/avr5.x', '-Tdata', '0x800100', '-o', elf, '/sysroot/avr/lib/crtatmega328p.o', '-L/sysroot/gcc/lib',
     '-L/sysroot/avr/lib', '--gc-sections', ...objs, ...archives, '-lm', '--start-group', '-lgcc', '-lm', '-lc', '-latmega328p', '--end-group'] },
   { tool: 'objcopy', args: ['-O', 'ihex', '-R', '.eeprom', elf, hex] },
 ];

@@ -130,7 +130,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-28">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-29">
 </head>
 <body>
 
@@ -3513,7 +3513,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
     </form>
     <div id="active" hidden>
       <strong id="identity"></strong>
-      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="125" aria-label="Parts superades"></progress>
+      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="131" aria-label="Parts superades"></progress>
       <button id="resume">Última activitat superada →</button>
     </div>
     <div id="families" hidden>
@@ -3578,6 +3578,43 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
           <input id="gas-value" type="number" min="0" max="1023" value="200" aria-label="Valor d’A0" title="Escriu un valor de 0 a 1023 i prem Retorn">
         </div>
         <button id="flame" type="button" aria-pressed="false">KY-026 · Activa el senyal</button>
+      </div>
+      <div id="box-scene" hidden>
+        <svg viewBox="0 0 360 96" role="img" aria-label="Roda de quatre xifres, última lectura del monitor i pestell de la caixa">
+          <g font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle" fill="#d2e7fb">
+            <g transform="translate(57 50)">
+              <path d="M-23 23A32.5 32.5 0 1 1 23 23" stroke="#68849e" fill="none" stroke-width="6" stroke-dasharray="36.3 2"/>
+              <g font-size="13"><text x="-44" y="12">0</text><text x="-25" y="-32">1</text><text x="25" y="-32">2</text><text x="44" y="12">3</text></g>
+              <circle r="26" fill="#26465e" stroke="#88a4be" stroke-width="2"/>
+              <path id="box-pointer" d="M0 -19L-5 -29H5Z" fill="#ffca70"/>
+              <text id="box-digit" font-size="20" y="7" fill="#ffca70"></text>
+              <text y="38" font-size="11">RODA</text>
+            </g>
+            <g transform="translate(161 0)">
+              <rect x="-40" y="14" width="80" height="55" rx="8" fill="#071624" stroke="#3b637b"/>
+              <text id="box-output" y="53" font-size="32" fill="#80ebd7">—</text>
+              <text id="box-caption" y="88" font-size="11"></text>
+            </g>
+            <g id="box-lock">
+              <rect x="227" y="10" width="125" height="60" rx="7" fill="#526f86" stroke="#84a0b7"/>
+              <rect x="234" y="16" width="86" height="48" rx="4" fill="#223f56" stroke="#132c3f" stroke-width="2"/>
+              <path d="M238 22V33M238 47V58" stroke="#bbd0e0" stroke-width="6"/>
+              <rect x="324" y="30" width="19" height="20" rx="2" fill="#10273a"/>
+              <g id="box-bolt">
+                <rect x="289" y="34" width="49" height="12" rx="3" fill="#f3b54e" stroke="#7d5117"/>
+                <path d="M293 37H334" stroke="#ffe2a8" stroke-width="2"/>
+                <circle cx="298" cy="40" r="8" fill="#ffce80" stroke="#916444" stroke-width="2"/>
+              </g>
+              <rect x="308" y="29" width="8" height="22" rx="2" fill="#adc4d6" stroke="#183449"/>
+              <g id="box-lights" stroke="#10273a" stroke-width="1.5">
+                <circle cx="256" cy="24" r="5" fill="#ff5d53"/>
+                <circle cx="271" cy="24" r="5" fill="#ffcf4b"/>
+                <circle cx="286" cy="24" r="5" fill="#59f6a2"/>
+              </g>
+              <text id="box-state" x="289" y="88" font-size="12"></text>
+            </g>
+          </g>
+        </svg>
       </div>
       <div id="arm-scene" hidden>
         <svg viewBox="0 0 170 100" role="img" aria-label="Vista superior del braç segons els impulsos de D9">
@@ -3763,14 +3800,14 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <strong>Informació del programa</strong>
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
-        <a href="lab/compiler.js?v=uno-20261216-28" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-28" target="_top" id="direct">Obre l’app directament</a>
+        <a href="lab/compiler.js?v=uno-20261216-29" target="_blank" rel="noopener">Font del compilador</a>
+        <a href="./index.html?v=uno-20261216-29" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-28"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-29"></script>
 
 </body>
 </html>

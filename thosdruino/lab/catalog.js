@@ -1,5 +1,5 @@
 // Group the existing teaching materials by what students do with the circuit.
-import {familyOf,partsOf,challengeAt,unlocked} from './challenges.js?v=uno-20261216-28';
+import {familyOf,partsOf,challengeAt,unlocked} from './challenges.js?v=uno-20261216-29';
 const families=[
   [
     ['El semàfor','Del LED vermell al semàfor doble',['traffic-light','traffic-light']],
@@ -26,7 +26,8 @@ const families=[
     ['El tendal automàtic','Llum, pluja i control manual de l’ombra',['ldr','rain','servo']],
     ['La porta temporitzada','Moviment i obertura sense pauses amb millis()',['pir','servo','traffic-light']],
     ['L’escàner d’ultrasons','Funcions amb paràmetres i cerca d’obstacles',['servo','hc-sr04']],
-    ['El braç amb memòria','Llistes, gravació i reproducció de moviments',['servo','pot','button']]
+    ['El braç amb memòria','Llistes, gravació i reproducció de moviments',['servo','pot','button']],
+    ['La caixa amb combinació','Estats, xifres i control del pestell',['pot','button','servo','traffic-light']]
   ]
 ];
 
@@ -54,7 +55,7 @@ export function catalog() {
   let family=0, progress=[], expanded=-1;
   const tabs=[$('labs-one'),$('labs-two'),$('labs-three')];
   // Pending cards do not occupy a group in the saved notebook.
-  const groups=[[0,1,2],[3,4,5,6,7,8,9,10,11,12,null],[13,14,15,16,17,18,19]];
+  const groups=[[0,1,2],[3,4,5,6,7,8,9,10,11,12,null],[13,14,15,16,17,18,19,20]];
   function render() {
     tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===family)));
     $('cards').replaceChildren();
@@ -86,7 +87,7 @@ export function catalog() {
       status.textContent=ready ? (done.length-finals)+' / '+partsOf(group).length+' parts · '+finals+' / 2 reptes' : 'Pròximament';
       card.append(image,title,detail,status);
       if(ready) {
-        card.id=['traffic-card','music-card','button-card','serial-card','motion-card','analog-card','weather-card','distance-card','garden-card','mic-card','balance-card','ir-card','env-card','servo-card','motor-card','parking-card','awning-card','door-card','scan-card','arm-card'][group];
+        card.id=['traffic-card','music-card','button-card','serial-card','motion-card','analog-card','weather-card','distance-card','garden-card','mic-card','balance-card','ir-card','env-card','servo-card','motor-card','parking-card','awning-card','door-card','scan-card','arm-card','box-card'][group];
         card.setAttribute('aria-controls','parts-panel');
         card.setAttribute('aria-expanded',String(expanded===i));
         card.onclick=()=>{
