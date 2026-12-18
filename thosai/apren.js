@@ -390,5 +390,5 @@ const FruitLesson=(()=>{
     <p>El disquet desa el pas actual en un fitxer. Obre’l amb la carpeta per continuar un altre dia. Si tanques la pàgina sense desar, perdràs el progrés.</p>
     <p>«Experimenta» obre el mapa lliure amb altres dades. Si tornes a «Aprèn» durant la sessió, conservaràs el pas on eres.</p>`);
   }
-  return {render,stop,save,restore,showHelp};
+  return {render,stop,save,restore,showHelp,examples,exam,mystery,art};
 })();

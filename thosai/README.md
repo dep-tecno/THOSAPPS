@@ -2,7 +2,7 @@
 
 [Obre el laboratori](https://tecno-apps.cat/thosai/) · [Tecno-Apps](https://tecno-apps.cat/)
 
-Sis laboratoris en català per experimentar amb l’aprenentatge automàtic sense programar. El primer s’obre en mode **Aprèn**. El mode **Experimenta** del primer laboratori i el mode **Bàsic** dels altres cinc ofereixen en conjunt 26 passos amb preguntes i respostes raonades. El mode **Avançat** permet modificar més paràmetres.
+Sis laboratoris en català per experimentar amb l’aprenentatge automàtic sense programar. Els dos primers s’obren en mode **Aprèn**. El mode **Experimenta** dels dos primers laboratoris i el mode **Bàsic** dels altres quatre ofereixen en conjunt 26 passos amb preguntes i respostes raonades. El mode **Avançat** permet modificar més paràmetres.
 
 ## Aprèn · Poma o pera?
 
@@ -13,6 +13,20 @@ El model de regressió logística s’entrena amb 12 exemples i classifica una f
 Per veure l’efecte d’una etiqueta incorrecta, l’activitat altera tres etiquetes de l’entrenament i repeteix la prova. Per què el model pot reconèixer una pera que abans confonia i alhora obtenir menys encerts en total? La taula compara les respostes una per una.
 
 La pista es pot consultar en qualsevol moment. El disquet permet desar el progrés en un fitxer JSON independent del mapa lliure. Es pot passar d’**Aprèn** a **Experimenta** i tornar al mateix pas durant la sessió.
+
+## Aprèn · Dins la xarxa neuronal
+
+Selecciona **Xarxes neuronals** o afegeix `#neurones` a l’adreça de l’aplicació. Els 21 passos estan agrupats en cinc blocs que es poden obrir per separat.
+
+1. **La neurona**. Entra a la caixa de la fruiteria i descobreix com funciona un llindar.
+2. **Els pesos**. Calcula aportacions positives i negatives i comprova com canvien la suma.
+3. **La xarxa**. Connecta les capes i segueix les mesures de la pera. Al pas 12 pots desplegar el càlcul de les dues neurones.
+4. **Com aprèn**. Corregeix una predicció, observa l’error al llarg de les èpoques i compara ritmes d’aprenentatge.
+5. **El repte**. Contrasta resultats d’entrenament i validació. Construeix dues xarxes canviant un paràmetre i escriu què has observat.
+
+Les animacions il·lustren el sentit del càlcul. El primer exercici presenta una neurona amb llindar. La xarxa posterior utilitza activacions tanh i sortides softmax. Es divideix la massa per 300 i l’alçada per 15. La llavor inicial fixa permet reproduir els resultats. Després de la correcció amb una sola pera, l’experiment amb les dotze fruites es torna a iniciar amb els pesos originals.
+
+El disquet desa el progrés, els paràmetres, les sis darreres proves i la reflexió en un projecte JSON. Els resultats es recalculen localment quan es recupera el projecte.
 
 ## Experimenta · Classificació de dades
 

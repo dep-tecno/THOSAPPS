@@ -1,0 +1,70 @@
+.learning:has(.neural) main{padding-block:clamp(16px,3vh,36px)}
+.neural .fruitHeading{margin-bottom:16px}
+.neural .fruitHeading h1{font-size:clamp(24px,2.7vw,36px)}
+.neural .steps .past{background:#348873}
+.neural .fruitDesk{min-height:clamp(430px,61vh,625px)}
+.neural .fruitText{padding:clamp(18px,2.5vw,36px);gap:16px}
+.neural .fruitText>#nnNext{flex:none}
+.neural:has(.nnPace) .fruitFoot #nnRestart{display:none}
+.neural:has(.nnPace) .fruitFoot small{grid-column:2}
+.neural:has(.nnPace) .netArt{max-height:210px}
+.neural .fruitBoard{padding:20px;gap:12px}
+.nnNav,.nnGroup,.nnPace{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nnNav{margin-bottom:16px}
+.nnNav button{font-size:14px;min-height:36px;border-radius:8px;color:#c6d1e5}
+.nnNav button.active{color:var(--mint)}
+#nnGlossary{margin-left:auto;background:transparent;color:var(--mint);border-color:#376056}
+#nnScene{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;min-width:0}
+.netArt{display:block;width:100%;max-height:380px;overflow:visible}
+.netArt .signal{filter:drop-shadow(0 0 4px #fff)}
+.neurBars{display:grid;gap:15px;margin-inline:6%}
+.neurBars .metric strong{font-size:19px}
+.neurBars .bar{height:9px}
+.nnNav button:hover,#nnGlossary:hover{border-color:var(--mint)}
+.neural .fruitTask{padding-top:15px;gap:14px}
+.neural .fruitText button.term{display:inline;white-space:normal;line-height:inherit;min-height:0;padding:0;border:none;border-radius:0;background:transparent;color:var(--mint);font:inherit;text-decoration:underline dotted;text-underline-offset:4px}
+.neural .fruitText button.term:hover{text-decoration:underline}
+.neural .fruitText .nnGroup button{min-height:42px;font-size:15px;padding:8px 10px}
+.neural .fruitText label{font-size:15px;color:#dae4f6}
+.neural .fruitText input[type=range]{height:22px}
+.nnPace{justify-content:center;font-size:14px}
+.nnPace .field{display:flex;align-items:center}
+.nnPace select{width:auto}
+.formula{text-align:center;border:1px solid #31495a;background:#132835;color:var(--mint);padding:10px 12px;border-radius:10px;font-size:clamp(15px,1.4vw,20px);font-weight:600}
+.neurTable{width:100%;border-spacing:0;border:1px solid #35495e;border-radius:11px;overflow:hidden;font-size:clamp(14px,1.25vw,17px)}
+.neurTable th,.neurTable td{text-align:center;padding:11px 6px}
+.neurTable th{font-size:.92em;color:#bfd0e3;background:#213043;font-weight:600}
+.neurTable td{border-top:1px solid #344356}
+.neurTable td:last-child{font-weight:650;color:var(--mint)}
+.nnFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nnFields .field{font-size:14px!important}
+.neural .fruitText textarea{font-size:15px;line-height:1.55}
+dialog article>.field{margin-top:20px}
+@media(min-width:781px) and (max-width:1020px){
+  .neural .fruitBoard{padding:12px}
+  .neural .nnNav{gap:4px}
+  .neural .nnNav button{font-size:13px;padding:6px 8px}
+  .neural .neurTable th,.neural .neurTable td{padding-inline:3px}
+}
+@media(max-width:780px){
+  .neural .fruitHeading{margin-bottom:12px}
+  .neural .fruitHeading h1{font-size:clamp(18px,4.7vw,26px)}
+  .neural .fruitProgress{width:37%}
+  .nnNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:12px}
+  .nnNav button{font-size:clamp(11px,3vw,14px);padding:6px 2px;white-space:normal;min-height:32px}
+  #nnGlossary{margin-left:0;gap:4px}
+  #nnGlossary svg{width:15px}
+  .neural .fruitBoard{padding:12px 9px;gap:10px}
+  .neural .fruitText{padding:15px;gap:12px}
+  .netArt{max-height:275px}
+  #nnScene{gap:10px}
+  .neurTable{font-size:clamp(12px,3.3vw,15px)}
+  .neurTable td,.neurTable th{padding:7px 3px}
+  .neural .fruitText .nnGroup button{font-size:14px;padding-inline:5px}
+  .neurBars{margin:0;gap:9px}
+  .nnPace label.field{font-size:12px}
+  .nnPace button{font-size:13px}
+  .nnPace{gap:6px}
+  .neural .fruitFoot{margin-top:10px}
+}
+@media(prefers-reduced-motion:reduce){.signal{display:none}}
