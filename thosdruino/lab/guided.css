@@ -228,3 +228,8 @@ body #lab.code-large[open] #code-panel {width:100%}
 #book #challenge-note {font-size:13px;margin:6px 0 10px}
 #book #catalog button.final-task:not(.passed) {border-color:#aa8247;color:#ffda8b}
 #book #catalog button.final-task:disabled {opacity:.75}
+
+#analog-panel:not([hidden]) {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600}
+#lab #analog-control {flex:1;min-width:80px;width:100px;accent-color:#59e2bc;cursor:pointer;padding:0}
+#analog-value {color:#59e2bc;min-width:42px}
+#analog-led {color:#ffda8b}

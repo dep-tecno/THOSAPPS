@@ -1,3 +1,4 @@
+import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
   AVRTimer, timer0Config, timer1Config, timer2Config} from './avr8js.js';
@@ -12,6 +13,12 @@ onmessage=({data})=>{
   const lines=data.lines;
   let mode=data.mode || 'run';
   const cpu=new CPU(new Uint16Array(flash.buffer,flash.byteOffset,16384),2048);
+  const adc=new AVRADC(cpu,adcConfig);
+  let position=0,duty=0,windowStart=0,edge=0,onCycles=0,highD3=false;
+  function accumulate(){
+    if(highD3)onCycles+=cpu.cycles-edge;
+    edge=cpu.cycles;
+  }
   const uart=new AVRUSART(cpu,usart0Config,16000000);
   const tx=[],rx=[],received=[];
   let incoming;
@@ -23,6 +30,10 @@ onmessage=({data})=>{
   uart.onRxComplete=()=>{received.push(incoming);feed()};
   const low=new AVRIOPort(cpu,portDConfig), high=new AVRIOPort(cpu,portBConfig);
   for(const config of [timer0Config,timer1Config,timer2Config])new AVRTimer(cpu,config);
+  if(data.analog)low.addListener(()=>{
+    accumulate();
+    highD3=low.pinState(3)===PinState.High;
+  });
   // A 4 ms UI sample cannot resolve audio. Measure rising edges at CPU speed.
   const audio=data.buzzer;
   let previous=-1, period=0, hz=0, sentHz=0;
@@ -60,6 +71,13 @@ onmessage=({data})=>{
       if(cpu.cycles-previous>Math.max(160000,period*1.6))hz=0;
       if(!data.showD3)mask&=~8;
     }
+    if(data.analog && cpu.cycles-windowStart>=800000){
+      accumulate();
+      duty=onCycles/(cpu.cycles-windowStart);
+      windowStart=cpu.cycles;
+      onCycles=0;
+      force=true;
+    }
     const baud=uart.rxEnable || uart.txEnable ? uart.baudRate : 0;
     if(force || tx.length || received.length || baud!==lastBaud || (inputs.length && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
       sentHz=hz;
@@ -67,7 +85,7 @@ onmessage=({data})=>{
       shown=line;
       lastInput=cpu.cycles;
       lastBaud=baud;
-      postMessage({baud,tx:tx.splice(0),rx:received.splice(0),held,valid,levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
+      postMessage({position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid,levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
     }
   }
   function resume() {
@@ -98,6 +116,11 @@ onmessage=({data})=>{
     timer=setTimeout(tick,mode==='step'?0:Math.max(0,cpu.cycles/16000-(performance.now()-start)));
   }
   onmessage=({data})=>{
+    if(data.volts!==undefined){
+      position=data.position;
+      adc.channelValues[0]=data.volts;
+      return;
+    }
     if(data.rx){
       if(uart.rxEnable && rx.length+data.rx.length<=4096){
         rx.push(...data.rx);

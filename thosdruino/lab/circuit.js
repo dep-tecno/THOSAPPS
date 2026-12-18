@@ -4,7 +4,7 @@ export function uno() {
 }
 
 // Collapse ideal conductors, keeping resistors as distinct edges.
-export function lamps(board,buzzers=[],inputs=[]) {
+export function lamps(board,buzzers=[],inputs=[],analog=[]) {
   const nets=new Map();
   function root(key) {
     if (!nets.has(key)) return key;
@@ -41,6 +41,10 @@ export function lamps(board,buzzers=[],inputs=[]) {
   }
   const result=[];
   for(const c of state.components) {
+    if(c.type==='pot' && single(pin(c,'G'))==='GND' && single(pin(c,'V'))==='5V' && single(pin(c,'W'))==='A0')
+      analog.push(c);
+    if(c.type==='ldr' && single(pin(c,'1'))==='5V' && single(pin(c,'2'))==='A0' &&
+      resistors.some(pair=>pair.includes(pin(c,'2'))&&pair.some(n=>single(n)==='GND')))analog.push(c);
     if(c.type==='pir' && single(pin(c,'V'))==='5V' && single(pin(c,'G'))==='GND' && single(pin(c,'O'))==='D9'){
       inputs.push({id:c.id,bit:1,up:false,pir:true});
     }
@@ -99,7 +103,29 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       state.components.push(part);
     };
     link('GND','U21_4','#111827');
-    if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
+    if(sensor.analog){
+      const hole=pin=>({kind:'board',id:proto.id,pin});
+      const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from,to,color,points:[]});
+      if(sensor.ldr){
+        const id=state.compId++;
+        state.components.push({id,type:'ldr',x:54,y:15});
+        bridge({kind:'comp',id,pin:'1'},hole('U4_0'),'#ef4444');
+        bridge({kind:'comp',id,pin:'2'},hole('U7_0'),'#14b8a6');
+        mount('resistor',[7,12]);
+        const resistor=state.components.at(-1);
+        resistor.mount.holes=['U7_2','U12_2'];
+        resistor.value='10kΩ';
+        Object.assign(resistor,componentPose(resistor,componentDef(resistor)));
+        bridge(hole('U12_3'),hole('U21_3'),'#111827');
+      }else{
+        mount('pot',[6,7,8]);
+        state.components.at(-1).value='10kΩ';
+        bridge(hole('U6_2'),hole('U21_2'),'#111827');
+      }
+      link('5V',sensor.ldr?'U4_4':'U8_4','#ef4444',[{x:66,y:470},{x:-6,y:470},{x:-6,y:185}]);
+      link('A0','U7_4','#14b8a6',[{x:166,y:480},{x:306,y:480},{x:306,y:206},{x:90,y:206}]);
+      if(sensor.led){mount('traffic-light',[21,22,23,24]);link('~D3','U23_4','#eab308')}
+    }else if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
     if(sensor.buzz){
       mount('buzzer',[13,16]);
       link('~D3','U13_4','#ea8c20');

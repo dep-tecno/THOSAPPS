@@ -104,7 +104,7 @@ Amb Chrome i playwright-core disponibles, feu `npm pack --ignore-scripts @silinx
 
 ## Dependències locals i redistribució
 
-- [avr8js 0.21.1](https://github.com/wokwi/avr8js) · MIT. [Llicència](lab/avr8js.LICENSE). Paquet ESM agrupat amb esbuild a partir de CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig, AVRTimer i timer0/1/2Config. El mòdul ESM `lab/usart.js` prové de `dist/esm/peripherals/usart.js` del mateix paquet i conserva la llicència MIT.
+- [avr8js 0.21.1](https://github.com/wokwi/avr8js) · MIT. [Llicència](lab/avr8js.LICENSE). Paquet ESM agrupat amb esbuild a partir de CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig, AVRTimer i timer0/1/2Config. El convertidor analògic de `lab/adc.js` agrupa AVRADC i adcConfig de la mateixa versió. El mòdul ESM `lab/usart.js` prové de `dist/esm/peripherals/usart.js` del mateix paquet i conserva la llicència MIT.
 - [@silinx/avr-gcc 0.1.0](https://www.npmjs.com/package/@silinx/avr-gcc/v/0.1.0) amb el controlador i els avisos a lab/gcc. El controlador JS i el Worker de compilació estan sota [AGPL-3.0-only](lab/AGPL-3.0.txt). AVR-GCC 7.3.0 i binutils 2.26 sota GPL, libgcc amb excepció d’execució, avr-libc 2.0.0 sota BSD i Arduino AVR Core 1.8.8 sota LGPL. Inclou el [manifest de fonts i llicències](lab/gcc/dist/LICENSES/SOURCES.md) i les sumes SHA-256 del paquet. Sense LTO.
 - El repositori no distribueix els binaris de la cadena de compilació. El [Worker independent](lab/compiler.js) i el [controlador](lab/gcc/src/index.js) es distribueixen en codi font amb la llicència AGPL indicada. Les llicències específiques d’aquests fitxers i de les dependències prevalen sobre l’avís general del repositori.
 
@@ -114,10 +114,16 @@ Referències de disseny consultades · [Arduino Web](https://github.com/Shubin12
 
 Cada targeta activa acaba amb dos reptes. Per obrir-los cal superar totes les parts de la targeta, incloses les dues variants de cada activitat del polsador. Es poden resoldre en qualsevol ordre. El circuit està muntat i l’editor comença totalment buit. Cal escriure també `setup()` i `loop()`. No hi ha exemple per copiar. La simulació comprova el comportament del programa i admet solucions diferents.
 
-El quadern compta per separat les 35 parts guiades i els 10 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
+El quadern compta per separat les 41 parts guiades i els 12 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
 
 ## LABS II · Polsació i moviment
 
 La segona targeta treballa la lectura digital, les decisions i el recompte de pulsacions amb D8 i la resistència interna. Les tres parts següents utilitzen el PIR HC-SR501 a D9, el vermell del semàfor a D2 i el brunzidor passiu a D3. El monitor funciona a 9600 bauds.
 
 Durant la simulació, **Simula moviment** activa D9 durant tres segons de temps virtual. Una nova detecció allarga el senyal. El model simplificat no reprodueix l’estabilització inicial ni els ajustos del mòdul físic. Comproveu la serigrafia VCC, OUT i GND del mòdul de l’aula. El primer repte compta deteccions i avisa cada cinc. El segon activa i desactiva la vigilància amb D8.
+
+## LABS II · Llum i regulació
+
+La tercera targeta utilitza el cursor del potenciòmetre o un divisor format per una LDR cap a 5 V i una resistència de 10 kΩ cap a GND. L’entrada és A0. La llum és relativa i la resistència simulada varia logarítmicament entre 100 kΩ i 1 kΩ. En un mòdul comercial cal comprovar la disposició del divisor i els pins. Si el divisor està invertit, també s’inverteix el sentit de les lectures.
+
+En simular, moveu el control sota el codi seguint els percentatges que es demanen. El monitor treballa a 9600 bauds. El LED groc del semàfor va a D3. El simulador mesura la fracció de temps que D3 està a HIGH en finestres de 50 ms de temps virtual per representar la brillantor.

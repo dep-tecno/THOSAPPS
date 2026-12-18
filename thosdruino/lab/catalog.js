@@ -1,5 +1,5 @@
 // Group the existing teaching materials by what students do with the circuit.
-import {familyOf,partsOf,challengeAt,challenges,unlocked,firstChallenge,guidedCount} from './challenges.js?v=uno-20261216-13';
+import {familyOf,partsOf,challengeAt,unlocked} from './challenges.js?v=uno-20261216-14';
 const families=[
   [
     ['El semàfor','Del LED vermell al semàfor doble',['traffic-light','traffic-light']],
@@ -45,15 +45,15 @@ export function catalog() {
     $('parts-panel').hidden=expanded<0;
     if(expanded>=0) {
       $('parts-heading').textContent=families[family][expanded][0]+' · Tria una activitat';
-      const first=challenges.findIndex(task=>task.group===expanded+(family?families[0].length:0));
-      $('challenge-note').textContent=unlocked(first<0?guidedCount+challenges.length:firstChallenge+first,progress)?
+      const first=Array.from($('stage').options).findIndex((_,j)=>challengeAt(j)&&familyOf(j)===expanded+(family?families[0].length:0));
+      $('challenge-note').textContent=unlocked(first,progress)?
         '★ Reptes finals · Programa des de zero, sense exemple.':
         '🔒 Supera totes les parts per obrir els dos reptes finals.';
       Array.from($('catalog').children).forEach((button,j)=>button.hidden=familyOf(j)!==expanded+(family?families[0].length:0));
     }
     families[family].forEach(([name,description,parts],i)=>{
       const group=i+(family?families[0].length:0);
-      const ready=family===0 || i<2;
+      const ready=family===0 || i<3;
       const card=document.createElement('button');
       card.type='button';
       card.disabled=!ready;
@@ -70,7 +70,7 @@ export function catalog() {
       status.textContent=ready ? (done.length-finals)+' / '+partsOf(group).length+' parts · '+finals+' / 2 reptes' : 'Pròximament';
       card.append(image,title,detail,status);
       if(ready) {
-        card.id=['traffic-card','music-card','button-card','serial-card','motion-card'][group];
+        card.id=['traffic-card','music-card','button-card','serial-card','motion-card','analog-card'][group];
         card.setAttribute('aria-controls','parts-panel');
         card.setAttribute('aria-expanded',String(expanded===i));
         card.onclick=()=>{
