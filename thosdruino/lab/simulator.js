@@ -1,6 +1,6 @@
-import {microphone} from './mic-signal.js?v=uno-20261216-21';
-import {attachSonar} from './distance.js?v=uno-20261216-21';
-import {attachDHT} from './dht.js?v=uno-20261216-21';
+import {microphone} from './mic-signal.js?v=uno-20261216-22';
+import {attachSonar} from './distance.js?v=uno-20261216-22';
+import {attachDHT} from './dht.js?v=uno-20261216-22';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
@@ -38,6 +38,34 @@ onmessage=({data})=>{
   }
   uart.onRxComplete=()=>{received.push(incoming);feed()};
   const low=new AVRIOPort(cpu,portDConfig), high=new AVRIOPort(cpu,portBConfig);
+  // D9 is PB1. Decode complete high pulses and validate their repetition period.
+  // Servo.write on Uno maps 0..180 degrees to 544..2400 microseconds.
+  let servo=null,servoSample;
+  if(data.servo){
+    let rise=null,period=0,lastPulse=-Infinity,lastSample=0;
+    servo={target:null,angle:90};
+    high.addListener((value,old)=>{
+      if(!((value^old)&2))return;
+      if(value&2){
+        period=rise===null?0:(cpu.cycles-rise)/16000;
+        rise=cpu.cycles;
+      }else if(rise!==null && high.pinState(1)===PinState.Low){
+        const width=(cpu.cycles-rise)/16;
+        if(period>=17&&period<=23&&width>=520&&width<=2420){
+          lastPulse=cpu.cycles;
+          servo.target=Math.max(0,Math.min(180,Math.round((width-544)*180/1856)));
+        }
+      }
+    });
+    servoSample=()=>{
+      if(cpu.cycles-lastPulse>800000)servo.target=null;
+      if(servo.target!==null){
+        const maxStep=(cpu.cycles-lastSample)/32000;
+        servo.angle+=Math.max(-maxStep,Math.min(maxStep,servo.target-servo.angle));
+      }
+      lastSample=cpu.cycles;
+    };
+  }
   let env=null;
   function setEnvironment(value){
     env=value;
@@ -108,14 +136,15 @@ onmessage=({data})=>{
       onCycles=0;
       force=true;
     }
+    servoSample?.();
     const baud=uart.rxEnable || uart.txEnable ? uart.baudRate : 0;
-    if(force || tx.length || received.length || baud!==lastBaud || ((inputs.length||mic||env) && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
+    if(force || tx.length || received.length || baud!==lastBaud || ((inputs.length||mic||env||servo) && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
       sentHz=hz;
       last=mask;
       shown=line;
       lastInput=cpu.cycles;
       lastBaud=baud;
-      postMessage({env,hits,mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid:valid&&(env?.flame==null||high.pinState(0)===PinState.Input),levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
+      postMessage({servo,env,hits,mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid:valid&&(env?.flame==null||high.pinState(0)===PinState.Input),levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
     }
   }
   function resume() {

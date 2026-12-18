@@ -1,4 +1,5 @@
 // THOSDRUINO 2026-12-15: optional DWARF line info and ELF return for local tracing (AGPL-3.0-only).
+// THOSDRUINO: expose bundled headers to angle-bracket includes in the virtual sketch folder.
 // @silinx/avr-gcc (#5934): an Arduino Uno's or Nano's sketch built to its .hex in the browser or in Node, by Arduino's own
 // avr-gcc 7.3.0 and binutils compiled to WebAssembly (the package's dist/tools/), with Arduino's sysroot (dist/sysroot/) and
 // its AVR core, Wire and SPI precompiled (dist/arduino/). Isomorphic, no dependency: the caller gives the package's files
@@ -103,7 +104,7 @@ export async function createAvrGcc({ read, require }) {
     const objs = [];
     for (const src of sources) {
       const obj = `${src.replace(/[^\w.-]/g, '_')}.o`;
-      const r = await compile(src, obj, work, { board, fcpu, extra: trace ? ['-gdwarf-2'] : [] });
+      const r = await compile(src, obj, work, { board, fcpu, extra: ['-I', '/w', ...(trace ? ['-gdwarf-2'] : [])] });
       log += r.log; work = r.work;
       if (!r.ok) return { ok: false, hex: null, size: 0, log, cpp: cpp?.cpp ?? null };
       objs.push(obj);

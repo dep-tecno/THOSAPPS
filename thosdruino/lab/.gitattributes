@@ -1,4 +1,5 @@
 gcc/** -text
+servo-1.3.0/** -text -whitespace
 gcc/dist/tools/*.wasm binary
 gcc/dist/**/*.a binary
 gcc/dist/**/*.o binary

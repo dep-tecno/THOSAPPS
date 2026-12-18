@@ -1,5 +1,5 @@
 // Group the existing teaching materials by what students do with the circuit.
-import {familyOf,partsOf,challengeAt,unlocked} from './challenges.js?v=uno-20261216-21';
+import {familyOf,partsOf,challengeAt,unlocked} from './challenges.js?v=uno-20261216-22';
 const families=[
   [
     ['El semàfor','Del LED vermell al semàfor doble',['traffic-light','traffic-light']],
@@ -18,6 +18,9 @@ const families=[
     ['Obstacles i línies','Detecció per infrarojos i seguiment de línia',['ky032','line-ir']],
     ['Detecció ambiental','Lectures i avisos amb MQ-2 i KY-026',['mq2','flame-ir']],
     ['Comandament a distància','Lectura de codis infrarojos',['ky022']]
+  ],
+  [
+    ['El servomotor','Posició i moviment amb l’SG90',['servo','pot']]
   ]
 ];
 
@@ -43,22 +46,24 @@ function drawing(type) {
 const $=id=>document.getElementById(id);
 export function catalog() {
   let family=0, progress=[], expanded=-1;
-  const tabs=[$('labs-one'),$('labs-two')];
+  const tabs=[$('labs-one'),$('labs-two'),$('labs-three')];
+  // Pending cards do not occupy a group in the saved notebook.
+  const groups=[[0,1,2],[3,4,5,6,7,8,9,10,11,12,null],[13]];
   function render() {
     tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===family)));
     $('cards').replaceChildren();
     $('parts-panel').hidden=expanded<0;
     if(expanded>=0) {
       $('parts-heading').textContent=families[family][expanded][0]+' · Tria una activitat';
-      const first=Array.from($('stage').options).findIndex((_,j)=>challengeAt(j)&&familyOf(j)===expanded+(family?families[0].length:0));
+      const first=Array.from($('stage').options).findIndex((_,j)=>challengeAt(j)&&familyOf(j)===groups[family][expanded]);
       $('challenge-note').textContent=unlocked(first,progress)?
         '★ Reptes finals · Programa des de zero, sense exemple.':
         '🔒 Supera totes les parts per obrir els dos reptes finals.';
-      Array.from($('catalog').children).forEach((button,j)=>button.hidden=familyOf(j)!==expanded+(family?families[0].length:0));
+      Array.from($('catalog').children).forEach((button,j)=>button.hidden=familyOf(j)!==groups[family][expanded]);
     }
     families[family].forEach(([name,description,parts],i)=>{
-      const group=i+(family?families[0].length:0);
-      const ready=family===0 || i<10;
+      const group=groups[family][i];
+      const ready=group!=null;
       const card=document.createElement('button');
       card.type='button';
       card.disabled=!ready;
@@ -75,7 +80,7 @@ export function catalog() {
       status.textContent=ready ? (done.length-finals)+' / '+partsOf(group).length+' parts · '+finals+' / 2 reptes' : 'Pròximament';
       card.append(image,title,detail,status);
       if(ready) {
-        card.id=['traffic-card','music-card','button-card','serial-card','motion-card','analog-card','weather-card','distance-card','garden-card','mic-card','balance-card','ir-card','env-card'][group];
+        card.id=['traffic-card','music-card','button-card','serial-card','motion-card','analog-card','weather-card','distance-card','garden-card','mic-card','balance-card','ir-card','env-card','servo-card'][group];
         card.setAttribute('aria-controls','parts-panel');
         card.setAttribute('aria-expanded',String(expanded===i));
         card.onclick=()=>{
@@ -95,7 +100,7 @@ export function catalog() {
     $('book').classList.toggle('has-book',count!==null);
     if(count===null){family=0;expanded=-1;previous=undefined;return}
     if(previous!==current){
-      const tab=familyOf(current)>=3?1:0;
+      const tab=groups.findIndex(list=>list.includes(familyOf(current)));
       if(family!==tab){family=tab;expanded=-1}
       previous=current;
     }

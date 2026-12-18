@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {header} from './dht.js?v=uno-20261216-15';
 import { sketchLines } from './lines.js?v=uno-20261216-9';
-import { createAvrGcc } from './gcc/src/index.js?v=uno-20261216-2';
+import { createAvrGcc } from './gcc/src/index.js?v=uno-20261216-22';
 
-// The only network request is constant and contains no sketch or student data.
+// The only third-party request is constant and contains no sketch or student data.
 const url='https://registry.npmjs.org/@silinx/avr-gcc/-/avr-gcc-0.1.0.tgz';
 const expected='9d44d756603bb8695263be9bd00145111f678635f1921842b4ca4c0a044747f2';
 async function verified(response) {
@@ -48,13 +48,24 @@ async function toolchain() {
   return createAvrGcc({read:path=>files.get(path)});
 }
 
+// Only fetch the fixed, local AVR sources for programs that include Servo.h.
+async function libraries(source) {
+  if(!/^\s*#\s*include\s*[<"]Servo\.h[>"]/m.test(source))return {};
+  const files=['Servo.h','avr/ServoTimers.h','avr/Servo.cpp'];
+  return Object.fromEntries(await Promise.all(files.map(async name=>{
+    const response=await fetch(new URL('./servo-1.3.0/'+name,import.meta.url),{mode:'same-origin'});
+    if(!response.ok)throw Error('No s’ha pogut obrir la biblioteca local Servo.');
+    return [name,await response.text()];
+  })));
+}
+
 onmessage = async ({data}) => {
   try {
     // A tab opened before the guided editor sent the sketch as plain text.
     const source=typeof data==='string'?data:data?.source;
     if(typeof source!=='string')throw Error('No s’ha rebut el codi. Torna a obrir l’editor.');
     const result = await (await toolchain()).buildSketch({
-      board:'arduino-uno', trace:!!data.trace, files:{'THOSDHT.h':header,[data.serial?'serie.ino':data.button?'polsador.ino':data.sound?'melodia.ino':data.guided?'semafor.ino':'muntatge.ino']:source}
+      board:'arduino-uno', trace:!!data.trace, files:{...await libraries(source),'THOSDHT.h':header,[data.serial?'serie.ino':data.button?'polsador.ino':data.sound?'melodia.ino':data.guided?'semafor.ino':'muntatge.ino']:source}
     });
     if (!result.ok) throw Error(result.log || 'Error de compilació');
     if(!result.hex)throw Error('No s’ha generat el HEX. Torna a compilar el programa.');

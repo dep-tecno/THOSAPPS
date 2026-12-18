@@ -229,6 +229,8 @@ body #lab.code-large[open] #code-panel {width:100%}
 #book #catalog button.final-task:not(.passed) {border-color:#aa8247;color:#ffda8b}
 #book #catalog button.final-task:disabled {opacity:.75}
 
+#lab #servo-state:not([hidden]) {display:block;color:#78eed0;font:600 13px/1.5 system-ui}
+#families .row {flex-wrap:wrap}
 #analog-panel:not([hidden]) {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600}
 #lab #analog-control {flex:1;min-width:80px;width:100px;accent-color:#59e2bc;cursor:pointer;padding:0}
 #analog-value {color:#59e2bc;min-width:42px}

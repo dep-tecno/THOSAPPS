@@ -1,14 +1,14 @@
-import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-21';
-import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-21';
-import {bindInputs} from './press.js?v=uno-20261216-21';
-import {music,firstSound,soundCode,checkMusic} from './music.js?v=uno-20261216-21';
+import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-22';
+import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-22';
+import {bindInputs} from './press.js?v=uno-20261216-22';
+import {music,firstSound,soundCode,checkMusic} from './music.js?v=uno-20261216-22';
 import {play,enableSound,describe} from './audio.js?v=uno-20261216-4';
 import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=uno-20261216-9';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-21';
-import {uno,lamps} from './circuit.js?v=uno-20261216-21';
+import {notebook} from './book.js?v=uno-20261216-22';
+import {uno,lamps} from './circuit.js?v=uno-20261216-22';
 import {decodeHex,upload} from './uno.js?v=uno-20261216-10';
 
 const $=id=>document.getElementById(id);
@@ -16,16 +16,17 @@ const dialog=$('lab'), editor=$('sketch'), stage=$('stage');
 music.forEach((lesson,i)=>stage.add(new Option('2.'+(i+1)+' · '+lesson.name)));
 switches.forEach(lesson=>stage.add(new Option(lesson.name)));
 serialLessons.forEach((lesson,i)=>stage.add(new Option('1.'+(i+1)+' · '+lesson.name)));
-import {environment,environmentFinals,environmentCode,checkEnvironment} from './environment.js?v=uno-20261216-21';
-import {infrared,infraredFinals,infraredCode,checkInfrared} from './infrared.js?v=uno-20261216-21';
-import {balance,balanceFinals,balanceCode,checkBalance} from './balance.js?v=uno-20261216-21';
-import {sounds,soundFinals,soundLessonCode,checkMic} from './mic-lessons.js?v=uno-20261216-21';
-import {garden,gardenFinals,gardenCode,gardenValues,checkGarden} from './garden.js?v=uno-20261216-21';
-import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js?v=uno-20261216-21';
-import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-21';
-import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-21';
-import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-21";
-import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-21';
+import {servoParts,servoFinals,servoCode,checkServo} from './servo.js?v=uno-20261216-22';
+import {environment,environmentFinals,environmentCode,checkEnvironment} from './environment.js?v=uno-20261216-22';
+import {infrared,infraredFinals,infraredCode,checkInfrared} from './infrared.js?v=uno-20261216-22';
+import {balance,balanceFinals,balanceCode,checkBalance} from './balance.js?v=uno-20261216-22';
+import {sounds,soundFinals,soundLessonCode,checkMic} from './mic-lessons.js?v=uno-20261216-22';
+import {garden,gardenFinals,gardenCode,gardenValues,checkGarden} from './garden.js?v=uno-20261216-22';
+import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js?v=uno-20261216-22';
+import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-22';
+import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-22';
+import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-22";
+import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-22';
 challenges.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i%2)+' · '+task.name)));
 motion.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i)+' · '+task.name)));
@@ -46,6 +47,8 @@ infrared.forEach((task,i)=>stage.add(new Option('9.'+(i+1)+' · '+task.name)));
 infraredFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 environment.forEach((task,i)=>stage.add(new Option('10.'+(i+1)+' · '+task.name)));
 environmentFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
+servoParts.forEach((task,i)=>stage.add(new Option('1.'+(i+1)+' · '+task.name)));
+servoFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 const challenge=()=>guided()?challengeAt(stage.selectedIndex):undefined;
 const serialPart=()=>sensor()??challenge()?.serial??(guided() && serialLessons[stage.selectedIndex-firstSerial]);
 const musical=()=>guided() && familyOf(stage.selectedIndex)===1;
@@ -60,6 +63,7 @@ const parts=[
 const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:3,G:4,P:6,V:7};
 function starter(explain=false) {
   if(challenge())return "";
+  if(sensor()?.servo)return servoCode(sensor(),explain);
   if(sensor()?.environment)return environmentCode(sensor(),explain);
   if(sensor()?.infrared)return infraredCode(sensor(),explain);
   if(sensor()?.balance)return balanceCode(sensor(),explain);
@@ -249,6 +253,8 @@ function stop() {
   $('mic-panel').hidden=true;
   $('mic-panel').querySelectorAll('button').forEach(button=>button.onclick=null);
   $('components').querySelectorAll('[data-mic]').forEach(el=>el.setAttribute('fill','#512431'));
+  $('servo-state').hidden=true;
+  $('components').querySelectorAll('[data-servo-arm]').forEach(arm=>arm.removeAttribute('transform'));
   $('env-panel').hidden=true;
   $('gas').oninput=$('gas-value').onchange=$('gas-value').onkeydown=$('flame').onclick=null;
   $('components').querySelectorAll('[data-flame]').forEach(el=>el.setAttribute('fill','#562433'));
@@ -301,8 +307,8 @@ const sensorCards={
 function loadPart(code) {
   monitor.reset();
   const lesson=buttonLesson(),serialTask=serialPart();
-  if(serialTask)monitor.openLesson(serialTask.end);
-  $('lesson-index').firstChild.textContent=serialTask?'LABS II · ':'LABS I · ';
+  if(serialTask&&(!serialTask.servo||serialTask.serial))monitor.openLesson(serialTask.end);
+  $('lesson-index').firstChild.textContent=serialTask?.servo?'LABS III · ':serialTask?'LABS II · ':'LABS I · ';
   $('env-note').hidden=!sensor()?.environment;
   $('button-pins').hidden=!lesson && !serialTask;
   $('button-pins').textContent=sensor()?sensor().pins:serialTask?
@@ -312,8 +318,8 @@ function loadPart(code) {
   const song=musical()?(task??music[stage.selectedIndex-firstSound]):null;
   $('goal').textContent=task?task.goal:serialTask?serialTask.goal:lesson?lesson.goal:song ? song.goal : parts[stage.selectedIndex][1];
   const card=sensor()?familyOf(stage.selectedIndex)-2:0;
-  const number=card?String(card).padStart(2,'0'):serialTask?'01':lesson?'03':song?'02':'01';
-  const [title,file]=sensorCards[card]??[];
+  const number=serialTask?.servo?'01':card?String(card).padStart(2,'0'):serialTask?'01':lesson?'03':song?'02':'01';
+  const [title,file]=serialTask?.servo?['El servomotor','servo']:sensorCards[card]??[];
   $('lesson-index').lastChild.textContent=number;
   $('guide-pins').hidden=!!song || !!lesson || !!serialTask;
   $('sound-pins').hidden=!song;
@@ -447,7 +453,9 @@ function paint() {
   if(onboardOnly)msg='LED integrat L (D13) · '+(ledOn?'Encès':'Apagat');
   const environmentActive=!guided()&&!$('env-panel').hidden;
   if(environmentActive&&!paths.length&&!buzzers.length)msg='Entrades ambientals actives. Consulta el monitor sèrie.';
-  const connected=onboardOnly || environmentActive || paths.length || buzzers.length || (task && !task.led);
+  const servoActive=!guided()&&!$('servo-state').hidden;
+  if(servoActive&&!paths.length&&!buzzers.length)msg=$('servo-state').textContent;
+  const connected=onboardOnly || servoActive || environmentActive || paths.length || buzzers.length || (task && !task.led);
   const brief=onboardOnly?(ledOn?'● L · D13':'○ L · D13'):passed?(challenge()?'✓ Superat':'✓ Superada'):!connected?'! Circuit':runMode==='paused'?'Ⅱ Circuit':'● Circuit';
   status('virtual',brief,'Circuit virtual · '+msg,(!connected || guideInput && !passed)?msg:'',
     onboardOnly?(ledOn?'led':''):passed?'ok':connected?'active':'warn');
@@ -481,7 +489,7 @@ function simulate(mode) {
   if(!$('sound').hidden)enableSound();
   try {
     runMode=mode;
-    compiler=new Worker(new URL('./compiler.js?v=uno-20261216-21',import.meta.url),{type:'module'});
+    compiler=new Worker(new URL('./compiler.js?v=uno-20261216-22',import.meta.url),{type:'module'});
     status('build','Compilant…','Compilant al dispositiu… El primer cop es baixa AVR-GCC (9,8 MB).','','active');
     controls();
     timer=setTimeout(()=>fail('Temps de compilació exhaurit.'),90000);
@@ -500,12 +508,12 @@ function simulate(mode) {
         compiler=null;
         status('build','✓ Compila','Compila · '+image.size+' bytes','','ok');
         buzzers=[];
-        const envParts=[],mics=[],probes=[],sonars=[],climate=[],analogParts=[],inputs=[],lesson=buttonLesson();
-        paths=lamps(board,buzzers,inputs,analogParts,climate,sonars,probes,mics,envParts);
+        const servos=[],envParts=[],mics=[],probes=[],sonars=[],climate=[],analogParts=[],inputs=[],lesson=buttonLesson();
+        paths=lamps(board,buzzers,inputs,analogParts,climate,sonars,probes,mics,envParts,servos);
         const mq=envParts.find(c=>c.type==='mq2'),flame=envParts.find(c=>c.type==='flame-ir');
         inputs.sort((a,b)=>a.bit-b.bit);
         const task=serialPart();
-        const grade=task?.environment?checkEnvironment(task):task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
+        const grade=task?.servo?checkServo(task):task?.environment?checkEnvironment(task):task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
         const ready=lesson && inputs.length===(lesson.n===2?2:1) &&
           inputs.every(({bit,up},i)=>bit===i && up===lesson.up) &&
           (lesson.n===3?buzzers.length:paths.length===3);
@@ -513,11 +521,11 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-21',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-22',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
         releaseInputs=bindInputs(inputs,emulator);
         let lastLevels;
-        emulator.onmessage=({data:{env,hits,mic,garden,reading,position,duty,baud,tx,rx,serialError,held,valid,levels,mask:value,cycles,line,mode:currentMode,trace,error,hz=0}})=>{
+        emulator.onmessage=({data:{servo,env,hits,mic,garden,reading,position,duty,baud,tx,rx,serialError,held,valid,levels,mask:value,cycles,line,mode:currentMode,trace,error,hz=0}})=>{
           if(error)return fail(error);
           if(serialError)return monitor.error(serialError);
           monitor.sample(baud,currentMode,tx);
@@ -562,6 +570,13 @@ function simulate(mode) {
             status('trace',trace?row||modeText:'',trace?
               (row?row+' · ':'')+modeText+' · '+Math.round(cycles/16000)+' ms':missing,trace?'':missing,'active');
           }
+          if(servo){
+            const angle=Math.round(servo.angle);
+            $('servo-state').hidden=false;
+            $('servo-state').textContent=servo.target===null?'SG90 · Sense impulsos a D9':
+              'SG90 · Ordre '+servo.target+'° · Braç '+angle+'°';
+            $('comp-'+servos[0].id)?.querySelector('[data-servo-arm]')?.setAttribute('transform','rotate('+(angle-90)+' 45 32)');
+          }
           if(mic){
             $('mic-panel').querySelectorAll('button').forEach((btn,i)=>btn.setAttribute('aria-pressed',String(mic.level===i)));
             $('comp-'+mics[0].id)?.querySelector('[data-mic]')?.setAttribute('fill',mic.level>=2?'#ffeb65':'#512431');
@@ -579,8 +594,10 @@ function simulate(mode) {
             book.pass();
           }
           if(grade && !passed){
-            const verdict=task?grade({env,hits,mic,garden,reading,position,duty,tx,rx,cycles,mask,baud,held,hz,valid,active:monitor.practiceReady(),
-              connected:task?.environment?(!task.mq||mq)&&(!task.flame||flame)&&(!task.led||paths.some(p=>p.bit===4))&&
+            const verdict=task?grade({servo,env,hits,mic,garden,reading,position,duty,tx,rx,cycles,mask,baud,held,hz,valid,active:monitor.practiceReady(),
+              connected:task?.servo?servos.length===1&&(!task.pot||analogParts.some(p=>p.type==='pot'))&&
+                (!task.led||[4,16].every(bit=>paths.some(p=>p.bit===bit))):
+                task?.environment?(!task.mq||mq)&&(!task.flame||flame)&&(!task.led||paths.some(p=>p.bit===4))&&
                 (!task.colors||[8,16].every(bit=>paths.some(p=>p.bit===bit)))&&(!task.buzz||buzzers.length):
                 task?.infrared?(!task.obstacle||inputs.some(p=>p.ir&&p.bit===0))&&(!task.track||inputs.some(p=>p.ir&&p.bit===1))&&
                 (!task.led||[4,16].every(bit=>paths.some(p=>p.bit===bit)))&&(task.n!==5||paths.some(p=>p.bit===8))&&(!task.buzz||buzzers.length):
@@ -604,7 +621,7 @@ function simulate(mode) {
         const settings=positions=>({positions,channels:gardenValues(...positions).map((value,i)=>sensors[i]?value:null)});
         const initialGarden=probes.length?settings([0,0]):null;
         const env=mq||flame?{gas:mq?200:null,flame:flame?false:null}:null;
-        emulator.postMessage({env,mic:mics.length===1?mics[0]:null,initialGarden,sonar:sonars.length===1,dht:climate.length===1,analog:task?.analog,inputs,flash:image.flash,lines:data.lines,mode,buzzer:buzzers.length>0,showD3:paths.some(p=>p.bit===8)});
+        emulator.postMessage({servo:servos.length===1,env,mic:mics.length===1?mics[0]:null,initialGarden,sonar:sonars.length===1,dht:climate.length===1,analog:task?.analog,inputs,flash:image.flash,lines:data.lines,mode,buzzer:buzzers.length>0,showD3:paths.some(p=>p.bit===8)});
         if(env){
           const slider=$('gas'),field=$('gas-value'),button=$('flame');
           $('env-panel').hidden=false;
@@ -693,10 +710,10 @@ function simulate(mode) {
           };
           $('temp').oninput();
         }
-        if(task?.analog){
+        if(task?.analog||task?.pot||(!task&&servos.length&&analogParts[0]?.type==='pot')){
           const slider=$('analog-control');
           $('analog-panel').hidden=false;
-          $('analog-label').textContent=task.ldr?'Llum ambiental':'Potenciòmetre';
+          $('analog-label').textContent=task?.ldr?'Llum ambiental':'Potenciòmetre';
           $('analog-led').textContent='';
           slider.value=0;
           slider.oninput=()=>{
@@ -708,7 +725,7 @@ function simulate(mode) {
               light.setAttribute('opacity',position/100);
               light.style.filter='drop-shadow(0 0 '+(position/10)+'px gold)';
             }
-            if(analogParts.length===1)emulator.postMessage({position,volts:voltage(task.ldr,position)});
+            if(analogParts.length===1)emulator.postMessage({position,volts:voltage(task?.ldr,position)});
           };
           slider.oninput();
         }

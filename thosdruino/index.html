@@ -128,7 +128,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-21">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-22">
 </head>
 <body>
 
@@ -691,6 +691,16 @@ const COMPS={
     g.appendChild(s('line',{x1:34,y1:60,x2:34,y2:72,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     g.appendChild(s('line',{x1:50,y1:60,x2:50,y2:72,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
   }},
+  'supply5':{icon:'🔌',label:'Font externa de 5 V',w:68,h:58,pins:[{id:'GND',x:16,y:56},{id:'5V',x:52,y:56}],render(g){
+    g.append(s('rect',{x:1,y:2,width:66,height:49,rx:5,fill:'#24364b',stroke:'#9baec3'}),
+      s('rect',{x:7,y:8,width:54,height:18,rx:3,fill:'#081622'}),
+      s('text',{x:34,y:21,fill:'#78eed0','font-size':12,'font-family':'monospace','text-anchor':'middle'},'5.0 V'));
+    for(const [x,color,sign] of [[16,'#090f16','−'],[52,'#d74043','+']]){
+      g.append(s('circle',{cx:x,cy:39,r:9,fill:color,stroke:'#94a3b8'}),
+        s('text',{x,y:43,'text-anchor':'middle',fill:'white','font-size':13},sign),
+        s('path',{d:'M'+x+' 48V56',stroke:color,'stroke-width':3}));
+    }
+  }},
   'servo':{icon:'⚙️',label:'Servo',w:90,h:80,pins:[{id:'G',x:22,y:78},{id:'S',x:45,y:78},{id:'V',x:68,y:78}],render(g){
     g.appendChild(s('rect',{x:10,y:18,width:70,height:44,rx:3,fill:'url(#servo-body)',stroke:'#1a237e','stroke-width':'2'}));
     g.appendChild(s('rect',{x:10,y:62,width:70,height:6,rx:1,fill:'#3949ab'}));
@@ -705,8 +715,12 @@ const COMPS={
       const a=i*Math.PI/3;
       g.appendChild(s('rect',{x:45+Math.cos(a)*7-1,y:32+Math.sin(a)*7-1,width:2,height:2,fill:'#9e9e9e'}));
     }
-    g.appendChild(s('rect',{x:43,y:6,width:4,height:14,fill:'#fff',rx:1,stroke:'#bdbdbd','stroke-width':'0.5'}));
-    g.appendChild(s('rect',{x:30,y:6,width:30,height:6,fill:'#fff',rx:1,stroke:'#bdbdbd','stroke-width':'0.5'}));
+    const arm=s('g',{'data-servo-arm':''});
+    arm.append(s('rect',{x:40,y:1,width:10,height:34,rx:5,fill:'#f8fafc',stroke:'#b8c5cc'}),
+      ...[6,11,16].map(cy=>s('circle',{cx:45,cy,r:1.55,fill:'#526279'})),
+      s('circle',{cx:45,cy:32,r:4,fill:'#617285',stroke:'#fff'}));
+    g.append(arm);
+    ['G','S','V'].forEach((pin,i)=>g.append(s('text',{x:22+23*i,y:67,'font-size':7,'text-anchor':'middle',fill:'white'},pin)));
     g.appendChild(s('text',{x:45,y:55,'text-anchor':'middle','font-size':'7','fill':'#fff','font-weight':'bold','font-family':'monospace'},'SG90'));
     g.appendChild(s('rect',{x:12,y:20,width:66,height:5,rx:1,fill:'rgba(255,255,255,0.15)'}));
   }},
@@ -2248,7 +2262,8 @@ function buildPalette(){
       {name:'buzzer',icon:'🔊',label:'Brunzidor piezoelèctric passiu'},
       {name:'ky012',icon:'🔊',label:'Brunzidor actiu KY-012'},
       {name:'pot',icon:'🎚️',label:'Potenciòmetre'},
-      {name:'servo',icon:'⚙️',label:'Servo'},
+      {name:'servo',icon:'⚙️',label:'Servo SG90 · 180°'},
+      {name:'supply5',icon:'🔌',label:'Font externa de 5 V'},
       {name:'motor',icon:'⚡',label:'Motor DC'},
       {name:'lcd',icon:'📺',label:'LCD 16×2'},
       {name:'ky019',icon:'🔌',label:'KY019 Relay'}
@@ -3258,10 +3273,13 @@ function electricalTerminal(boards,endpoint){
   return {role,key:`${endpoint.kind}-${endpoint.id}:${terminal}`};
 }
 
-function findPowerConflicts(wires,boards,mountEdges=[]){
+function findPowerConflicts(wires,boards,mountEdges=[],components=[]){
   const nodes=new Map();
   function getNode(endpoint){
-    const {role,key}=electricalTerminal(boards,endpoint);
+    let {role,key}=electricalTerminal(boards,endpoint);
+    if(endpoint.kind==='comp' && components.some(c=>c.id===endpoint.id && c.type==='supply5')){
+      role=endpoint.pin==='5V'?'external5':'gnd';
+    }
     if(!nodes.has(key))nodes.set(key,{role,edges:[]});
     return nodes.get(key);
   }
@@ -3297,6 +3315,9 @@ function findPowerConflicts(wires,boards,mountEdges=[]){
   const conflicts=[];
   const visited=new Set();
   const checks=[
+    ['external5','gnd','Curt circuit entre el positiu de la font i GND'],
+    ['external5','5v','Separa els positius de la font externa i de l’Uno'],
+    ['external5','3v3','Tensions incompatibles entre la font externa i 3,3 V'],
     ['gnd','5v','Curt circuit: GND i 5 V comparteixen connexió'],
     ['gnd','3v3','Curt circuit: GND i 3,3 V comparteixen connexió'],
     ['5v','3v3','Tensions incompatibles: 5 V i 3,3 V comparteixen connexió']
@@ -3335,7 +3356,7 @@ function mountedConnections(){
 function verifyCircuit(){
   const mountEdges=mountedConnections();
   const connections=[...state.wires,...mountEdges];
-  const issues=findPowerConflicts(state.wires,state.boards,mountEdges);
+  const issues=findPowerConflicts(state.wires,state.boards,mountEdges,state.components);
   highlightWires(issues.flatMap(issue=>issue.wires));
   // Components sense cap connexió
   const connComps=new Set();
@@ -3361,7 +3382,7 @@ function verifyCircuit(){
   state.components.forEach(c=>{
     COMPS[c.type].pins.forEach(p=>{
       const r=p.id==='G'&&['ky009','ky011','ky016','traffic-light'].includes(c.type)?null:pinRole(p.id);
-      if(r&&!connPins.has(`comp-${c.id}:${p.id}`))
+      if((r||c.type==='servo')&&!connPins.has(`comp-${c.id}:${p.id}`))
         issues.push({l:'warn',m:`Pin ${p.id} de ${COMPS[c.type].label} sense connexió`});
     });
   });
@@ -3459,13 +3480,14 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
     </form>
     <div id="active" hidden>
       <strong id="identity"></strong>
-      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="83" aria-label="Parts superades"></progress>
+      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="89" aria-label="Parts superades"></progress>
       <button id="resume">Última activitat superada →</button>
     </div>
     <div id="families" hidden>
       <div class="row" role="group" aria-label="Famílies de pràctiques">
         <button id="labs-one" aria-pressed="true">LABS I · Llums, sons i polsadors</button>
         <button id="labs-two" aria-pressed="false">LABS II · Sensors i comunicació</button>
+        <button id="labs-three" aria-pressed="false">LABS III · Motors i moviment</button>
       </div>
       <div id="cards"></div>
       <div id="parts-panel" hidden><h3 id="parts-heading">El semàfor · Tria una activitat</h3><p id="challenge-note"></p><div id="catalog"></div></div>
@@ -3542,6 +3564,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <label>Temperatura <input id="temp" type="range" min="0" max="50" value="22"><output for="temp" id="temp-value"></output></label>
         <label>Humitat <input id="rh" type="range" min="20" max="90" value="50"><output for="rh" id="rh-value"></output></label>
       </div>
+      <output id="servo-state" hidden></output>
       <div id="analog-panel" hidden><label for="analog-control" id="analog-label"></label><input id="analog-control" type="range" min="0" max="100" step="1" value="0"><output id="analog-value" for="analog-control"></output><span id="analog-led"></span></div>
       <div id="press-controls" class="row" hidden></div>
       <div id="sound" hidden><output id="pitch">Silenci</output><span id="volume-controls"><label for="volume">Volum</label> <input id="volume" type="range" min="0" max="100" value="15"></span>
@@ -3559,14 +3582,14 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <strong>Informació del programa</strong>
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
-        <a href="lab/compiler.js?v=uno-20261216-9" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-21" target="_top" id="direct">Obre l’app directament</a>
+        <a href="lab/compiler.js?v=uno-20261216-22" target="_blank" rel="noopener">Font del compilador</a>
+        <a href="./index.html?v=uno-20261216-22" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-21"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-22"></script>
 
 </body>
 </html>
