@@ -4,7 +4,7 @@ export function uno() {
 }
 
 // Collapse ideal conductors, keeping resistors as distinct edges.
-export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],garden=[]) {
+export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],garden=[],mics=[]) {
   const nets=new Map();
   function root(key) {
     if (!nets.has(key)) return key;
@@ -41,6 +41,10 @@ export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],
   }
   const result=[];
   for(const c of state.components) {
+    if(c.type==='mic4' && single(pin(c,'GND'))==='GND' && single(pin(c,'VCC'))==='5V'){
+      const ao=single(pin(c,'AO'))==='A0',digital=single(pin(c,'DO'))==='D8';
+      if(ao||digital)mics.push({id:c.id,ao,digital});
+    }
     if(['yl-69','rain'].includes(c.type) && single(pin(c,'GND'))==='GND' && single(pin(c,'VCC'))==='5V' &&
        single(pin(c,'AO'))===(c.type==='yl-69'?'A0':'A1'))garden.push(c);
     if(c.type==='hc-sr04' && single(pin(c,'G'))==='GND' && single(pin(c,'V'))==='5V' &&
@@ -109,7 +113,14 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       state.components.push(part);
     };
     link('GND','U21_4','#111827');
-    if(sensor.garden){
+    if(sensor.mic){
+      mount('mic4',[4,5,6,7]);
+      link('5V','U6_4','#e85648',[{x:66,y:470},{x:-6,y:470},{x:-6,y:190}]);
+      state.wires.push({id:state.wireId++,from:{kind:'board',id:proto.id,pin:'U5_2'},to:{kind:'board',id:proto.id,pin:'U21_2'},points:[],color:'#111827'});
+      if(sensor.ao)link('A0','U4_4','#28b7b0',[{x:166,y:470},{x:302,y:470},{x:302,y:204},{x:66,y:204}]);
+      else link('D8','U7_4','#0284c7',[{x:90,y:206}]);
+      if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
+    }else if(sensor.garden){
       const hole=pin=>({kind:'board',id:proto.id,pin});
       const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from:hole(from),to:hole(to),color,points:[]});
       if(sensor.soil)mount('yl-69',[2,3,4,5]);

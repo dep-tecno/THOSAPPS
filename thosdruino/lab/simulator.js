@@ -1,5 +1,6 @@
-import {attachSonar} from './distance.js?v=uno-20261216-17';
-import {attachDHT} from './dht.js?v=uno-20261216-17';
+import {microphone} from './mic-signal.js?v=uno-20261216-18';
+import {attachSonar} from './distance.js?v=uno-20261216-18';
+import {attachDHT} from './dht.js?v=uno-20261216-18';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
@@ -55,6 +56,7 @@ onmessage=({data})=>{
     period=Math.min(interval,400000);
     previous=cpu.cycles;
   });
+  const mic=data.mic?microphone(cpu,adc,high,data.mic):null;
   const sonar=data.sonar?attachSonar(cpu,high,PinState):null;
   const dht=data.dht?attachDHT(cpu,high,PinState):null;
   const inputs=data.inputs||[];
@@ -89,13 +91,13 @@ onmessage=({data})=>{
       force=true;
     }
     const baud=uart.rxEnable || uart.txEnable ? uart.baudRate : 0;
-    if(force || tx.length || received.length || baud!==lastBaud || (inputs.length && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
+    if(force || tx.length || received.length || baud!==lastBaud || ((inputs.length||mic) && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
       sentHz=hz;
       last=mask;
       shown=line;
       lastInput=cpu.cycles;
       lastBaud=baud;
-      postMessage({garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid,levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
+      postMessage({mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid,levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
     }
   }
   function resume() {
@@ -126,6 +128,7 @@ onmessage=({data})=>{
     timer=setTimeout(tick,mode==='step'?0:Math.max(0,cpu.cycles/16000-(performance.now()-start)));
   }
   onmessage=({data})=>{
+    if(data.noise!==undefined){mic?.select(data.noise);sample(true);return}
     if(data.garden){
       setGarden(data.garden);
       return;

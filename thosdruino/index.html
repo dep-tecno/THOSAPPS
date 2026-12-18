@@ -128,7 +128,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-17">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-18">
 </head>
 <body>
 
@@ -966,7 +966,7 @@ const COMPS={
       g.appendChild(s('line',{x1:x,y1:54,x2:x,y2:60,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     });
   }},
-  'ky037':{icon:'🎤',label:'KY037 Micrófono',w:60,h:68,pins:[{id:'A',x:15,y:66},{id:'D',x:30,y:66},{id:'-',x:45,y:66}],render(g){
+  'ky037':{icon:'🎤',label:'KY-037 · Dibuix antic',w:60,h:68,pins:[{id:'A',x:15,y:66},{id:'D',x:30,y:66},{id:'-',x:45,y:66}],render(g){
     // PCB
     g.appendChild(s('rect',{x:4,y:8,width:52,height:52,rx:3,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'2'}));
     // Electret mic capsule (circle with hole pattern)
@@ -1301,6 +1301,21 @@ const COMPS={
     // Leads
     [16,28,40].forEach(x=>{g.appendChild(s('line',{x1:x,y1:54,x2:x,y2:62,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
   }},
+  'mic4':{icon:'🎤',label:'KY-037 · Micròfon',w:46,h:84,mountable:true,
+    pins:['AO','GND','VCC','DO'].map((id,i)=>({id,x:11+8*i,y:84})),
+    render(g,part,pins){
+      g.append(s('rect',{x:5,y:12,width:36,height:65,rx:3,fill:'#a82436',stroke:'#65212b'}),
+        s('circle',{cx:23,cy:14,r:13,fill:'#adb8c0',stroke:'#566774'}),
+        s('circle',{cx:23,cy:14,r:10,fill:'#222e39',stroke:'#eee'}),
+        s('rect',{x:9,y:32,width:15,height:23,rx:1,fill:'#2888bf'}),
+        s('circle',{cx:16.5,cy:38,r:5,fill:'#e5d28f'}),
+        s('path',{d:'M13 38h7',stroke:'#594c28'}),
+        s('rect',{x:28,y:34,width:9,height:17,fill:'#121c26'}),
+        s('circle',{'data-mic':'',cx:32,cy:60,r:3,fill:'#512431'}),
+        s('text',{x:16,y:62,fill:'white','font-size':4.7,'text-anchor':'middle'},'KY-037'));
+      for(let y=9;y<=19;y+=5)for(let x=18;x<=28;x+=5)g.append(s('circle',{cx:x,cy:y,r:1,fill:'#748591'}));
+      pins.forEach(({x,id},i)=>g.append(s('text',{x,y:74,'text-anchor':'middle',fill:'white','font-size':5},['AO','−','+','DO'][i]),s('path',{d:'M'+x+' 77V84',stroke:'#cca25d','stroke-width':2})));
+    }},
   'ky038':{icon:'🎤',label:'KY038 Mic',w:58,h:66,pins:[{id:'A',x:14,y:64},{id:'G',x:29,y:64},{id:'D',x:44,y:64}],render(g){
     g.appendChild(s('rect',{x:4,y:8,width:50,height:50,rx:3,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'2'}));
     g.appendChild(s('circle',{cx:22,cy:26,r:10,fill:'#1a1a1a',stroke:'#3a3a3a','stroke-width':'1.5'}));
@@ -2214,7 +2229,7 @@ function buildPalette(){
     ['☀️ Llum i So',[
       {name:'ldr',icon:'☀️',label:'KY018 LDR'},
       {name:'ky010',icon:'🚫',label:'KY010 Barrera'},
-      {name:'ky037',icon:'🎤',label:'KY037 Micròfon HS'},
+      {name:'mic4',icon:'🎤',label:'KY-037 · Micròfon AO/DO'},
       {name:'ky038',icon:'🎤',label:'KY038 Micròfon'}
     ]],
     ['📡 IR i Proximitat',[
@@ -3451,6 +3466,10 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
       <div id="codebox"><pre id="numbers" aria-hidden="true"></pre>
       <textarea id="sketch" aria-label="Codi Arduino" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
       <button type="button" id="advice" title="Ves a la línia" hidden></button>
+      <div id="mic-panel" hidden role="group" aria-label="So simulat">
+        <span>Micròfon virtual</span>
+        <button type="button">Silenci</button><button type="button">So fluix</button><button type="button">So fort</button><button type="button">Picada</button>
+      </div>
       <div id="garden-panel" hidden>
         <label id="soil-row">Humitat del sòl <input id="soil" type="range" min="0" max="100" value="0"><output for="soil" id="soil-value"></output></label>
         <label id="rain-row">Placa de pluja <input id="rain" type="range" min="0" max="100" value="0"><output for="rain" id="rain-value"></output></label>
@@ -3488,13 +3507,13 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=uno-20261216-9" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-17" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=uno-20261216-18" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-17"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-18"></script>
 
 </body>
 </html>

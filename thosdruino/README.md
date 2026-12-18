@@ -114,7 +114,7 @@ Referències de disseny consultades · [Arduino Web](https://github.com/Shubin12
 
 Cada targeta activa acaba amb dos reptes. Per obrir-los cal superar totes les parts de la targeta, incloses les dues variants de cada activitat del polsador. Es poden resoldre en qualsevol ordre. El circuit està muntat i l’editor comença totalment buit. Cal escriure també `setup()` i `loop()`. No hi ha exemple per copiar. La simulació comprova el comportament del programa i admet solucions diferents.
 
-El quadern compta per separat les 59 parts guiades i els 18 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
+El quadern compta per separat les 65 parts guiades i els 20 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
 
 ## LABS II · Polsació i moviment
 
@@ -147,3 +147,11 @@ Seguint la [fitxa tècnica del sensor](https://cdn.sparkfun.com/assets/6/7/a/d/1
 La sonda YL-69 i la placa de pluja es representen cadascuna amb el seu mòdul de lectura. Comproveu la serigrafia abans de connectar-los. Al muntatge virtual, VCC va a 5 V, GND a la massa comuna, AO del sòl a A0 i AO de la pluja a A1. DO queda lliure. El semàfor indica la recomanació de reg amb el verd a D4 i els avisos amb el vermell a D2. No es controla cap bomba.
 
 En simular, els controls indiquen la humitat relativa del model de sòl i la quantitat d’aigua sobre la placa. Són escales didàctiques de 0 a 100, sense unitats físiques. El model lineal del sòl dona 900 en sec i 300 en humit. El de pluja dona 950 en sec i 150 en mullat. Els exemples consideren terra seca A0 > 600 i pluja A1 < 550. Abans de fer les proves físiques, mesureu els extrems amb els sensors de l’aula i ajusteu el sentit, els llindars i el calibratge. Els criteris automàtics de la pràctica corresponen al simulador.
+
+## LABS II · El món dels sons
+
+El [KY-037](https://www.sensorkit.joy-it.net/en/sensors/ky-037) de quatre pins té una sortida digital DO i una d’analògica AO. Comproveu la serigrafia del mòdul abans de connectar + a 5 V i − a GND. Les parts digitals utilitzen DO a D8. Les parts analògiques utilitzen AO a A0. El semàfor utilitza el vermell a D2 i el brunzidor passiu va a D3. Els dibuixos antics de tres pins es mantenen per recuperar muntatges desats.
+
+El micròfon virtual no accedeix al micròfon de l’ordinador. El simulador genera un senyal idealitzat a 250 Hz amb tres nivells i simula cada picada amb un impuls de 100 ms. La sortida digital és HIGH en detectar so fort. L’amplitud de pic a pic es mesura en unitats del convertidor d’A0 i no equival a decibels. El simulador no reintrodueix el so del brunzidor al micròfon.
+
+A l’aula, ajusteu el llindar amb el cargol i comproveu el nivell de repòs de DO amb la primera part. Si el mòdul activa la sortida a LOW, adapteu la comparació dels exemples. Comproveu que el brunzidor no generi picades addicionals i separeu-lo del micròfon si cal.

@@ -259,3 +259,8 @@ body #lab.code-large[open] #code-panel {width:100%}
 #lab #garden-panel input {min-width:60px;width:80px;padding:0;flex:1;accent-color:#6dcfff}
 #lab #garden-panel #soil {accent-color:#74efbd}
 #garden-panel output {min-width:38px;white-space:nowrap;color:white}
+
+#mic-panel:not([hidden]) {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px}
+#lab #mic-panel button {font-size:12px;padding:6px 9px}
+#lab #mic-panel button[hidden] {display:none}
+#lab #mic-panel button[aria-pressed=true] {background:#74efbd;color:#102537}
