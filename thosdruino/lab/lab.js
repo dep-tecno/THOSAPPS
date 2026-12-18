@@ -1,14 +1,14 @@
-import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-23';
-import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-23';
-import {bindInputs} from './press.js?v=uno-20261216-23';
-import {music,firstSound,soundCode,checkMusic} from './music.js?v=uno-20261216-23';
+import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-24';
+import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-24';
+import {bindInputs} from './press.js?v=uno-20261216-24';
+import {music,firstSound,soundCode,checkMusic} from './music.js?v=uno-20261216-24';
 import {play,enableSound,describe} from './audio.js?v=uno-20261216-4';
 import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=uno-20261216-9';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-23';
-import {uno,lamps} from './circuit.js?v=uno-20261216-23';
+import {notebook} from './book.js?v=uno-20261216-24';
+import {uno,lamps} from './circuit.js?v=uno-20261216-24';
 import {decodeHex,upload} from './uno.js?v=uno-20261216-10';
 
 const $=id=>document.getElementById(id);
@@ -16,18 +16,19 @@ const dialog=$('lab'), editor=$('sketch'), stage=$('stage');
 music.forEach((lesson,i)=>stage.add(new Option('2.'+(i+1)+' · '+lesson.name)));
 switches.forEach(lesson=>stage.add(new Option(lesson.name)));
 serialLessons.forEach((lesson,i)=>stage.add(new Option('1.'+(i+1)+' · '+lesson.name)));
-import {motorParts,motorFinals,motorCode,checkMotor} from './motor.js?v=uno-20261216-23';
-import {servoParts,servoFinals,servoCode,checkServo} from './servo.js?v=uno-20261216-23';
-import {environment,environmentFinals,environmentCode,checkEnvironment} from './environment.js?v=uno-20261216-23';
-import {infrared,infraredFinals,infraredCode,checkInfrared} from './infrared.js?v=uno-20261216-23';
-import {balance,balanceFinals,balanceCode,checkBalance} from './balance.js?v=uno-20261216-23';
-import {sounds,soundFinals,soundLessonCode,checkMic} from './mic-lessons.js?v=uno-20261216-23';
-import {garden,gardenFinals,gardenCode,gardenValues,checkGarden} from './garden.js?v=uno-20261216-23';
-import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js?v=uno-20261216-23';
-import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-23';
-import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-23';
-import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-23";
-import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-23';
+import {parkingParts,parkingFinals,parkingCode,checkParking} from './parking.js?v=uno-20261216-24';
+import {motorParts,motorFinals,motorCode,checkMotor} from './motor.js?v=uno-20261216-24';
+import {servoParts,servoFinals,servoCode,checkServo} from './servo.js?v=uno-20261216-24';
+import {environment,environmentFinals,environmentCode,checkEnvironment} from './environment.js?v=uno-20261216-24';
+import {infrared,infraredFinals,infraredCode,checkInfrared} from './infrared.js?v=uno-20261216-24';
+import {balance,balanceFinals,balanceCode,checkBalance} from './balance.js?v=uno-20261216-24';
+import {sounds,soundFinals,soundLessonCode,checkMic} from './mic-lessons.js?v=uno-20261216-24';
+import {garden,gardenFinals,gardenCode,gardenValues,checkGarden} from './garden.js?v=uno-20261216-24';
+import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js?v=uno-20261216-24';
+import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-24';
+import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-24';
+import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-24";
+import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-24';
 challenges.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i%2)+' · '+task.name)));
 motion.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i)+' · '+task.name)));
@@ -52,6 +53,8 @@ servoParts.forEach((task,i)=>stage.add(new Option('1.'+(i+1)+' · '+task.name)))
 servoFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 motorParts.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 motorFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
+parkingParts.forEach((task,i)=>stage.add(new Option('3.'+(i+1)+' · '+task.name)));
+parkingFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 const challenge=()=>guided()?challengeAt(stage.selectedIndex):undefined;
 const serialPart=()=>sensor()??challenge()?.serial??(guided() && serialLessons[stage.selectedIndex-firstSerial]);
 const musical=()=>guided() && familyOf(stage.selectedIndex)===1;
@@ -66,6 +69,7 @@ const parts=[
 const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:3,G:4,P:6,V:7};
 function starter(explain=false) {
   if(challenge())return "";
+  if(sensor()?.parking)return parkingCode(sensor(),explain);
   if(sensor()?.motor)return motorCode(sensor(),explain);
   if(sensor()?.servo)return servoCode(sensor(),explain);
   if(sensor()?.environment)return environmentCode(sensor(),explain);
@@ -268,6 +272,8 @@ function stop() {
   $('garden-panel').hidden=true;
   $('soil').oninput=$('rain').oninput=null;
   $('components').querySelectorAll('[data-moisture]').forEach(el=>el.setAttribute('opacity',0));
+  $('parking-scene').hidden=true;
+  $('cm').onkeydown=null;
   $('distance-panel').hidden=true;
   $('distance').oninput=$('cm').oninput=$('cm').onchange=$('remove-object').onclick=null;
   $('weather-panel').hidden=true;
@@ -314,7 +320,7 @@ const sensorCards={
 function loadPart(code) {
   monitor.reset();
   const lesson=buttonLesson(),serialTask=serialPart();
-  const motors=serialTask?.motor||serialTask?.servo;
+  const motors=serialTask?.motor||serialTask?.servo||serialTask?.parking;
   $('motor-note').hidden=!serialTask?.motor;
   if(serialTask&&(!motors||serialTask.serial))monitor.openLesson(serialTask.end);
   $('lesson-index').firstChild.textContent=motors?'LABS III · ':serialTask?'LABS II · ':'LABS I · ';
@@ -327,8 +333,8 @@ function loadPart(code) {
   const song=musical()?(task??music[stage.selectedIndex-firstSound]):null;
   $('goal').textContent=task?task.goal:serialTask?serialTask.goal:lesson?lesson.goal:song ? song.goal : parts[stage.selectedIndex][1];
   const card=sensor()?familyOf(stage.selectedIndex)-2:0;
-  const number=serialTask?.motor?'02':serialTask?.servo?'01':card?String(card).padStart(2,'0'):serialTask?'01':lesson?'03':song?'02':'01';
-  const [title,file]=serialTask?.motor?['El motor de corrent continu','motor']:serialTask?.servo?['El servomotor','servo']:sensorCards[card]??[];
+  const number=serialTask?.parking?'03':serialTask?.motor?'02':serialTask?.servo?'01':card?String(card).padStart(2,'0'):serialTask?'01':lesson?'03':song?'02':'01';
+  const [title,file]=serialTask?.parking?['L’aparcament automàtic','aparcament']:serialTask?.motor?['El motor de corrent continu','motor']:serialTask?.servo?['El servomotor','servo']:sensorCards[card]??[];
   $('lesson-index').lastChild.textContent=number;
   $('guide-pins').hidden=!!song || !!lesson || !!serialTask;
   $('sound-pins').hidden=!song;
@@ -500,7 +506,7 @@ function simulate(mode) {
   if(!$('sound').hidden)enableSound();
   try {
     runMode=mode;
-    compiler=new Worker(new URL('./compiler.js?v=uno-20261216-23',import.meta.url),{type:'module'});
+    compiler=new Worker(new URL('./compiler.js?v=uno-20261216-24',import.meta.url),{type:'module'});
     status('build','Compilant…','Compilant al dispositiu… El primer cop es baixa AVR-GCC (9,8 MB).','','active');
     controls();
     timer=setTimeout(()=>fail('Temps de compilació exhaurit.'),90000);
@@ -524,7 +530,7 @@ function simulate(mode) {
         const mq=envParts.find(c=>c.type==='mq2'),flame=envParts.find(c=>c.type==='flame-ir');
         inputs.sort((a,b)=>a.bit-b.bit);
         const task=serialPart();
-        const grade=task?.motor?checkMotor(task):task?.servo?checkServo(task):task?.environment?checkEnvironment(task):task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
+        const grade=task?.parking?checkParking(task):task?.motor?checkMotor(task):task?.servo?checkServo(task):task?.environment?checkEnvironment(task):task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
         const ready=lesson && inputs.length===(lesson.n===2?2:1) &&
           inputs.every(({bit,up},i)=>bit===i && up===lesson.up) &&
           (lesson.n===3?buzzers.length:paths.length===3);
@@ -532,7 +538,7 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-23',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-24',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
         releaseInputs=bindInputs(inputs,emulator);
         let lastLevels;
@@ -588,10 +594,17 @@ function simulate(mode) {
             $('motor-state').textContent=motor.ready?direction+' · PWM '+pwm+' %':'Motor · Revisa D3, D6 i D7';
             $('comp-'+motors[0].id)?.querySelector('[data-dc-rotor]')?.setAttribute('transform','rotate('+motor.turn+' 40 42)');
           }
+          if(task?.parking){
+            if(servo)$('parking-arm').setAttribute('transform','rotate('+(servo.angle-45)+' 305 41)');
+            if(task.led)$('parking-lights').querySelectorAll('circle').forEach((lamp,i)=>{
+              const bit=4<<i;
+              lamp.setAttribute('opacity',(value&bit)&&paths.some(p=>p.bit===bit)?1:.15);
+            });
+          }
           if(servo){
             const angle=Math.round(servo.angle);
             $('servo-state').hidden=false;
-            $('servo-state').textContent=servo.target===null?'SG90 · Sense impulsos a D9':
+            $('servo-state').textContent=servo.target===null?'SG90 · Sense impulsos a '+servos[0].signal:
               'SG90 · Ordre '+servo.target+'° · Braç '+angle+'°';
             $('comp-'+servos[0].id)?.querySelector('[data-servo-arm]')?.setAttribute('transform','rotate('+(angle-90)+' 45 32)');
           }
@@ -613,9 +626,11 @@ function simulate(mode) {
           }
           if(grade && !passed){
             const verdict=task?grade({motor,servo,env,hits,mic,garden,reading,position,duty,tx,rx,cycles,mask,baud,held,hz,valid,active:monitor.practiceReady(),
-              connected:task?.motor?motors.length===1&&(!task.pot||analogParts.some(p=>p.type==='pot'))&&
+              connected:task?.parking?sonars.length===1&&(!task.servo||servos.length===1&&servos[0].signal==='D10')&&
+                (!task.led||[4,8,16].every(bit=>paths.some(p=>p.bit===bit))):
+                task?.motor?motors.length===1&&(!task.pot||analogParts.some(p=>p.type==='pot'))&&
                 (!task.button||inputs.some(p=>p.bit===0&&p.up)):
-                task?.servo?servos.length===1&&(!task.pot||analogParts.some(p=>p.type==='pot'))&&
+                task?.servo?servos.length===1&&servos[0].signal==='D9'&&(!task.pot||analogParts.some(p=>p.type==='pot'))&&
                 (!task.led||[4,16].every(bit=>paths.some(p=>p.bit===bit))):
                 task?.environment?(!task.mq||mq)&&(!task.flame||flame)&&(!task.led||paths.some(p=>p.bit===4))&&
                 (!task.colors||[8,16].every(bit=>paths.some(p=>p.bit===bit)))&&(!task.buzz||buzzers.length):
@@ -641,7 +656,7 @@ function simulate(mode) {
         const settings=positions=>({positions,channels:gardenValues(...positions).map((value,i)=>sensors[i]?value:null)});
         const initialGarden=probes.length?settings([0,0]):null;
         const env=mq||flame?{gas:mq?200:null,flame:flame?false:null}:null;
-        emulator.postMessage({motor:motors.length===1?motors[0].polarity:0,servo:servos.length===1,env,mic:mics.length===1?mics[0]:null,initialGarden,sonar:sonars.length===1,dht:climate.length===1,analog:task?.analog,inputs,flash:image.flash,lines:data.lines,mode,buzzer:buzzers.length>0,showD3:paths.some(p=>p.bit===8)});
+        emulator.postMessage({motor:motors.length===1?motors[0].polarity:0,servo:servos.length===1?servos[0].signal:null,env,mic:mics.length===1?mics[0]:null,initialGarden,sonar:sonars.length===1,dht:climate.length===1,analog:task?.analog,inputs,flash:image.flash,lines:data.lines,mode,buzzer:buzzers.length>0,showD3:paths.some(p=>p.bit===8)});
         if(env){
           const slider=$('gas'),field=$('gas-value'),button=$('flame');
           $('env-panel').hidden=false;
@@ -700,6 +715,13 @@ function simulate(mode) {
         }
         if(sonars.length===1){
           const range=$('distance'),box=$('cm'),toggle=$('remove-object');
+          const parking=task?.parking;
+          $('distance-panel').querySelector('label').textContent=parking?'Cotxe':'Obstacle';
+          if(parking){
+            $('parking-scene').hidden=false;
+            $('parking-gate').setAttribute('visibility',task.servo?'visible':'hidden');
+            $('parking-lights').setAttribute('visibility',task.led?'visible':'hidden');
+          }
           $('distance-panel').hidden=false;
           range.value=80;
           range.disabled=box.disabled=false;
@@ -707,14 +729,30 @@ function simulate(mode) {
             box.value=range.value;
             range.style.setProperty('--extent',((Number(range.value)-2)*100/398)+'%');
             range.setAttribute('aria-valuetext',range.disabled?'Sense obstacle':range.value+' cm');
-            toggle.textContent=range.disabled?'Posa l’obstacle':'Retira l’obstacle';
+            toggle.textContent=parking?(range.disabled?'Posa el cotxe':'Retira el cotxe'):
+              (range.disabled?'Posa l’obstacle':'Retira l’obstacle');
+            if(parking){
+              const car=$('parking-car');
+              car.setAttribute('visibility',range.disabled?'hidden':'visible');
+              car.setAttribute('transform','translate('+(195-188*Math.sqrt(Number(range.value)/400))+' 0)');
+            }
             emulator.postMessage({distance:range.disabled?null:Number(range.value)});
           };
           range.oninput=sync;
-          box.oninput=()=>{
-            if(box.value&&box.validity.valid){range.value=box.value;sync()}
+          const commit=()=>{
+            if(box.value&&box.validity.valid)range.value=box.value;
+            sync();
           };
-          box.onchange=sync;
+          // Typing 50 must not briefly send 5 and register an extra arrival.
+          if(parking){
+            box.title='Escriu els centímetres i prem Retorn';
+            box.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();box.blur()}};
+            box.onchange=commit;
+          }else{
+            box.title='';
+            box.oninput=()=>{if(box.value&&box.validity.valid)commit()};
+            box.onchange=sync;
+          }
           toggle.onclick=()=>{range.disabled=box.disabled=!range.disabled;sync()};
           sync();
         }

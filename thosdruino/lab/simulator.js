@@ -1,6 +1,6 @@
-import {microphone} from './mic-signal.js?v=uno-20261216-23';
-import {attachSonar} from './distance.js?v=uno-20261216-23';
-import {attachDHT} from './dht.js?v=uno-20261216-23';
+import {microphone} from './mic-signal.js?v=uno-20261216-24';
+import {attachSonar} from './distance.js?v=uno-20261216-24';
+import {attachDHT} from './dht.js?v=uno-20261216-24';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
@@ -73,18 +73,19 @@ onmessage=({data})=>{
       return true;
     };
   }
-  // D9 is PB1. Decode complete high pulses and validate their repetition period.
+  // D9 is PB1, D10 is PB2 when D9 is needed by ECHO. Decode complete high pulses and validate their repetition period.
   // Servo.write on Uno maps 0..180 degrees to 544..2400 microseconds.
   let servo=null,servoSample;
   if(data.servo){
+    const bit=data.servo==='D10'?2:1,signal=1<<bit;
     let rise=null,period=0,lastPulse=-Infinity,lastSample=0;
     servo={target:null,angle:90};
     high.addListener((value,old)=>{
-      if(!((value^old)&2))return;
-      if(value&2){
+      if(!((value^old)&signal))return;
+      if(value&signal){
         period=rise===null?0:(cpu.cycles-rise)/16000;
         rise=cpu.cycles;
-      }else if(rise!==null && high.pinState(1)===PinState.Low){
+      }else if(rise!==null && high.pinState(bit)===PinState.Low){
         const width=(cpu.cycles-rise)/16;
         if(period>=17&&period<=23&&width>=520&&width<=2420){
           lastPulse=cpu.cycles;

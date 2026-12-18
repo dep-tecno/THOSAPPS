@@ -128,7 +128,7 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-23">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-24">
 </head>
 <body>
 
@@ -3507,7 +3507,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
     </form>
     <div id="active" hidden>
       <strong id="identity"></strong>
-      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="95" aria-label="Parts superades"></progress>
+      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="101" aria-label="Parts superades"></progress>
       <button id="resume">Última activitat superada →</button>
     </div>
     <div id="families" hidden>
@@ -3577,6 +3577,42 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <label id="soil-row">Humitat del sòl <input id="soil" type="range" min="0" max="100" value="0"><output for="soil" id="soil-value"></output></label>
         <label id="rain-row">Placa de pluja <input id="rain" type="range" min="0" max="100" value="0"><output for="rain" id="rain-value"></output></label>
       </div>
+      <div id="parking-scene" hidden>
+        <svg viewBox="0 0 384 68" role="img" aria-label="Entrada de l’aparcament amb cotxe, barrera i semàfor">
+          <rect width="384" height="68" rx="8" fill="#102238"/>
+          <path d="M0 56H384" stroke="#516982" stroke-width="2"/>
+          <path d="M5 62H380" stroke="#a8bdce" stroke-width="2" stroke-dasharray="16 14"/>
+          <g transform="translate(346 12)">
+            <path d="M12 20V43" stroke="#8fa8bf" stroke-width="4"/>
+            <rect width="24" height="24" rx="4" fill="#246dce" stroke="#bbdcff"/>
+            <text x="12" y="18" font-size="17" font-weight="bold" fill="#fff" text-anchor="middle">P</text>
+          </g>
+          <g id="parking-car">
+            <path d="M1 43Q1 38 6 37L15 35L24 25H43L54 35L65 38Q69 39 69 44V49H1Z" fill="#2fc9c3" stroke="#94fff4"/>
+            <path d="M20 35L26 27H32V35ZM35 27H42L50 35H35Z" fill="#132f47"/>
+            <path d="M63 41h6" stroke="#fff4b2" stroke-width="4"/>
+            <path d="M1 41h4" stroke="#ff6a62" stroke-width="4"/>
+            <g fill="#071325" stroke="#98b9ce" stroke-width="2">
+              <circle cx="16" cy="49" r="6"/><circle cx="54" cy="49" r="6"/>
+            </g>
+          </g>
+          <g id="parking-gate">
+            <rect x="299" y="37" width="13" height="19" rx="2" fill="#b5c7d7"/>
+            <g id="parking-arm">
+              <path d="M269 41H305" stroke="white" stroke-width="6"/>
+              <path d="M269 41H305" stroke="#f34757" stroke-width="6" stroke-dasharray="7 6"/>
+            </g>
+            <circle cx="305" cy="41" r="4" fill="#26354a" stroke="white"/>
+          </g>
+          <g id="parking-lights">
+            <path d="M328 36V55" stroke="#879fb5" stroke-width="3"/>
+            <rect x="320" y="4" width="16" height="38" rx="5" fill="#050c16" stroke="#536880"/>
+            <circle cx="328" cy="12" r="4.5" fill="#ff525f"/>
+            <circle cx="328" cy="23" r="4.5" fill="#ffc448"/>
+            <circle cx="328" cy="34" r="4.5" fill="#4aef94"/>
+          </g>
+        </svg>
+      </div>
       <div id="distance-panel" hidden>
         <label for="distance">Obstacle</label>
         <svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true">
@@ -3611,14 +3647,14 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <strong>Informació del programa</strong>
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
-        <a href="lab/compiler.js?v=uno-20261216-23" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-23" target="_top" id="direct">Obre l’app directament</a>
+        <a href="lab/compiler.js?v=uno-20261216-24" target="_blank" rel="noopener">Font del compilador</a>
+        <a href="./index.html?v=uno-20261216-24" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-23"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-24"></script>
 
 </body>
 </html>

@@ -242,6 +242,8 @@ body #lab.code-large[open] #code-panel {width:100%}
 #lab #weather-panel #temp {accent-color:#ffab69}
 #weather-panel output {min-width:38px;white-space:nowrap;color:white}
 
+#parking-scene svg {display:block;width:100%;height:clamp(48px,9vh,76px)}
+#parking-scene[hidden] {display:none}
 #distance-panel:not([hidden]) {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px}
 #lab #distance {flex:1;min-width:80px;width:100px;accent-color:#6dcfff;padding:0;cursor:pointer}
 #lab #distance:disabled {opacity:.35}

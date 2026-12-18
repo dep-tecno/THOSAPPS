@@ -54,8 +54,10 @@ export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],
         if(plus===b&&minus===a)motors.push({id:c.id,polarity:-1});
       }
     }
-    if(c.type==='servo'&&single(pin(c,'G'))==='GND'&&single(pin(c,'S'))==='D9'&&external.has(pin(c,'V')))
-      servos.push(c);
+    if(c.type==='servo'&&single(pin(c,'G'))==='GND'&&external.has(pin(c,'V'))){
+      const signal=single(pin(c,'S'));
+      if(signal==='D9'||signal==='D10')servos.push({id:c.id,signal});
+    }
     if(c.type==='ky032' && single(pin(c,'G'))==='GND' && single(pin(c,'V'))==='5V' && single(pin(c,'O'))==='D8')
       inputs.push({id:c.id,bit:0,ir:true,up:false});
     if(c.type==='line-ir' && single(pin(c,'-'))==='GND' && single(pin(c,'+'))==='5V' && single(pin(c,'S'))==='D9')
@@ -140,6 +142,17 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
     link('GND',sensor.motor?'U12_4':'U21_4','#111827');
     const hole=pin=>({kind:'board',id:proto.id,pin});
     const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from:hole(from),to:hole(to),color,points:[]});
+    if(sensor.sonar){
+      const id=state.compId++;
+      state.components.push({id,type:'hc-sr04',x:sensor.parking?-1:7,y:9});
+      for(const [pin,col,color] of [['V',1,'#e85648'],['T',3,'#0284c7'],['E',7,'#9333ea'],['G',9,'#111827']]){
+        state.wires.push({id:state.wireId++,from:{kind:'comp',id,pin},to:{kind:'board',id:proto.id,pin:'U'+col+'_0'},points:[],color});
+      }
+      link('5V','U1_4','#e85648',[{x:66,y:470},{x:-6,y:470},{x:-6,y:190}]);
+      link('D8','U3_4','#0284c7',[{x:58,y:221}]);
+      link('~D9','U7_4','#9333ea',[{x:90,y:201}]);
+      bridge('U9_2',sensor.servo?'U17_1':'U21_2','#111827');
+    }
     if(sensor.motor){
       proto.y=94;
       board.y=285;
@@ -184,7 +197,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       bridge('U23_1','U29_1','#ef4444');
       bridge('U17_2','U21_2','#111827');
       bridge('U21_3','U26_3','#111827');
-      link('~D9','U20_4','#ea8c20',[{x:118,y:225},{x:194,y:225}]);
+      link(sensor.sonar?'~D10':'~D9','U20_4','#ea8c20',[{x:sensor.sonar?106:120,y:225},{x:194,y:225}]);
       if(sensor.pot){
         mount('pot',[4,5,6]);
         state.components.at(-1).value='10kΩ';
@@ -193,10 +206,12 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         link('A0','U5_4','#14b8a6',[{x:166,y:480},{x:306,y:480},{x:306,y:212},{x:74,y:212}]);
       }
       if(sensor.led){
-        mount('traffic-light',[10,11,12,13]);
-        bridge('U10_3','U17_3','#111827');
-        link('D2','U11_4','#ef4444');
-        link('D4','U13_4','#21a962');
+        const col=sensor.parking?11:10;
+        mount('traffic-light',[col,col+1,col+2,col+3]);
+        bridge('U'+col+'_3','U17_3','#111827');
+        link('D2','U'+(col+1)+'_4','#ef4444');
+        if(sensor.parking)link('~D3','U13_4','#eab308');
+        link('D4','U'+(col+3)+'_4','#21a962');
       }
     }else if(sensor.environment){
       if(sensor.mq){
@@ -289,17 +304,6 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       if(sensor.led)mount('traffic-light',[21,22,23,24]);
       if(sensor.red)link('D2','U22_4','#ef4444');
       if(sensor.green)link('D4','U24_4','#21a962');
-    }else if(sensor.sonar){
-      const id=state.compId++;
-      state.components.push({id,type:'hc-sr04',x:7,y:9});
-      for(const [pin,col,color] of [['V',1,'#e85648'],['T',3,'#0284c7'],['E',7,'#9333ea'],['G',9,'#111827']]){
-        state.wires.push({id:state.wireId++,from:{kind:'comp',id,pin},to:{kind:'board',id:proto.id,pin:'U'+col+'_0'},points:[],color});
-      }
-      link('5V','U1_4','#e85648',[{x:66,y:470},{x:-6,y:470},{x:-6,y:190}]);
-      link('D8','U3_4','#0284c7',[{x:58,y:221}]);
-      link('~D9','U7_4','#9333ea',[{x:90,y:201}]);
-      state.wires.push({id:state.wireId++,from:{kind:'board',id:proto.id,pin:'U9_2'},to:{kind:'board',id:proto.id,pin:'U21_2'},points:[],color:'#111827'});
-      if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
     }else if(sensor.dht){
       mount('dht11',[6,7,8]);
       link('5V','U6_4','#e85648',[{x:66,y:470},{x:-6,y:470},{x:-6,y:190}]);
