@@ -41,6 +41,9 @@ export function lamps(board,buzzers=[],inputs=[]) {
   }
   const result=[];
   for(const c of state.components) {
+    if(c.type==='pir' && single(pin(c,'V'))==='5V' && single(pin(c,'G'))==='GND' && single(pin(c,'O'))==='D9'){
+      inputs.push({id:c.id,bit:1,up:false,pir:true});
+    }
     if(c.type==='button'){
       for(const [a,b] of [['1','3'],['3','1']]){
         const signal=pin(c,a),label=single(signal),rail=single(pin(c,b));
@@ -76,7 +79,7 @@ export function lamps(board,buzzers=[],inputs=[]) {
   return result;
 }
 
-export function prepare(channels, wired, guided=false, double=false, sound=false, lesson=null) {
+export function prepare(channels, wired, guided=false, double=false, sound=false, lesson=null,sensor=null) {
   if (!guided && (state.boards.length||state.components.length||state.texts.length||state.wires.length) &&
       !confirm('Vols substituir el muntatge actual? Podràs recuperar-lo amb Desfer. El codi es conserva.')) return false;
   cancelWire();
@@ -85,7 +88,31 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
   const proto={id:state.boardId++,type:'proto400',x:16,y:52};
   state.boards=[board,proto];
   state.texts=[];
-  if(guided && !channels){
+  if(sensor){
+    lesson=sensor.button?{up:true,n:0}:null;
+    state.components=[];
+    state.wires=[];
+    const link=(pin,target,color,points=[])=>state.wires.push({id:state.wireId++,from:{kind:'board',id:board.id,pin},to:{kind:'board',id:proto.id,pin:target},color,points});
+    const mount=(type,cols)=>{
+      const part={id:state.compId++,type,x:0,y:0,mount:{boardId:proto.id,rotation:0,holes:cols.map(i=>'U'+i+'_0')}};
+      Object.assign(part,componentPose(part,componentDef(part)));
+      state.components.push(part);
+    };
+    link('GND','U21_4','#111827');
+    if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
+    if(sensor.buzz){
+      mount('buzzer',[13,16]);
+      link('~D3','U13_4','#ea8c20');
+      state.wires.push({id:state.wireId++,from:{kind:'board',id:proto.id,pin:'U16_3'},to:{kind:'board',id:proto.id,pin:'U21_3'},points:[],color:'#111827'});
+    }
+    if(sensor.pir){
+      const id=state.compId++;
+      state.components.push({id,type:'pir',x:38,y:-18});
+      for(const [pin,target,color,points] of [['V','5V','#e85648',[{x:-8,y:62},{x:-8,y:470},{x:66,y:470}]],['O','~D9','#0284c7',[{x:88,y:206}]],['G','U21_1','#111827',[{x:105,y:88}]]]){
+        state.wires.push({id:state.wireId++,from:{kind:'comp',id,pin},to:{kind:'board',id:pin==='G'?proto.id:board.id,pin:target},color,points});
+      }
+    }
+  } else if(guided && !channels){
     board.y=130;
     state.boards=[board];
     state.components=[];

@@ -1,18 +1,18 @@
-import {firstSerial,serialLessons} from './serial-lessons.js?v=uno-20261216-12';
-import {firstButton,switches} from './buttons.js?v=uno-20261216-12';
-import {firstSound} from './music.js?v=uno-20261216-12';
-import {catalog} from './catalog.js?v=uno-20261216-12';
-import {challengeAt,challenges,firstChallenge,familyOf,unlocked} from './challenges.js?v=uno-20261216-12';
+import {firstSerial,serialLessons} from './serial-lessons.js?v=uno-20261216-13';
+import {firstButton,switches} from './buttons.js?v=uno-20261216-13';
+import {firstSound} from './music.js?v=uno-20261216-13';
+import {catalog} from './catalog.js?v=uno-20261216-13';
+import {sensorAt,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=uno-20261216-13';
 const $=id=>document.getElementById(id);
 const sessionKey='THOSDRUINO-QUADERN';
-import {prepare} from './circuit.js?v=uno-20261216-9';
+import {prepare} from './circuit.js?v=uno-20261216-13';
 const empty=()=>({boards:[],components:[],texts:[],wires:[]});
 function validate(book) {
   const check=ok=>{if(!ok) throw Error('Format de quadern no vàlid.')};
   const size=book?.parts?.length;
   const index=i=>Number.isInteger(i)&&i>=0&&i<size;
   check(book?.format===sessionKey && book.version===1 && typeof book.owner==='string' &&
-    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,$('stage').length].includes(size) &&
+    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,firstMotion,$('stage').length].includes(size) &&
     index(book.current) && Array.isArray(book.passed) && book.passed.every(index) &&
     new Set(book.passed).size===book.passed.length);
   for(const entry of book.parts) {
@@ -86,13 +86,13 @@ export function notebook({loadPart,open,stop,restorePanels}) {
     $('next-part').querySelector('span').textContent=label+' ';
     const done=book?.passed.filter(i=>challengeAt(i)).length??0;
     const parts=(book?.passed.length??0)-done;
-    $('notebook').textContent=book?'Quadern · '+parts+'/'+firstChallenge+' · ★ '+done+'/'+challenges.length:'Quadern';
+    $('notebook').textContent=book?'Quadern · '+parts+'/' +guidedCount+' · ★ '+done+'/'+(stage.length-guidedCount):'Quadern';
     $('from-code').textContent=$('notebook').textContent;
     if(book) {
       $('identity').textContent=[book.owner,book.group].filter(Boolean).join(' · ');
-      $('total').textContent=parts+' de '+firstChallenge+' parts superades';
-      $('total-challenges').textContent=done+' de '+challenges.length+' reptes superats';
-      $('meter').max=firstChallenge;
+      $('total').textContent=parts+' de ' +guidedCount+' parts superades';
+      $('total-challenges').textContent=done+' de '+(stage.length-guidedCount)+' reptes superats';
+      $('meter').max=guidedCount;
       $('meter').value=parts;
       $('resume').disabled=!book.passed.length;
     }
@@ -124,10 +124,11 @@ export function notebook({loadPart,open,stop,restorePanels}) {
     const task=challengeAt(i);
     const double=i===4, sound=familyOf(i)===1, lesson=task?.button??switches[i-firstButton];
     Array.from(stage.options).forEach((option,j)=>option.hidden=familyOf(j)!==familyOf(i));
+    const sensor=sensorAt(i);
     const serial=task?.serial??serialLessons[i-firstSerial];
     if(initial || serial || previous>=firstSerial || lesson || state.components.some(c=>c.type==="button") || double!==(state.components.length===2) || sound!==(state.components[0]?.type==='buzzer')) {
       restore(empty());
-      prepare(serial?(serial.led?'R':''):'RYG',true,true,double,sound,lesson);
+      prepare(sensor?'R':serial?(serial.led?'R':''):'RYG',true,true,double,sound,lesson,sensor);
     }
     loadPart(entry?.code ?? null);
     switching=false;

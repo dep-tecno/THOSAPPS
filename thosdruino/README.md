@@ -114,4 +114,10 @@ Referències de disseny consultades · [Arduino Web](https://github.com/Shubin12
 
 Cada targeta activa acaba amb dos reptes. Per obrir-los cal superar totes les parts de la targeta, incloses les dues variants de cada activitat del polsador. Es poden resoldre en qualsevol ordre. El circuit està muntat i l’editor comença totalment buit. Cal escriure també `setup()` i `loop()`. No hi ha exemple per copiar. La simulació comprova el comportament del programa i admet solucions diferents.
 
-El quadern compta per separat les 29 parts guiades i els 8 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
+El quadern compta per separat les 35 parts guiades i els 10 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
+
+## LABS II · Polsació i moviment
+
+La segona targeta treballa la lectura digital, les decisions i el recompte de pulsacions amb D8 i la resistència interna. Les tres parts següents utilitzen el PIR HC-SR501 a D9, el vermell del semàfor a D2 i el brunzidor passiu a D3. El monitor funciona a 9600 bauds.
+
+Durant la simulació, **Simula moviment** activa D9 durant tres segons de temps virtual. Una nova detecció allarga el senyal. El model simplificat no reprodueix l’estabilització inicial ni els ajustos del mòdul físic. Comproveu la serigrafia VCC, OUT i GND del mòdul de l’aula. El primer repte compta deteccions i avisa cada cinc. El segon activa i desactiva la vigilància amb D8.

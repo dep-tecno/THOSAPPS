@@ -1,14 +1,14 @@
-import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-12';
-import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-12';
-import {bindInputs} from './press.js';
-import {music,firstSound,soundCode,checkMusic} from './music.js?v=uno-20261216-12';
+import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-13';
+import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-13';
+import {bindInputs} from './press.js?v=uno-20261216-13';
+import {music,firstSound,soundCode,checkMusic} from './music.js?v=uno-20261216-13';
 import {play,enableSound,describe} from './audio.js?v=uno-20261216-4';
 import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=uno-20261216-9';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-12';
-import {uno,lamps} from './circuit.js?v=uno-20261216-9';
+import {notebook} from './book.js?v=uno-20261216-13';
+import {uno,lamps} from './circuit.js?v=uno-20261216-13';
 import {decodeHex,upload} from './uno.js?v=uno-20261216-10';
 
 const $=id=>document.getElementById(id);
@@ -16,10 +16,14 @@ const dialog=$('lab'), editor=$('sketch'), stage=$('stage');
 music.forEach((lesson,i)=>stage.add(new Option('2.'+(i+1)+' · '+lesson.name)));
 switches.forEach(lesson=>stage.add(new Option(lesson.name)));
 serialLessons.forEach((lesson,i)=>stage.add(new Option('1.'+(i+1)+' · '+lesson.name)));
-import {challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-12';
+import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-13";
+import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-13';
 challenges.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i%2)+' · '+task.name)));
+motion.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
+finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i)+' · '+task.name)));
+const sensor=()=>guided()?sensorAt(stage.selectedIndex):undefined;
 const challenge=()=>guided()?challengeAt(stage.selectedIndex):undefined;
-const serialPart=()=>challenge()?.serial??(guided() && serialLessons[stage.selectedIndex-firstSerial]);
+const serialPart=()=>sensor()??challenge()?.serial??(guided() && serialLessons[stage.selectedIndex-firstSerial]);
 const musical=()=>guided() && familyOf(stage.selectedIndex)===1;
 const buttonLesson=()=>challenge()?.button??(guided() && switches[stage.selectedIndex-firstButton]);
 const parts=[
@@ -32,6 +36,7 @@ const parts=[
 const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:3,G:4,P:6,V:7};
 function starter(explain=false) {
   if(challenge())return "";
+  if(sensor())return motionCode(sensor(),explain);
   if(serialPart())return serialCode(serialPart(),explain);
   if(buttonLesson())return buttonCode(buttonLesson(),explain);
   if(musical())return soundCode(stage.selectedIndex,explain);
@@ -116,9 +121,9 @@ function fit() {
   if(!guided())return;
   const {width,height}=$('canvas').getBoundingClientRect();
   const area=height-$('guide-nav').offsetHeight-14;
-  const boardOnly=serialPart() && !serialPart().led;
-  const scale=Math.max(.2,Math.min((width-20)/310,(area-8)/(boardOnly?230:480)));
-  state.view={s:scale,x:(width-300*scale)/2,y:(area-475*scale)/2};
+  const boardOnly=!sensor() && serialPart() && !serialPart().led;
+  const scale=Math.max(.2,Math.min((width-20)/310,(area-8)/(boardOnly?230:sensor()?.pir?516:480)));
+  state.view={s:scale,x:(width-300*scale)/2,y:(area-475*scale)/2+(sensor()?.pir?12*scale:0)};
   updateView();
 }
 navigation(fit);
@@ -246,21 +251,21 @@ function loadPart(code) {
   if(serialTask)monitor.openLesson(serialTask.end);
   $('lesson-index').firstChild.textContent=serialTask?'LABS II · ':'LABS I · ';
   $('button-pins').hidden=!lesson && !serialTask;
-  $('button-pins').textContent=serialTask?
+  $('button-pins').textContent=sensor()?sensor().pins:serialTask?
     (serialTask.led?'GND · D2 a R · ':'Només l’Uno · ')+'9600 bauds · Final de línia: '+(serialTask.end?'LF':'Cap'):
     lesson?lesson.pins:'';
   const task=challenge();
   const song=musical()?(task??music[stage.selectedIndex-firstSound]):null;
   $('goal').textContent=task?task.goal:serialTask?serialTask.goal:lesson?lesson.goal:song ? song.goal : parts[stage.selectedIndex][1];
-  $('lesson-index').lastChild.textContent=serialTask?'01':lesson?'03':song?'02':'01';
+  $('lesson-index').lastChild.textContent=sensor()?'02':serialTask?'01':lesson?'03':song?'02':'01';
   $('guide-pins').hidden=!!song || !!lesson || !!serialTask;
   $('sound-pins').hidden=!song;
   $('volume-controls').hidden=guided();
   const double=guided() && stage.selectedIndex===4;
   $('pedestrian-pins').hidden=!double;
-  $('guide-board').querySelector('strong').textContent=serialTask?'01 · Monitor sèrie':lesson?'03 · El polsador':song?'02 · Sons i melodies':double?'05 · Semàfor doble':'01 · El semàfor';
-  $('lab-title').textContent=serialTask?'Ens comuniquem amb l’Arduino':lesson?'El polsador':song?'Sons i melodies':guided()?'El semàfor':'Codi del muntatge';
-  $('hex').download=serialTask?'serie-uno.hex':lesson?'polsador-uno.hex':song?'melodia-uno.hex':guided()?'semafor-uno.hex':'muntatge-uno.hex';
+  $('guide-board').querySelector('strong').textContent=sensor()?'02 · Polsació i moviment':serialTask?'01 · Monitor sèrie':lesson?'03 · El polsador':song?'02 · Sons i melodies':double?'05 · Semàfor doble':'01 · El semàfor';
+  $('lab-title').textContent=sensor()?'Polsació i moviment':serialTask?'Ens comuniquem amb l’Arduino':lesson?'El polsador':song?'Sons i melodies':guided()?'El semàfor':'Codi del muntatge';
+  $('hex').download=sensor()?'moviment-uno.hex':serialTask?'serie-uno.hex':lesson?'polsador-uno.hex':song?'melodia-uno.hex':guided()?'semafor-uno.hex':'muntatge-uno.hex';
   editor.value=guided()?(code??(task?'':template)):(code??storage(()=>localStorage.getItem(freeKey)??localStorage.getItem('thosdruino.01.code.'+stage.selectedIndex))??blank);
 
   $('extra').textContent=task?'':serialTask?serialTask.extra:lesson?lesson.extra:song?song.extra:[
@@ -438,8 +443,9 @@ function simulate(mode) {
         buzzers=[];
         const inputs=[],lesson=buttonLesson();
         paths=lamps(board,buzzers,inputs);
+        inputs.sort((a,b)=>a.bit-b.bit);
         const task=serialPart();
-        const grade=task?checkSerial(task):lesson && checkButtons(lesson);
+        const grade=sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
         const ready=lesson && inputs.length===(lesson.n===2?2:1) &&
           inputs.every(({bit,up},i)=>bit===i && up===lesson.up) &&
           (lesson.n===3?buzzers.length:paths.length===3);
@@ -447,7 +453,7 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-9',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-13',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
         releaseInputs=bindInputs(inputs,emulator);
         let lastLevels;
@@ -457,6 +463,11 @@ function simulate(mode) {
           monitor.sample(baud,currentMode,tx);
           if(inputs.length && levels!==lastLevels){
             lastLevels=levels;
+            for(const input of inputs.filter(p=>p.pir)){
+              const detected=!!(levels&2);
+              $('press-controls').querySelector('[data-bit="1"]').parentElement.setAttribute('aria-pressed',String(detected));
+              document.getElementById('comp-'+input.id)?.classList.toggle('pushed',detected);
+            }
             for(const label of $('press-controls').querySelectorAll('[data-bit]'))
               label.textContent=levels&(1<<label.dataset.bit)?'HIGH':'LOW';
           }
@@ -487,8 +498,10 @@ function simulate(mode) {
             book.pass();
           }
           if(grade && !passed){
-            const verdict=task?grade({tx,rx,cycles,mask,baud,active:monitor.practiceReady(),
-              connected:paths.some(p=>p.bit===4 && p.channel==='R')}):
+            const verdict=task?grade({tx,rx,cycles,mask,baud,held,hz,valid,active:monitor.practiceReady(),
+              connected:sensor()?(!task.led||paths.some(p=>p.bit===4))&&(!task.buzz||buzzers.length)&&
+                (!task.button||inputs.some(p=>p.bit===0&&p.up))&&(!task.pir||inputs.some(p=>p.pir)):
+                paths.some(p=>p.bit===4 && p.channel==='R')}):
               ready?grade({held,valid,mask,hz,cycles}):'Revisa les connexions.';
             if(verdict===true){passed=true;book.pass()}
             else guideInput=verdict;

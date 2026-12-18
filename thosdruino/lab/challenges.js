@@ -1,5 +1,6 @@
-import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-12';
-import {switches} from './buttons.js?v=uno-20261216-12';
+import {motion,finals} from './motion.js?v=uno-20261216-13';
+import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-13';
+import {switches} from './buttons.js?v=uno-20261216-13';
 
 // Append new entries so the indices in saved notebooks remain stable.
 export const firstChallenge=firstSerial+serialLessons.length;
@@ -29,9 +30,12 @@ export const challenges=[
     instructions:['Utilitza 9600 bauds i final de línia LF. Comença amb el LED apagat.','Envia llum des del monitor. El LED s’ha d’encendre i l’Uno ha de respondre ON.','Envia fosc. El LED s’ha d’apagar i l’Uno ha de respondre OFF. Escriu cada resposta en una línia.'],
     serial:{led:true,end:'lf',commands:['llum','fosc'],reply:['ON','OFF']}}
 ];
-export const challengeAt=i=>challenges[i-firstChallenge];
-export const familyOf=i=>challengeAt(i)?.group??guidedFamily(i);
-export const partsOf=group=>Array.from({length:firstChallenge},(_,i)=>i).filter(i=>guidedFamily(i)===group);
+export const firstMotion=firstChallenge+challenges.length;
+export const guidedCount=firstChallenge+motion.length;
+export const challengeAt=i=>i>=firstMotion?finals[i-firstMotion-motion.length]:challenges[i-firstChallenge];
+export const sensorAt=i=>motion[i-firstMotion]??challengeAt(i)?.sensor;
+export const familyOf=i=>i>=firstMotion?4:challengeAt(i)?.group??guidedFamily(i);
+export const partsOf=group=>group===4?motion.map((_,i)=>firstMotion+i):Array.from({length:firstChallenge},(_,i)=>i).filter(i=>guidedFamily(i)===group);
 export function unlocked(i,passed){
   const task=challengeAt(i);
   return !task || partsOf(task.group).every(j=>passed.includes(j));

@@ -37,6 +37,7 @@ onmessage=({data})=>{
     previous=cpu.cycles;
   });
   const inputs=data.inputs||[];
+  let motionUntil=0;
   let held=0,valid=true,lastInput=-1e6;
   function refresh(){
     valid=true;
@@ -74,6 +75,7 @@ onmessage=({data})=>{
     tick();
   }
   function tick() {
+    if(motionUntil && cpu.cycles>=motionUntil){motionUntil=0;held&=~2;refresh()}
     const until=mode==='step' ? cpu.cycles+160000 :
       Math.min(cpu.cycles+320000,(performance.now()-start+4)*16000);
     while(cpu.cycles<until) {
@@ -104,7 +106,8 @@ onmessage=({data})=>{
       return;
     }
     if(typeof data==='object'){
-      held=data.held;
+      if(data.motion)motionUntil=cpu.cycles+48000000;
+      held=(data.held??held)|(motionUntil?2:0);
       refresh();
       sample(true);
       return;
