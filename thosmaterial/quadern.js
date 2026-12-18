@@ -23,6 +23,14 @@
      cases:[['steel',100,10,'D'],['steel',100,10,34],['steel',100,10,'E']],
      question:'Què li passa a la proveta entre el màxim D i la ruptura E?',
      choices:['La proveta es trenca a D.','La força augmenta fins a E perquè la proveta s’allarga.','Es forma un coll i la força disminueix. Després de la ruptura deixa de transmetre força.'],correct:2},
+    {id:'traccio-recuperacio',lab:'traccio',title:'Què queda quan traiem la força?',
+     cases:[['steel',100,10,'B'],['steel',100,10,'B','unloaded'],['steel',100,10,'D'],['steel',100,10,'D','unloaded']],
+     question:'Amb la força a zero, quina proveta ha recuperat tota la longitud inicial?',
+     choices:['Només la que hem descarregat des de B.','Totes dues, perquè F és zero.','Només la que hem descarregat des de D.'],correct:0},
+    {id:'traccio-recarrega',lab:'traccio',title:'El camí de tornada',
+     cases:[['steel',100,10,'C'],['steel',100,10,'C','unloaded'],['steel',100,10,'C','reloaded']],
+     question:'Què ha passat durant la recàrrega fins a C?',
+     choices:['Hem començat a l’origen O.','Hem recuperat la força de C partint d’un allargament permanent.','Hem afegit 4,81 mm més a l’allargament permanent.'],correct:1},
     {id:'compressio-esveltesa',lab:'compressio',title:'Una barra curta i una de llarga',
      cases:[['steel',120,10,50],['steel',800,10,50]],
      question:'Quina de les dues barres presenta vinclament en aquest model?',
@@ -175,22 +183,20 @@
     if(size!==null) set(tensile?'diameter':'size',size,'input');
     if(!size && !tensile) set('size',10,'input');
   }
-  function capture([material,length,size,target]) {
+  function capture([material,length,size,target,phase]) {
     if($('material').value!==material || (length!==null && +$('length').value!==length) ||
       (size!==null && +$(tensile?'diameter':'size').value!==size)) return null;
     if(tensile) {
-      const chosen=$('points').querySelector('[aria-pressed=true]');
-      if(typeof target==='number') {
-        if(Math.abs(+$('strain').value-target)>.0001 || $('unload').disabled) return null;
-      } else if(chosen?.textContent!==target) return null;
+      if(!matchesTensileStep(target,phase)) return null;
       return ['forceMetric','stressMetric','strainMetric','extensionMetric'].map(id=>$(id).textContent).join(' · ');
     }
     if(+$('load').value!==target*10) return null;
     return ['metric1','metric2','metric4'].map(id=>$(id).textContent.replace('.',',')).join(' · ');
   }
-  function config([mat,length,size,target]) {
+  function config([mat,length,size,target,phase]) {
+    const operation=phase==='unloaded'?'descàrrega des de ':phase==='reloaded'?'recàrrega fins a ':'punt ';
     return [labels[mat],length && 'L = '+length+' mm',size && (current==='flexio'?'costat':'Ø')+' '+size+' mm',
-      tensile && typeof target==='string'?'punt '+target:(tensile?'ε = ':'')+target+' %'].filter(Boolean).join(' · ');
+      tensile && typeof target==='string'?operation+target:(tensile?'ε = ':'')+target+' %'].filter(Boolean).join(' · ');
   }
   const columns = {
     traccio:['Força F','Tensió σ','Deformació ε','Allargament ΔL'],
@@ -269,14 +275,17 @@
       return;
     }
     const strainTarget=tensile && typeof task[3]==='number';
-    const instruction=strainTarget?'Escriu <b>'+task[3]+'</b> al camp «Deformació» i prem Retorn.':
+    const target=task[3],phase=task[4];
+    const cycleAction=phase==='unloaded'?'Descarrega':phase==='reloaded'?'Recarrega':null;
+    const instruction=cycleAction?'Prem <b>«'+cycleAction+'»</b> i espera que el moviment s’aturi.':
+      strainTarget?'Escriu <b>'+task[3]+'</b> al camp «Deformació» i prem Retorn.':
       tensile?'Prem <b>'+task[3]+'</b> sota la gràfica.':
       'Mou el lliscador «Intensitat de l’assaig» fins al <b>'+task[3]+' %</b>.';
     const sameSample=i>0 && task.slice(0,3).every((v,k)=>v===exp.cases[i-1][k]);
     box.innerHTML=`
       <div class="qb-row"><h3>Mesura ${i+1} de ${exp.cases.length}</h3><span>${config(task)}</span></div>
       <div class="qb-procedure">
-        <button id="qb-setup">${sameSample?'1 · Revisa la proveta':'1 · Prepara la proveta'}</button>
+        <button id="qb-setup">${cycleAction?'1 · Prepara la '+(phase==='unloaded'?'descàrrega':'recàrrega'):sameSample?'1 · Revisa la proveta':'1 · Prepara la proveta'}</button>
         <p class="qb-look"><b>2 · Observa.</b> ${instruction} ${lesson.look[i]}</p>
         <button id="qb-record" class="qb-primary">3 · Registra la mesura</button>
       </div>
@@ -290,10 +299,28 @@
     $('qb-setup').onclick=()=>{
       if(!sameSample || $('material').value!==task[0] || +$('length').value!==task[1] ||
         +$(tensile?'diameter':'size').value!==task[2]) setup(task);
+      if(cycleAction) {
+        if(matchesTensileStep(target,phase)) {
+          $('qb-feedback').textContent='Ja pots registrar la lectura.';
+          return;
+        }
+        // Després de reobrir un quadern, refés el punt de sortida del pas.
+        const reload=phase==='reloaded';
+        if(!matchesTensileStep(target,reload?'unloaded':'loading')) {
+          [...$('points').children].find(b=>b.textContent===target).click();
+          if(reload) $('unload').click();
+        }
+        $('qb-feedback').textContent=reload?'Quan la força arribi a zero, prem «Recarrega».':'Ets al punt '+target+'. Prem «Descarrega».';
+        return;
+      }
       $('qb-feedback').textContent=strainTarget?'Proveta preparada. Ajusta la deformació al '+task[3]+' %.':
         tensile?'Proveta preparada. Selecciona el punt '+task[3]+' i registra la lectura.':'Proveta preparada. Ajusta la intensitat al '+task[3]+' % i registra la lectura.';
     };
     $('qb-record').onclick=()=>{
+      if(cycleAction && cycleInProgress()) {
+        $('qb-feedback').textContent='Espera que acabi el moviment. Si està en pausa, reprèn-lo amb el botó ▶.';
+        return;
+      }
       if($('play').textContent.includes('Pausa')) $('play').click();
       if(!tensile) $('load').dispatchEvent(new Event('input',{bubbles:true}));
       const value=capture(task);
@@ -303,6 +330,7 @@
         if($('material').value!==material) feedback.textContent='Cal seleccionar '+labels[material]+'. Prem «Prepara la proveta» per configurar-la.';
         else if(length && +$('length').value!==length) feedback.textContent='Revisa la longitud. Per a aquesta lectura ha de ser de '+length+' mm.';
         else if(size && +$(tensile?'diameter':'size').value!==size) feedback.textContent='Revisa '+(current==='flexio'?'el costat':'el diàmetre')+'. Ha de ser de '+size+' mm.';
+        else if(cycleAction) feedback.textContent='Cal completar la '+(phase==='unloaded'?'descàrrega des de ':'recàrrega fins a ')+target+'. Prem el botó del pas 1 i després «'+cycleAction+'».';
         else if(strainTarget) feedback.textContent='Introdueix '+target+' al camp «Deformació» i prem Retorn. Registra la lectura abans de descarregar.';
         else feedback.textContent=tensile?'Prem la lletra '+target+' sota la gràfica abans de registrar la mesura.':'Ajusta la intensitat al '+target+' %. Pots afinar-la amb les fletxes del teclat.';
         return;

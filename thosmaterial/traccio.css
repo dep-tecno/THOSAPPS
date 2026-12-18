@@ -85,6 +85,19 @@ input[type=range] {display:block;width:100%;margin:0;cursor:pointer;height:22px}
 #plot {display:block;width:100%;overflow:visible;user-select:none;touch-action:pan-y;cursor:crosshair;font-variant-numeric:tabular-nums}
 #marks [data-point] {cursor:pointer}
 #marks [data-point]:hover circle {stroke:#ed791e;stroke-width:3}
+#recovery {margin-top:10px;padding:10px 14px;border:1px solid #716797;border-radius:9px;background:#1a3048;color:#cfdaee;font-size:12px}
+#recovery .heading {min-height:0;color:#ddd2ff}
+.cycle-values {display:grid;grid-template-columns:repeat(3,1fr);margin:7px 0;text-align:center;gap:4px}
+.cycle-values span:first-child {text-align:left}
+.cycle-values span:last-child {text-align:right}
+.cycle-values strong {display:block;color:white;font-size:16px;font-variant-numeric:tabular-nums}
+#recoverable {color:var(--cyan)}
+.cycle-track {height:4px;background:#b8a4f6;position:relative;margin:10px 4px 12px;border-radius:4px}
+.cycle-track:before,.cycle-track:after,#cycleDot {content:'';position:absolute;top:50%;width:2px;height:12px;transform:translate(-50%,-50%);background:#ddd2ff}
+.cycle-track:after {left:100%}
+#cycleDot {width:13px;height:13px;border-radius:50%;background:#ed791e;border:2px solid white;z-index:1}
+#recovery p {font-size:11px;text-align:center}
+#cycleLimit {padding-left:9px;border-left:2px solid #ffd489}
 .nav,#points {display:flex;gap:6px;align-items:stretch}
 .nav {margin-top:12px}
 #points {flex:1}

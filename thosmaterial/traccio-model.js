@@ -132,3 +132,20 @@ for (const material of Object.values(materials)) {
   material.labels = pointInfo(material);
   material.stages = stages(material);
 }
+
+// Cicle idealitzat sense histèresi. Fins a B es ressegueix la corba
+// reversible (inclòs el tram A–B). Després de B s'aproxima la recuperació
+// amb el pendent E. Després de D és només una estimació global.
+function recoveryCycle(material,start) {
+  if (material.kind!=='metal' || !(start>0 && start<material.end)) return null;
+  const stress=curveAt(material.points,start);
+  const elastic=start<=material.anchors[2];
+  const residual=elastic ? 0 : Math.max(0,start-stress/material.E);
+  function at(fraction) {
+    if (fraction<=0) return {strain:residual,stress:0};
+    if (fraction>=1) return {strain:start,stress};
+    const strain=residual+(start-residual)*fraction;
+    return {strain,stress:elastic ? curveAt(material.points,strain) : stress*fraction};
+  }
+  return {start,stress,residual,elastic,at};
+}

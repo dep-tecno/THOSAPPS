@@ -43,6 +43,7 @@ for (const [id,label,unit,min,max,step] of fields) {
     else {
       if (id === 'length') length0 = v;
       else diameter = v;
+      if (release) return reset();
       drawChart();
       update();
     }
@@ -92,6 +93,9 @@ function setMaterial() {
     ['Allargament',m.elong+' %']
   ].map(([label,v])=>`<dt>${label}</dt><dd>${v}</dd>`).join('');
   $('strain').max = m.elong;
+  $('cycleLimit').hidden=m.kind==='metal';
+  $('cycleLimit').textContent=m.kind==='metal' ? '' :
+    'Descàrrega no disponible. Falta una corba de recuperació per a aquest material. El temps i la velocitat de càrrega poden afectar el resultat.';
   $('strainValue').title = 'De 0 a '+m.elong+' %';
   $('points').replaceChildren();
   m.labels.forEach(([label],i)=>{
@@ -191,21 +195,45 @@ function renderCursor(s,point,stage) {
   let guides=line(left,y,x,y,'#a95012','5 4')+line(x,y,x,base,'#a95012','5 4');
   if (eps===m.end) guides+=line(x,py(stressAt(eps)),x,base,'#a95012','5 4');
   if (release) {
-    const {start,residual,stress}=release;
-    const strainSteps=[residual,...m.anchors.filter(a=>a>residual && a<start),start];
-    const pts=strainSteps.map(a=>px(a)+','+py(stress*(a-residual)/(start-residual))).join(' ');
-    guides+=`<polyline points="${pts}" fill="none" stroke="#6b5293" stroke-width="3" stroke-dasharray="6 4"/>`;
+    const {start,residual,stress,at}=release;
+    // Inclou cada canvi d'escala, també quan la descàrrega travessa B.
+    const steps=[...Array.from({length:61},(_,i)=>i/60),
+      ...m.anchors.filter(a=>a>residual && a<start).map(a=>(a-residual)/(start-residual))];
+    const pts=steps.sort((a,b)=>a-b).map(f=>{
+      const sample=at(f);
+      return px(sample.strain)+','+py(sample.stress);
+    }).join(' ');
+    guides+=`<polyline points="${pts}" fill="none" stroke="#684599" stroke-width="3" stroke-dasharray="6 4"/>
+      <circle cx="${px(residual)}" cy="${base}" r="5" fill="#684599"/>
+      <circle cx="${px(start)}" cy="${py(stress)}" r="6" fill="none" stroke="#684599" stroke-width="3"/>`;
   }
   $('guides').innerHTML=guides;
   $('cursor').setAttribute('cx',x);
   $('cursor').setAttribute('cy',y);
 }
 
+function cycleInProgress() {
+  return release?.phase==='unloading' || release?.phase==='reloading';
+}
+
+function showRecovery() {
+  $('recovery').hidden=!release;
+  $('graphHelp').hidden=!!release;
+  if (!release) return;
+  const {start,residual,position,phase}=release;
+  const label={unloading:'Descàrrega',unloaded:'Sense càrrega',reloading:'Recàrrega',reloaded:'Càrrega recuperada'};
+  $('cycleTitle').textContent=label[phase]+(cycleInProgress()&&!playing?' · Pausa':'');
+  $('permanent').textContent=fmt(residual*length0,4);
+  $('recoverable').textContent=fmt((start-residual)*length0,4);
+  $('loaded').textContent=fmt(start*length0,4);
+  $('cycleDot').style.left=position*100+'%';
+}
+
 function update() {
   const broken=eps===m.end;
-  const point=release ? -1 : m.anchors.findIndex(a=>near(eps,a));
+  const point=release && release.phase!=='reloaded' ? -1 : m.anchors.findIndex(a=>near(eps,a));
   const stage=eps===0 || release ? -1 : m.zones.findIndex(a=>eps<=a);
-  const s=broken ? 0 : release ? release.stress*(eps-release.residual)/(release.start-release.residual) : stressAt(eps);
+  const s=broken ? 0 : release ? release.at(release.position).stress : stressAt(eps);
   const force=s*area()/1000;
   syncField('length',length0,Number.isInteger(length0)?0:2,'mm');
   syncField('diameter',diameter,Number.isInteger(diameter)?0:2,'mm');
@@ -218,11 +246,24 @@ function update() {
     ? 'ΔL = '+$('extensionMetric').textContent+'  ·  F = '+$('forceMetric').textContent
     : 'ε = '+$('strainMetric').textContent+'  ·  σ = '+$('stressMetric').textContent;
   let title, description;
+  showRecovery();
   if (release) {
-    title=release.moving ? 'Descàrrega elàstica' : release.residual===0 ? 'Recuperació elàstica completa' : 'Deformació permanent';
-    description=release.moving ? 'La proveta recupera la part elàstica de l’allargament.' :
-      release.residual===0 ? 'La proveta ha recuperat la longitud inicial.' :
-      'Amb força nul·la queda un allargament de '+fmt(eps*length0,3)+' mm segons el model de descàrrega.';
+    const {phase,elastic,start,residual,stress}=release;
+    if (phase==='unloaded') {
+      title=elastic?'Recuperació elàstica completa':'Deformació permanent';
+      description=elastic?'La proveta torna a mesurar '+fmt(length0)+' mm. No ha superat el límit elàstic B.':
+        'Amb força nul·la queden '+fmt(residual*length0,4)+' mm d’allargament. La proveta ara mesura '+fmt((1+residual)*length0,4)+' mm.';
+    } else if (phase==='reloaded') {
+      title='Recàrrega completada';
+      description='Has tornat al punt de partida del cicle. Prem «Continua» per seguir estirant la proveta.';
+    } else {
+      title=phase==='unloading'?'Descàrrega elàstica':'Recàrrega elàstica';
+      description=phase==='unloading'?'En retirar la força, la proveta s’escurça.':'En tornar a aplicar la força, la proveta ressegueix el camí de descàrrega.';
+    }
+    description+=elastic?' El model ressegueix la corba elàstica.':
+      ' En aquest cicle ideal, fem servir la tensió abans de descarregar. ΔLₑ ≈ L₀ · σ / E = '+
+      fmt(length0)+' mm × '+fmt(stress,2)+' MPa / '+fmt(m.E,0)+' MPa ≈ '+fmt((start-residual)*length0,4)+' mm.';
+    if (start>m.zones[3]) description+=' Amb estricció, és una estimació global. El coll es manté.';
   } else if (point>=0) {
     title=letters[point]+' · '+m.labels[point][0];
     description=m.labels[point][1];
@@ -238,10 +279,11 @@ function update() {
   $('zoneText').textContent=description;
   $('prev').disabled=eps<=1e-10;
   $('next').disabled=broken;
-  $('play').disabled=!!release?.moving;
-  $('play').textContent=playing?'Ⅱ Pausa':broken||release?'▶ Nou assaig':eps>0?'▶ Continua':'▶ Inicia';
-  $('unload').disabled=broken || !!release || eps<=1e-10;
-  const message=release ? (release.moving ? 'Descàrrega en curs…' : 'Descàrrega completada. Tria un punt per tornar a explorar la corba.') :
+  $('play').textContent=playing?'Ⅱ Pausa':broken?'▶ Nou assaig':release?.phase==='unloaded'?'▶ Recarrega':
+    cycleInProgress()?(release.phase==='unloading'?'▶ Reprèn la descàrrega':'▶ Reprèn la recàrrega'):eps>0?'▶ Continua':'▶ Inicia';
+  $('unload').disabled=m.kind!=='metal' || broken || cycleInProgress() || release?.phase==='unloaded' || eps<=1e-10;
+  const message=release ? (cycleInProgress() ? $('cycleTitle').textContent :
+    release.phase==='unloaded' ? title+'. Prem «Recarrega» per tornar al mateix punt.' : title+'. Pots continuar l’assaig.') :
     broken ? 'Proveta fracturada. Pots revisar qualsevol punt de la corba.' :
     playing ? 'Assaig en curs.' : eps===0 ? 'Proveta preparada per a l’assaig.' : title;
   if ($('message').textContent!==message) $('message').textContent=message;
@@ -275,37 +317,46 @@ function tick(t) {
   if (!playing) return;
   const dt=last===null ? 0 : Math.min(t-last,100);
   last=t;
-  const progress=project(eps,m.anchors,visual)+dt*Number($('speed').value)/24000;
-  eps=project(progress,visual,m.anchors);
-  if (eps===m.end) stop();
+  const elapsed=dt*Number($('speed').value);
+  if (cycleInProgress()) {
+    const down=release.phase==='unloading';
+    release.position=Math.max(0,Math.min(1,release.position+(down?-1:1)*elapsed/1600));
+    eps=release.at(release.position).strain;
+    if (release.position===(down?0:1)) {
+      release.phase=down?'unloaded':'reloaded';
+      stop();
+    }
+  } else {
+    const progress=project(eps,m.anchors,visual)+elapsed/24000;
+    eps=project(progress,visual,m.anchors);
+    if (eps===m.end) stop();
+  }
   update();
   if (playing) raf=requestAnimationFrame(tick);
 }
 function play() {
   if (playing) return pause();
-  if (eps===m.end || release) seek(0);
+  if (eps===m.end) seek(0);
+  if (release?.phase==='unloaded') release.phase='reloading';
+  else if (release?.phase==='reloaded') release=null;
   playing=true;
   update();
   raf=requestAnimationFrame(tick);
 }
 function unload() {
-  if (eps<=0 || eps===m.end || release) return;
+  if ($('unload').disabled) return;
+  const cycle=recoveryCycle(m,eps);
+  if (!cycle) return;
   stop();
-  const stress=stressAt(eps);
-  // Es manté el model de descàrrega simple, sense simular cicles de recàrrega.
-  const residual=m.kind==='metal' && eps<=m.zones[1] ? 0 : Math.max(0,eps-stress/m.E);
-  release={start:eps,stress,residual,moving:true};
-  function frame(t) {
-    if (last===null) last=t;
-    const a=Math.min(1,(t-last)/650);
-    eps=a===1?residual:release.start+(residual-release.start)*a;
-    release.moving=a<1;
-    update();
-    if (a<1) raf=requestAnimationFrame(frame);
-    else last=null;
-  }
-  update();
-  raf=requestAnimationFrame(frame);
+  release={...cycle,position:1,phase:'unloading'};
+  play();
+}
+
+// El quadern comprova el recorregut fet, fins i tot si la lectura és zero.
+function matchesTensileStep(target,phase='loading') {
+  const start=typeof target==='number' ? target/100 : m.anchors[letters.indexOf(target)];
+  if (phase!=='loading') return release?.phase===phase && near(release.start,start);
+  return !release && (typeof target==='number' ? Math.abs(eps-start)<=1e-6 : near(eps,start));
 }
 $('material').onchange=setMaterial;
 $('mode').onchange=()=>{forceMode=$('mode').value==='force';drawChart();update();};

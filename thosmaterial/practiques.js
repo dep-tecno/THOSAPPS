@@ -80,6 +80,51 @@ const materialLessons = {
     challenge:'Si la tensió nominal baixa, podem assegurar que també baixa la tensió mitjana al coll?',
     solution:'Per saber-ho caldria dividir la força per la secció instantània del coll. Com que aquesta secció també disminueix, la tensió local podria augmentar. El dibuix està exagerat i no permet mesurar-ne el diàmetre real.'
   },
+  'traccio-recuperacio': {
+    ask:'Si el dinamòmetre torna a zero, la barra també torna a mesurar 100 mm?',
+    context:'Estires dues barres iguals i retires la força. Una ha arribat just al límit elàstic B i l’altra, fins a la resistència màxima D. Com podries saber quina s’ha estirat més sense haver vist l’assaig?',
+    idea:'En descarregar, la barra recupera la part elàstica de l’allargament. El que encara mesuris quan la força sigui zero és la part permanent. Per obtenir la longitud final, suma aquesta part als 100 mm inicials.',
+    formula:'ΔL total = ΔL elàstic + ΔL permanent',
+    fixed:'Acer baix en carboni, L₀ = 100 mm i diàmetre de 10 mm.',
+    change:'El punt des d’on retirem la força. Farem una parella de lectures a B i una altra a D.',
+    predict:'Quina barra creus que podries distingir d’una de nova amb un regle? Per què?',
+    look:[
+      'Anota mentalment quants mil·límetres s’ha allargat la barra al límit elàstic.',
+      'Mira on s’atura el punt taronja. Compara la lectura d’allargament amb la del punt B.',
+      'Ara assaja una barra igual fins al màxim. Abans de retirar la força, fixa’t en ΔL.',
+      'Segueix el traç violeta. Mira l’ampliació del tram recuperable i llegeix quants mil·límetres queden quan F = 0.'
+    ],
+    compare:'Busca les dues files amb F = 0. Compara els allargaments. Després resta la quarta lectura d’allargament de la tercera per saber quant s’ha escurçat la barra en descarregar des de D.',
+    tips:[null,'La força indica si encara estirem. Quina de les dues files amb força zero mostra un allargament diferent de zero?',
+      'Compara la segona i la quarta fila. Quina té ΔL = 0 mm?'],
+    why:'A B la deformació és reversible. A D la barra ja s’ha deformat plàsticament. Tot i que les dues barres deixen de transmetre força, només la primera recupera els 100 mm inicials.',
+    work:'Des de B es recuperen uns 0,1425 mm. Des de D, la barra recupera aproximadament 25,90 − 25,71 = 0,19 mm i acaba mesurant 100 + 25,71 = 125,71 mm.',
+    reflect:'Explica per què necessites mesurar la longitud, a més de llegir la força.',
+    challenge:'Si la barra inicial fos de 200 mm, quin allargament permanent quedaria en descarregar des de D?',
+    solution:'La deformació permanent seria la mateixa. L’allargament permanent es duplicaria fins a uns 51,42 mm. Prova-ho canviant L₀ i tornant a seleccionar D.'
+  },
+  'traccio-recarrega': {
+    ask:'Des d’on comença la recàrrega d’una barra que ja ha cedit?',
+    context:'Després d’estirar una barra fins a C, retires la força i tornes a aplicar-la. La màquina conserva com a referència els 100 mm que mesurava la barra abans de començar.',
+    idea:'Per saber quant se separen les mordasses durant la recàrrega, resta l’allargament que ja tenia la barra sense força del que té quan tornes a C. Fes servir les lectures numèriques perquè la gràfica didàctica amplia cada tram de manera diferent.',
+    formula:'ΔL durant la recàrrega = ΔL a C − ΔL sense força',
+    fixed:'Una mateixa proveta d’acer baix en carboni de 100 mm i Ø 10 mm. Tornarem a la força de C.',
+    change:'Primer carreguem, després retirem la força i finalment la tornem a aplicar.',
+    predict:'Quan tornis a estirar, caldrà repetir tot el recorregut des de l’origen? Dibuixa mentalment el camí que seguirà el punt taronja.',
+    look:[
+      'Fixa’t en la força i l’allargament a C. Els tornaràs a comparar al final.',
+      'Comprova si el punt taronja queda a l’origen o a la dreta. Mira l’extrem esquerre de l’ampliació.',
+      'Segueix el punt cap a la dreta a l’ampliació. Deixa que s’aturi tot sol a C. Si prems directament la lletra C, sortiràs del cicle.'
+    ],
+    compare:'Compara la primera i la tercera fila. Ara resta l’allargament de la segona fila del de la tercera. Quants mil·límetres s’han mogut les mordasses en recarregar?',
+    tips:['A la segona fila la força és zero. Mira si l’allargament també ho és.',null,
+      'Els 4,81 mm es mesuren des de la longitud original. Quants mil·límetres ja tenia la barra abans de tornar a estirar?'],
+    why:'El cicle comença i acaba a C. En recarregar, la barra ja és més llarga i el punt ressegueix el camí de descàrrega en sentit invers. El model suposa que en aquest recorregut no s’acumula deformació plàstica addicional.',
+    work:'La força torna a 25,92 kN. L’allargament passa de 4,65 a 4,81 mm. Per tant, les mordasses se separen uns 0,16 mm durant la recàrrega.',
+    reflect:'Explica com pots tenir la mateixa força al principi i al final del cicle havent recorregut només una fracció de l’allargament inicial.',
+    challenge:'Pots comprovar els 0,16 mm amb el mòdul de Young de l’acer? Recorda que 1 GPa = 1.000 MPa.',
+    solution:'En aquest tram idealitzat, ΔL elàstic ≈ L₀ · σ / E. Amb E = 207.000 MPa i σ = 330 MPa, obtenim 100 × 330 / 207.000 ≈ 0,1594 mm.'
+  },
   'compressio-esveltesa': {
     ask:'Per què una barra comprimida es pot doblegar de costat?',
     context:'Imagina que empenys un regle pels dos extrems. Prova de pensar què passaria si només en deixessis lliure un tros curt entre les mans.',

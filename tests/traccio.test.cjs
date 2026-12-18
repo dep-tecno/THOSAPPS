@@ -5,12 +5,63 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const model = fs.readFileSync(path.join(__dirname,'../thosmaterial/traccio-model.js'),'utf8');
-const {materials,curveAt,project,visual} = vm.runInNewContext(
-  model+'\n;({materials,curveAt,project,visual})'
+const {materials,curveAt,project,visual,recoveryCycle} = vm.runInNewContext(
+  model+'\n;({materials,curveAt,project,visual,recoveryCycle})'
 );
 const close = (x,y) => assert.ok(Math.abs(x-y)<1e-8, x+' ≠ '+y);
 const scene = fs.readFileSync(path.join(__dirname,'../thosmaterial/specimen3d.js'),'utf8');
 const shape = vm.runInNewContext(scene+'\n;specimenShape');
+
+test('Descàrrega disponible només per als metalls abans de la ruptura',()=>{
+  for (const m of Object.values(materials)) {
+    for (const v of [-1,0,m.end,m.end+.1,NaN]) assert.equal(recoveryCycle(m,v),null);
+    for (const v of m.anchors.slice(1,-1)) assert.equal(!!recoveryCycle(m,v),m.kind==='metal');
+  }
+});
+
+test('Fins a B el cicle recupera tota la longitud i ressegueix la càrrega',()=>{
+  for (const m of Object.values(materials).filter(m=>m.kind==='metal')) {
+    const [,a,b]=m.anchors;
+    for (const v of [a/2,a,(a+b)/2,b]) {
+      const cycle=recoveryCycle(m,v);
+      assert.equal(cycle.residual,0);
+      for (let i=0;i<=20;i++) {
+        const {strain,stress}=cycle.at(i/20);
+        close(strain,v*i/20);
+        close(stress,curveAt(m.points,strain));
+      }
+    }
+  }
+});
+
+test('Més enllà de B el cicle ideal conserva el pendent E i retorna al punt inicial',()=>{
+  for (const m of Object.values(materials).filter(m=>m.kind==='metal')) {
+    const [,,b,c,d,e]=m.anchors;
+    for (const v of [b+1e-8,c,d,(d+e)/2]) {
+      const cycle=recoveryCycle(m,v);
+      assert.ok(cycle.residual>0 && cycle.residual<v);
+      assert.equal(cycle.at(0).stress,0);
+      assert.equal(cycle.at(1).strain,v);
+      assert.equal(cycle.at(1).stress,curveAt(m.points,v));
+      for (const f of [1,.75,.5,.25,0,.25,.5,.75,1]) {
+        const {strain,stress}=cycle.at(f);
+        close(stress,(strain-cycle.residual)*m.E);
+        close(stress,cycle.stress*f);
+        close(specimen(m,strain,{peakStrain:v}).neck,specimen(m,v).neck);
+      }
+    }
+  }
+});
+
+test('Pràctiques 05 i 06 · allargament recuperat i permanent, en mm',()=>{
+  const m=materials.steel;
+  for(const [index,force,elastic,residual] of [[2,'23.17','0.1425','0.0000'],[3,'25.92','0.1594','4.6506'],[4,'31.02','0.1908','25.7092']]) {
+    const cycle=recoveryCycle(m,m.anchors[index]);
+    assert.equal((cycle.at(1).stress*Math.PI*25/1000).toFixed(2),force);
+    assert.equal(((cycle.start-cycle.residual)*100).toFixed(4),elastic);
+    assert.equal((cycle.residual*100).toFixed(4),residual);
+  }
+});
 function specimen(m,strain,params={}) {
   return shape({kind:m.kind,length0:100,diameter:10,strain,peakStrain:strain,
     neckStart:m.zones[3],maxStrain:m.end,broken:strain===m.end,...params});
