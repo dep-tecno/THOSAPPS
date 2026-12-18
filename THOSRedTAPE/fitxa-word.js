@@ -15,7 +15,9 @@ function buildWord(state, data) {
     let bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
     if(name==='word/document.xml'){
       let doc=new TextDecoder().decode(bytes);
-      if(state.units)doc=doc.replace(/\bSA\b/g,'UD');
+      // El marcador {{SA}} identifica la taula també quan es treballa per UD.
+      if(state.units)doc=doc.replaceAll('Relació de sabers a cada SA','Relació de sabers a cada UD')
+        .replaceAll('Seqüenciació de les SA','Seqüenciació de les UD');
       doc=doc.replace(/<w:p(?=[\s>])[^>]*>(?:(?!<w:p[\s>])[\s\S])*?<\/w:p>/g,p=>{
         const marker=p.match(/\{\{(\w+)\}\}/);if(!marker)return p;
         return blocks[marker[1]]??p.replace(marker[0],()=>xml(fields[marker[1]]));
