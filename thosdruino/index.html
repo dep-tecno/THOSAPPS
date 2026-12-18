@@ -130,7 +130,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-30">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-31">
 </head>
 <body>
 
@@ -3513,7 +3513,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
     </form>
     <div id="active" hidden>
       <strong id="identity"></strong>
-      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="137" aria-label="Parts superades"></progress>
+      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="143" aria-label="Parts superades"></progress>
       <button id="resume">Última activitat superada →</button>
     </div>
     <div id="families" hidden>
@@ -3578,6 +3578,32 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
           <input id="gas-value" type="number" min="0" max="1023" value="200" aria-label="Valor d’A0" title="Escriu un valor de 0 a 1023 i prem Retorn">
         </div>
         <button id="flame" type="button" aria-pressed="false">KY-026 · Activa el senyal</button>
+      </div>
+      <div id="sorter-scene" hidden>
+        <svg viewBox="0 0 388 98" role="img" aria-label="Peça davant del lector i posició del desviador">
+          <g fill="#e1edff" text-anchor="middle" font-size="13" font-weight="600">
+            <rect x="10" y="12" width="91" height="52" rx="9" fill="#263e56" stroke="#52758b"/>
+            <path d="M22 18V58M89 18V58" stroke="#84a7bb" stroke-width="3" stroke-dasharray="6 4"/>
+            <rect id="sorter-piece" x="37" y="20" width="37" height="36" rx="6" stroke="#b6cee7" stroke-width="2"/>
+            <path d="M27 37H85" stroke="#3fedcb" stroke-width="2"/>
+            <text id="sorter-color" x="55" y="85"></text>
+            <g id="sorter-routing">
+              <path d="M138 60L194 4L250 60" fill="none" stroke="#355878" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M152 69Q194 108 236 69" fill="none" stroke="#7ea2bd" stroke-dasharray="2 5"/>
+              <path d="M126 63H179L174 92H131Z" fill="#eef6ff"/>
+              <path d="M209 63H262L257 92H214Z" fill="#0b1019" stroke="#8ba3b9"/>
+              <text x="152" y="83" fill="#1e334f">45°</text>
+              <text x="236" y="83">135°</text>
+              <g id="sorter-arm">
+                <path d="M194 24V72" stroke="#ffbf52" stroke-width="10" stroke-linecap="round"/>
+                <path d="M185 66H203L194 80Z" fill="#ffbf52"/>
+                <circle cx="194" cy="24" r="9" fill="#ffbf52"/><circle cx="194" cy="24" r="4" fill="#504129"/>
+              </g>
+            </g>
+            <text x="331" y="39" fill="#8fc2df">Simulador</text>
+            <text id="sorter-state" x="331" y="61" fill="#74efbd"></text>
+          </g>
+        </svg>
       </div>
       <div id="irrigation-scene" hidden>
         <svg viewBox="0 0 372 102" role="img" aria-label="Test amb sonda, humitat del sòl i objectiu al 60 %">
@@ -3832,14 +3858,14 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <strong>Informació del programa</strong>
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
-        <a href="lab/compiler.js?v=uno-20261216-30" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-30" target="_top" id="direct">Obre l’app directament</a>
+        <a href="lab/compiler.js?v=uno-20261216-31" target="_blank" rel="noopener">Font del compilador</a>
+        <a href="./index.html?v=uno-20261216-31" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-30"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-31"></script>
 
 </body>
 </html>

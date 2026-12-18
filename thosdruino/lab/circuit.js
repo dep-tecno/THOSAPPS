@@ -184,6 +184,12 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       if(sensor.led){mount('traffic-light',[21,22,23,24]);link('~D3','U23_4','#eab308')}
     }
     if(sensor.irrigation)wireGarden();
+    if(sensor.sorter){
+      mount('line-ir',[8,9,10]);
+      link('~D9','U8_4','#9333ea',[{x:98,y:204}]);
+      link('5V','U9_4','#e85648',[{x:66,y:470},{x:-6,y:470},{x:-6,y:186}]);
+      bridge('U10_3',sensor.servo?'U17_3':'U21_2','#111827');
+    }
     if(sensor.sonar){
       const id=state.compId++;
       state.components.push({id,type:'hc-sr04',x:sensor.parking?-1:7,y:9});
@@ -241,7 +247,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       bridge('U23_1','U29_1','#ef4444');
       bridge('U17_2','U21_2','#111827');
       bridge('U21_3','U26_3','#111827');
-      const useD10=sensor.sonar||sensor.door;
+      const useD10=sensor.sonar||sensor.door||sensor.sorter;
       link(useD10?'~D10':'~D9','U20_4','#ea8c20',[{x:useD10?106:120,y:225},{x:194,y:225}]);
       if(sensor.pot){
         mount('pot',[4,5,6]);
@@ -417,7 +423,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         [{x,y:bit?213:221},{x,y:104}]);
       if(lesson.up){
         const target=!bit && lesson.n===2?lower(11,3):lesson.n===3?'U16_3':
-          sensor?.motor?upper(12,2):sensor?.door?upper(17,1):sensor?.arm?upper(17,3):upper(21,sensor?.awning||sensor?.box?1:2);
+          sensor?.motor?upper(12,2):sensor?.door||sensor?.sorter?upper(17,1):sensor?.arm?upper(17,3):upper(21,sensor?.awning||sensor?.box?1:2);
         link(hole(lower(c,4)),hole(target),'#111827',sensor?.box?[{x:202,y:186},{x:202,y:96}]:[]);
       }
       else {

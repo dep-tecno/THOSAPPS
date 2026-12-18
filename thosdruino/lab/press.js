@@ -1,4 +1,4 @@
-export function bindInputs(inputs,worker){
+export function bindInputs(inputs,worker,sorter=false){
   const panel=document.getElementById('press-controls');
   if(!inputs.length)return;
   panel.hidden=false;
@@ -8,7 +8,7 @@ export function bindInputs(inputs,worker){
   let ir=0;
   for(const {bit} of inputs.filter(input=>input.ir)){
     const row=document.createElement('div');
-    row.className='ir-controls';
+    row.className=sorter?'ir-controls pieces':'ir-controls';
     row.setAttribute('role','group');
     row.setAttribute('aria-label',bit?'Superfície':'Detector frontal');
     const signal=document.createElement('span');
@@ -16,7 +16,7 @@ export function bindInputs(inputs,worker){
     const label=document.createElement('span');
     label.append('D'+(8+bit)+' · ',signal);
     row.append(label);
-    const options=bit?['Fons blanc','Línia negra']:['Pas lliure','Obstacle'];
+    const options=sorter?['Peça blanca','Peça negra']:bit?['Fons blanc','Línia negra']:['Pas lliure','Obstacle'];
     options.forEach((text,i)=>{
       const button=document.createElement('button');
       button.type='button';

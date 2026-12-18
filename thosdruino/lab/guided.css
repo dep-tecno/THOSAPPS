@@ -242,8 +242,8 @@ body #lab.code-large[open] #code-panel {width:100%}
 #lab #weather-panel #temp {accent-color:#ffab69}
 #weather-panel output {min-width:38px;white-space:nowrap;color:white}
 
-#irrigation-scene:not([hidden]) {background:#10273a;border-radius:8px;padding:3px}
-#irrigation-scene svg {display:block;width:100%;height:clamp(78px,13vh,106px)}
+#sorter-scene:not([hidden]),#irrigation-scene:not([hidden]) {background:#10273a;border-radius:8px;padding:3px}
+#sorter-scene svg,#irrigation-scene svg {display:block;width:100%;height:clamp(78px,13vh,106px)}
 #lab #dry-soil {color:#ffd69a;border-color:#956938;background:#49341f;padding:5px 8px;font-size:12px}
 #lab #dry-soil[hidden] {display:none}
 #box-scene:not([hidden]) {background:#10273a;border-radius:8px;padding:3px}
@@ -305,4 +305,5 @@ body #lab.code-large[open] #code-panel {width:100%}
 .ir-controls [data-ir="0-0"]::before {border-style:dashed}
 .ir-controls [data-ir="0-1"]::before {background:repeating-linear-gradient(45deg,#f8be50 0 3px,#342f34 3px 6px)}
 .ir-controls [data-ir="1-0"]::before {background:#fff}
+.ir-controls.pieces [data-ir="1-1"]::before {background:#101622}
 .ir-controls [data-ir="1-1"]::before {background:linear-gradient(90deg,white 25%,#101010 25% 75%,white 75%)}
