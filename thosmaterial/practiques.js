@@ -58,6 +58,28 @@ const materialLessons = {
     challenge:'En aquest model, què esperes que passi si arribes a C i descarregues?',
     solution:'C és més enllà de B. Una part de l’allargament es recupera i en queda una altra de permanent. Selecciona C i comprova-ho amb «Descarrega».'
   },
+  'traccio-estriccio': {
+    ask:'Es trenca la proveta quan la força arriba al màxim?',
+    context:'La màquina continua separant les mordasses. La força ja ha començat a baixar, però la barra encara és d’una sola peça. Observa on es concentra l’allargament.',
+    idea:'En alguns materials dúctils apareix una zona més prima, el coll. Aquest fenomen s’anomena estricció. Les marques transversals permeten comparar l’allargament de diferents trams. La tensió nominal sempre es calcula amb la secció inicial A₀.',
+    formula:'σ nominal = F / A₀     ·     A₀ = πd₀² / 4',
+    fixed:'Acer baix en carboni, longitud inicial de 100 mm i diàmetre inicial de 10 mm.',
+    change:'Deformació des del màxim D fins a la ruptura E, amb una parada al 34 %.',
+    predict:'A partir de D, com creus que canviaran la força i el gruix del centre si continuem estirant?',
+    look:[
+      'En vista general, activa «Contorn inicial». Compara la silueta discontínua amb la barra i mira les fletxes de força. La proveta continua sencera?',
+      'Prem «Detall». Observa on s’aprima la barra. Compara la separació de les marques centrals amb la de les altres en vista general. Com ha canviat la força?',
+      'Comprova la separació de les dues meitats. Mira les fletxes i compara el punt E de la corba amb el cursor taronja després de la ruptura.'
+    ],
+    compare:'Compara F i ΔL a les tres files. A quina fila ja disminueix la força però la proveta encara està sencera? La fila E recull les lectures just després del trencament.',
+    tips:['A D la força és màxima. Mira quanta força continua transmetent la proveta al 34 % abans de trencar-se.',
+      'Compara els kN de les dues primeres files. Al tram descendent de la corba, l’allargament i la força evolucionen en sentits oposats.',null],
+    why:'A D comença l’estricció del model. Entre D i E la proveta continua allargant-se mentre la força disminueix. Com que dividim per una secció inicial fixa, la tensió nominal també baixa. A E la corba acaba amb la tensió just abans del trencament. Després, les dues parts separades ja no transmeten força.',
+    work:'A D es llegeixen 31,02 kN. Al 34 %, encara es transmeten 27,66 kN. La força ha baixat 3,36 kN mentre la proveta s’ha allargat 8,10 mm més. Després de la ruptura marca 0 kN.',
+    reflect:'Explica com distingiries l’estricció de la ruptura si només poguessis veure la proveta i la lectura de força.',
+    challenge:'Si la tensió nominal baixa, podem assegurar que també baixa la tensió mitjana al coll?',
+    solution:'Per saber-ho caldria dividir la força per la secció instantània del coll. Com que aquesta secció també disminueix, la tensió local podria augmentar. El dibuix està exagerat i no permet mesurar-ne el diàmetre real.'
+  },
   'compressio-esveltesa': {
     ask:'Per què una barra comprimida es pot doblegar de costat?',
     context:'Imagina que empenys un regle pels dos extrems. Prova de pensar què passaria si només en deixessis lliure un tros curt entre les mans.',

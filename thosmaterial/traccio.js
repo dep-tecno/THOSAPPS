@@ -246,8 +246,11 @@ function update() {
     playing ? 'Assaig en curs.' : eps===0 ? 'Proveta preparada per a l’assaig.' : title;
   if ($('message').textContent!==message) $('message').textContent=message;
   renderCursor(s,point,stage);
-  window.updateThosSpecimen3D?.({strain:eps,maxStrain:m.end,diameter,broken,neckStart:m.zones[3],
-    fragile:false,unloading:!!release,unloadStart:release?.start??0,plastic:release?.residual??0});
+  window.updateThosSpecimen3D?.({
+    material:m.id,kind:m.kind,length0,diameter,strain:eps,broken,
+    neckStart:m.zones[3],maxStrain:m.end,peakStrain:release?.start??eps,
+    forceRatio:s/m.ultimate
+  });
 }
 
 function stop() {
@@ -319,5 +322,6 @@ initSpecimen3D().then(()=>{
   $('loading').hidden=true;
   update();
 }).catch(()=>{
+  for(const id of ['whole','detail','marks3d','outline3d','forces3d']) $(id).disabled=true;
   $('loading').textContent='La vista 3D no està disponible. Pots continuar treballant amb la gràfica.';
 });

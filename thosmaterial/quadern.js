@@ -19,6 +19,10 @@
      cases:[['steel',100,10,'B'],['steel',100,10,'D']],
      question:'Què ens indica el punt D d’aquest acer?',
      choices:['Comença el tram proporcional.','La proveta ja no transmet força.','La tensió nominal arriba al màxim.'],correct:2},
+    {id:'traccio-estriccio',lab:'traccio',title:'Del coll a la ruptura',
+     cases:[['steel',100,10,'D'],['steel',100,10,34],['steel',100,10,'E']],
+     question:'Què li passa a la proveta entre el màxim D i la ruptura E?',
+     choices:['La proveta es trenca a D.','La força augmenta fins a E perquè la proveta s’allarga.','Es forma un coll i la força disminueix. Després de la ruptura deixa de transmetre força.'],correct:2},
     {id:'compressio-esveltesa',lab:'compressio',title:'Una barra curta i una de llarga',
      cases:[['steel',120,10,50],['steel',800,10,50]],
      question:'Quina de les dues barres presenta vinclament en aquest model?',
@@ -58,7 +62,7 @@
     <div class="qb-head"><h2 id="book-title">Quadern de pràctiques</h2><button id="qb-back" aria-label="Torna al laboratori">×</button></div>
     <div class="qb-body">
       <form id="qb-create">
-        <p>Primer fes una predicció. Després pren dues mesures al laboratori i fes-les servir per explicar què ha passat.</p>
+        <p>Primer fes una predicció. Després pren les mesures al laboratori i fes-les servir per explicar què ha passat.</p>
         <div class="qb-row">
           <label>Nom o àlies<input id="qb-owner" maxlength="50" required autocomplete="off"></label>
           <label>Grup (opcional)<input id="qb-group" maxlength="30" autocomplete="off"></label>
@@ -176,7 +180,9 @@
       (size!==null && +$(tensile?'diameter':'size').value!==size)) return null;
     if(tensile) {
       const chosen=$('points').querySelector('[aria-pressed=true]');
-      if(chosen?.textContent!==target) return null;
+      if(typeof target==='number') {
+        if(Math.abs(+$('strain').value-target)>.0001 || $('unload').disabled) return null;
+      } else if(chosen?.textContent!==target) return null;
       return ['forceMetric','stressMetric','strainMetric','extensionMetric'].map(id=>$(id).textContent).join(' · ');
     }
     if(+$('load').value!==target*10) return null;
@@ -184,7 +190,7 @@
   }
   function config([mat,length,size,target]) {
     return [labels[mat],length && 'L = '+length+' mm',size && (current==='flexio'?'costat':'Ø')+' '+size+' mm',
-      tensile?'punt '+target:target+' %'].filter(Boolean).join(' · ');
+      tensile && typeof target==='string'?'punt '+target:(tensile?'ε = ':'')+target+' %'].filter(Boolean).join(' · ');
   }
   const columns = {
     traccio:['Força F','Tensió σ','Deformació ε','Allargament ΔL'],
@@ -262,25 +268,30 @@
       box.append(next);
       return;
     }
-    const instruction=tensile?'Prem <b>'+task[3]+'</b> sota la gràfica.':
+    const strainTarget=tensile && typeof task[3]==='number';
+    const instruction=strainTarget?'Escriu <b>'+task[3]+'</b> al camp «Deformació» i prem Retorn.':
+      tensile?'Prem <b>'+task[3]+'</b> sota la gràfica.':
       'Mou el lliscador «Intensitat de l’assaig» fins al <b>'+task[3]+' %</b>.';
+    const sameSample=i>0 && task.slice(0,3).every((v,k)=>v===exp.cases[i-1][k]);
     box.innerHTML=`
       <div class="qb-row"><h3>Mesura ${i+1} de ${exp.cases.length}</h3><span>${config(task)}</span></div>
       <div class="qb-procedure">
-        <button id="qb-setup">1 · Prepara la proveta</button>
+        <button id="qb-setup">${sameSample?'1 · Revisa la proveta':'1 · Prepara la proveta'}</button>
         <p class="qb-look"><b>2 · Observa.</b> ${instruction} ${lesson.look[i]}</p>
         <button id="qb-record" class="qb-primary">3 · Registra la mesura</button>
       </div>
       <details><summary>Recorda els conceptes i la fórmula</summary><p>${lesson.idea}</p><div class="qb-formula">${lesson.formula}</div></details>`;
     if(i) {
       const previous=document.createElement('details');
-      previous.innerHTML='<summary>Consulta la primera mesura</summary>';
+      previous.innerHTML='<summary>Consulta les mesures anteriors</summary>';
       previous.append(readings(exp,part));
       box.append(previous);
     }
     $('qb-setup').onclick=()=>{
-      setup(task);
-      $('qb-feedback').textContent=tensile?'Proveta preparada. Selecciona el punt '+task[3]+' i registra la lectura.':'Proveta preparada. Ajusta la intensitat al '+task[3]+' % i registra la lectura.';
+      if(!sameSample || $('material').value!==task[0] || +$('length').value!==task[1] ||
+        +$(tensile?'diameter':'size').value!==task[2]) setup(task);
+      $('qb-feedback').textContent=strainTarget?'Proveta preparada. Ajusta la deformació al '+task[3]+' %.':
+        tensile?'Proveta preparada. Selecciona el punt '+task[3]+' i registra la lectura.':'Proveta preparada. Ajusta la intensitat al '+task[3]+' % i registra la lectura.';
     };
     $('qb-record').onclick=()=>{
       if($('play').textContent.includes('Pausa')) $('play').click();
@@ -292,6 +303,7 @@
         if($('material').value!==material) feedback.textContent='Cal seleccionar '+labels[material]+'. Prem «Prepara la proveta» per configurar-la.';
         else if(length && +$('length').value!==length) feedback.textContent='Revisa la longitud. Per a aquesta lectura ha de ser de '+length+' mm.';
         else if(size && +$(tensile?'diameter':'size').value!==size) feedback.textContent='Revisa '+(current==='flexio'?'el costat':'el diàmetre')+'. Ha de ser de '+size+' mm.';
+        else if(strainTarget) feedback.textContent='Introdueix '+target+' al camp «Deformació» i prem Retorn. Registra la lectura abans de descarregar.';
         else feedback.textContent=tensile?'Prem la lletra '+target+' sota la gràfica abans de registrar la mesura.':'Ajusta la intensitat al '+target+' %. Pots afinar-la amb les fletxes del teclat.';
         return;
       }
