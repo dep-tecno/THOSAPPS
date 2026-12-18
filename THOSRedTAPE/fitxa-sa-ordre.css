@@ -21,3 +21,28 @@
   #fitxa .sa-drag-handle { transition: none; }
   #fitxa .sa-drag-ghost { transform: none; }
 }
+#fitxa.ud-layout {max-width:1360px}
+#fitxa.ud-layout .sa-merge-row,#fitxa .ud-head {
+  display:grid;grid-template-columns:36px minmax(0,3fr) minmax(0,2fr);gap:12px;align-items:start
+}
+#fitxa .ud-head>h2 {grid-column:2}
+#fitxa .ud-head h2 {margin:8px 0;font-size:1.15rem}
+#fitxa .ud-head small {display:block;margin:6px 0}
+#fitxa .ud-proposals {display:grid;gap:8px;margin:8px 0;min-width:0}
+#fitxa .ud-proposal {
+  padding:15px 18px;border:1px solid var(--border);border-radius:12px;
+  background:var(--panel);transition:background .18s,border-color .18s
+}
+#fitxa .ud-proposal:has(input:checked) {background:#12352c;border-color:var(--green)}
+#fitxa .ud-proposal p {font-size:.94rem;color:#bac4d3;white-space:pre-line;overflow-wrap:anywhere;margin:8px 0}
+#fitxa .ud-proposal:has(input:checked) p {color:var(--text)}
+#fitxa .ud-proposal input {accent-color:var(--green);width:18px;height:18px;vertical-align:middle}
+#fitxa .ud-proposal summary {color:var(--green);font-size:.9rem}
+#fitxa .ud-proposal textarea {resize:vertical}
+#fitxa .ud-proposal>label {cursor:pointer;font-weight:600}
+@media(max-width:900px){
+  #fitxa.ud-layout .sa-merge-row {grid-template-columns:32px minmax(0,1fr);gap:0 8px;margin-bottom:16px}
+  #fitxa .ud-proposals {grid-column:2;margin:0}
+  #fitxa .ud-head {display:block}
+  #fitxa .ud-head>h2 {display:none}
+}
