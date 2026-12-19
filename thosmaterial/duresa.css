@@ -1,0 +1,36 @@
+.hardness-lab #hdTip {font-size:12px;color:#c1dbe6;margin:9px 0 14px}
+.hardness-lab aside label {display:block;margin:10px 0 4px}
+.hardness-lab aside .cp-field label,.hardness-lab .cp-speed label {margin:0}
+.hardness-lab .cp-layers button {white-space:nowrap;flex:1 0 auto}
+.hardness-lab .metric strong {font-size:clamp(15px,1.3vw,21px);overflow-wrap:anywhere}
+.hardness-lab #hdIndex {color:#ffd08c}
+.hardness-lab #hdMeasure,.hardness-lab #cpComparison {font-variant-numeric:tabular-nums;container-type:inline-size}
+.hardness-lab #hdMeasure h2,.hardness-lab #cpComparison h2 {margin:0;font-size:16px}
+#hdScale {font-size:13px;font-weight:650;color:#ffcb88}
+#hdLens {display:grid;grid-template-columns:minmax(210px,320px) minmax(230px,1fr);align-items:center;gap:24px;margin-top:12px}
+#hdScope {display:block;width:100%;margin:auto;max-width:330px}
+.hd-axis {display:flex;justify-content:space-between;font-size:13px;gap:8px;flex-wrap:wrap;margin-top:10px;color:#c8dfef}
+.hd-axis[for=hdD1],.hardness-lab #hdD1 {color:#ffbf61;accent-color:#ffbf61}
+.hd-axis[for=hdD2],.hardness-lab #hdD2 {color:#68ecf6;accent-color:#68ecf6}
+.hd-tools {display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.hardness-lab #hdClear {background:#214555;border:1px solid #44697b}
+.hardness-lab #hdWork {color:#e4faff;padding:11px 14px;background:#102d40;border:1px solid #386679;border-radius:8px;margin-bottom:0}
+.hardness-lab #hdFeedback {color:#ffdb9e;min-height:3em}
+#hdLevels {margin-top:16px}
+#hdLevels>div {display:grid;grid-template-columns:112px 1fr 94px;gap:10px;align-items:center;font-size:13px;margin:9px 0}
+#hdLevels strong {text-align:right;color:#7fe2ea}
+#hdLevels>div>div {height:12px;border-radius:4px;background:#0f2738}
+#hdLevels i {display:block;height:100%;background:#20acbc;border-radius:4px}
+#hdLevels>div:nth-child(2) i {background:#de9c47}
+#hdLevels>div:nth-child(3) i {background:#b18ce2}
+#hdExplanation {margin-top:12px}
+#hdExplanation summary {color:#80deea;font-weight:600;cursor:pointer}
+.hardness-lab #cpComparison td:last-child {white-space:normal}
+@container(max-width:550px){
+  #hdLens {grid-template-columns:minmax(0,1fr);gap:8px}
+  #hdLevels>div {grid-template-columns:90px 1fr 84px;font-size:12px}
+}
+@media(max-width:440px){
+  .hardness-lab .cp-heading button {padding:5px 7px}
+  .hardness-lab .metric strong {font-size:14px}
+}

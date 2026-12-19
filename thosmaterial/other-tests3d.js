@@ -20,13 +20,10 @@ function sphere(r,mat,x=0,y=0,z=0){return add(new THREE.SphereGeometry(r,24,16),
 function rod(a,b,r,mat){const d=new THREE.Vector3().subVectors(b,a),mid=new THREE.Vector3().addVectors(a,b).multiplyScalar(.5);const mesh=add(new THREE.CylinderGeometry(r,r,d.length(),18),mat,mid.x,mid.y,mid.z);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return mesh}
 function clear(){group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material?.isLineDashedMaterial)o.material.dispose()});group.clear()}
 function grid(){const g=new THREE.GridHelper(7,14,0x3c687b,0x2c5366);g.position.y=-1.7;group.add(g)}
-function hardness(p,scale){box(4,.7,2.6,hardware,0,-1.13,0);box(2.5,.28,1.7,specimen,0,-.63,0);const tip=cyl(.15,.48,.82,accent,0,.65-.7*p,0);tip.rotation.z=Math.PI;const shaft=cyl(.16,.16,.8,hardware,0,1.45-.7*p,0);if(p>.05){const ring=add(new THREE.TorusGeometry(.07+.26*p,.035,12,40),dark,0,-.48,0);ring.rotation.x=Math.PI/2}}
 function impact(p,scale){const theta=p<.48?(-1.1+(p/.48)*1.1):(p<.58?0:(p-.58)/.42*.75),len=2.9;const pivot=new THREE.Vector3(0,1.65,0),end=new THREE.Vector3(Math.sin(theta)*len,1.65-Math.cos(theta)*len,0);rod(pivot,end,.065,hardware);sphere(.24,accent,end.x,end.y,end.z);cyl(.18,.18,.6,hardware,0,1.65,0).rotation.x=Math.PI/2;for(const x of [-.7,.7])box(.65,.28,.9,hardware,x,-1.44,0);box(1.8,.24,.35,specimen,0,-1.19,0);if(p>.53){const fracture=Math.min(1,(p-.53)*10);box(.85*(1-fracture*.16),.22,.35,specimen,-.48-fracture*.12,-1.19,0);box(.85*(1-fracture*.16),.22,.35,specimen,.48+fracture*.12,-1.19,0)}}
-const initialTest=new URLSearchParams(window.location.search).get('test');
-let current={test:['duresa','impacte'].includes(initialTest)?initialTest:'duresa',progress:Number(document.getElementById('load')?.value||0)/1000,size:Number(document.getElementById('size')?.value||20)};
-function rebuild(){clear();grid();const p=Math.max(0,Math.min(1,current.progress)),scale=.75+current.size/60;
- if(current.test==='duresa')hardness(p,scale);
- else impact(p,scale)}
+let current={progress:Number(document.getElementById('load')?.value||0)/1000};
+function rebuild(){clear();grid();const p=Math.max(0,Math.min(1,current.progress));
+ impact(p)}
 window.updateThosOther3D=state=>{current={...current,...state};rebuild()};
 const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};
 new ResizeObserver(resize).observe(host);resize();rebuild();

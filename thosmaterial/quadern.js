@@ -9,8 +9,10 @@
   const compressive=current==='compressio';
   const bending=current==='flexio';
   const twisting=current==='torsio';
-  const lab=compressive?compressionLab:bending?flexionLab:twisting?torsionLab:null;
+  const hardness=current==='duresa';
+  const lab=compressive?compressionLab:bending?flexionLab:twisting?torsionLab:hardness?hardnessLab:null;
   const comparator=tensile?comparison:lab?.comparison;
+  const indent=(id,method,point='Fi',diameter=5,load=10)=>[id,null,null,point,method,diameter,load];
   const experiments = [
     {id:'traccio-diametre', lab:'traccio', title:'El doble de diàmetre',
      cases:[['steel',100,10,'D'],['steel',100,20,'D']],
@@ -195,6 +197,50 @@
      cases:[['steel',null,null,50],['pvc',null,null,50]],
      question:'Quin material requereix més força segons la simulació?',
      choices:['El PVC.','L’acer.','Tots dos requereixen la mateixa força.'],correct:1},
+    {id:'duresa-cicle',lab:'duresa',title:'Què queda quan retirem la bola?',hardData:'cycle',view3d:'cut',diagram:'cycle',
+     cases:[indent('steel','hb','B'),indent('steel','hb','C'),indent('steel','hb')],
+     question:'Què passa entre la força màxima i la retirada completa de la bola?',
+     choices:['La profunditat disminueix i queda una empremta.','Desapareix tota la penetració.','La profunditat es manté sempre al màxim.'],correct:0},
+    {id:'duresa-brinell',lab:'duresa',title:'Dues mesures per a una empremta',hardData:'optical',view3d:'detail',
+     cases:[indent('steel','hb')],
+     question:'Quina longitud fas servir com a d a la fórmula de Brinell?',
+     choices:['El diàmetre de la bola.','La profunditat màxima.','La mitjana dels dos diàmetres de l’empremta.'],correct:2},
+    {id:'duresa-metalls',lab:'duresa',title:'Acer o alumini sota la mateixa bola?',hardData:'optical',compare:'depth',
+     cases:[indent('steel','hb'),indent('aluminum','hb')],
+     question:'A igual bola i càrrega, quina mostra té una duresa Brinell més alta?',
+     choices:['L’alumini perquè té l’empremta més ampla.','L’acer perquè té l’empremta més petita.','Totes dues perquè reben la mateixa força.'],correct:1},
+    {id:'duresa-escala',lab:'duresa',title:'Una bola el doble de gran',hardData:'optical',compare:'depth',
+     cases:[indent('steel','hb','Fi',2.5),indent('steel','hb')],
+     question:'En duplicar D i mantenir K, què passa amb la força i el diàmetre de l’empremta?',
+     choices:['La força es quadruplica i d gairebé es duplica.','La força i d es dupliquen.','La força no varia i d es redueix a la meitat.'],correct:0},
+    {id:'duresa-rang',lab:'duresa',title:'Una empremta fora de rang',hardData:'optical',
+     cases:[indent('aluminum','hb','Fi',5,30),indent('aluminum','hb')],
+     question:'Quina lectura compleix el criteri de mida de l’empremta?',
+     choices:['Només la de K = 30.','Les dues, perquè són d’alumini.','Només la de K = 10.'],correct:2},
+    {id:'duresa-vickers',lab:'duresa',title:'Els quatre vèrtexs de Vickers',hardData:'optical',view3d:'detail',
+     cases:[indent('steel','hv')],
+     question:'Si mesures una diagonal massa curta i mantens l’altra correcta, què passa amb HV?',
+     choices:['Disminueix.','Augmenta.','No varia.'],correct:1},
+    {id:'duresa-carrega',lab:'duresa',title:'De HV 5 a HV 20',hardData:'optical',compare:'depth',
+     cases:[indent('steel','hv','Fi',5,5),indent('steel','hv','Fi',5,20)],
+     question:'Si la duresa del model es manté i la força es quadruplica, com canvia la diagonal mitjana?',
+     choices:['Gairebé es duplica.','Es quadruplica.','Es manté.'],correct:0},
+    {id:'duresa-zero',lab:'duresa',title:'Rockwell i el zero de referència',hardData:'cycle',view3d:'cut',diagram:'cycle',
+     cases:[indent('steel','rb','A'),indent('steel','rb','B'),indent('steel','rb')],
+     question:'Quines profunditats cal restar per obtenir Δh?',
+     choices:['La màxima B menys la inicial A.','La final Fi menys la màxima B.','La final Fi menys la inicial A.'],correct:2},
+    {id:'duresa-hrbw',lab:'duresa',title:'Quant valen dos micròmetres?',hardData:'cycle',compare:'depth',
+     cases:[indent('steel','rb'),indent('copper','rb')],
+     question:'En aquesta escala, què implica una diferència de 0,080 mm més de penetració permanent?',
+     choices:['40 punts més de duresa.','40 punts menys de duresa.','8 punts menys de duresa.'],correct:1},
+    {id:'duresa-hrc',lab:'duresa',title:'Dos acers trempats',hardData:'cycle',compare:'depth',
+     cases:[indent('tempered','rc'),indent('toolsteel','rc')],
+     question:'Quina mostra té la duresa HRC més alta?',
+     choices:['La B, amb un increment de profunditat menor.','La A, amb un increment de profunditat més gran.','Són iguals perquè el penetrador és el mateix.'],correct:0},
+    {id:'duresa-metodes',lab:'duresa',title:'Un acer, dues escales',hardData:'optical',compare:'depth',
+     cases:[indent('steel','hb'),indent('steel','hv')],
+     question:'Com informes dels dos resultats?',
+     choices:['En faig la mitjana.','Resto HBW d’HV per saber quant s’ha endurit.','Indico cada índex amb el seu mètode i la càrrega corresponent.'],correct:2},
     {id:'impacte-model',lab:'impacte',title:'Què podem concloure del pèndol?',
      cases:[['steel',null,null,100],['pvc',null,null,100]],
      question:'Quina conclusió permeten les dues lectures iguals?',
@@ -323,7 +369,9 @@
     showGuide();
     panel.scrollIntoView({block:'nearest'});
   }
-  function setup([material,length,size,,,width]) {
+  function setup(task) {
+    if(hardness) return lab.prepareTask(task);
+    const [material,length,size,,,width]=task;
     if(twisting) return lab.prepareShaft(material,length,size,width??0);
     if(bending) {
       flexionLab.prepareBeam(material,length,width??size,size);
@@ -355,7 +403,9 @@
       [...$('points').children].find(b=>b.textContent===target).click();
     }
   }
-  function capture([material,length,size,target,phase,width=twisting?0:size,x]) {
+  function capture(task) {
+    if(hardness) return lab.issue(task)?null:lab.capture(active.hardData);
+    const [material,length,size,target,phase,width=twisting?0:size,x]=task;
     if($('material').value!==material || (length!==null && +$('length').value!==length) ||
       (size!==null && +$(tensile?'diameter':'size').value!==size)) return null;
     if(tensile) {
@@ -394,7 +444,9 @@
     if(exp.shaft==='geometry') fields.push(['tsArea','Àrea'],['tsJ','J']);
     return [...fields,['metric4','Fase']];
   }
-  function config([mat,length,size,target,phase,width=twisting?0:size,x]) {
+  function config(task) {
+    if(hardness) return lab.config(task);
+    const [mat,length,size,target,phase,width=twisting?0:size,x]=task;
     if(twisting) {
       const action=phase==='unloaded'?'Descàrrega des de ':phase==='reloaded'?'Recàrrega fins a ':'Punt ';
       const goal=typeof target==='object'?(target.angle!==undefined?percent(target.angle)+'°':target.torque+' N·m'):action+target;
@@ -425,7 +477,8 @@
     table.className='qb-table';
     table.createCaption().textContent='Mesures registrades';
     const dataColumns=twisting?shaftFields(exp).map(([,label])=>label):bending?beamFields(exp).map(([,label])=>label):exp.compressionData?['Força F','Tensió σ','Escurçament ΔL','Deformació ε','Fase']:columns[exp.lab];
-    const headers=['Proveta',...dataColumns];
+    const headers=['Proveta',...(exp.hardData==='optical'?['F màx.','d₁','d₂','Mitjana','Resultat']:
+      exp.hardData==='cycle'?['Força F','Penetració h','Mesura final','Resultat','Fase']:dataColumns)];
     if(exp.includeRupture) headers.push('ε a E');
     const head=table.createTHead().insertRow();
     for(const text of headers) {
@@ -499,7 +552,9 @@
     const cycleAction=phase==='unloaded'?'Descarrega':phase==='reloaded'?'Recarrega':null;
     const cycleOrigin=progressTarget?percent(target)+' % de progrés':'punt '+target;
     const repeatRelease=twisting && i>0 && phase==='unloaded' && exp.cases[i-1][4]===phase && exp.cases[i-1][3]===target;
-    const instruction=repeatRelease?'Conserva el parell a zero. Si has reprès la pràctica, prepara i completa la descàrrega.':
+    const opticalEnd=hardness && target==='Fi' && ['hb','hv'].includes(phase);
+    const instruction=opticalEnd?'Prem <b>Fi</b> i ajusta les dues guies al microscopi.':
+      repeatRelease?'Conserva el parell a zero. Si has reprès la pràctica, prepara i completa la descàrrega.':
       cycleAction?'Prem <b>«'+cycleAction+'»</b> i espera que el moviment s’aturi.':
       shaftTarget?'Escriu <b>'+shaftInput+'</b> i prem Retorn.':
       forceTarget?'Escriu <b>'+target.force+'</b> a «Força central F» i prem Retorn.':
@@ -508,7 +563,8 @@
       tensile || lab?'Prem <b>'+task[3]+'</b> sota la gràfica.':
       'Mou el lliscador «Intensitat de l’assaig» fins al <b>'+task[3]+' %</b>.';
     const sectionSize=t=>t[5]??(twisting?0:t[2]);
-    const sameSample=i>0 && sectionSize(task)===sectionSize(exp.cases[i-1]) && task.slice(0,3).every((v,k)=>v===exp.cases[i-1][k]);
+    const sameSample=i>0 && sectionSize(task)===sectionSize(exp.cases[i-1]) && task.slice(0,3).every((v,k)=>v===exp.cases[i-1][k]) &&
+      (!hardness || (phase===exp.cases[i-1][4] && task[6]===exp.cases[i-1][6]));
     box.innerHTML=`
       <div class="qb-row"><h3>Mesura ${i+1} de ${exp.cases.length}</h3><span>${config(task)}</span></div>
       <div class="qb-procedure">
@@ -524,7 +580,9 @@
       box.append(previous);
     }
     $('qb-setup').onclick=()=>{
-      if(!sameSample || $('material').value!==task[0] || +$('length').value!==task[1] ||
+      if(hardness) {
+        if(!sameSample || !lab.configured(task)) setup(task);
+      } else if(!sameSample || $('material').value!==task[0] || +$('length').value!==task[1] ||
         +$(tensile?'diameter':'size').value!==task[2] || (bending && +$('width').value!==sectionSize(task)) ||
         (twisting && +$('bore').value!==sectionSize(task))) setup(task);
       if(exp.view3d) lab.prepareView(exp.view3d);
@@ -549,7 +607,8 @@
         $('qb-feedback').textContent=reload?'Quan '+(twisting?'el parell':'la força')+' arribi a zero, prem «Recarrega».':'Ets al '+cycleOrigin+'. Prem «Descarrega».';
         return;
       }
-      $('qb-feedback').textContent=shaftTarget?'Eix preparat. Introdueix '+shaftInput+' i prem Retorn.':
+      $('qb-feedback').textContent=opticalEnd?'Prem Fi. Ajusta les guies horitzontal i vertical abans de registrar.':
+        shaftTarget?'Eix preparat. Introdueix '+shaftInput+' i prem Retorn.':
         forceTarget?'Biga preparada. Introdueix '+target.force+' N a «Força central F».':
         strainTarget?'Proveta preparada. Ajusta la deformació al '+percent(target)+' %.':
         progressTarget?'Proveta preparada. Ajusta el progrés al '+target+' %.':
@@ -566,6 +625,7 @@
       if(!value) {
         const [material,length,size,target]=task;
         const feedback=$('qb-feedback');
+        if(hardness) {feedback.textContent=lab.issue(task);return;}
         if($('material').value!==material) feedback.textContent='Cal seleccionar '+labels[material]+'. Prem «Prepara la proveta» per configurar-la.';
         else if(length && +$('length').value!==length) feedback.textContent='Revisa '+(bending?'la llum':'la longitud')+'. Per a aquesta lectura ha de ser de '+length+' mm.';
         else if(size && +$(tensile?'diameter':'size').value!==size) feedback.textContent='Revisa '+(bending?'l’alçada':'el diàmetre')+'. Ha de ser de '+size+' mm.';
@@ -582,7 +642,7 @@
         return;
       }
       if(exp.compare && i && (!comparator.visible() || $('mode').value!==exp.compare)) {
-        const mode=twisting?(exp.compare==='force'?'T – θ':'τ – γ'):exp.compare==='force'?(bending?'F – δ':'F – ΔL'):'σ – ε';
+        const mode=hardness?'F – h':twisting?(exp.compare==='force'?'T – θ':'τ – γ'):exp.compare==='force'?(bending?'F – δ':'F – ΔL'):'σ – ε';
         $('qb-feedback').textContent='Prem «Compara» i tria '+mode+' per observar les dues corbes abans de registrar aquesta mesura.';
         return;
       }

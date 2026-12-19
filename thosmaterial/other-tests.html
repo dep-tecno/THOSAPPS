@@ -10,8 +10,12 @@
 <link rel="stylesheet" href="torsio.css?v=1">
 <script src="torsio-model.js?v=1"></script>
 <script src="torsio.js?v=1"></script>
-<script defer src="practiques.js?v=torsio-1"></script>
-<script defer src="quadern.js?v=torsio-1"></script>
+<link rel="stylesheet" href="duresa.css?v=1">
+<script src="duresa-model.js?v=1"></script>
+<script src="duresa-grafic.js?v=1"></script>
+<script src="duresa.js?v=1"></script>
+<script defer src="practiques.js?v=duresa-1"></script>
+<script defer src="quadern.js?v=duresa-1"></script>
 <style>
 :root{font-family:Inter,system-ui,sans-serif;color:#e6f3f7;background:#0d2635}*{box-sizing:border-box}body{margin:0}main{display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px;padding:12px}aside,.panel,.metric{background:#163547;border:1px solid #35596b;border-radius:10px;padding:18px}aside label{display:block;font-size:13px;font-weight:650;margin:18px 0 7px}select,input{width:100%}select{background:#102b3d;color:white;border:1px solid #527386;border-radius:7px;padding:10px}input{accent-color:#25b5d0}output{color:#5ad4e4;float:right}button{background:#007c97;color:white;border:0;border-radius:7px;padding:10px;cursor:pointer}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:22px}.actions button{flex:1}.workspace{min-width:0}.twocol{display:grid;grid-template-columns:minmax(300px,1fr) minmax(380px,1.3fr);gap:12px}.panel h2{font-size:18px;margin:0 0 10px}.panel p,.note{font-size:13px;color:#b4cfda;line-height:1.55}.scene{height:405px;border-radius:9px;background:radial-gradient(circle,#23485b,#102b3b)}.graph{width:100%;height:405px;background:#f6fafc;border-radius:9px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}.metric{padding:14px}.metric small{display:block;color:#b4cfda}.metric strong{display:block;color:#50d0e4;font-size:22px;margin-top:6px}.panel{margin-bottom:12px}.graph > svg#chart{display:block;width:100%;height:100%}.tag{color:#67d5e6;font-size:12px;font-weight:700;letter-spacing:1px}@media(max-width:1100px){.twocol{grid-template-columns:1fr}}@media(max-width:750px){main{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.scene,.graph{height:310px}}
 .scene{position:relative;overflow:hidden}.scene canvas{display:block;width:100%;height:100%;touch-action:none}.chart-explanation{font-size:13px;line-height:1.5;color:#b4cfda;margin:0 0 9px}.chart-legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 2px;color:#b4cfda;font-size:12px}.chart-legend span{display:inline-flex;align-items:center;gap:6px}.chart-dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}.material-reference{font-size:12px;line-height:1.65;color:#b4cfda;margin:12px 0 0}.selected-material{font-size:14px!important;font-weight:700;color:#54d4e6!important;margin:0 0 12px}.material-reference strong{color:#d9f3f8}</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script><link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
@@ -22,18 +26,18 @@ const tests={
 compressio:{name:'Compressió'},
 flexio:{name:'Flexió'},
 torsio:{name:'Torsió'},
-duresa:{name:'Duresa',chart:'Força – profunditat de penetració',x:'Profunditat (mm)',y:'Força (N)',m1:'Força aplicada',m2:'Penetració',formula:'Model qualitatiu de penetració. La duresa normalitzada (Brinell, Vickers, Rockwell) requereix geometria, càrrega i procediment específics.',description:'Un penetrador pressiona la superfície i produeix una empremta. La gràfica és esquemàtica: no calcula un valor HB, HV ni HRC.'},
+duresa:{name:'Duresa'},
 impacte:{name:'Impacte',chart:'Energia absorbida – recorregut',x:'Progrés de l’impacte (%)',y:'Energia absorbida (J)',m1:'Energia absorbida',m2:'Angle del pèndol',formula:'Pèndol ideal: E absorbida = mg(h inicial − h final). Energia i trencament esquemàtics; no equival a una prova Charpy normalitzada.',description:'Un pèndol colpeja una proveta recolzada. La diferència d’altura abans i després del xoc indica l’energia absorbida.'}};
 let id=new URLSearchParams(location.search).get('test');if(!tests[id])id='compressio';let playing=false,raf=0,last=0,progress=0;
 $('compressionMaterials').hidden=id!=='compressio';if(id!=='compressio')$('compressionMaterials').remove();document.querySelectorAll('[data-test]').forEach(a=>{if(a.dataset.test===id){a.classList.add('test-active');a.setAttribute('aria-current','page')}});
 const compressionLab=id==='compressio'?initCompression(models):null;
 const flexionLab=id==='flexio'?initFlexion(models):null;
 const torsionLab=id==='torsio'?initTorsion(models):null;
+const hardnessLab=id==='duresa'?initHardness(models):null;
 const n=(x,d=1)=>Number(x).toFixed(d),line=(x1,y1,x2,y2,color='#62d5e7',w=4)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round"/>';
 const rect=(x,y,w,h,fill='#39a9bd',r=4)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'"/>';
 function render(){const L0=+$('length').value;$('compressionOptions').hidden=true;$('lengthOut').textContent=L0+' mm';const p=progress,m=models[$('material').value],d=+$('size').value,t=tests[id];$('load').value=Math.round(p*1000);$('loadOut').textContent=Math.round(p*100)+' %';$('sizeOut').textContent=d+' mm';$('sceneTitle').textContent=t.name+' · proveta';$('selectedMaterial').textContent='Material: '+m.name;$('materialReference').textContent='Referència de la taula: E = '+(m.E/1000).toLocaleString('ca-ES')+' GPa; '+(m.brittle?'resistència orientativa a compressió':'límit elàstic orientatiu')+' = '+m.yield.toLocaleString('ca-ES')+' MPa. Valors didàctics aproximats, no experimentals.';$('chartTitle').textContent=t.chart;$('description').textContent=t.description;$('formula').textContent=t.formula;
 let scene='',x=0,y=0,xmax=1,ymax=1,unit1='',unit2='',phase=p<.25?'Inici':p<.65?'Deformació':'Fase final';
-if(id==='duresa'){const depth=3*p,force=(m.hard*15)*p*p;scene=rect(100,245,300,90,'#39a9bd')+'<path d="M225 '+(75+depth*38)+' L275 '+(75+depth*38)+' L250 '+(155+depth*38)+' Z" fill="#b5c6ce"/>'+line(250,40,250,70+depth*38,'#f4ad54',6);x=depth;y=force;xmax=3.2;ymax=m.hard*17;unit1=n(force)+' N';unit2=n(depth,2)+' mm';phase=p<.2?'Contacte':p<.8?'Penetració':'Empremta';}
 if(id==='impacte'){const theta=(1-p)*(-65)+p*48,rad=theta*Math.PI/180,cx=250+180*Math.sin(rad),cy=65+180*Math.cos(rad),energy=80*(1-Math.cos(Math.PI*Math.min(p,1)))/2;scene=line(250,55,cx,cy,'#b5c6ce',7)+'<circle cx="'+cx+'" cy="'+cy+'" r="27" fill="#f4ad54"/>'+rect(185,280,130,16,'#7e9ca9')+rect(230,252,40,28,'#39a9bd');x=p*100;y=energy;xmax=100;ymax=90;unit1=n(energy)+' J';unit2=n(theta)+'°';phase=p<.4?'Caiguda':p<.65?'Impacte':'Ascens';}
 if(window.updateThosOther3D)window.updateThosOther3D({test:id,progress:p,size:d,material:$('material').value,length:L0});
 let grid='',annotations='';
@@ -48,8 +52,8 @@ for(let i=0;i<=5;i++){
  grid+='<text x="'+gx+'" y="330" text-anchor="middle" font-size="11" fill="#496675">'+fmtAxis(xmax*i/5)+'</text>';
  grid+='<text x="52" y="'+(gy+4)+'" text-anchor="end" font-size="11" fill="#496675">'+fmtAxis(ymax*i/5)+'</text>';
 }
-const curveY=q=>{if(id==='duresa')return m.hard*15*q*q;return 80*(1-Math.cos(Math.PI*q))/2};
-const curveX=q=>id==='duresa'?3*q:100*q;
+const curveY=q=>{return 80*(1-Math.cos(Math.PI*q))/2};
+const curveX=q=>100*q;
 let coloredCurves='';
 for(let i=0;i<thresholds.length-1;i++){
  const a=thresholds[i],b=thresholds[i+1],color=phaseColors[Math.min(i,phaseColors.length-1)];
@@ -73,10 +77,10 @@ $('chart').innerHTML=grid+legendSvg+status+annotations+line(62,70,62,310,'#637f8
 $('chartExplanation').textContent='Corba didàctica orientativa. El punt taronja indica l’estat instantani de l’assaig.';
 $('metric1Name').textContent=t.m1;$('metric2Name').textContent=t.m2;$('metric1').textContent=unit1;$('metric2').textContent=unit2;$('metric3').textContent=Math.round(p*100)+' %';$('metric4Name').textContent='Fase';$('metric4').textContent=phase;}
 function stop(){playing=false;cancelAnimationFrame(raf);$('play').textContent='▶ Inicia';}
-if(!compressionLab && !flexionLab && !torsionLab){
+if(!compressionLab && !flexionLab && !torsionLab && !hardnessLab){
 $('play').onclick=()=>{if(playing){stop();return;}if(progress>=1)return;playing=true;last=0;$('play').textContent='Ⅱ Pausa';function tick(now){if(!playing)return;if(last)progress=Math.min(1,progress+Math.min((now-last)/1000,.05)/18);last=now;render();if(progress>=1){stop();$('play').textContent='✓ Assaig finalitzat';}else raf=requestAnimationFrame(tick);}raf=requestAnimationFrame(tick)};
 $('reset').onclick=()=>{stop();progress=0;render()};$('load').oninput=()=>{stop();progress=+$('load').value/1000;render()};$('size').oninput=()=>{stop();render()};$('material').onchange=()=>{stop();progress=0;render()};$('length').oninput=()=>{stop();progress=0;render()};render();
 }
 </script><script type="module">
-if (!compressionLab && !flexionLab && !torsionLab) import('./other-tests3d.js?v=torsio-1');
+if (!compressionLab && !flexionLab && !torsionLab && !hardnessLab) import('./other-tests3d.js?v=duresa-1');
 </script></body></html>
