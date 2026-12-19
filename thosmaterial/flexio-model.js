@@ -50,13 +50,10 @@ function flexionModel(id,m,L,b,h) {
     nominal,cycleLimit,startCycle,reading,section};
 }
 
-// Cada posició de pantalla es correspon amb un únic valor físic, fins i
-// tot quan les dues bigues tenen límits elàstics i recorreguts diferents.
-function flexionScale(models,forceMode,linear) {
-  const extent=m=>forceMode?m.maxD:100*m.maxStrain;
-  const ordinate=(m,F)=>forceMode?F:m.nominal(F);
+// Projecció comuna als diagrames de flexió i torsió. Les dues provetes
+// comparteixen les coordenades físiques encara que els límits siguin diferents.
+function mechanicalScale(models,extent,linear) {
   const xmax=Math.max(...models.map(extent));
-  const ymax=1.12*Math.max(...models.map(m=>ordinate(m,m.maxF)));
   const knots=[...new Set(models.flatMap(m=>m.marks.map(a=>a.p*extent(m))))].sort((a,b)=>a-b);
   function project(v) {
     if(linear) return v/xmax;
@@ -75,5 +72,5 @@ function flexionScale(models,forceMode,linear) {
     return knots[j-1]+(knots[j]-knots[j-1])*(t-stops[j-1])/(stops[j]-stops[j-1]);
   }
   const breaks=(m,a,b)=>[a,...knots.map(v=>v/extent(m)).filter(q=>q>a+1e-10 && q<b-1e-10),b];
-  return {extent,ordinate,project,inverse,breaks,ymax};
+  return {extent,project,inverse,breaks};
 }

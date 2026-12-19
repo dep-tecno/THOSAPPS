@@ -8,7 +8,8 @@
   const current = tensile ? 'traccio' : document.querySelector('[data-test][aria-current]')?.dataset.test || 'compressio';
   const compressive=current==='compressio';
   const bending=current==='flexio';
-  const lab=compressive?compressionLab:bending?flexionLab:null;
+  const twisting=current==='torsio';
+  const lab=compressive?compressionLab:bending?flexionLab:twisting?torsionLab:null;
   const comparator=tensile?comparison:lab?.comparison;
   const experiments = [
     {id:'traccio-diametre', lab:'traccio', title:'El doble de diàmetre',
@@ -142,10 +143,54 @@
      cases:[['steel',120,10,{force:360}],['steel',240,10,{force:360}]],
      question:'Què passa quan dupliquem la llum mantenint 360 N al centre?',
      choices:['El moment màxim es duplica i la fletxa es multiplica per vuit.','Tots dos es dupliquen.','La fletxa es multiplica per quatre i el moment no varia.'],correct:0},
-    {id:'torsio-diametre',lab:'torsio',title:'El gir d’un eix',
-     cases:[['steel',800,10,5],['steel',800,20,5]],
+    {id:'torsio-diametre',lab:'torsio',title:'El gir d’un eix',view3d:'front',
+     cases:[['steel',800,10,{angle:3.75}],['steel',800,20,{angle:3.75}]],
      question:'Per quin factor es multiplica el parell en duplicar el diàmetre?',
      choices:['Per 2.','Per 4.','Per 16.'],correct:2},
+    {id:'torsio-angle',lab:'torsio',title:'Del grau al radiant',shaft:'surface',view3d:'end',
+     cases:[['steel',400,20,{angle:1}],['steel',400,20,{angle:2}]],
+     question:'Quin angle entra a la fórmula T = kθ quan la pantalla indica 2° i k està en N·m/rad?',
+     choices:['0,03491 rad.','2 rad.','0,01745 rad.'],correct:0},
+    {id:'torsio-radi',lab:'torsio',title:'On és més gran el cisallament?',shaft:'radius',view3d:'end',
+     cases:[0,50,100].map(x=>['steel',400,20,{torque:40},null,0,x]),
+     question:'Com canvia la tensió quan passes de mig radi a la superfície?',
+     choices:['Es manté.','Es duplica.','Es quadruplica.'],correct:1},
+    {id:'torsio-plasticitat',lab:'torsio',title:'La primera capa que cedeix',shaft:'surface',view3d:'front',
+     cases:[['steel',400,20,'A'],['steel',400,20,'B']],
+     question:'Per què T augmenta entre A i B si la tensió exterior es manté?',
+     choices:['Perquè augmenta el diàmetre.','Perquè tot l’eix continua sent elàstic.','Perquè les capes interiors encara poden assumir més tensió.'],correct:2},
+    {id:'torsio-paret',lab:'torsio',title:'El replà del tub',shaft:'surface',view3d:'end',diagram:'force',
+     cases:[['steel',400,20,'B',null,12],['steel',400,20,'Fi',null,12]],
+     question:'Què representa el tram horitzontal de T – θ en aquest tub ideal?',
+     choices:['Tota la paret ha plastificat i el gir augmenta amb parell constant.','El tub s’ha trencat i T és zero.','El gir queda bloquejat.'],correct:0},
+    {id:'torsio-retorn',lab:'torsio',title:'Recupera la marca inicial?',shaft:'cycle',view3d:'end',
+     cases:[['steel',400,20,'A'],['steel',400,20,'A','unloaded'],['steel',400,20,'B'],['steel',400,20,'B','unloaded']],
+     question:'Quan queda un gir permanent al banc?',
+     choices:['Sempre que el parell arriba a zero.','Només en descarregar des de B.','Només en descarregar des d’A.'],correct:1},
+    {id:'torsio-residual',lab:'torsio',title:'Parell zero, tensió zero?',shaft:'radius',view3d:'end',diagram:'stress',
+     cases:[['steel',400,20,'B','unloaded',0,50],['steel',400,20,'B','unloaded',0,100]],
+     question:'Què observes després de retirar el parell des de B?',
+     choices:['Totes les tensions són zero.','Totes les tensions tenen el mateix signe.','Hi ha tensions de signe oposat amb parell resultant nul.'],correct:2},
+    {id:'torsio-recarrega',lab:'torsio',title:'El segon gir de la mordassa',shaft:'cycle',view3d:'end',
+     cases:[['steel',400,20,'B'],['steel',400,20,'B','unloaded'],['steel',400,20,'B','reloaded']],
+     question:'Quant gira la mordassa en recarregar fins a B?',
+     choices:['Uns 6,33°.','Uns 9,81°.','Uns 3,47°.'],correct:0},
+    {id:'torsio-longitud',lab:'torsio',title:'El doble de longitud',shaft:'surface',compare:'force',
+     cases:[['steel',400,20,{torque:40}],['steel',800,20,{torque:40}]],
+     question:'Què passa si dupliques L i mantens el parell i la secció?',
+     choices:['Es dupliquen θ i τ.','Es duplica θ i es manté τ.','θ es redueix a la meitat.'],correct:1},
+    {id:'torsio-materials',lab:'torsio',title:'Acer o alumini?',shaft:'surface',compare:'stress',
+     cases:[['steel',400,20,{torque:40}],['aluminum',400,20,{torque:40}]],
+     question:'Amb el mateix parell, què distingeix l’alumini de l’acer del model?',
+     choices:['Té tres vegades més tensió.','Té la mateixa deformació.','Es deforma el triple amb la mateixa tensió exterior.'],correct:2},
+    {id:'torsio-buidat',lab:'torsio',title:'Què costa buidar el centre?',shaft:'geometry',compare:'force',
+     cases:[['steel',400,20,{angle:2}],['steel',400,20,{angle:2},null,12]],
+     question:'Si fem un forat de 12 mm dins un eix de 20 mm, quant disminueix la rigidesa?',
+     choices:['Un 12,96 %.','Un 36 %.','Un 60 %.'],correct:0},
+    {id:'torsio-massa',lab:'torsio',title:'Mateixa massa, diferent rigidesa',shaft:'geometry',compare:'force',
+     cases:[['steel',400,16,{torque:40}],['steel',400,20,{torque:40},null,12]],
+     question:'Amb la mateixa quantitat d’acer, quin eix gira menys amb 40 N·m?',
+     choices:['El massís de 16 mm.','El tub de 20 mm amb forat de 12 mm.','Tots dos giren igual.'],correct:1},
     {id:'duresa-penetracio',lab:'duresa',title:'La mateixa penetració',
      cases:[['steel',null,null,50],['pvc',null,null,50]],
      question:'Quin material requereix més força segons la simulació?',
@@ -278,9 +323,10 @@
     showGuide();
     panel.scrollIntoView({block:'nearest'});
   }
-  function setup([material,length,size,,,width=size]) {
+  function setup([material,length,size,,,width]) {
+    if(twisting) return lab.prepareShaft(material,length,size,width??0);
     if(bending) {
-      flexionLab.prepareBeam(material,length,width,size);
+      flexionLab.prepareBeam(material,length,width??size,size);
       return;
     }
     const set=(id,value,event)=>{
@@ -309,7 +355,7 @@
       [...$('points').children].find(b=>b.textContent===target).click();
     }
   }
-  function capture([material,length,size,target,phase,width=size,x]) {
+  function capture([material,length,size,target,phase,width=twisting?0:size,x]) {
     if($('material').value!==material || (length!==null && +$('length').value!==length) ||
       (size!==null && +$(tensile?'diameter':'size').value!==size)) return null;
     if(tensile) {
@@ -318,6 +364,10 @@
     }
     if(lab) {
       if(!lab.matches(target,phase)) return null;
+      if(twisting) {
+        if(+$('bore').value!==width || (x!==undefined && +$('tsRadius').value!==x)) return null;
+        return shaftFields(active).map(([id])=>$(id).textContent).join(' · ');
+      }
       if(bending) {
         if(+$('width').value!==width || (x!==undefined && +$('fxPosition').value!==x)) return null;
         return beamFields(active).map(([id])=>$(id).textContent).join(' · ');
@@ -336,7 +386,20 @@
     if(exp.beam==='stress') fields.push(['fxStress','σ nominal'],['fxStrain','ε aparent']);
     return [...fields,['metric4','Fase']];
   }
-  function config([mat,length,size,target,phase,width=size,x]) {
+  function shaftFields(exp) {
+    const fields=[['metric1','Parell T'],['metric2','Angle θ']];
+    if(exp.shaft==='surface') fields.push(['tsStress','τ exterior'],['tsStrain','γ exterior']);
+    if(exp.shaft==='radius') fields.push(['tsR','Radi r'],['tsTau','τ(r)'],['tsGamma','γ(r)']);
+    if(exp.shaft==='cycle') fields.push(['cpPermanent','Permanent'],['cpElastic','Recuperable']);
+    if(exp.shaft==='geometry') fields.push(['tsArea','Àrea'],['tsJ','J']);
+    return [...fields,['metric4','Fase']];
+  }
+  function config([mat,length,size,target,phase,width=twisting?0:size,x]) {
+    if(twisting) {
+      const action=phase==='unloaded'?'Descàrrega des de ':phase==='reloaded'?'Recàrrega fins a ':'Punt ';
+      const goal=typeof target==='object'?(target.angle!==undefined?percent(target.angle)+'°':target.torque+' N·m'):action+target;
+      return [labels[mat],'L = '+length+' mm','D = '+size+' mm',width?'d = '+width+' mm':'Massís',goal,x===undefined?'':'r = '+x+' % de R'].filter(Boolean).join(' · ');
+    }
     if(bending) {
       const action=phase==='unloaded'?'Descàrrega des de ':phase==='reloaded'?'Recàrrega fins a ':'Punt ';
       const goal=typeof target==='object'?target.force+' N':typeof target==='number'?percent(target)+' %':action+target;
@@ -361,7 +424,7 @@
     const table=document.createElement('table');
     table.className='qb-table';
     table.createCaption().textContent='Mesures registrades';
-    const dataColumns=bending?beamFields(exp).map(([,label])=>label):exp.compressionData?['Força F','Tensió σ','Escurçament ΔL','Deformació ε','Fase']:columns[exp.lab];
+    const dataColumns=twisting?shaftFields(exp).map(([,label])=>label):bending?beamFields(exp).map(([,label])=>label):exp.compressionData?['Força F','Tensió σ','Escurçament ΔL','Deformació ε','Fase']:columns[exp.lab];
     const headers=['Proveta',...dataColumns];
     if(exp.includeRupture) headers.push('ε a E');
     const head=table.createTHead().insertRow();
@@ -430,16 +493,22 @@
     const strainTarget=tensile && typeof task[3]==='number';
     const target=task[3],phase=task[4];
     const forceTarget=bending && typeof target==='object';
+    const shaftTarget=twisting && typeof target==='object';
+    const shaftInput=shaftTarget?(target.angle!==undefined?percent(target.angle)+' a «Angle θ»':target.torque+' a «Parell T»'):'';
     const progressTarget=lab && typeof target==='number';
     const cycleAction=phase==='unloaded'?'Descarrega':phase==='reloaded'?'Recarrega':null;
     const cycleOrigin=progressTarget?percent(target)+' % de progrés':'punt '+target;
-    const instruction=cycleAction?'Prem <b>«'+cycleAction+'»</b> i espera que el moviment s’aturi.':
+    const repeatRelease=twisting && i>0 && phase==='unloaded' && exp.cases[i-1][4]===phase && exp.cases[i-1][3]===target;
+    const instruction=repeatRelease?'Conserva el parell a zero. Si has reprès la pràctica, prepara i completa la descàrrega.':
+      cycleAction?'Prem <b>«'+cycleAction+'»</b> i espera que el moviment s’aturi.':
+      shaftTarget?'Escriu <b>'+shaftInput+'</b> i prem Retorn.':
       forceTarget?'Escriu <b>'+target.force+'</b> a «Força central F» i prem Retorn.':
       strainTarget?'Escriu <b>'+percent(target)+'</b> al camp «Deformació» i prem Retorn.':
       progressTarget?'Escriu <b>'+percent(target)+'</b> al camp «Progrés» i prem Retorn.':
       tensile || lab?'Prem <b>'+task[3]+'</b> sota la gràfica.':
       'Mou el lliscador «Intensitat de l’assaig» fins al <b>'+task[3]+' %</b>.';
-    const sameSample=i>0 && (!bending || (task[5]??task[2])===(exp.cases[i-1][5]??exp.cases[i-1][2])) && task.slice(0,3).every((v,k)=>v===exp.cases[i-1][k]);
+    const sectionSize=t=>t[5]??(twisting?0:t[2]);
+    const sameSample=i>0 && sectionSize(task)===sectionSize(exp.cases[i-1]) && task.slice(0,3).every((v,k)=>v===exp.cases[i-1][k]);
     box.innerHTML=`
       <div class="qb-row"><h3>Mesura ${i+1} de ${exp.cases.length}</h3><span>${config(task)}</span></div>
       <div class="qb-procedure">
@@ -456,8 +525,10 @@
     }
     $('qb-setup').onclick=()=>{
       if(!sameSample || $('material').value!==task[0] || +$('length').value!==task[1] ||
-        +$(tensile?'diameter':'size').value!==task[2] || (bending && +$('width').value!==(task[5]??task[2]))) setup(task);
+        +$(tensile?'diameter':'size').value!==task[2] || (bending && +$('width').value!==sectionSize(task)) ||
+        (twisting && +$('bore').value!==sectionSize(task))) setup(task);
       if(exp.view3d) lab.prepareView(exp.view3d);
+      if(exp.diagram) trialMode(exp.diagram);
       if(exp.compare) {
         trialMode(lab?exp.compare:'stress');
         if(i) $('bothTrials').click();
@@ -465,7 +536,7 @@
       if(cycleAction) {
         const matches=lab?lab.matches:matchesTensileStep;
         if(matches(target,phase)) {
-          $('qb-feedback').textContent='Ja pots registrar la lectura.';
+          $('qb-feedback').textContent=twisting && task[6]!==undefined?'Situa la lectura al '+task[6]+' % del radi.':'Ja pots registrar la lectura.';
           return;
         }
         // Després de reobrir un quadern, refés el punt de sortida del pas.
@@ -475,10 +546,11 @@
           [...$('points').children].find(b=>b.textContent===target).click();
           if(reload) $('unload').click();
         }
-        $('qb-feedback').textContent=reload?'Quan la força arribi a zero, prem «Recarrega».':'Ets al '+cycleOrigin+'. Prem «Descarrega».';
+        $('qb-feedback').textContent=reload?'Quan '+(twisting?'el parell':'la força')+' arribi a zero, prem «Recarrega».':'Ets al '+cycleOrigin+'. Prem «Descarrega».';
         return;
       }
-      $('qb-feedback').textContent=forceTarget?'Biga preparada. Introdueix '+target.force+' N a «Força central F».':
+      $('qb-feedback').textContent=shaftTarget?'Eix preparat. Introdueix '+shaftInput+' i prem Retorn.':
+        forceTarget?'Biga preparada. Introdueix '+target.force+' N a «Força central F».':
         strainTarget?'Proveta preparada. Ajusta la deformació al '+percent(target)+' %.':
         progressTarget?'Proveta preparada. Ajusta el progrés al '+target+' %.':
         tensile || lab?'Proveta preparada. Selecciona el punt '+task[3]+' i registra la lectura.':'Proveta preparada. Ajusta la intensitat al '+task[3]+' % i registra la lectura.';
@@ -498,6 +570,9 @@
         else if(length && +$('length').value!==length) feedback.textContent='Revisa '+(bending?'la llum':'la longitud')+'. Per a aquesta lectura ha de ser de '+length+' mm.';
         else if(size && +$(tensile?'diameter':'size').value!==size) feedback.textContent='Revisa '+(bending?'l’alçada':'el diàmetre')+'. Ha de ser de '+size+' mm.';
         else if(bending && +$('width').value!==(task[5]??size)) feedback.textContent='Revisa l’amplada. Ha de ser de '+(task[5]??size)+' mm.';
+        else if(twisting && +$('bore').value!==sectionSize(task)) feedback.textContent='El diàmetre interior ha de ser de '+sectionSize(task)+' mm.';
+        else if(shaftTarget && !lab.matches(target)) feedback.textContent='Introdueix '+shaftInput+' i prem Retorn.';
+        else if(twisting && task[6]!==undefined && +$('tsRadius').value!==task[6]) feedback.textContent='Al tall transversal situa la lectura al '+task[6]+' % del radi.';
         else if(forceTarget && !lab.matches(target)) feedback.textContent='Introdueix '+target.force+' a «Força central F» i prem Retorn.';
         else if(bending && task[6]!==undefined && +$('fxPosition').value!==task[6]) feedback.textContent='Al diagrama de moments, situa la secció al '+task[6]+' % de la llum.';
         else if(cycleAction) feedback.textContent='Cal completar la '+(phase==='unloaded'?'descàrrega des del ':'recàrrega fins al ')+cycleOrigin+'. Prem el botó del pas 1 i després «'+cycleAction+'».';
@@ -507,7 +582,7 @@
         return;
       }
       if(exp.compare && i && (!comparator.visible() || $('mode').value!==exp.compare)) {
-        const mode=exp.compare==='force'?(bending?'F – δ':'F – ΔL'):'σ – ε';
+        const mode=twisting?(exp.compare==='force'?'T – θ':'τ – γ'):exp.compare==='force'?(bending?'F – δ':'F – ΔL'):'σ – ε';
         $('qb-feedback').textContent='Prem «Compara» i tria '+mode+' per observar les dues corbes abans de registrar aquesta mesura.';
         return;
       }

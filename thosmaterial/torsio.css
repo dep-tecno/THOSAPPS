@@ -1,0 +1,33 @@
+.torsion-lab #tsShape {margin:8px 0}
+#tsShape small {color:#ffd69a}
+.torsion-lab #cpGeometry {margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #34576a}
+.torsion-lab #tsWarn {color:#ffd18a;font-size:12px}
+.torsion-lab .cp-field input {width:86px}
+.torsion-lab .cp-layers button {white-space:nowrap;flex:1 0 auto}
+.torsion-lab .metric strong {font-size:clamp(15px,1.35vw,22px);overflow-wrap:anywhere}
+.torsion-lab #cpComparison h2,.torsion-lab #tsSection h2 {margin:0;font-size:16px}
+#tsSection {container-type:inline-size}
+.ts-inspector {display:grid;grid-template-columns:1fr 1.65fr 1.4fr;gap:18px;align-items:center;margin-top:12px;font-size:13px;font-variant-numeric:tabular-nums}
+.ts-inspector svg {width:100%;display:block;max-height:200px}
+.ts-inspector :is(p,label) {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;margin:6px 0;padding:5px 0;color:#c5dfea}
+.ts-inspector p {border-bottom:1px solid #36596b}
+.ts-inspector strong {color:#72dfef}
+#tsX,#tsRegion,#tsZoom {color:#ffd484}
+.torsion-lab #tsRadius {accent-color:#ffd484}
+#tsMath {margin-top:12px}
+#tsMath summary {color:#80deea;font-weight:600;cursor:pointer}
+.torsion-lab #tsWork {color:#f3f9fc}
+@container(max-width:690px) {
+  .ts-inspector {grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:10px}
+  .ts-inspector>div:last-child {grid-column:1/-1}
+}
+@media(max-width:750px){
+  .torsion-lab #cpDimensions {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px}
+  .torsion-lab #cpDimensions .cp-field {display:grid}
+  .torsion-lab #cpDimensions input:not([type=range]) {width:100%;min-width:0}
+  .torsion-lab .cp-heading button {padding:5px 7px}
+}
+@media(max-width:400px){
+  .torsion-lab #cpDimensions .cp-field span {padding-inline:3px}
+  .torsion-lab .metric strong {font-size:14px}
+}
