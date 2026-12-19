@@ -45,12 +45,69 @@ function measurePWM(cpu,{port,bit}){
   };
 }
 
+// Both modules have a normally open switch between SW and GND.
+function attachHandControl(cpu,adc,ports,{type,pins}){
+  const sw=ports[pins.sw];
+  let pressed=false;
+  const pull=()=>sw?.port.pinState(sw.bit)===PinState.InputPullUp;
+  const switchLevel=()=>sw.port.setPin(sw.bit,!pressed&&pull());
+  if(sw){
+    sw.port.addListener(switchLevel);
+    switchLevel();
+  }
+  const state={};
+  if(type==='ky023')Object.assign(state,{x:512,y:512});
+  else Object.assign(state,{steps:0,clk:true,dt:true});
+  function drive(key){
+    const pin=ports[pins[key]];
+    if(!pin)return;
+    const value=state[key];
+    if(key==='x'||key==='y'){
+      adc.channelValues[pin.number-14]=value*5/1024;
+      pin.port.setPin(pin.bit,value>=512);
+    }else pin.port.setPin(pin.bit,value);
+  }
+  // One quadrature cycle per click. Schedule edges on the AVR clock so that
+  // polling sketches and interrupt handlers see the same order, even after pause.
+  const queue=[];
+  let phase=0;
+  function edge(){
+    const direction=queue[0];
+    const key=(phase%2===0)===(direction>0)?'clk':'dt';
+    state[key]=!state[key];
+    drive(key);
+    if(++phase===4){
+      state.steps+=queue.shift();
+      phase=0;
+    }
+    if(queue.length)cpu.addClockEvent(edge,8*16000);
+  }
+  if(type==='ky023'){drive('x');drive('y')}
+  else{drive('clk');drive('dt')}
+  return {
+    change(value){
+      if(typeof value==='boolean'){
+        pressed=value;
+        if(sw)switchLevel();
+      }else if(type==='ky023'){
+        state.x=value.x;
+        state.y=value.y;
+        drive('x');drive('y');
+      }else if(value===1||value===-1){
+        if(queue.push(value)===1)cpu.addClockEvent(edge,8*16000);
+      }
+    },
+    read:()=>({...state,pressed,needsPull:!!sw&&!pull()})
+  };
+}
+
 function attachDevice(cpu,adc,ports,device){
   const {type,pins}=device;
   // Plain output devices use the sampled GPIO mask and PWM in the renderer.
   if(['ky008','ky009','ky011','ky012','ky016','ky019','ky034'].includes(type))return {};
   const digital=ports[pins.digital],channel=pins.analog-14;
   const drive=value=>digital.port.setPin(digital.bit,value);
+  if(type==='ky023'||type==='ky040')return attachHandControl(cpu,adc,ports,device);
   if(type==='servo'){
     const {servo,sample}=attachServo(cpu,ports[pins.signal]);
     return {read(){sample();return servo}};
@@ -123,7 +180,7 @@ function attachDevice(cpu,adc,ports,device){
 export function attachFree(cpu,adc,ports,{devices,lights}){
   const parts=devices.map(d=>attachDevice(cpu,adc,ports,d));
   // These lines are driven by sensors. DHT11 and 1-Wire DATA are bidirectional.
-  const inputs=devices.map(({pins})=>[pins.analog,pins.digital,pins.echo]
+  const inputs=devices.map(({pins})=>[pins.analog,pins.digital,pins.echo,pins.x,pins.y,pins.sw,pins.clk,pins.dt]
     .filter(n=>n!=null).map(n=>ports[n]));
   const pwm=lights.filter(n=>[3,5,6,9,10,11].includes(n)).map(n=>[n,measurePWM(cpu,ports[n])]);
   return {

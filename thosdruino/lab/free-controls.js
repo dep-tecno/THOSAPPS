@@ -11,7 +11,7 @@ const names={
   ky032:'Obstacles','line-ir':'Lector de línia'
 };
 const pinName=n=>n<14?'D'+n:'A'+(n-14);
-const roles={R:'R ',G:'G ',B:'B ',trig:'TRIG ',echo:'ECHO ',analog:'AO ',digital:'DO '};
+const roles={x:'VRx ',y:'VRy ',sw:'SW ',clk:'CLK ',dt:'DT ',R:'R ',G:'G ',B:'B ',trig:'TRIG ',echo:'ECHO ',analog:'AO ',digital:'DO '};
 function element(parent,tag,text){
   const node=document.createElement(tag);
   if(text)node.textContent=text;
@@ -22,10 +22,74 @@ function setText(node,text){
   if(node.textContent!==text)node.textContent=text;
 }
 
+// The same spring-centred stick can be dragged on the PCB or in the panel.
+function joystick(control,row,on,label){
+  const pad=element(row,'div');
+  pad.className='stick-pad';
+  pad.tabIndex=0;
+  pad.setAttribute('role','group');
+  pad.setAttribute('aria-label',label+' · Mou amb les fletxes');
+  const knob=element(pad,'span');
+  const keys=new Set();
+  let pointer=null;
+  const raw=v=>Math.max(0,Math.min(1023,Math.round((1+v)*511.5)));
+  const move=(x,y)=>control.send({x:raw(x),y:raw(y)});
+  function at(e){
+    const target=pointer.target;
+    if(target===pad){
+      const r=pad.getBoundingClientRect();
+      move((e.clientX-r.left-r.width/2)/(r.width/2-9),(r.top+r.height/2-e.clientY)/(r.height/2-9));
+    }else{
+      const matrix=target.getScreenCTM();
+      if(!matrix)return;
+      const pos=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
+      move((pos.x-35)/12,(34-pos.y)/12);
+    }
+  }
+  function start(e){
+    if(e.button!==0||pointer||keys.size)return;
+    const target=e.target.closest('[data-stick-area],.stick-pad');
+    if(!target||target!==pad&&!control.part()?.contains(target))return;
+    e.preventDefault();
+    e.stopPropagation();
+    pointer={target,id:e.pointerId};
+    target.setPointerCapture(e.pointerId);
+    if(target===pad)pad.focus({preventScroll:true});
+    at(e);
+  }
+  function reset(){
+    if(!pointer&&!keys.size)return;
+    pointer=null;
+    keys.clear();
+    move(0,0);
+  }
+  on(pad,'pointerdown',start);
+  on(document.getElementById('components'),'pointerdown',start);
+  on(window,'pointermove',e=>{if(pointer?.id===e.pointerId)at(e)});
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])
+    on(window,event,e=>{if(pointer?.id===e.pointerId)reset()});
+  for(const event of ['keydown','keyup'])on(pad,event,e=>{
+    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+    e.preventDefault();
+    e.stopPropagation();
+    if(pointer||e.repeat)return;
+    if(event==='keydown')keys.add(e.key);
+    else keys.delete(e.key);
+    move(keys.has('ArrowRight')-keys.has('ArrowLeft'),keys.has('ArrowUp')-keys.has('ArrowDown'));
+  });
+  on(pad,'blur',()=>{if(keys.size)reset()});
+  on(window,'blur',e=>{if(e.target===window)reset()});
+  on(document,'visibilitychange',()=>{if(document.hidden)reset()});
+  return ({x,y})=>{
+    const dx=(x-512)/512,dy=(512-y)/512;
+    knob.style.transform='translate('+dx*29+'px,'+dy*29+'px)';
+    control.part()?.querySelector('[data-stick]')?.setAttribute('transform','translate('+dx*7+' '+dy*7+')');
+  };
+}
+
 // One control per connected component, even if several have the same type.
 export function freeControls({devices,issues,paths,relayMask,switchedPaths},worker){
   let contacts=0;
-  const alternatives=relayMask?switchedPaths(relayMask):[];
   const panel=document.getElementById('free-controls');
   const controller=new AbortController();
   const on=(el,event,handler)=>el.addEventListener(event,handler,{signal:controller.signal,capture:true});
@@ -33,18 +97,14 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
   const controls=[];
   const numbers=new Set([...devices.flatMap(d=>Object.values(d.pins)),...paths.map(p=>Math.log2(p.bit))]);
   if(numbers.has(0)||numbers.has(1))issues.push('D0 i D1 també s’utilitzen per al port sèrie. Evita combinar-los amb Serial.');
-  for(const c of state.components){
-    if(/^(traffic-light|led(-red|-green|-blue)?)$/.test(c.type)&&![...paths,...alternatives].some(p=>p.component===c))
-      issues.push(COMPS[c.type].label+' · Revisa la polaritat, el retorn a GND i el pin de sortida.'+
-        (c.type==='traffic-light'?'':' Cal una resistència en sèrie.'));
-  }
   for(const text of issues)element(panel,'p',text);
   const bulbs=paths.map(p=>p.channel==='A'?p.label:p.channel+' '+p.label);
   if(bulbs.length&&!relayMask)element(panel,'small','LED · '+bulbs.join(' · '));
   devices.forEach((device,index)=>{
     const {id,type,pins}=device;
     const spec=sensors[type];
-    const label=(spec?COMPS[type].label:names[type])+(device.channel?' · '+device.channel:'');
+    const hand=type==='ky023'||type==='ky040';
+    const label=(spec||hand?COMPS[type].label:names[type])+(device.channel?' · '+device.channel:'');
     const part=()=>document.getElementById('comp-'+id);
     const send=value=>worker.postMessage({control:{index,value}});
     const row=element(panel,'div');
@@ -55,7 +115,7 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
     const tags=type==='ky027'?{digital:'S ',lamp:'L '}:type!=='motor'?roles:device.channel==='A'?
       {enable:'ENA ',a:'IN1 ',b:'IN2 '}:{enable:'ENB ',a:'IN3 ',b:'IN4 '};
     const lines=Object.entries(pins).map(([key,n])=>
-      (Object.keys(pins).length>1||['R','G','B'].includes(key)?tags[key]||'':'')+pinName(n));
+      (hand||Object.keys(pins).length>1||['R','G','B'].includes(key)?tags[key]||'':'')+pinName(n));
     element(head,'small',lines.join(' · '));
     const status=element(head,'output');
     const control={id,type,part,send,status};
@@ -101,7 +161,50 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
       };
       return input;
     }
-    if(['ky008','ky009','ky011','ky012','ky016','ky019','ky027','ky034'].includes(type)){
+    function bindSwitch(btn){
+      on(btn,'pointerdown',e=>press(e,control));
+      on(btn,'keydown',e=>{
+        if(![' ','Enter'].includes(e.key))return;
+        e.preventDefault();
+        if(!e.repeat){active.set(btn,control);send(true)}
+      });
+      on(btn,'keyup',()=>release(btn));
+      on(btn,'blur',()=>release(btn));
+    }
+    if(hand){
+      const stick=type==='ky023';
+      const area=element(row,'div');
+      area.className='hand-control';
+      const axes=pins.x!=null||pins.y!=null;
+      const drawStick=axes&&joystick(control,area,on,label+' '+lines.join(' '));
+      if(axes)element(area,'small','Arrossega o fes servir les fletxes');
+      if(!stick&&(pins.clk!=null||pins.dt!=null)){
+        area.append(button('↶ Esquerra',()=>send(-1)),button('Dreta ↷',()=>send(1)));
+      }
+      const sw=pins.sw!=null?button('Prem SW'):null;
+      if(sw){
+        area.append(sw);
+        bindSwitch(sw);
+      }
+      control.draw=value=>{
+        const values=[];
+        if(axes){
+          drawStick(value);
+          if(pins.x!=null)values.push('X '+value.x);
+          if(pins.y!=null)values.push('Y '+value.y);
+        }
+        if(!stick&&(pins.clk!=null||pins.dt!=null)){
+          part()?.querySelector('[data-encoder]')?.setAttribute('transform','rotate('+(value.steps*18)+' 29 20)');
+          values.push('Passos '+value.steps);
+        }
+        if(sw){
+          sw.setAttribute('aria-pressed',String(value.pressed));
+          part()?.classList.toggle('pushed',value.pressed);
+          values.push(value.needsPull?'SW necessita INPUT_PULLUP':value.pressed?'SW LOW':'SW HIGH');
+        }
+        setText(status,values.join(' · '));
+      };
+    }else if(['ky008','ky009','ky011','ky012','ky016','ky019','ky027','ky034'].includes(type)){
       const trigger=type==='ky027'?button('Inclina',()=>send(!tilted)):null;
       let tilted=false,poweredSince=null;
       const colours=['#ff3030','#ff8414','#ffe72a','#33ed52','#16d9ff','#4545ff','#e632fc'];
@@ -231,16 +334,8 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
       const reset={ky020:'Posa dret',ky032:'Retira l’obstacle','line-ir':'Fons blanc','flame-ir':'Retira la flama'};
       let selected=false;
       const btn=button(captions[type]);
-      if(type==='button'){
-        on(btn,'pointerdown',e=>press(e,control));
-        on(btn,'keydown',e=>{
-          if(![' ','Enter'].includes(e.key))return;
-          e.preventDefault();
-          if(!e.repeat){active.set(btn,control);send(true)}
-        });
-        on(btn,'keyup',()=>release(btn));
-        on(btn,'blur',()=>release(btn));
-      }else btn.onclick=()=>{selected=reset[type]?!selected:true;send(selected)};
+      if(type==='button')bindSwitch(btn);
+      else btn.onclick=()=>{selected=reset[type]?!selected:true;send(selected)};
       control.draw=({active,level,needsPull})=>{
         setText(status,needsPull?'Cal INPUT_PULLUP':level?'HIGH':'LOW');
         btn.setAttribute('aria-pressed',String(active));
@@ -308,6 +403,7 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
       controller.abort();
       for(const c of controls){
         c.part()?.classList.remove('pushed','sounding');
+        c.part()?.querySelector('[data-stick],[data-encoder]')?.removeAttribute('transform');
         c.part()?.querySelector('[data-mic]')?.setAttribute('fill','#512431');
         c.part()?.querySelector('[data-emitter]')?.removeAttribute('style');
         c.part()?.querySelector('[data-beam]')?.setAttribute('opacity',0);

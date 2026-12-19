@@ -46,6 +46,20 @@ Els noms impresos al costat dels terminals ajuden a identificar el cablejat. Per
 
 **Codi** obre o tanca el panell integrat sense sortir del llenç. Mentre escriviu, podeu continuar col·locant peces i connectant cables. També podeu enganxar text. Quan el circuit i el codi apareixen de costat, arrossegueu el separador o enfoqueu-lo i premeu les fletxes esquerra i dreta. El navegador recorda l’amplada. Feu doble clic al separador per recuperar l’amplada inicial. Els panells que es pleguen automàticament tornen a obrir-se quan hi ha prou espai. La icona de document nou demana confirmació per buidar el codi i conserva el muntatge. El disquet descarrega `circuit.json` amb les plaques, els components, els cables, els textos i el codi, fins i tot si és incomplet. La carpeta permet recuperar el conjunt. Els fitxers antics sense codi continuen sent vàlids. El muntatge lliure no avalua cap pràctica.
 
+### Verifica el circuit amb la lupa
+
+Al muntatge lliure, premeu **🔍 Verifica el circuit** al costat de **Codi**. Si la barra no hi cap sencera, desplaceu-la horitzontalment. Podeu revisar el cablejat abans de programar i sense connectar cap placa per USB.
+
+- **Error** en vermell. Corregiu els curtcircuits, les tensions incompatibles, les polaritats invertides o els senyals en conflicte. Si hi ha un curtcircuit d’alimentació, corregiu-lo primer i torneu a passar la lupa. La unió de dos carrils pot alterar la resta de lectures.
+- **Avís** en taronja. Reviseu les connexions que falten, els pins triats i les resistències en sèrie. El semàfor virtual ja incorpora la limitació de corrent. Els canals de color que no utilitzeu poden quedar lliures.
+- **Verificació superada** en verd. El model no ha detectat incidències. Comproveu el programa amb **Simula** i reviseu el muntatge físic a part.
+
+**Mostra l’error** o **Mostra l’avís** tanca el resultat, centra el llenç i ressalta les peces o els cables afectats. Premeu **Esc** per treure el ressaltat o torneu a prémer la lupa per revisar la llista. Els canvis del circuit invaliden el resultat anterior.
+
+La verificació detallada comparteix amb el simulador de l’Uno R3 les connexions internes de la protoboard i del polsador, els camins dels LED i les regles dels components simulats. També comprova si prémer un polsador uniria dues alimentacions incompatibles. Les altres plaques mantenen la verificació bàsica. La lupa no analitza el codi, no calcula intensitats ni garanteix la correcció dels valors de les resistències.
+
+Des de la carpeta THOSAPPS, `node thosdruino/tests/verify.cjs` prova els diagnòstics i la localització. `node thosdruino/tests/catalog.cjs` revisa també els 285 muntatges del quadern.
+
 ### Tria dels pins al muntatge lliure
 
 A **Codi**, el pin el determina el cable que va fins a l’Uno R3, també si passa per una protoboard. Quan premeu **Simula**, sota l’editor apareixen els controls de les peces connectades amb el nom dels pins detectats. Podeu desplaçar aquesta zona si hi ha molts sensors. Per canviar un pin, moveu el cable i actualitzeu el número al programa. Els muntatges desats es recuperen amb les connexions originals. El quadern conserva les assignacions de cada pràctica.
@@ -133,6 +147,63 @@ void loop() {                   // Repetim la mesura
 ```
 
 Canvieu la temperatura a −12 °C, premeu **Simula avaria** i després **Reconnecta**. Al monitor sèrie hauríeu de veure `-12.00`, després `Error` i finalment `-12.00` de nou.
+
+### Controls interactius en mode lliure · Fase 4
+
+A **Interacció**, trieu el joystick o l’encoder. Connecteu + a 5 V i − o GND a GND. Seguiu les etiquetes dels terminals de la vostra peça, que poden tenir un ordre diferent. Els dos polsadors **SW** són opcionals. Si els connecteu, feu servir `INPUT_PULLUP`. En repòs llegireu HIGH i mentre mantingueu **Prem SW** llegireu LOW.
+
+#### Joystick KY-023
+
+Connecteu **VRx a A3**, **VRy a A1** i **SW a D7**. Podeu utilitzar només un dels eixos o canviar els pins al circuit i al programa. Amb **Codi → Simula**, arrossegueu la palanca al circuit o al requadre sota l’editor. També podeu enfocar el requadre amb el tabulador i prémer les fletxes. Quan el deixeu anar torna al centre. El [KY-023](https://sensorkit.joy-it.net/en/sensors/ky-023) té un potenciòmetre per eix. En el model virtual, X augmenta cap a la dreta i Y cap amunt. El centre ideal és 512 i pot variar en una peça real.
+
+```cpp
+void setup() {                 // Preparem les connexions
+  Serial.begin(9600);          // Obrim el monitor sèrie
+  pinMode(7, INPUT_PULLUP);    // Activem la resistència interna de SW
+}                              // Fi de la preparació
+
+void loop() {                  // Llegim els dos eixos i el polsador
+  Serial.print(analogRead(A3)); // Posició horitzontal de 0 a 1023
+  Serial.print(",");            // Separem els valors
+  Serial.print(analogRead(A1)); // Posició vertical de 0 a 1023
+  Serial.print(",");            // Separem els valors
+  Serial.println(digitalRead(7)); // 0 si premem la palanca
+  delay(50);                    // Esperem 50 ms
+}                               // Tornem a llegir
+```
+
+#### Encoder KY-040
+
+Connecteu **CLK a D8**, **DT a A2** com a entrada digital i **SW a D4**. En muntatges antics del KY-040 cal afegir el cable del nou terminal **+**. A **Simula**, cada clic a **Dreta** o **Esquerra** mou la roda un pas. El [KY-040](https://sensorkit.joy-it.net/en/sensors/ky-040) indica el sentit segons quin dels dos senyals canvia primer. Al simulador, en girar a la dreta baixa primer CLK, amb 8 ms entre canvis. A l’esquerra baixa primer DT. El model no introdueix rebots.
+
+El panell compta els passos de la roda des de l’inici. El programa següent manté el seu propi comptador i el posa a zero amb SW. Observeu el monitor sèrie i eviteu esperes llargues dins de `loop()`, que podrien fer perdre passos.
+
+```cpp
+int passos = 0;                    // Comptador del programa
+int anterior = HIGH;               // Estat de repòs de CLK
+
+void setup() {                     // Configurem les entrades
+  Serial.begin(9600);              // Obrim el monitor sèrie
+  pinMode(8, INPUT_PULLUP);        // CLK
+  pinMode(A2, INPUT_PULLUP);       // DT
+  pinMode(4, INPUT_PULLUP);        // SW
+  anterior = digitalRead(8);       // Llegim la posició inicial
+}                                  // Fi de la preparació
+
+void loop() {                      // Comprovem la roda contínuament
+  int actual = digitalRead(8);     // Llegim CLK
+  if (anterior == HIGH && actual == LOW) { // Detectem una baixada
+    if (digitalRead(A2) == HIGH) passos++; // Dreta
+    else passos--;                 // Esquerra
+    Serial.println(passos);        // Mostrem el nou recompte
+  }                                // Fi de la detecció
+  anterior = actual;               // Recordem CLK per a la volta següent
+  if (digitalRead(4) == LOW && passos != 0) { // Hem premut SW
+    passos = 0;                    // Tornem a zero
+    Serial.println(passos);        // Ho mostrem al monitor
+  }                                // Fi del reinici
+}                                  // Tornem a comprovar
+```
 
 ### Prova sense components externs
 

@@ -231,6 +231,27 @@ body[data-notebook].circuit-large #lab[open] {visibility:hidden}
 #lab #free-controls p {border-left:3px solid #ffc96a;padding-left:8px;color:#ffda8b;font-size:12px}
 #lab #free-controls button {margin:5px 5px 0 0;padding:5px 9px;font-size:12px;touch-action:none;user-select:none}
 #lab #free-controls button[aria-pressed=true] {background:#79edcc;color:#102537}
+#free-controls .hand-control {margin-top:5px}
+#lab #free-controls .hand-control button {margin:0}
+#free-controls .hand-control small {flex:1;min-width:100px;max-width:155px}
+#free-controls .stick-pad {
+  position:relative;width:76px;height:76px;box-sizing:border-box;touch-action:none;user-select:none;
+  background:linear-gradient(#446980,#446980) center/100% 1px no-repeat,
+    linear-gradient(#446980,#446980) center/1px 100% no-repeat,#0b1c2b;
+  border:1px solid #5885a2;border-radius:10px;cursor:grab
+}
+#free-controls .stick-pad:focus-visible {outline:2px solid #80ebce;outline-offset:2px}
+#free-controls .stick-pad span {
+  position:absolute;left:calc(50% - 8px);top:calc(50% - 8px);width:16px;height:16px;
+  border-radius:50%;background:#80ebce;box-shadow:0 0 6px #57dfbe80;pointer-events:none
+}
+#components.simulating [data-stick-area] {touch-action:none;cursor:grab}
+#free-controls .stick-pad:active,#components.simulating [data-stick-area]:active {cursor:grabbing}
+@media (max-height:740px) {
+  #free-controls > div:is([data-device=ky023],[data-device=ky040]) {padding:4px 8px}
+  #free-controls > div:is([data-device=ky023],[data-device=ky040]) > div {row-gap:1px}
+  #free-controls .hand-control {margin-top:3px}
+}
 #press-controls[hidden] {display:none!important}
 #lab #press-controls button {touch-action:none;user-select:none;background:#15476c;border-color:#4998c9;color:white;font-weight:650}
 #lab #press-controls button[aria-pressed=true] {background:#74efbd;color:#102537}

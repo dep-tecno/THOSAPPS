@@ -97,7 +97,8 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
        const xy=getPinPos(e);
        if(!xy||!Number.isFinite(xy.x+xy.y))fail('pin '+e.pin);
      }
-     if(findPowerConflicts(state.wires,state.boards,mountedConnections(),state.components).length)fail('power');
+     const diagnostics=circuitReport();
+     if(diagnostics.length)fail(diagnostics.map(d=>d.m).join(' '));
      const groups=Array.from({length:10},()=>[]);
      const paths=lamps(uno(),...groups);
      const detected=new Set([...paths,...groups.flat()].map(p=>p.component?.id??p.id??p));

@@ -15,18 +15,11 @@ function network(board,contacts=[]) {
     return value;
   }
   const net=e=>root(electricalTerminal(state.boards,e).key);
-  for(const {from,to} of [...state.wires,...mountedConnections()]) {
+  for(const {from,to} of [...state.wires,...mountedConnections(),...buttonConnections(state.components)]) {
     const a=net(from),b=net(to);
     if(a!==b) nets.set(a,b);
   }
   const pin=(c,pin)=>net({kind:'comp',id:c.id,pin});
-  // The two legs on each side of the tactile switch are internally joined.
-  for(const c of state.components.filter(c=>c.type==='button')){
-    for(const [a,b] of [['1','2'],['3','4']]){
-      const x=pin(c,a),y=pin(c,b);
-      if(x!==y)nets.set(x,y);
-    }
-  }
   for(const {id,contact} of contacts){
     const common=pin({id},'COM'),switched=pin({id},contact);
     if(common!==switched)nets.set(common,switched);
@@ -47,7 +40,7 @@ function network(board,contacts=[]) {
   }
   const external=new Set(state.components.filter(c=>c.type==='supply5'&&single(pin(c,'GND'))==='GND')
     .map(c=>pin(c,'5V')).filter(n=>!terminals.has(n)));
-  return {pin,single,terminals,resistors,through,external};
+  return {net,pin,single,terminals,resistors,through,external};
 }
 
 // Arduino numbers A0…A5 as digital pins 14…19 on the Uno.
@@ -85,7 +78,8 @@ function lampPaths({pin,single,through},allowSupply=false) {
 // Pin numbers come exclusively from the electrical nets, never from the sketch.
 // "sources" drive the Uno. Multiple consumers of one output are allowed.
 function freeDevices({pin,single,terminals,resistors,external,through},components) {
-  const devices=[],issues=[],sources=new Map();
+  const devices=[],diagnostics=[],sources=new Map();
+  const report=(c,reason,l='warn')=>diagnostics.push({l,m:label(c)+' · '+reason,components:[c.id]});
   const rail=(c,p)=>single(pin(c,p));
   const gpio=(c,p)=>unoPin(rail(c,p));
   const adc=(c,p)=>/^A[0-5]$/.test(rail(c,p))?gpio(c,p):null;
@@ -96,9 +90,15 @@ function freeDevices({pin,single,terminals,resistors,external,through},component
   const usedDrivers=new Set();
   for(const c of components){
     const {id,type}=c;
+    const initial=diagnostics.length;
+    let supply;
     function add(pins,outputs=[],extra={}){
       const numbers=Object.values(pins);
-      if(numbers.includes(null)||new Set(numbers).size!==numbers.length)return;
+      if(numbers.includes(null))return;
+      if(new Set(numbers).size!==numbers.length){
+        report(c,'Dos senyals comparteixen pin. Connecta cada senyal a un pin diferent.','err');
+        return;
+      }
       const device={id,type,pins,...extra};
       devices.push(device);
       for(const key of outputs){
@@ -107,7 +107,10 @@ function freeDevices({pin,single,terminals,resistors,external,through},component
         sources.get(number).push(device);
       }
     }
-    const powered=(v='V',g='G')=>rail(c,v)==='5V'&&rail(c,g)==='GND';
+    const powered=(v='V',g='G')=>{
+      supply??=[v,g];
+      return rail(c,v)==='5V'&&rail(c,g)==='GND';
+    };
     const before=devices.length;
     let hint='Revisa els pins, els 5 V i GND.';
     const sensor=sensors[type];
@@ -122,12 +125,34 @@ function freeDevices({pin,single,terminals,resistors,external,through},component
         if(analog){
           const n=adc(c,analog);
           if(n!==null)pins.analog=n;
-          else if(digital&&terminals.has(pin(c,analog)))issues.push(label(c)+' · AO necessita una entrada A0–A5.');
+          else if(digital&&terminals.has(pin(c,analog)))report(c,'AO necessita una entrada A0–A5.');
         }
         if(digital&&gpio(c,digital)!==null)pins.digital=gpio(c,digital);
         if(Object.keys(pins).length)add(pins,Object.keys(pins));
       }
     }else switch(type){
+      case 'ky023': case 'ky040': {
+        const stick=type==='ky023';
+        hint=stick?'Connecta + a 5 V, − a GND i VRx o VRy a A0–A5. SW és opcional.':
+          'Connecta + a 5 V, GND a massa i CLK i DT a entrades diferents. SW és opcional.';
+        if(!powered('+',stick?'-':'G'))break;
+        const pins={};
+        const signals=stick?{x:'X',y:'Y',sw:'B'}:{clk:'C',dt:'D',sw:'S'};
+        for(const [role,id] of Object.entries(signals)){
+          const axis=role==='x'||role==='y';
+          const n=axis?adc(c,id):gpio(c,id);
+          if(n!==null)pins[role]=n;
+          else if(terminals.has(pin(c,id))){
+            const name=axis?'VR'+role:role.toUpperCase();
+            report(c,name+(axis?' necessita una entrada A0–A5.':' necessita una entrada digital.'));
+          }
+        }
+        if(Object.keys(pins).length){
+          hint='Connecta cada senyal a un pin diferent.';
+          add(pins,Object.keys(pins));
+        }
+        break;
+      }
       case 'ky009': case 'ky011': case 'ky016': {
         hint='Connecta − a GND i una resistència en sèrie per cada color que vulguis controlar.';
         if(rail(c,'-')!=='GND')break;
@@ -135,7 +160,7 @@ function freeDevices({pin,single,terminals,resistors,external,through},component
         for(const key of type==='ky011'?'RG':'RGB'){
           const number=lightPin(c,key);
           if(number!==null)pins[key]=number;
-          else if(gpio(c,key)!==null)issues.push(label(c)+' · Falta la resistència del canal '+key+'.');
+          else if(gpio(c,key)!==null)report(c,'Falta la resistència en sèrie del canal '+key+'.');
         }
         if(Object.keys(pins).length)add(pins);
         break;
@@ -237,24 +262,85 @@ function freeDevices({pin,single,terminals,resistors,external,through},component
       }
       case 'resistor': case 'supply5': case 'l298n': case 'l298n2': continue;
       default:
-        if(!/^(traffic-light|led(-red|-green|-blue)?)$/.test(type))issues.push(label(c)+' · Només dibuix.');
+        if(!/^(traffic-light|led(-red|-green|-blue)?)$/.test(type))report(c,'Només dibuix. La simulació no pot comprovar aquesta peça.');
         continue;
     }
-    if(devices.length===before)issues.push(label(c)+' · '+hint);
+    if(devices.length!==before||diagnostics.length!==initial)continue;
+    if(supply){
+      const [v,g]=supply;
+      const positive=rail(c,v),ground=rail(c,g);
+      const name=id=>COMPS[type].pins.find(p=>p.id===id)?.label||id;
+      if(type!=='pot'&&(positive==='GND'||ground==='5V')){
+        report(c,'Polaritat incorrecta. Connecta '+name(v)+' a 5 V i '+name(g)+' a GND.','err');
+        continue;
+      }
+      if(positive!=='5V'||ground!=='GND'){
+        const missing=[];
+        if(positive!=='5V')missing.push(name(v)+' a 5 V');
+        if(ground!=='GND')missing.push(name(g)+' al GND de l’Uno');
+        hint='Falta alimentació. Connecta '+missing.join(' i ')+'.';
+      }
+    }
+    report(c,hint);
   }
   for(const c of components)if(['l298n','l298n2'].includes(c.type)&&!usedDrivers.has(c.id))
-    issues.push(label(c)+' · Cap canal amb motor, alimentació i tres pins de control vàlids.');
+    report(c,'Revisa el motor, l’alimentació i els tres pins de control del canal.');
   const conflicts=new Set();
   for(const [number,items] of sources)if(items.length>1){
-    issues.push((number<14?'D'+number:'A'+(number-14))+' · Hi ha dues fonts de senyal. Separa els cables.');
+    diagnostics.push({l:'err',components:items.map(d=>d.id),
+      m:(number<14?'D'+number:'A'+(number-14))+' · Hi ha dues fonts de senyal. Separa els cables i tria entrades diferents.'});
     for(const device of items)conflicts.add(device);
   }
-  return {devices:devices.filter(d=>!conflicts.has(d)),issues};
+  return {devices:devices.filter(d=>!conflicts.has(d)),diagnostics};
+}
+
+// Explain the missing path using the same nets and series resistors as lampPaths.
+// A relay lamp is valid if it works in either position of its contact.
+function checkLights({single,pin,through,net},paths,diagnostics){
+  const source=n=>unoPin(n)!==null||n==='5V'||n==='3V3';
+  const end=n=>single(n)||single(through(n));
+  const wired=new Set(state.wires.flatMap(w=>[net(w.from),net(w.to)]));
+  for(const c of state.components){
+    const traffic=c.type==='traffic-light';
+    if(!traffic&&!/^led(-red|-green|-blue)?$/.test(c.type))continue;
+    const valid=paths.filter(path=>path.component===c);
+    const report=(m,l='warn')=>diagnostics.push({l,m:COMPS[c.type].label+' · '+m,components:[c.id]});
+    const k=pin(c,traffic?'GND':'K');
+    if(!COMPS[c.type].pins.some(p=>wired.has(pin(c,p.id)))){
+      report('Sense connexions. Connecta la peça a la placa o a la protoboard.');
+      continue;
+    }
+    if(traffic){
+      if(single(k)==='5V')report('El terminal GND està connectat a 5 V. Mou-lo a GND.','err');
+      else if(single(k)!=='GND')report('Connecta el GND comú del semàfor a GND de l’Uno.');
+      else if(!valid.length)report('Connecta almenys un color a una sortida de l’Uno.');
+      else for(const ch of 'RYG'){
+        if(wired.has(pin(c,ch))&&!valid.some(p=>p.channel===ch))
+          report('El canal '+ch+' no arriba a una sortida de l’Uno. Revisa el cable.');
+      }
+      continue;
+    }
+    if(valid.length)continue;
+    const a=pin(c,'A');
+    if(a===k)report('Les dues potes estan unides. Separa A i K en grups de forats diferents.','err');
+    else if(end(a)==='GND'&&source(end(k)))
+      report('LED invertit. Connecta l’ànode A cap a la sortida i el càtode K cap a GND, amb una resistència en sèrie.','err');
+    else if(end(k)!=='GND')report('Falta el retorn a GND. Revisa el cable del càtode K i el carril de la protoboard.');
+    else if(source(single(a))&&single(k)==='GND')
+      report('Falta la resistència en sèrie. Intercala-la entre la sortida i A o entre K i GND.');
+    else report('Revisa el camí des de la sortida fins a l’ànode A. Cal una resistència en sèrie i retorn a GND.');
+  }
 }
 
 export function freeCircuit(board) {
   const wiring=network(board);
-  const {devices,issues}=freeDevices(wiring,state.components);
+  const {devices,diagnostics}=freeDevices(wiring,state.components);
+  for(const [key,terminals] of wiring.terminals){
+    const signals=[...terminals].filter(t=>unoPin(t)!==null);
+    if(signals.length<2)continue;
+    const wires=state.wires.filter(w=>wiring.net(w.from)===key).map(w=>w.id);
+    diagnostics.push({l:'warn',wires,m:signals.join(' i ')+' estan units. Revisa si vols compartir el senyal o separa els cables.'});
+  }
   const relays=devices.filter(d=>d.type==='ky019');
   // Resolve the isolated contacts only when a relay changes state.
   const relayMask=relays.reduce((mask,r)=>mask|(1<<r.pins.signal),0);
@@ -262,7 +348,12 @@ export function freeCircuit(board) {
     id,contact:mask&(1<<pins.signal)?'NO':'NC'
   }))),true);
   const paths=relayMask?switchedPaths(0):lampPaths(wiring,true);
-  return {paths,devices,issues,relayMask,switchedPaths};
+  checkLights(wiring,relayMask?[...paths,...switchedPaths(relayMask)]:paths,diagnostics);
+  const power=findPowerConflicts(state.wires,state.boards,mountedConnections(),state.components);
+  // A short joins power nets. Other checks would then report spurious missing grounds.
+  const problems=power.some(p=>p.power)?power:
+    [...power,...diagnostics.filter(d=>!power.some(p=>p.components?.includes(d.components?.[0])))];
+  return {paths,devices,issues:problems.map(d=>d.m),diagnostics:problems,relayMask,switchedPaths};
 }
 
 // The notebook keeps its prescribed pin assignments and grading rules.
