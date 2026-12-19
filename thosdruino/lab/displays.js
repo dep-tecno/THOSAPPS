@@ -125,8 +125,8 @@ function oledController(){
 }
 
 // A missing or miswired screen must NACK rather than hanging Wire.endTransmission().
-export function attachI2C(cpu,devices){
-  const twi=new AVRTWI(cpu,twiConfig,16000000);
+export function attachI2C(cpu,devices,mega=false){
+  const twi=new AVRTWI(cpu,mega?{...twiConfig,twiInterrupt:78}:twiConfig,16000000);
   const bus=new Map(devices.filter(d=>d.address!=null).map(d=>
     [d.address,d.type==='mpu6050'?motionSensor():oledController()]));
   let target=null,attempt=null;

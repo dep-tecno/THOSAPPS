@@ -9,10 +9,10 @@
 //   const gcc = await createAvrGcc({ read: (p) => fs.promises.readFile(new URL(`../dist/${p}`, import.meta.url)) });
 //   const r = await gcc.buildSketch({ files: { 'blink.ino': 'void setup() {}\nvoid loop() {}\n' } });
 //   r.ok, r.hex, r.size, r.messages, r.log
-import { compileSteps, linkSteps, BOARDS, ARDUINO_CORE } from './flags.js?v=uno-20261216-35';
+import { compileSteps, linkSteps, BOARDS, ARDUINO_CORE } from './flags.js?v=avr-53';
 import { sketchCpp } from './sketch.js';
 
-export { BOARDS, ARDUINO_CORE, compileSteps, linkSteps } from './flags.js?v=uno-20261216-35';
+export { BOARDS, ARDUINO_CORE, compileSteps, linkSteps } from './flags.js?v=avr-53';
 export { sketchCpp, inoFunctions } from './sketch.js';
 
 const TOOLS = ['cc1', 'cc1plus', 'as', 'ld', 'ar', 'objcopy'];
@@ -113,7 +113,7 @@ export async function createAvrGcc({ read, require }) {
     // (the sketch's objects in their names' order, as arduino-cli links them: counter.cpp.o before multi.ino.cpp.o)
     objs.sort();
     const archives = ['/arduino/lib/Wire.a', '/arduino/lib/SPI.a', '/arduino/lib/core.a'];   // (the libraries before the core they call)
-    for (const step of linkSteps(objs, archives)) {
+    for (const step of linkSteps(objs, archives, undefined, undefined, board)) {
       const r = await run(step.tool, step.args, work);
       log += r.log ? `${r.log}\n` : '';
       work = r.work;

@@ -1,5 +1,5 @@
 import {AVRSPI,spiConfig} from './spi.js';
-import {converter} from './converters.js?v=uno-52';
+import {converter} from './converters.js?v=avr-53';
 import {PinState} from './avr8js.js';
 
 const gates={
@@ -11,11 +11,11 @@ const digits=[63,6,91,79,102,109,125,7,127,111];
 // One synchronous update per electrical event, including edges between UI frames.
 // Each pass samples the previous outputs before publishing the new ones, so
 // registers sharing a clock shift the old serial bit into the next stage.
-export function attachLogic(cpu,adc,ports,devices){
+export function attachLogic(cpu,adc,ports,devices,target){
   const chips=devices.filter(d=>d.logic);
   const levels=new Map(),outputs=new Set(),gpio=new Map(),watch=new Set();
   const parts=new Map(),stages=[];
-  const spi=new AVRSPI(cpu,spiConfig,16000000);
+  const spi=new AVRSPI(cpu,target.base===54?{...spiConfig,spiInterrupt:48}:spiConfig,16000000);
   if(!chips.length&&!devices.some(d=>d.logicPot||d.logicButton))return parts;
   const analog=new Map();
   let bus=null;
@@ -23,7 +23,7 @@ export function attachLogic(cpu,adc,ports,devices){
     const change=v=>{
       const volts=(d.reverse?100-v:v)/20;
       analog.set(d.logicPot,volts);
-      if(d.pins.analog!=null)adc.channelValues[d.pins.analog-14]=volts;
+      if(d.pins.analog!=null)adc.channelValues[d.pins.analog-adc.base]=volts;
     };
     change(0);
     parts.set(d,{change});
@@ -135,17 +135,17 @@ export function attachLogic(cpu,adc,ports,devices){
     });
   }
   // AVR8js supplies the transfer timing. Route the 8 clock edges only to
-  // chips electrically connected to the Uno SPI header (D11, D12, D13).
-  const miso=[...gpio].find(([net,p])=>p.number===12&&outputs.has(net))?.[0];
+  // chips electrically connected to the selected board’s SPI pins.
+  const miso=[...gpio].find(([net,p])=>p.number===target.miso&&outputs.has(net))?.[0];
   spi.onTransfer=value=>{
     if(!spi.isMaster||spi.spiMode!==0)return 0;
     let received=0;
     for(let i=0;i<8;i++){
       const index=spi.dataOrder==='msbFirst'?7-i:i;
-      bus={11:!!(value&(1<<index)),13:false};update();
+      bus={[target.mosi]:!!(value&(1<<index)),[target.sck]:false};update();
       if(levels.get(miso))received|=1<<index;
-      bus[13]=true;update();
-      bus[13]=false;update();
+      bus[target.sck]=true;update();
+      bus[target.sck]=false;update();
     }
     bus=null;
     return received;

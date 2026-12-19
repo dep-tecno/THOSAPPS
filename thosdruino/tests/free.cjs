@@ -18,6 +18,10 @@ const assert=require('node:assert/strict');
     await p.evaluate(()=>{
       addBoard('uno');
       window.Worker=class extends Worker{
+        postMessage(data,...rest){
+          if(data?.flash)window.simulated=data.flash.slice();
+          super.postMessage(data,...rest);
+        }
         constructor(url,options){
           super(url,options);
           if(!String(url).includes('simulator.js'))return;
@@ -34,8 +38,8 @@ const assert=require('node:assert/strict');
     await p.click('#programa');
     const run=async (components,source)=>{
       const wiring=await p.evaluate(async parts=>{
-        const {freeCircuit,uno}=await import('./lab/circuit.js');
-        const board=uno();
+        const {freeCircuit,selectedBoard}=await import('./lab/circuit.js');
+        const board=selectedBoard();
         state.wires=[];
         state.components=parts.map(([type,,value],i)=>({id:1+i,type,value,x:60+95*(i%4),y:25+105*Math.floor(i/4)}));
         const pin=(i,pin)=>{
@@ -47,7 +51,7 @@ const assert=require('node:assert/strict');
           let to;
           if(Array.isArray(target))to=pin(...target);
           else{
-            const pad=BOARDS.uno.pins.find(p=>p.id.replace(/^~/,'')===target);
+            const pad=BOARDS[board.type].pins.find(p=>p.id.replace(/^~/,'')===target);
             if(!pad)throw Error('Pin '+target);
             to={kind:'board',id:board.id,pin:pad.id};
           }
@@ -611,6 +615,102 @@ const assert=require('node:assert/strict');
     await output('768\r\n768');
     await stop();
     console.log('SPI ADC and DAC OK');
+    const choose=async type=>p.evaluate(type=>{
+      state.boards=[];state.wires=[];state.components=[];
+      addBoard(type);
+      window.frame=null;
+    },type);
+    for(const type of ['nano','mega']){
+      await choose(type);
+      const mega=type==='mega',pin=mega?53:12,analog=mega?'A15':'A7';
+      const code='#ifndef ARDUINO_AVR_'+(mega?'MEGA2560':'NANO')+'\n#error bad board\n#endif\n'+sketch('digitalWrite('+pin+', HIGH);digitalWrite(LED_BUILTIN,HIGH);Serial.println(analogRead('+analog+'));delay(100);digitalWrite(LED_BUILTIN,LOW);delay(100);','pinMode('+pin+',OUTPUT);pinMode(LED_BUILTIN,OUTPUT);');
+      await run([['led',{A:[1,'1'],K:'GND'}],['resistor',{2:'D'+pin}],['pot',{...power,W:analog}]],code);
+      await p.waitForSelector('[data-lamp].lit');
+      await p.waitForSelector('#boards.d13-high [data-board-led]');
+      await slider('pot',50);
+      await output('512');
+      assert.equal(await p.locator('#hex').getAttribute('download'),'muntatge-'+type+'.hex');
+      console.log(type,await p.locator('#free-controls').innerText());
+      await require('./board-usb.cjs')(p,type);
+    }
+    await choose('nano');
+    assert.equal((await run([['button',{1:'A6',3:'GND'}]])).devices.length,0);
+    await run([['pot',{...power,W:'A6'}]],sketch('Serial.println(analogRead(A6));'));
+    await slider('pot',25);await output('256');await stop();
+    await run([['mcp4921',{1:'5V',2:'D9',3:'D13',4:'D11',5:'GND',6:'5V',7:'GND',8:'A7'}]],
+      '#include <SPI.h>\n'+sketch('digitalWrite(9,LOW);SPI.transfer16(0x3800);digitalWrite(9,HIGH);Serial.println(analogRead(A7));','pinMode(9,OUTPUT);digitalWrite(9,HIGH);SPI.begin();'));
+    await output('512');await stop();
+    await choose('mega');
+    await run([], 'void setup(){ for(int n=0;n<70;n++)pinMode(n,OUTPUT); }\nvoid loop(){for(int b=0;b<7;b++){ for(int n=0;n<70;n++)digitalWrite(n,(n>>b)&1); delay(100); }}');
+    for(let b=0;b<7;b++)await p.waitForFunction(b=>frame.freeFrame.levels.length===70&&frame.freeFrame.levels.every((level,n)=>Number(level)===((n>>b)&1)),b);
+    await stop();
+    console.log('Nano DAC at A7 and all 70 Mega GPIOs OK');
+    const pwmPins=[2,3,4,5,6,7,8,9,10,11,12,13,44,45,46];
+    await run(pwmPins.flatMap((n,i)=>[['led',{A:[2*i+1,'1'],K:'GND'}],['resistor',{2:'D'+n}]]),
+      sketch('Serial.println(millis());',pwmPins.map(n=>'analogWrite('+n+',128);').join('')));
+    await p.waitForFunction(()=>frame.cycles>1600000);
+    const pwm=await p.evaluate(()=>frame.freeFrame.brightness);
+    console.log('Mega PWM',Object.keys(pwm).length,'pins');
+    assert(pwmPins.every(n=>Math.abs(pwm[n]-.5)<.05));await stop();
+    await run([['mpu6050',{...vcc,SDA:'SDA',SCL:'SCL'}]],codeFor('MPU6050 per I²C'));
+    await output('0,0,16384,-3920,0,0,0');await stop();
+    await run([['button',{1:'RX1',3:'GND'}]],'volatile int count=0;\nvoid hit(){count++;}\n'+sketch('Serial.println(count);','pinMode(19,INPUT_PULLUP);attachInterrupt(digitalPinToInterrupt(19),hit,FALLING);'));
+    await output('0');await row('button').locator('button').click();await output('1');await stop();
+    await run([['servo',{V:[1,'5V'],G:'GND',S:'D49'}],['supply5',{GND:'GND'}]],'#include <Servo.h>\nServo s;\n'+sketch('s.write(90);','s.attach(49);'));
+    await p.waitForFunction(()=>Math.abs(frame.freeFrame.values[0].angle-90)<3);await stop();
+    console.log('Mega I2C, external interrupt and servo OK');
+    const megaADC=['mcp3008',{1:[1,'W'],2:'5V',3:'GND',9:'GND',10:'D10',11:'D51',12:'D50',13:'D52',14:'GND',15:'5V',16:'5V'}];
+    const megaDAC=['mcp4921',{1:'5V',2:'D9',3:'D52',4:'D51',5:'GND',6:'5V',7:'GND',8:'A0'}];
+    const megaSPI='#include <SPI.h>\n'+sketch('digitalWrite(10,LOW);SPI.transfer(1);int v=SPI.transfer(128)&3; v=(v<<8)|SPI.transfer(0);digitalWrite(10,HIGH);Serial.println(v);digitalWrite(9,LOW);SPI.transfer16(0x3000|(v<<2));digitalWrite(9,HIGH);Serial.println(analogRead(A0));','pinMode(9,OUTPUT);pinMode(10,OUTPUT);digitalWrite(9,HIGH);digitalWrite(10,HIGH);SPI.begin();SPI.beginTransaction(SPISettings(1000000,MSBFIRST,SPI_MODE0));');
+    await run([megaADC,['pot',power],megaDAC],megaSPI);
+    await output('0\r\n0');
+    await slider('pot',50);
+    await output('512\r\n512');
+    await slider('pot',75);
+    await output('768\r\n768');
+    await stop();
+    console.log('Mega SPI ADC and DAC OK');
+    for(let i=1;i<=3;i++){
+      const radio=[['hc05',{...vcc,TX:'RX'+i,RX:[1,'2']}],['resistor',{1:'TX'+i,2:[2,'1']},'1kΩ'],['resistor',{2:'GND'},'2kΩ']];
+      await run(radio,sketch('if(Serial'+i+'.available()){Serial'+i+'.write(Serial'+i+'.read());}','Serial'+i+'.begin(9600);'));
+      await row('hc05').locator('input').fill('Hola'+i);
+      await row('hc05').getByText('Envia',{exact:true}).click();
+      await p.waitForFunction(i=>document.querySelector('.bt-log').textContent==='Hola'+i,i);
+      await stop();
+    }
+    console.log('Mega USART1/2/3 with HC-05 OK');
+    const checkRange=await p.evaluate(async()=>{
+      const {decodeHex}=await import('./lab/uno.js');
+      const rec=(kind,offset,...bytes)=>{
+        const data=[bytes.length,offset>>8,offset&255,kind,...bytes];
+        data.push((-data.reduce((n,b)=>n+b,0))&255);
+        return ':'+data.map(n=>n.toString(16).padStart(2,'0')).join('')+'\n';
+      };
+      const last=rec(1,0);
+      const image=decodeHex(rec(4,0,0,2)+rec(0,0,88)+rec(2,0,0x30,0)+rec(0,0xdfff,99)+last,'mega');
+      const invalid=[['mega',rec(4,0,0,3)+rec(0,0xe000,0)],['nano',rec(0,0x7800,0)],['uno',rec(0,0x7e00,0)]];
+      return [image.flash[131072],image.flash[253951],image.size,...invalid.map(([type,line])=>{
+        try{decodeHex(line+last,type);return false}catch{return true}
+      })];
+    });
+    assert.deepEqual(checkRange,[88,99,253952,true,true,true]);
+    console.log('Extended HEX and bootloader boundaries OK');
+    const large=Array.from({length:5},(_,i)=>'const byte data'+i+'[28000] PROGMEM __attribute__((used))={'+i+'};').join('\n');
+    const reads=Array.from({length:5},(_,i)=>'v+=pgm_read_byte_far(pgm_get_far_address(data'+i+'));').join('\n');
+    await run([],large+'\n'+sketch('int v=0;'+reads+'Serial.println(v);'));
+    await output('10');
+    assert(await p.evaluate(()=>simulated.slice(131072).some(v=>v!==255)));
+    console.log('Mega image beyond 128 KiB runs');
+    await require('./board-usb.cjs')(p,'mega');
+    await choose('uno');
+    await run([],sketch('Serial.println(1);'));
+    await output('1');
+    await choose('nano');
+    assert(await p.isDisabled('#upload'));
+    assert(await p.isHidden('#hex'));
+    await p.evaluate(()=>addBoard('mega'));
+    assert(await p.isDisabled('#simulate'));
+    console.log('Replacing a board invalidates the image and a second board blocks simulation');
     assert.deepEqual(errors,[]);
   }catch(e){
     console.log(await p.evaluate(()=>[document.getElementById('errors')?.textContent,window.messages?.slice(-100),window.frame?.freeFrame]));

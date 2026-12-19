@@ -1,3 +1,4 @@
+import {pinNumber} from './targets.js?v=avr-53';
 // Resolve the DIP pins against the same ideal nets as the Uno and breadboard.
 // Keep net identifiers, not GPIO masks: a chip can drive another chip directly.
 function timer(c,{pin,single,terminals},components,report,used){
@@ -31,7 +32,7 @@ function timer(c,{pin,single,terminals},components,report,used){
   return {high,low};
 }
 
-export function logicWiring(wiring,components,unoPin,report){
+export function logicWiring(wiring,components,report,target){
   const {pin,single,terminals,through}=wiring;
   const used=new Set(),devices=[],drivers=new Map(),invalid=new Set();
   const parts=components.filter(c=>COMPS[c.type].logic);
@@ -69,18 +70,18 @@ export function logicWiring(wiring,components,unoPin,report){
         if(!pot||[single(pin(pot,'V')),single(pin(pot,'G'))].sort().join()!=='5V,GND')continue;
         if(!used.has(pot)){
           used.add(pot);
-          const input=unoPin(v);
-          devices.push({c:pot,device:{type:'pot',id:pot.id,logicPot:n,pins:input>=14?{analog:input}:{},
-            driven:input>=14?['analog']:[],reverse:single(pin(pot,'V'))==='GND'}});
+          const input=pinNumber(v,target,true);
+          devices.push({c:pot,device:{type:'pot',id:pot.id,logicPot:n,pins:input>=target.base?{analog:input}:{},
+            driven:input>=target.base?['analog']:[],reverse:single(pin(pot,'V'))==='GND'}});
         }
       }
     }
     for(const key of [...inputs,...outputs]){
-      const n=nets[key],label=single(n),num=unoPin(label);
+      const n=nets[key],label=single(n),num=pinNumber(label,target,key==='VOUT')??pinNumber(label,target);
       if(num!=null)pins[key]=num;
       if(outputs.includes(key)){
-        if(key==='VOUT'&&num!=null&&num<14){
-          report(c,'Per llegir VOUT tria A0–A5.');invalid.add(c);
+        if(key==='VOUT'&&num!=null&&num<target.base){
+          report(c,'Per llegir VOUT tria una entrada analògica.');invalid.add(c);
         }
         if(num!=null)driven.push(key);
         if(drivers.has(n)||terminals.has(n)&&num==null){

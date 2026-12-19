@@ -29,7 +29,7 @@ export function converter(d,get,out,analog,adc){
         code=pending&4095;
         volts=pending&0x1000?Math.min(5,5*code*(pending&0x2000?1:2)/4096):0;
         analog.set(nets.VOUT,volts);
-        if(d.pins.VOUT!=null)adc.channelValues[d.pins.VOUT-14]=volts;
+        if(d.pins.VOUT!=null)adc.channelValues[d.pins.VOUT-adc.base]=volts;
       }
     }
     previous=clk;selected=active;

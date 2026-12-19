@@ -140,7 +140,7 @@ body:not([data-notebook]) #lab section:last-child {width:100%;padding:12px;gap:8
 
 body:not([data-notebook]) #lab[open] {height:100%}
 body[data-notebook] #canvas-wrap {position:relative}
-#boards.d13-high [data-uno-led] circle {
+#boards.d13-high [data-uno-led] circle,#boards.d13-high [data-board-led] {
   fill:#ffeb61;stroke:#fff9b8;filter:drop-shadow(0 0 4px #ffb000) drop-shadow(0 0 6px #ffb000)
 }
 #boards.d13-high [data-uno-led] text {fill:#382300}

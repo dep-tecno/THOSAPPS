@@ -1,4 +1,6 @@
-import {unoPorts,attachFree} from './free-simulation.js?v=uno-20261216-52';
+import {targetFor} from './targets.js?v=avr-53';
+import {megaPorts,megaTimers,megaADC,megaSerial} from './mega.js?v=avr-53';
+import {unoPorts,attachFree} from './free-simulation.js?v=avr-53';
 import {attachMotor,attachServo,attachBuzzer} from './outputs.js?v=uno-20261216-45';
 import {soilModel} from './valve.js?v=uno-20261216-35';
 import {gardenValues} from './garden.js?v=uno-20261216-35';
@@ -13,15 +15,18 @@ import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
 
 onmessage=({data})=>{
   // Accept both the original byte array and the guided editor's message.
+  const target=targetFor(data?.type??'uno'),mega=data?.type==='mega';
   const flash=data instanceof Uint8Array?data:data?.flash;
-  if(!(flash instanceof Uint8Array) || flash.byteLength!==32768) {
+  if(!(flash instanceof Uint8Array) || flash.byteLength!==target.flash) {
     postMessage({error:'No s’ha rebut un programa vàlid per a l’Uno. Torna a simular.'});
     return;
   }
   const lines=data.lines;
   let mode=data.mode || 'run';
-  const cpu=new CPU(new Uint16Array(flash.buffer,flash.byteOffset,16384),2048);
-  const adc=new AVRADC(cpu,adcConfig);
+  // AVR8js includes 0x100 bytes of register space, the 2560 uses 0x200.
+  const cpu=new CPU(new Uint16Array(flash.buffer,flash.byteOffset,target.flash/2),target.ram+(mega?256:0));
+  const adc=new AVRADC(cpu,mega?megaADC:adcConfig);
+  adc.base=target.base;
   let garden=[0,0];
   const setGarden=({positions,channels})=>{
     garden=positions;
@@ -34,7 +39,8 @@ onmessage=({data})=>{
     if(highD3)onCycles+=cpu.cycles-edge;
     edge=cpu.cycles;
   }
-  const uart=new AVRUSART(cpu,usart0Config,16000000);
+  const uarts=mega?megaSerial(cpu):[new AVRUSART(cpu,usart0Config,16000000)];
+  const uart=uarts[0];
   const tx=[],rx=[],received=[];
   let incoming;
   let lastBaud=0;
@@ -43,9 +49,18 @@ onmessage=({data})=>{
     if(rx.length && uart.writeByte(rx[0]))incoming=rx.shift();
   }
   uart.onRxComplete=()=>{received.push(incoming);feed()};
-  const low=new AVRIOPort(cpu,portDConfig), high=new AVRIOPort(cpu,portBConfig);
-  const ports=unoPorts(cpu,low,high);
-  const free=data.free?attachFree(cpu,adc,ports,data.free,{uart,rx,feed}):null;
+  const low=mega?null:new AVRIOPort(cpu,portDConfig), high=mega?null:new AVRIOPort(cpu,portBConfig);
+  const ports=mega?megaPorts(cpu):unoPorts(cpu,low,high);
+  // Nano A6/A7 have ADC channels only. They are never mapped to port C bits.
+  if(data.type==='nano')ports.push({number:20},{number:21});
+  const serialPorts=[{uart,rx,feed}];
+  for(const extra of uarts.slice(1)){
+    const queue=[];
+    const send=()=>{if(queue.length&&extra.writeByte(queue[0]))queue.shift()};
+    extra.onRxComplete=send;
+    serialPorts.push({uart:extra,rx:queue,feed:send});
+  }
+  const free=data.free?attachFree(cpu,adc,ports,data.free,serialPorts,target):null;
   const {motor=null,sample:sampleMotor}=data.motor?
     attachMotor(cpu,[3,6,7].map(n=>ports[n]),data.motor):{};
   const {servo=null,sample:servoSample}=data.servo?
@@ -57,7 +72,8 @@ onmessage=({data})=>{
     if(env.flame!=null)high.setPin(0,env.flame);
   }
   if(data.env)setEnvironment(data.env);
-  for(const config of [timer0Config,timer1Config,timer2Config])new AVRTimer(cpu,config);
+  if(mega)megaTimers(cpu);
+  else for(const config of [timer0Config,timer1Config,timer2Config])new AVRTimer(cpu,config);
   if(data.analog)low.addListener(()=>{
     accumulate();
     highD3=low.pinState(3)===PinState.High;
@@ -115,7 +131,7 @@ onmessage=({data})=>{
   function sample(force=false) {
     let mask=0;
     for(const {number,port,bit} of ports) {
-      if(port.pinState(bit)===PinState.High)mask|=1<<number;
+      if(number<20&&port?.pinState(bit)===PinState.High)mask|=1<<number;
     }
     if(audio) {
       hz=audio();

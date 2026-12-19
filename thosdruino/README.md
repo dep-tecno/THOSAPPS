@@ -4,7 +4,7 @@ Obriu [l’entrada](../thosdruino.html) o [l’aplicació directa](index.html) e
 
 ## Estat del projecte
 
-El quadern té **35 targetes actives i 285 activitats**. Les pràctiques noves queden en pausa mentre es revisa el material. La simulació i la càrrega USB es fan amb l’**Arduino Uno R3 (ATmega328P)**. Les altres plaques del catàleg es poden utilitzar per dibuixar.
+El quadern té **35 targetes actives i 285 activitats**. Les pràctiques noves queden en pausa mentre es revisa el material. El quadern manté els muntatges amb **Arduino Uno R3**. El mode lliure permet simular i carregar per USB a **Uno R3, Nano clàssic ATmega328P i Mega 2560**. Les altres plaques del catàleg es poden utilitzar per dibuixar.
 
 | Família | Targetes actives | Parts guiades | Reptes | Total |
 | --- | ---: | ---: | ---: | ---: |
@@ -61,6 +61,20 @@ Els noms impresos al costat dels terminals ajuden a identificar el cablejat. Per
 
 **Codi** obre o tanca el panell integrat sense sortir del llenç. Mentre escriviu, podeu continuar col·locant peces i connectant cables. També podeu enganxar text. Quan el circuit i el codi apareixen de costat, arrossegueu el separador o enfoqueu-lo i premeu les fletxes esquerra i dreta. El navegador recorda l’amplada. Feu doble clic al separador per recuperar l’amplada inicial. Els panells que es pleguen automàticament tornen a obrir-se quan hi ha prou espai. La icona de document nou demana confirmació per buidar el codi i conserva el muntatge. El disquet descarrega `circuit.json` amb les plaques, els components, els cables, els textos i el codi, fins i tot si és incomplet. La carpeta permet recuperar el conjunt. Els fitxers antics sense codi continuen sent vàlids. El muntatge lliure no avalua cap pràctica.
 
+### Placa del muntatge lliure
+
+Col·loqueu **una sola placa de control** al llenç. Obriu **Codi → Simula**. THOSDRUINO llegeix el model del muntatge i compila per a aquella placa. El botó de càrrega indica **Nano** o **Mega** quan correspon. Premeu-lo i seleccioneu el port USB. Si canvieu la placa, el circuit o el programa, torneu a simular. El monitor USB ha d’estar desconnectat durant la càrrega.
+
+| Model de 16 MHz | Pins digitals | Entrades analògiques | SDA / SCL | SPI MOSI / MISO / SCK | Programa / SRAM |
+| --- | --- | --- | --- | --- | --- |
+| Uno R3 · ATmega328P | D0–D13 i A0–A5 | A0–A5 | A4 / A5 | 11 / 12 / 13 | 32.256 / 2.048 bytes |
+| [Nano clàssic](https://docs.arduino.cc/hardware/nano/) · ATmega328P | D0–D13 i A0–A5 | A0–A7 | A4 / A5 | 11 / 12 / 13 | 30.720 / 2.048 bytes |
+| [Mega 2560](https://docs.arduino.cc/hardware/mega-2560/) · ATmega2560 | D0–D53 i A0–A15 | A0–A15 | 20 / 21 | 51 / 50 / 52 | 253.952 / 8.192 bytes |
+
+- Al Nano, A6 i A7 només admeten lectura analògica. El perfil correspon al Nano clàssic amb ATmega328P. Nano Every, Nano 33, Nano ESP32 i ATmega168 queden fora de l’abast.
+- Al Mega, les etiquetes RX0/TX0 corresponen a D0/D1. RX1/TX1, RX2/TX2 i RX3/TX3 corresponen respectivament a D19/D18, D17/D16 i D15/D14. El monitor segueix `Serial`. El terminal HC-05 admet també `Serial1`, `Serial2` i `Serial3` als parells indicats. Les sortides PWM del Mega són D2–D13 i D44–D46.
+- Proveu primer el [LED integrat](#prova-sense-components-externs) amb `LED_BUILTIN`. Les tres plaques utilitzen D13. Quan canvieu de model, reviseu els pins del circuit i les biblioteques encara que el codi font sigui el mateix.
+
 ### Verifica el circuit amb la lupa
 
 Al muntatge lliure, premeu **🔍 Verifica el circuit** al costat de **Codi**. Si la barra no hi cap sencera, desplaceu-la horitzontalment. Podeu revisar el cablejat abans de programar i sense connectar cap placa per USB.
@@ -71,13 +85,13 @@ Al muntatge lliure, premeu **🔍 Verifica el circuit** al costat de **Codi**. S
 
 **Mostra l’error** o **Mostra l’avís** tanca el resultat, centra el llenç i ressalta les peces o els cables afectats. Premeu **Esc** per treure el ressaltat o torneu a prémer la lupa per revisar la llista. Els canvis del circuit invaliden el resultat anterior.
 
-La verificació detallada comparteix amb el simulador de l’Uno R3 les connexions internes de la protoboard i del polsador, els camins dels LED i les regles dels components simulats. També comprova si prémer un polsador uniria dues alimentacions incompatibles. Les altres plaques mantenen la verificació bàsica. La lupa no analitza el codi, no calcula intensitats ni garanteix la correcció dels valors de les resistències.
+La verificació detallada comparteix amb el simulador de les tres plaques les connexions internes de la protoboard i del polsador, els camins dels LED i les regles dels components simulats. També comprova si prémer un polsador uniria dues alimentacions incompatibles. Les altres plaques mantenen la verificació bàsica. La lupa no analitza el codi, no calcula intensitats ni garanteix la correcció dels valors de les resistències.
 
 Des de la carpeta THOSAPPS, `node thosdruino/tests/verify.cjs` prova els diagnòstics i la localització. `node thosdruino/tests/catalog.cjs` revisa també els 285 muntatges del quadern.
 
 ### Tria dels pins al muntatge lliure
 
-A **Codi**, el pin el determina el cable que va fins a l’Uno R3, també si passa per una protoboard. Quan premeu **Simula**, sota l’editor apareixen els controls de les peces connectades amb el nom dels pins detectats. Podeu desplaçar aquesta zona si hi ha molts sensors. Per canviar un pin, moveu el cable i actualitzeu el número al programa. Els muntatges desats es recuperen amb les connexions originals. El quadern conserva les assignacions de cada pràctica.
+A **Codi**, el pin el determina el cable que va fins a la placa, també si passa per una protoboard. Quan premeu **Simula**, sota l’editor apareixen els controls de les peces connectades amb el nom dels pins detectats. Podeu desplaçar aquesta zona si hi ha molts sensors. Per canviar un pin, moveu el cable i actualitzeu el número al programa. Els muntatges desats es recuperen amb les connexions originals. El quadern conserva les assignacions de cada pràctica.
 
 | Component | Connexions i funcionament del model |
 | --- | --- |
@@ -92,7 +106,7 @@ A **Codi**, el pin el determina el cable que va fins a l’Uno R3, també si pas
 | Servo SG90 | Senyal al pin de `attach()`, alimentació de la font externa de 5 V i massa comuna. Cada servo llegeix els seus impulsos. |
 | Motor DC i L298N | A **Actuadors** hi ha les versions d’un canal i de dos. Connecteu el motor a les dues sortides del seu canal. Calen alimentació externa, 5 V de lògica, GND comú i les tres línies de control per canal. El simulador representa el sentit i la potència, sense calcular les revolucions reals. |
 
-Podeu utilitzar D0–D13 i A0–A5 com a pins digitals. Reserveu D0 i D1 si utilitzeu `Serial`. Per regular amb PWM feu servir D3, D5, D6, D9, D10 o D11. Les biblioteques que comparteixen temporitzadors poden interferir entre si. Si dos sensors envien senyals al mateix pin, el panell avisa i desactiva les entrades en conflicte. La resistència i la font externa intervenen en el reconeixement del circuit. El simulador no calcula tensions i corrents arbitraris.
+A l’Uno i al Nano podeu utilitzar D0–D13 i A0–A5 com a pins digitals. Reserveu D0 i D1 si utilitzeu `Serial`. Per regular amb PWM en aquestes dues plaques feu servir D3, D5, D6, D9, D10 o D11. Les biblioteques que comparteixen temporitzadors poden interferir entre si. Si dos sensors envien senyals al mateix pin, el panell avisa i desactiva les entrades en conflicte. La resistència i la font externa intervenen en el reconeixement del circuit. El simulador no calcula tensions i corrents arbitraris.
 
 **Prova amb dos pins diferents.** Connecteu el cursor del potenciòmetre a A2, els extrems a 5 V i GND i el groc del semàfor a D6 amb GND comú. Escriviu aquest programa i moveu el control del potenciòmetre.
 
@@ -404,14 +418,14 @@ En aquests models l’alimentació és de 5 V amb GND comú. La barra `/` marca 
 | [MCP3008](https://ww1.microchip.com/downloads/en/DeviceDoc/21295d.pdf) | A/D de 10 bits. CH0–CH7 en mode individual amb potenciòmetre, alimentació o sortida del D/A. AGND i DGND a GND, VREF i VDD a 5 V. |
 | [MCP4921](https://ww1.microchip.com/downloads/en/DeviceDoc/22248a.pdf) | D/A de 12 bits. VREF i VDD a 5 V, VSS a GND, /LDAC a GND per actualitzar en tancar la trama. Guany ×1 o ×2 amb saturació ideal a 5 V. Connecteu VOUT a A0–A5 per llegir-lo. |
 
-Per a SPI feu servir **mode 0**, D13 com a rellotge, D11 per enviar dades i D12 per rebre-les, amb un /CS independent per xip. També es poden generar els flancs per programari amb GPIO. El perifèric [SPI](lab/spi.js) prové d’AVR8js 0.21.1 i conserva la [llicència MIT](lab/avr8js.LICENSE). Les proves de [mode lliure](tests/free.cjs) compilen amb l’AVR-GCC local, simulen el programa i comproven els resultats.
+A l’Uno i al Nano, per a SPI feu servir **mode 0**, D13 com a rellotge, D11 per enviar dades i D12 per rebre-les, amb un /CS independent per xip. També es poden generar els flancs per programari amb GPIO. El perifèric [SPI](lab/spi.js) prové d’AVR8js 0.21.1 i conserva la [llicència MIT](lab/avr8js.LICENSE). Les proves de [mode lliure](tests/free.cjs) compilen amb l’AVR-GCC local, simulen el programa i comproven els resultats.
 
 **Límits.** Lògica ideal, sense corrents, toleràncies, temps de propagació ni model analògic general. El NE555 comença amb la durada periòdica ideal. Les lectures dels convertidors no modelitzen soroll ni impedàncies. La simulació de SPI per maquinari aplica els vuit flancs en bloc i respecta el temps global de transferència del byte. Els exemples són per provar en local abans de la validació amb el material de l’aula.
 
 
 ### Prova sense components externs
 
-Afegiu només un Arduino Uno R3 al muntatge lliure i obriu **Codi**. El LED groc **L** de la placa virtual i l’indicador de la barra inferior segueixen la sortida D13. Aquest exemple fa dues pampallugues ràpides i una pausa llarga.
+Afegiu un Uno R3, un Nano clàssic o un Mega 2560 al muntatge lliure i obriu **Codi**. El LED groc **L** de la placa virtual i l’indicador de la barra inferior segueixen la sortida D13. Aquest exemple fa dues pampallugues ràpides i una pausa llarga.
 
 ```cpp
 #define led 13            // També podeu escriure LED_BUILTIN en lloc de 13
@@ -499,7 +513,7 @@ El Worker de compilació rep el text de l’únic .ino i compila al navegador. E
 
 El controlador de compilació incorpora una opció de depuració per al quadern. El Worker extreu les adreces de les línies del fitxer ELF amb DWARF 2, abans de descartar-lo. AVR8js relaciona el comptador de programa amb les línies de l’alumne. Amb l’optimització del compilador, diverses línies poden compartir adreça o no generar instruccions. Les biblioteques no es recorren pas a pas. El temps que mostra el seguiment correspon als cicles virtuals.
 
-Web Serial usa STK500v1 a 115200 baud, comprova la signatura ATmega328P, escriu pàgines de 128 bytes, rellegeix i compara abans de sortir del bootloader. La signatura identifica el xip. Cal seleccionar la placa correcta.
+Web Serial obre el selector només quan l’usuari prem el botó. Es carrega la mateixa imatge que s’ha simulat. Segons la [configuració oficial](https://github.com/arduino/ArduinoCore-avr/blob/1.8.8/boards.txt), l’Uno i el Nano utilitzen STK500v1 a 115200 bauds i pàgines de 128 bytes. Si falla la sincronització inicial del Nano, l’aplicació torna a obrir el mateix port a 57600 bauds per al carregador antic. No reintenta cap escriptura. El Mega utilitza [STK500v2](https://github.com/arduino/ArduinoCore-avr/blob/1.8.8/bootloaders/stk500v2/stk500boot.c) a 115200 bauds, pàgines de 256 bytes i adreces ampliades. Tots tres perfils comproven la signatura del microcontrolador abans d’escriure, rellegeixen les pàgines i només confirmen la càrrega després de verificar-les i sortir del carregador. L’Uno i el Nano comparteixen signatura. Assegureu-vos que la placa física coincideix amb el model del llenç.
 
 ### Proves reproduïbles
 
@@ -528,6 +542,14 @@ A [tests](tests/) també hi ha proves específiques de les targetes. En el cas d
 - El repositori no distribueix els binaris de la cadena de compilació. El [Worker independent](lab/compiler.js) i el [controlador](lab/gcc/src/index.js) es distribueixen en codi font amb la llicència AGPL indicada. Les llicències específiques d’aquests fitxers i de les dependències prevalen sobre l’avís general del repositori.
 
 Referències de disseny consultades · [Arduino Web](https://github.com/Shubin123/arduino-web), [Arduino Web Uploader](https://github.com/dbuezas/arduino-web-uploader), [Web Serial](https://developer.chrome.com/docs/capabilities/serial/).
+
+### Suplement per a l’ATmega2560
+
+[mega.bin](lab/gcc/mega.bin) és un JSON comprimit amb gzip que es llegeix localment només per al Mega. Afegeix la variant [mega](https://github.com/arduino/ArduinoCore-avr/blob/1.8.8/variants/mega/pins_arduino.h), els fitxers d’arrencada, les biblioteques i l’script de l’enllaçador d’AVR6. El controlador de compilació modificat selecciona l’arquitectura, les macros i la memòria de dades a 0x800200 per a l’ATmega2560. L’Uno i el Nano conserven AVR5.
+
+Per reproduir-lo, executeu `node thosdruino/tests/build-mega.mjs silinx.tgz tools.tar.bz2 core.tar.bz2` amb els fitxers originals de [Silinx 0.1.0](https://registry.npmjs.org/@silinx/avr-gcc/-/avr-gcc-0.1.0.tgz), [AVR-GCC 7.3.0 Arduino 7](https://downloads.arduino.cc/tools/avr-gcc-7.3.0-atmel3.6.1-arduino7-x86_64-pc-linux-gnu.tar.bz2) i [ArduinoCore-avr 1.8.8](https://downloads.arduino.cc/cores/staging/avr-1.8.8.tar.bz2). L’[script](tests/build-mega.mjs) comprova les sumes SHA-256, compila el nucli, Wire i SPI amb les eines WebAssembly i enllaça un exemple abans d’escriure el fitxer. Es mantenen les [llicències i les fonts](lab/gcc/dist/LICENSES/SOURCES.md) de la cadena existent, incloses LGPL 2.1 o posterior del nucli, BSD d’avr-libc i GPL amb l’excepció d’execució de GCC per a libgcc.
+
+Les proves de [mode lliure](tests/free.cjs) inclouen els dos models, els límits de la memòria, un programa de més de 128 KiB i la [càrrega a ports simulats](tests/board-usb.cjs). Els perfils reprodueixen els perifèrics utilitzats per l’aplicació. No modelitzen totes les funcions del microcontrolador, les toleràncies elèctriques ni el controlador USB del sistema operatiu. **Queda pendent la prova física amb Nano i Mega.**
 
 ### Biblioteques de les pantalles
 

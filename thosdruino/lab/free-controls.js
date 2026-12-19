@@ -11,7 +11,7 @@ const names={
   'hc-sr04':'Distància · HC-SR04',dht11:'DHT11',ky020:'Inclinació',ky002:'Vibració',
   ky032:'Obstacles','line-ir':'Lector de línia'
 };
-const pinName=n=>n<14?'D'+n:'A'+(n-14);
+import {pinName as pinLabel} from './targets.js?v=avr-53';
 const roles={x:'VRx ',y:'VRy ',sw:'SW ',clk:'CLK ',dt:'DT ',R:'R ',G:'G ',B:'B ',trig:'TRIG ',echo:'ECHO ',analog:'AO ',digital:'DO '};
 function element(parent,tag,text){
   const node=document.createElement(tag);
@@ -89,20 +89,21 @@ function joystick(control,row,on,label){
 }
 
 // One control per connected component, even if several have the same type.
-export function freeControls({devices,issues,paths,relayMask,switchedPaths},worker){
-  let contacts=0;
+export function freeControls({devices,issues,paths,relayPins,switchedPaths,target},worker){
+  const pinName=n=>pinLabel(n,target);
+  let contacts='',outputs=[];
   const panel=document.getElementById('free-controls');
   const controller=new AbortController();
   const on=(el,event,handler)=>el.addEventListener(event,handler,{signal:controller.signal,capture:true});
   const active=new Map();
   const controls=[];
   const contrastLevels=new Map();
-  const numbers=new Set([...devices.flatMap(d=>Object.values(d.pins)),...paths.filter(p=>p.bit).map(p=>Math.log2(p.bit))]);
-  if(devices.some(d=>d.type==='hc05'&&d.hardware))issues.push('L’HC-05 i el monitor sèrie comparteixen D0 i D1. Tots dos reben el text de Serial.');
+  const numbers=new Set([...devices.flatMap(d=>Object.values(d.pins)),...paths.map(p=>p.number)]);
+  if(devices.some(d=>d.type==='hc05'&&d.uart===0))issues.push('L’HC-05 i el monitor sèrie comparteixen D0 i D1. Tots dos reben el text de Serial.');
   else if(numbers.has(0)||numbers.has(1))issues.push('D0 i D1 també s’utilitzen per al port sèrie. Evita combinar-los amb Serial.');
   for(const text of issues)element(panel,'p',text);
   const bulbs=paths.map(p=>p.channel==='A'?p.label:p.channel+' '+p.label);
-  if(bulbs.length&&!relayMask)element(panel,'small','LED · '+(bulbs.length>4?bulbs.length+' connexions':bulbs.join(' · ')));
+  if(bulbs.length&&!relayPins.length)element(panel,'small','LED · '+(bulbs.length>4?bulbs.length+' connexions':bulbs.join(' · ')));
   devices.forEach((device,index)=>{
     const {id,type,pins}=device;
     const spec=sensors[type];
@@ -126,6 +127,7 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
       return (named?tags[key]||'':'')+pinName(n);
     });
     if(device.logicButton)lines.push(device.logicButton.key);
+    if(device.uart)lines.push('Serial'+device.uart);
     element(head,'small',lines.join(' · '));
     const status=element(head,'output');
     const control={id,type,part,send,status};
@@ -236,11 +238,11 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
     }else if(type==='hc05'){
       const log=element(row,'pre','');
       log.className='bt-log';
-      log.setAttribute('aria-label','Missatges de l’Uno al terminal Bluetooth virtual');
+      log.setAttribute('aria-label','Missatges de la placa al terminal Bluetooth virtual');
       const group=element(row,'div');
       group.className='bt-send';
       const input=element(group,'input');
-      input.placeholder='Missatge a l’Uno';
+      input.placeholder='Missatge a la placa';
       input.setAttribute('aria-label',input.placeholder);
       input.maxLength=80;
       function transmit(){
@@ -302,8 +304,8 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
       const colours=['#ff3030','#ff8414','#ffe72a','#33ed52','#16d9ff','#4545ff','#e632fc'];
       control.draw=(value,mask,brightness,cycles)=>{
         const svg=part(),light=svg?.querySelector('[data-emitter]');
-        const high=pins.signal!=null&&!!(mask&(1<<pins.signal));
-        const level=n=>n==null?0:brightness[n]??Number(!!(mask&(1<<n)));
+        const high=pins.signal!=null&&outputs[pins.signal];
+        const level=n=>n==null?0:brightness[n]??Number(outputs[n]);
         let colour=null,description='';
         if(type==='ky012'){
           svg?.classList.toggle('sounding',high);
@@ -472,16 +474,17 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
   return {
     connected:devices.length>0,
     issues,
-    draw({values,brightness,blocked},paths,mask,cycles){
-      if(contacts!==(mask&relayMask)){
-        contacts=mask&relayMask;
+    draw({values,brightness,blocked,levels},paths,mask,cycles){
+      outputs=levels;
+      const next=relayPins.map(n=>Number(levels[n])).join('');
+      if(contacts!==next){
+        contacts=next;
         for(const p of paths){
           p.element.classList.remove('lit');
           p.element.style.removeProperty('filter');
         }
-        paths.splice(0,paths.length,...switchedPaths(mask));
+        paths.splice(0,paths.length,...switchedPaths(levels));
       }
-      mask|=1<<20; // Supply rail for lamps on an isolated relay contact.
       let pitch=0;
       controls.forEach((control,i)=>{
         const tone=control.draw?.(values[i],mask,brightness,cycles);
@@ -498,9 +501,10 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
           path.observed ||= path.active;
           continue;
         }
-        const duty=brightness[Math.log2(path.bit)];
+        const duty=brightness[path.number];
+        path.active=duty==null?(path.number===-1||levels[path.number]):duty>.002;
+        path.observed ||= path.active;
         if(duty==null){path.element.style.removeProperty('filter');continue}
-        mask=duty>.002?mask|path.bit:mask&~path.bit;
         path.element.style.filter='brightness('+(.44+1.21*duty)+') saturate('+(1+.6*duty)+') drop-shadow(0 0 '+(5*duty)+'px '+path.color+')';
       }
       return {mask,pitch};

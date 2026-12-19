@@ -1,13 +1,13 @@
 // Decode the AVR-GCC -gdwarf-2 line table from the same ELF used by objcopy.
 // The simulator addresses words, while ELF addresses bytes.
-export function sketchLines(elf) {
+export function sketchLines(elf,flash=32768) {
   const view=new DataView(elf.buffer,elf.byteOffset,elf.byteLength);
   const u32=i=>view.getUint32(i,true), u16=i=>view.getUint16(i,true);
   const section=i=>u32(32)+u16(46)*i;
   const names=u32(section(u16(50))+16);
   const decoder=new TextDecoder();
   const string=i=>decoder.decode(elf.subarray(i,elf.indexOf(0,i)));
-  const map=new Uint32Array(16384);
+  const map=new Uint32Array(flash/2);
   for(let i=0;i<u16(48);i++) {
     const header=section(i);
     if(string(names+u32(header))!=='.debug_line')continue;

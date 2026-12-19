@@ -37,9 +37,9 @@ export function attachSensor(cpu,adc,ports,{type,pins}){
       case 'ky039': raw=active?(beat?720:460):0;break;
     }
     if(pins.analog!=null){
-      adc.channelValues[pins.analog-14]=raw*5/1024;
+      adc.channelValues[pins.analog-adc.base]=raw*5/1024;
       const {port,bit}=ports[pins.analog];
-      port.setPin(bit,raw>=512);
+      port?.setPin(bit,raw>=512);
     }
     level=threshold!=null?value>=threshold:spec.inverted?!active:active;
     if(pins.digital!=null){

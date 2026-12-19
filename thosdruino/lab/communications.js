@@ -87,13 +87,14 @@ export function bluetooth(cpu,ports,device,serial){
   let received='',error='',sending=false;
   const queue=[];
   const append=byte=>{received=(received+String.fromCharCode(byte)).slice(-768)};
+  const baudHint='Configura Serial'+(device.uart||'')+' a 9600 bauds.';
   const baudOK=()=>Math.abs(serial.uart.baudRate-9600)<200;
   if(device.hardware){
     const previous=serial.uart.onByteTransmit;
     serial.uart.onByteTransmit=byte=>{
-      previous(byte);
+      previous?.(byte);
       if(baudOK())append(byte);
-      else error='Configura Serial a 9600 bauds.';
+      else error=baudHint;
     };
   }else{
     tx.port.setPin(tx.bit,true);
@@ -131,7 +132,7 @@ export function bluetooth(cpu,ports,device,serial){
       if(typeof text!=='string'||!text)return;
       const bytes=new TextEncoder().encode(text);
       if(device.hardware){
-        if(!baudOK()||!serial.uart.rxEnable){error='Configura Serial a 9600 bauds.';return}
+        if(!baudOK()||!serial.uart.rxEnable){error=baudHint;return}
         if(serial.rx.length+bytes.length>4096){error='Espera que es buidi la cua.';return}
         serial.rx.push(...bytes);
         serial.feed();

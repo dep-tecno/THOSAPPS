@@ -141,7 +141,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-52">
+<link rel="stylesheet" href="lab/guided.css?v=avr-53">
 </head>
 <body>
 
@@ -1948,7 +1948,7 @@ const BOARDS={
       g.appendChild(s('circle',{cx:77,cy:53,r:4,fill:'#607d8b'}));
       // Status LEDs: PWR(green), L(yellow), TX(blue), RX(red)
       [[20,27,'#00e676','PWR'],[20,42,'#ffd700','L'],[96,27,'#81d4fa','TX'],[96,42,'#ff6060','RX']].forEach(([x,y,c,n])=>{
-        g.appendChild(s('circle',{cx:x,cy:y,r:2.8,fill:c,stroke:'rgba(0,0,0,0.3)','stroke-width':'0.5'}));
+        g.appendChild(s('circle',{cx:x,cy:y,r:2.8,fill:n==='L'?'#665229':c,stroke:'rgba(0,0,0,0.3)','stroke-width':'0.5',...(n==='L'?{'data-board-led':'D13'}:{})}));
         g.appendChild(s('text',{x:x+(n==='TX'||n==='RX'?-4:4),y:y+1.5,'text-anchor':n==='TX'||n==='RX'?'end':'start','font-size':'3.5',fill:'rgba(255,255,255,0.5)','font-family':'monospace'},n));
       });
       // ATmega328P-AU TQFP-32 chip
@@ -2052,7 +2052,7 @@ const BOARDS={
       });
       // Status LEDs: ON, L, TX, RX
       [[293,43,'#00e676','ON'],[305,43,'#ffd700','L'],[317,43,'#81d4fa','TX'],[329,43,'#ff6060','RX']].forEach(([x,y,c,t])=>{
-        g.appendChild(s('circle',{cx:x,cy:y,r:3.5,fill:c,stroke:'rgba(0,0,0,0.35)','stroke-width':'0.5'}));
+        g.appendChild(s('circle',{cx:x,cy:y,r:3.5,fill:t==='L'?'#665229':c,stroke:'rgba(0,0,0,0.35)','stroke-width':'0.5',...(t==='L'?{'data-board-led':'D13'}:{})}));
         g.appendChild(s('text',{x:x,y:y+1.5,'text-anchor':'middle','font-size':'3',fill:'rgba(0,0,0,0.75)','font-weight':'bold','font-family':'monospace'},t));
       });
       // Silkscreen label
@@ -2326,8 +2326,8 @@ function buildBoardsPanel(){
   const sections=[
     {title:'🖥️ Plaques',items:[
       {type:'uno',    icon:'🔵',label:'Arduino Uno',   desc:'ATmega328P · 14D · 6A'},
-      {type:'nano',   icon:'🟢',label:'Arduino Nano',  desc:'ATmega328P · Compacte'},
-      {type:'mega',   icon:'🟠',label:'Arduino Mega',  desc:'ATmega2560 · 54D · 16A'},
+      {type:'nano',   icon:'🟢',label:'Arduino Nano',  desc:'ATmega328P · 14D · 8A'},
+      {type:'mega',   icon:'🟠',label:'Arduino Mega 2560',  desc:'ATmega2560 · 54D · 16A'},
       {type:'esp32',  icon:'🔴',label:'ESP32-DevKitC V4', desc:'ESP32-WROOM · 38 pins'},
       {type:'esp8266',icon:'🟡',label:'NodeMCU DevKit 1.0',desc:'ESP8266 · 30 pins'},
     ]},
@@ -3508,7 +3508,7 @@ function findPowerConflicts(wires,boards,mountEdges=[],components=[]){
   const group=new Map();
   const checks=[
     ['external5','gnd','Curtcircuit entre el positiu de la font i GND'],
-    ['external5','5v','Els positius de la font externa i de l’Uno estan units'],
+    ['external5','5v','Els positius de la font externa i de la placa estan units'],
     ['external5','3v3','Tensions incompatibles entre la font externa i 3,3 V'],
     ['gnd','5v','Curtcircuit entre GND i 5 V'],
     ['gnd','3v3','Curtcircuit entre GND i 3,3 V'],
@@ -3581,7 +3581,7 @@ function circuitReport(){
     caution(!state.boards.length&&!state.components.length?'El llenç és buit. Afegeix una placa per començar.':
       'Falta una placa de control. La protoboard sola no executa el programa.');
   }else if(!detailed){
-    caution('Verificació parcial. Per comprovar els components simulats cal una sola placa Uno R3 i el simulador disponible.');
+    caution('Verificació parcial. Per comprovar els components simulats tria una sola placa compatible (Uno R3, Nano clàssic o Mega 2560).');
   }
   const connected=new Set();
   for(const w of connections)for(const e of [w.from,w.to]){
@@ -3645,7 +3645,7 @@ function verifyCircuit(){
     errors+' error'+(errors===1?'':'s')+' · '+warnings+(warnings===1?' avís':' avisos'):'Verificació superada';
   summary.className=verifyButton.className;
   if(!issues.length)issues.push({l:'ok',m:!state.components.length&&!state.wires.length?
-    'Sense cablejat extern. Pots provar el LED integrat de l’Uno amb Simula.':
+    'Sense cablejat extern. Pots provar el LED integrat de la placa amb Simula.':
     'Cap incidència detectada dins dels límits del simulador. Prova ara el programa amb Simula.'});
   for(const issue of issues){
     const el=document.createElement('div');
@@ -4291,21 +4291,21 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <strong>Informació del programa</strong>
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
-        <a href="lab/compiler.js?v=uno-20261216-51" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-52" target="_top" id="direct">Obre l’app directament</a>
+        <a href="lab/compiler.js?v=avr-53" target="_blank" rel="noopener">Font del compilador</a>
+        <a href="./index.html?v=avr-53" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
 <script type="module">
-import {uno,freeCircuit} from './lab/circuit.js?v=uno-20261216-52';
+import {selectedBoard,freeCircuit} from './lab/circuit.js?v=avr-53';
 inspectUno=()=>{
-  const board=uno();
+  const board=selectedBoard();
   return board?freeCircuit(board).diagnostics:null;
 };
 </script>
-<script type="module" src="lab/lab.js?v=uno-20261216-52"></script>
+<script type="module" src="lab/lab.js?v=avr-53"></script>
 
 </body>
 </html>

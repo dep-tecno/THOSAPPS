@@ -40,7 +40,7 @@ export function serialMonitor({supported,fit,storage,controls,worker}){
       else if(uploading)note('Càrrega en curs…');
       else if(connected)note('USB connectat · Desconnecta abans de carregar.');
       else if(session)note(session.closing?'Tancant el port…':'Obrint el port…');
-      else note('Tria els bauds i connecta l’Uno.');
+      else note('Tria els bauds i connecta la placa.');
     }else if(!mode)note('Prem Simula per llegir les dades.');
     else if(!baud)note('Esperant Serial.begin()…');
     else if(!matches())note('Revisa els bauds. Han de coincidir amb Serial.begin().',true);

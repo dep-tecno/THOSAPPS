@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {dsHeader} from './ds18b20.js?v=uno-20261216-47';
 import {header} from './dht.js?v=uno-20261216-15';
-import { sketchLines } from './lines.js?v=uno-20261216-9';
-import { createAvrGcc } from './gcc/src/index.js?v=uno-20261216-35';
+import {targetFor} from './targets.js?v=avr-53';
+import { sketchLines } from './lines.js?v=avr-53';
+import { createAvrGcc } from './gcc/src/index.js?v=avr-53';
 
 // The only third-party request is constant and contains no sketch or student data.
 const url='https://registry.npmjs.org/@silinx/avr-gcc/-/avr-gcc-0.1.0.tgz';
@@ -33,7 +34,7 @@ async function archive() {
 }
 
 // Read only regular package/dist files from the pinned, verified npm tarball.
-async function toolchain() {
+async function toolchain(type) {
   const stream=new Blob([await archive()]).stream().pipeThrough(new DecompressionStream('gzip'));
   const tar=new Uint8Array(await new Response(stream).arrayBuffer());
   const files=new Map(), decoder=new TextDecoder();
@@ -45,6 +46,12 @@ async function toolchain() {
       files.set(name.slice(13),tar.subarray(i+512,i+512+size));
     }
     i+=512+Math.ceil(size/512)*512;
+  }
+  if(type==='mega'){
+    const response=await fetch(new URL('./gcc/mega.bin?v=avr-53',import.meta.url),{mode:'same-origin'});
+    if(!response.ok)throw Error('Falten les biblioteques locals del Mega 2560.');
+    const extra=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+    for(const [path,base64] of Object.entries(extra))files.set(path,Uint8Array.from(atob(base64),c=>c.charCodeAt(0)));
   }
   return createAvrGcc({read:path=>files.get(path)});
 }
@@ -89,8 +96,9 @@ onmessage = async ({data}) => {
     // A tab opened before the guided editor sent the sketch as plain text.
     const source=typeof data==='string'?data:data?.source;
     if(typeof source!=='string')throw Error('No s’ha rebut el codi. Torna a obrir l’editor.');
-    const result = await (await toolchain()).buildSketch({
-      board:'arduino-uno', trace:!!data.trace, files:{...await libraries(source),'THOSDHT.h':header,'THOSDS18B20.h':dsHeader,[data.serial?'serie.ino':data.button?'polsador.ino':data.sound?'melodia.ino':data.guided?'semafor.ino':'muntatge.ino']:source}
+    const type=data.type??'uno',target=targetFor(type);
+    const result = await (await toolchain(type)).buildSketch({
+      board:'arduino-'+type, trace:!!data.trace, files:{...await libraries(source),'THOSDHT.h':header,'THOSDS18B20.h':dsHeader,[data.serial?'serie.ino':data.button?'polsador.ino':data.sound?'melodia.ino':data.guided?'semafor.ino':'muntatge.ino']:source}
     });
     if (!result.ok) throw Error(result.log || 'Error de compilació');
     if(!result.hex)throw Error('No s’ha generat el HEX. Torna a compilar el programa.');
@@ -98,10 +106,10 @@ onmessage = async ({data}) => {
     // Debug metadata must never be required to execute that HEX.
     let lines=null;
     if(data.trace && result.elf?.byteLength) {
-      try {lines=sketchLines(result.elf)}
+      try {lines=sketchLines(result.elf,target.flash)}
       catch { /* Missing or unsupported debug sections disable stepping only. */ }
     }
-    postMessage({hex:result.hex,lines});
+    postMessage({hex:result.hex,lines,type});
   } catch (e) {
     postMessage({error: e.message});
   }

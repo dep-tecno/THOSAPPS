@@ -5,13 +5,14 @@ import {bindInputs} from './press.js?v=uno-20261216-35';
 import {music,firstSound,soundCode,checkMusic} from './music.js?v=uno-20261216-35';
 import {play,enableSound,describe} from './audio.js?v=uno-20261216-4';
 import {feedback} from './feedback.js?v=uno-20261216-9';
-import {serialMonitor} from './monitor.js?v=uno-20261216-9';
+import {serialMonitor} from './monitor.js?v=avr-53';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-52';
-import {freeControls} from './free-controls.js?v=uno-20261216-52';
-import {uno,lamps,freeCircuit} from './circuit.js?v=uno-20261216-52';
-import {decodeHex,upload} from './uno.js?v=uno-20261216-10';
+import {notebook} from './book.js?v=avr-53';
+import {freeControls} from './free-controls.js?v=avr-53';
+import {targetFor} from './targets.js?v=avr-53';
+import {uno,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-53';
+import {decodeHex,upload} from './uno.js?v=avr-53';
 
 const $=id=>document.getElementById(id);
 const dialog=$('lab'), editor=$('sketch'), stage=$('stage');
@@ -175,6 +176,7 @@ function starter(explain=false) {
   return rows.join('\n')+'\n';
 }
 const guided=()=>!!document.body.dataset.notebook;
+const activeBoard=()=>guided()?uno():selectedBoard();
 let runMode='run', hasLines=false;
 function reference() {
   $('sample').replaceChildren();
@@ -306,7 +308,7 @@ document.addEventListener('keydown',e=>{
   }
 });
 function controls() {
-  const locked=!!compiler || busy || !uno() || !editor.value.trim();
+  const locked=!!compiler || busy || !activeBoard() || !editor.value.trim();
   $('simulate').disabled=locked;
   $('from-code').disabled=busy;
   const toggle=$('simulate'), running=emulator && runMode==='run';
@@ -322,7 +324,12 @@ function controls() {
   $('stop').disabled=busy || !(compiler||emulator);
   monitor.uploading(busy);
   $('upload').disabled=busy || !serial || !artifact || monitor.locked();
-  const uploadTitle=monitor.locked()?'Desconnecta el monitor USB abans de carregar':'Carrega a l’Arduino';
+  const model=activeBoard()?.type;
+  const targetName=model?targetFor(model).name:'';
+  const uploadTitle=monitor.locked()?'Desconnecta el monitor USB abans de carregar':'Carrega a l’Arduino '+targetName;
+  const labelUSB=model==='mega'?'Mega':model==='nano'?'Nano':'Arduino';
+  const usbButton=$('upload').querySelector('span');
+  if(usbButton.textContent!==labelUSB)usbButton.textContent=labelUSB;
   if($('upload').title!==uploadTitle)$('upload').title=uploadTitle;
   for(const id of ['stage','reset-code','sketch','programa','notebook']) $(id).disabled=busy;
   $('programa').title=!guided() && dialog.open?'Tanca el codi':'Obre el codi del muntatge';
@@ -424,7 +431,7 @@ function invalidate() {
   status('usb',serial?'○ USB':'Sense USB',idleUSB);
   stop();
   $('sound').hidden=!musical() && buttonLesson()?.n!==3 && !state.components.some(c=>c.type==='buzzer'||c.type==='ky012');
-  if(!uno()) status('virtual','! Circuit','','Per simular, afegeix un únic Arduino Uno R3 al llenç.','warn');
+  if(!activeBoard()) status('virtual','! Circuit','','Tria una sola placa per simular. Uno R3, Nano clàssic o Mega 2560.','warn');
 }
 const sensorCards={
   2:['Polsació i moviment','moviment'],3:['Llum i regulació','llum'],4:['Temperatura i humitat','dht11'],
@@ -578,13 +585,13 @@ function paint() {
   const active=[];
   for(const path of paths) {
     const {element,bit,color,label}=path;
-    const lit=path.chip?path.active:!!(mask&bit);
+    const lit=freePanel?path.active:!!(mask&bit);
     element.style.setProperty('--glow',color);
     element.classList.toggle('lit',lit);
     if(lit) active.push(label);
   }
   seen|=mask;
-  const observed=paths.filter(p=>p.chip?p.observed:seen&p.bit);
+  const observed=paths.filter(p=>freePanel?p.observed:seen&p.bit);
   const success=challenge()?'✓ Repte superat':'✓ Part superada';
   let msg=(passed?success+' · ':'')+(!paths.length?'Revisa el cablejat, la polaritat i GND.':
     !observed.length?'Cap LED encès encara. Comprova els pins.':
@@ -618,8 +625,8 @@ function paint() {
 }
 // Selection and dragging can recreate the SVG nodes.
 new MutationObserver(()=>{
-  if(emulator && uno()) {
-    paths=guided()?lamps(uno()):freeCircuit(uno()).switchedPaths(mask);
+  if(emulator && activeBoard()) {
+    paths=guided()?lamps(activeBoard()):freeCircuit(activeBoard()).paths;
     paint();
   }
 }).observe($('components'),{childList:true});
@@ -639,12 +646,13 @@ $('step').onclick=()=>command('step');
 $('restart').onclick=()=>simulate('run');
 function simulate(mode) {
   invalidate();
-  const source=editor.value, board=uno();
+  const source=editor.value, board=activeBoard();
   if(!board) return;
   if(!$('sound').hidden)enableSound();
   try {
+    const type=board.type,target=targetFor(type);
     runMode=mode;
-    compiler=new Worker(new URL('./compiler.js?v=uno-20261216-51',import.meta.url),{type:'module'});
+    compiler=new Worker(new URL('./compiler.js?v=avr-53',import.meta.url),{type:'module'});
     status('build','Compilant…','Compilant al dispositiu… El primer cop es baixa AVR-GCC (9,8 MB).','','active');
     controls();
     timer=setTimeout(()=>fail('Temps de compilació exhaurit.'),90000);
@@ -657,11 +665,13 @@ function simulate(mode) {
         return;
       }
       try {
-        const image=decodeHex(data.hex);
+        if(board!==activeBoard()||board.type!==type||source!==editor.value)return invalidate();
+        if((data.type??'uno')!==type)throw Error('El binari no correspon a la placa seleccionada.');
+        const image=decodeHex(data.hex,type);
         $('advice').hidden=true;
         compiler.terminate();
         compiler=null;
-        status('build','✓ Compila','Compila · '+image.size+' bytes','','ok');
+        status('build','✓ Compila','Compila · '+target.name+' · '+image.size+' bytes','','ok');
         buzzers=[];
         const motors=[],servos=[],envParts=[],mics=[],probes=[],sonars=[],climate=[],analogParts=[],inputs=[],lesson=buttonLesson();
         const free=guided()?null:freeCircuit(board);
@@ -703,7 +713,7 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-52',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL('./simulator.js?v=avr-53',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
         if(free)freePanel=freeControls(free,emulator);
         else releaseInputs=robot?null:bindInputs(inputs,emulator,task?.sorter);
@@ -738,7 +748,8 @@ function simulate(mode) {
           hasLines=!!trace;
           if(!artifact) {
             clearTimeout(timer);
-            artifact={source,board,image};
+            artifact={source,board,type,image};
+            if(!guided())$('hex').download='muntatge-'+type+'.hex';
             $('hex').href=URL.createObjectURL(new Blob([data.hex],{type:'text/plain'}));
             $('hex').hidden=false;
             status('usb',serial?'○ USB':'Sense USB',serial?'USB · A punt per carregar':idleUSB);
@@ -875,11 +886,11 @@ function simulate(mode) {
         };
         if(free){
           const lights=[...new Set([
-            ...paths.filter(p=>p.bit).map(p=>Math.log2(p.bit)),
+            ...paths.map(p=>p.number),
             ...free.devices.flatMap(d=>['ky009','ky011','ky016','ky027'].includes(d.type)?Object.values(d.pins):[]),
-            ...(free.relayMask?[3,5,6,9,10,11]:[])
+            ...(free.relayPins.length?free.target.pwm:[])
           ])];
-          emulator.postMessage({free:{devices:free.devices,lights},flash:image.flash,lines:data.lines,mode});
+          emulator.postMessage({type,free:{devices:free.devices,lights},flash:image.flash,lines:data.lines,mode});
           return;
         }
         const sensors=['yl-69','rain'].map(type=>probes.find(p=>p.type===type));
@@ -1047,20 +1058,20 @@ function simulate(mode) {
         }
       } catch(e) {fail(e.message)}
     };
-    compiler.postMessage({source,trace:true,guided:guided(),sound:musical(),button:!!buttonLesson(),serial:!!serialPart()});
+    compiler.postMessage({source,type,trace:true,guided:guided(),sound:musical(),button:!!buttonLesson(),serial:!!serialPart()});
   } catch(e) {fail(e.message)}
 };
 $('upload').onclick=async()=>{
   if(monitor.locked())return;
   const current=artifact;
-  if(!current || current.source!==editor.value || current.board!==uno()) return invalidate();
+  if(!current || current.source!==editor.value || current.board!==activeBoard() || current.type!==current.board.type) return invalidate();
   stop();
   busy=true;
   controls();
-  status('usb','Tria el port','USB · Tria el port de l’Uno R3…','','active');
+  status('usb','Tria el port','USB · Tria el port de '+targetFor(current.type).name+'…','','active');
   try {
     const port=await navigator.serial.requestPort();
-    if(current!==artifact || current.source!==editor.value || current.board!==uno()) throw Error('Torna a simular.');
+    if(current!==artifact || current.source!==editor.value || current.board!==activeBoard() || current.type!==current.board.type) throw Error('Torna a simular.');
     status('usb','Carregant…','USB · Escrivint i verificant…','','active');
     await upload(port,current.image);
     status('usb','✓ Carregat','USB · Carregat i verificat a la placa','','ok');
