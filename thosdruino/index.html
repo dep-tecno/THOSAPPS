@@ -149,7 +149,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=avr-53">
+<link rel="stylesheet" href="lab/guided.css?v=avr-56">
 </head>
 <body>
 
@@ -717,7 +717,9 @@ const COMPS={
       g.appendChild(s('rect',{x:4.8,y:1.15,width:14.4,height:13.1,rx:1.2,fill:'#acb0af',stroke:'#d1d4d1','stroke-width':.55}));
       [6.7,17.3].forEach(cx=>[3,13].forEach(cy=>g.appendChild(s('circle',{cx,cy,r:.85,fill:'#383b3d'}))));
       g.appendChild(s('circle',{cx:12,cy:8,r:4.6,fill:'url(#black-plastic)',stroke:'#111315','stroke-width':.8}));
-      g.appendChild(s('path',{d:'M9.2 6.7 Q10.5 4.2 13 5.3',fill:'none',stroke:'#d2d5d7','stroke-width':.55,opacity:.52}));
+      if(component?.gateInput){
+        g.appendChild(s('text',{x:12,y:10.4,fill:'#fff','font-size':7,'font-weight':700,'text-anchor':'middle','data-switch':component.gateInput},component.gateInput));
+      }else g.appendChild(s('path',{d:'M9.2 6.7 Q10.5 4.2 13 5.3',fill:'none',stroke:'#d2d5d7','stroke-width':.55,opacity:.52}));
     }
   },
   buzzer:{
@@ -3731,6 +3733,7 @@ snapshot();
 document.getElementById('canvas-wrap').classList.add('move-mode');
 window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;document.body.scrollTop=0;});
 </script>
+<div id="truth" class="guided-only" hidden></div>
 <div id="button-pins" hidden></div>
 <div id="sound-pins" hidden>Brunzidor passiu · + a D3 · − a GND</div>
 <div class="guided-only" id="guide-pins"><span>GND · Comú</span><span>D2 · Vermell</span><span>D3 · Groc</span><span>D4 · Verd</span><strong id="pedestrian-pins" hidden>Vianants · D6 vermell · D7 verd · Y lliure</strong></div>
@@ -3750,10 +3753,11 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
     </div>
     <div id="families" hidden>
       <div class="row" role="group" aria-label="Famílies de pràctiques">
-        <button id="labs-one" aria-pressed="true">LABS I · Llums, sons i polsadors</button>
-        <button id="labs-two" aria-pressed="false">LABS II · Sensors i comunicació</button>
-        <button id="labs-three" aria-pressed="false">LABS III · Motors i moviment</button>
-        <button id="labs-four" aria-pressed="false">LABS IV · Projectes guiats</button>
+        <button id="labs-one" aria-pressed="true"><b>LABS I</b> <span>Llums, sons i polsadors</span></button>
+        <button id="labs-two" aria-pressed="false"><b>LABS II</b> <span>Sensors i comunicació</span></button>
+        <button id="labs-three" aria-pressed="false"><b>LABS III</b> <span>Motors i moviment</span></button>
+        <button id="labs-four" aria-pressed="false"><b>LABS IV</b> <span>Projectes guiats</span></button>
+        <button id="labs-five" aria-pressed="false"><b>LABS V</b> <span>Circuits integrats</span></button>
       </div>
       <div id="cards"></div>
       <div id="parts-panel" hidden><h3 id="parts-heading">El semàfor · Tria una activitat</h3><p id="challenge-note"></p><div id="catalog"></div></div>
@@ -4314,20 +4318,20 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=avr-53" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=avr-55" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=avr-56" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
 <script type="module">
-import {selectedBoard,freeCircuit} from './lab/circuit.js?v=avr-54';
+import {selectedBoard,freeCircuit} from './lab/circuit.js?v=avr-56';
 inspectUno=()=>{
   const board=selectedBoard();
   return board?freeCircuit(board).diagnostics:null;
 };
 </script>
-<script type="module" src="lab/lab.js?v=avr-54"></script>
+<script type="module" src="lab/lab.js?v=avr-56"></script>
 
 </body>
 </html>

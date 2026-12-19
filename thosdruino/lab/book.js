@@ -1,18 +1,18 @@
 import {firstSerial,serialLessons} from './serial-lessons.js?v=uno-20261216-35';
 import {firstButton,switches} from './buttons.js?v=uno-20261216-35';
 import {firstSound} from './music.js?v=uno-20261216-35';
-import {catalog} from './catalog.js?v=uno-20261216-42';
-import {sensorAt,firstExplorer,firstRoute,firstEscort,firstDelivery,firstLineBot,firstSonarBot,firstStation,firstMuseum,firstHome,firstHouse,firstLift,firstReflex,firstSorter,firstIrrigation,firstBox,firstArm,firstScan,firstDoor,firstAwning,firstParking,firstMotor,firstServo,firstEnvironment,firstInfrared,firstBalance,firstMic,firstGarden,firstDistance,firstWeather,firstAnalog,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=uno-20261216-42';
+import {catalog} from './catalog.js?v=avr-56';
+import {sensorAt,firstGates,firstExplorer,firstRoute,firstEscort,firstDelivery,firstLineBot,firstSonarBot,firstStation,firstMuseum,firstHome,firstHouse,firstLift,firstReflex,firstSorter,firstIrrigation,firstBox,firstArm,firstScan,firstDoor,firstAwning,firstParking,firstMotor,firstServo,firstEnvironment,firstInfrared,firstBalance,firstMic,firstGarden,firstDistance,firstWeather,firstAnalog,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=avr-56';
 const $=id=>document.getElementById(id);
 const sessionKey='THOSDRUINO-QUADERN';
-import {prepare} from './circuit.js?v=avr-54';
+import {prepare} from './circuit.js?v=avr-56';
 const empty=()=>({boards:[],components:[],texts:[],wires:[]});
 function validate(book) {
   const check=ok=>{if(!ok) throw Error('Format de quadern no vàlid.')};
   const size=book?.parts?.length;
   const index=i=>Number.isInteger(i)&&i>=0&&i<size;
   check(book?.format===sessionKey && book.version===1 && typeof book.owner==='string' &&
-    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,firstMotion,firstAnalog,firstWeather,firstDistance,firstGarden,firstMic,firstBalance,firstInfrared,firstEnvironment,firstServo,firstMotor,firstParking,firstAwning,firstDoor,firstScan,firstArm,firstBox,firstIrrigation,firstSorter,firstReflex,firstLift,firstHouse,firstHome,firstMuseum,firstStation,firstLineBot,firstSonarBot,firstDelivery,firstEscort,firstRoute,firstExplorer,$('stage').length].includes(size) &&
+    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,firstMotion,firstAnalog,firstWeather,firstDistance,firstGarden,firstMic,firstBalance,firstInfrared,firstEnvironment,firstServo,firstMotor,firstParking,firstAwning,firstDoor,firstScan,firstArm,firstBox,firstIrrigation,firstSorter,firstReflex,firstLift,firstHouse,firstHome,firstMuseum,firstStation,firstLineBot,firstSonarBot,firstDelivery,firstEscort,firstRoute,firstExplorer,firstGates,$('stage').length].includes(size) &&
     index(book.current) && Array.isArray(book.passed) && book.passed.every(index) &&
     new Set(book.passed).size===book.passed.length);
   for(const entry of book.parts) {
@@ -64,6 +64,9 @@ export function notebook({loadPart,open,stop,restorePanels}) {
     if(!book || switching) return;
     const previous=book.parts[book.current];
     book.parts[book.current]={code:$('sketch').value,circuit:previous?.circuit??capture()};
+    if(sensorAt(book.current)?.gates){
+      book.parts[book.current].prediction=Array.from($('truth').querySelectorAll('select'),s=>s.value).join('');
+    }
     try {sessionStorage.setItem(sessionKey,JSON.stringify(book))}
     catch {$('storage').textContent='No s’ha pogut desar la sessió. Descarrega el quadern.'}
   }
@@ -130,7 +133,7 @@ export function notebook({loadPart,open,stop,restorePanels}) {
       restore(empty());
       prepare(sensor?'R':serial?(serial.led?'R':''):'RYG',true,true,double,sound,lesson,sensor);
     }
-    loadPart(entry?.code ?? null);
+    loadPart(entry?.code ?? null,entry?.prediction);
     switching=false;
     save();
     display();
@@ -203,6 +206,7 @@ export function notebook({loadPart,open,stop,restorePanels}) {
     const saved=sessionStorage.getItem(sessionKey);
     if(saved) {activate(validate(JSON.parse(saved)));open()}
   } catch {$('storage').textContent='No s’ha pogut recuperar la sessió. Obre el fitxer del quadern.'}
+  $('truth').addEventListener('change',save);
   window.addEventListener('pagehide',save);
   return {change,next(){const i=nextIndex();return i>=0 && change(i)},save,active:()=>!!book,pass(){
     if(!book || book.passed.includes(book.current))return;

@@ -349,6 +349,16 @@ export const hints = {
     "Dibuixa un arbre amb tres camins, retorn, sortida esquerra i sortida dreta. En quin cas cal tornar a la base?",
     "Executa una missió per cada M. Mesura els dos costats de nou i separa l’eco perdut d’un camí curt. Reutilitza una funció que freni a la distància indicada.",
     "Primer comprova si tots dos camins estan tancats. Si hi ha sortida, orienta’t cap al costat més llarg, avança fins a 8 cm i desfés el gir lateral per buscar la meta a 12 cm."
+  ],
+  289: [
+    "Pensa en dues claus. Quin és l’únic cas en què la porta AND deixa passar el senyal?",
+    "Fes servir D4 com a entrada i D5 i D6 com a sortides. Els dos LED sempre han d’estar en estats oposats.",
+    "Desa digitalRead(4) en una variable. Envia el seu valor al verd i el valor invertit amb ! al vermell."
+  ],
+  290: [
+    "Hi ha un únic cas sense avís. Busca a la taula quan la sortida de la porta OR val zero.",
+    "Configura D5 com a sortida. Amb un if sobre digitalRead(4), separa el parpelleig del repòs.",
+    "Si Y val 1, encén D5, espera 250 ms, apaga’l i espera 250 ms més. Si val 0, deixa D5 apagat i torna a llegir."
   ]
 };
 

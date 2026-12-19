@@ -1,3 +1,4 @@
+import {mountGates} from './gates.js?v=avr-56';
 import {switchedLEDs,rcCircuit} from './discretes.js?v=avr-54';
 import {targets,targetFor,pinName,pinNumber} from './targets.js?v=avr-53';
 import {logicWiring,logicOutputs} from './ic-wiring.js?v=avr-54';
@@ -616,7 +617,9 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
   const proto={id:state.boardId++,type:'proto400',x:16,y:52};
   state.boards=[board,proto];
   state.texts=[];
-  if(sensor){
+  if(sensor?.gates){
+    mountGates(sensor,board,proto);
+  }else if(sensor){
     lesson=sensor.button?{up:true,n:0}:null;
     state.components=[];
     state.wires=[];

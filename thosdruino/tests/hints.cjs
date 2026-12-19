@@ -20,13 +20,13 @@ const assert=require('node:assert/strict');
     const book=await p.evaluate(()=>JSON.parse(sessionStorage.getItem('THOSDRUINO-QUADERN')));
     const finals=await p.locator('#catalog button').evaluateAll(buttons=>
       buttons.flatMap((b,i)=>b.classList.contains('final-task')?[i]:[]));
-    assert.equal(finals.length,70);
+    assert.equal(finals.length,72);
     book.passed=book.parts.map((_,i)=>i).filter(i=>!finals.includes(i));
-    assert.equal(book.passed.length,215);
+    assert.equal(book.passed.length,219);
     book.current=finals[0];
     p.once('dialog',dialog=>dialog.accept());
     await p.setInputFiles('#book-file',{name:'q.thosdruino',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(book))});
-    await p.waitForFunction(()=>document.querySelector('#total').textContent.startsWith('215 '));
+    await p.waitForFunction(()=>document.querySelector('#total').textContent.startsWith('219 '));
     await p.click('#book-back');
     const texts=[];
     for(const i of finals){
@@ -57,12 +57,12 @@ const assert=require('node:assert/strict');
       }
       assert.equal(await p.inputValue('#sketch'),before);
     }
-    assert.equal(new Set(texts).size,210);
+    assert.equal(new Set(texts).size,216);
     await p.selectOption('#stage',{index:0});
     assert(await p.isHidden('#hint-more'));
     assert.equal(await p.locator('#hint-list > div').count(),0);
     assert.deepEqual(await p.evaluate(()=>JSON.parse(sessionStorage.getItem('THOSDRUINO-QUADERN')).passed),book.passed);
     assert.deepEqual(errors,[]);
-    console.log('70 reptes · 210 pistes · teclat, esborrany i progrés correctes');
+    console.log('72 reptes · 216 pistes · teclat, esborrany i progrés correctes');
   } finally {await browser.close()}
 })();

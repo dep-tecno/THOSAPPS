@@ -1,0 +1,106 @@
+const configs=[
+  ['74hc08','AND',false],['74hc32','OR',false],['74hc04','NOT',false],
+  ['74hc08','AND → NOT',true],['74hc08','AND',true],['74hc32','OR',false]
+];
+function gate(n){
+  const [chip,gateName,pair]=configs[n];
+  return {n,chip,gateName,pair,gates:true,led:true,one:n===2,chain:n===3,blink:n===5,
+    pins:gateName+' · Y → D4 · '+(n===5?'Vermell D5':pair?'Verd D5 · Vermell D6':'Verd D5')};
+}
+export const gateParts=[
+  ['AND · Dues claus','La porta AND dona 1 quan les dues entrades són 1. Llegeix la sortida Y a D4 i copia-la al LED verd de D5.','Què passa si deixes anar només un dels dos polsadors?'],
+  ['OR · Dos timbres','Amb OR n’hi ha prou que una entrada sigui 1. Fes servir if i else per encendre el LED quan Y sigui 1.','En quines columnes canvia el resultat respecte a AND?'],
+  ['NOT · El senyal invers','NOT inverteix una única entrada. Fes que el LED mostri Y. Comprova què passa amb el polsador en repòs.','El LED s’encén en repòs. Què passaria si invertissis Y també al programa?'],
+  ['AND i NOT · Accés bloquejat','El 74HC08 envia el resultat de l’AND al 74HC04. Prediu la sortida final Y. Encén el vermell si Y val 1 i el verd si val 0.','Com s’anomena una porta que fa tota sola aquesta combinació?']
+].map(([name,goal,extra],n)=>({...gate(n),name,goal,extra}));
+
+export const gateFinals=[
+  {group:35,sensor:gate(4),name:'Doble autorització',goal:'Dues persones han de donar permís alhora. Programa els llums d’accés.',
+    instructions:['El 74HC08 rep els polsadors A i B. Llegeix la seva sortida Y a D4.',
+      'Amb els dos permisos, encén només el verd de D5. En qualsevol altre cas, encén només el vermell de D6.',
+      'Completa la taula i prova les quatre combinacions sense reiniciar.']},
+  {group:35,sensor:gate(5),name:'Avís de porta oberta',goal:'Un magatzem té dues portes. El LED vermell ha de parpellejar mentre n’hi hagi alguna d’oberta.',
+    instructions:['Un 1 vol dir porta oberta. El 74HC32 combina les entrades. Llegeix Y a D4.',
+      'Si totes dues estan tancades, mantén D5 apagat. Si alguna està oberta, alterna 250 ms encès i 250 ms apagat.',
+      'Prova les quatre columnes. Espera que es verifiqui cada columna abans de canviar.']}
+];
+
+export function gateCode(task,explain){
+  const lines=[];
+  function add(code,note){lines.push(explain?code+' // '+note:code)}
+  add('void setup() {','Preparem els pins');
+  add('  pinMode(4, INPUT);','D4 rep Y del xip');
+  add('  pinMode(5, OUTPUT);','D5 controla el verd');
+  if(task.pair)add('  pinMode(6, OUTPUT);','D6 controla el vermell');
+  add('}','Fi de la preparació');
+  add('void loop() {','Repetim la lectura');
+  add('  int y = digitalRead(4);',task.one?'El xip ja ha invertit A':'Llegim Y, que val 0 o 1');
+  if(task.n===1){
+    add('  if (y == HIGH) {','Hi ha algun timbre actiu?');
+    add('    digitalWrite(5, HIGH);','Encenem el LED');
+    add('  } else {','No sona cap timbre');
+    add('    digitalWrite(5, LOW);','Apaguem el LED');
+    add('  }','Fi de la decisió');
+  }else if(task.pair){
+    add('  digitalWrite(6, y);','Vermell si hi ha bloqueig');
+    add('  digitalWrite(5, !y);','Verd en el cas contrari');
+  }else add('  digitalWrite(5, y);','El verd mostra Y');
+  add('}','Tornem a llegir');
+  return lines.join('\n')+'\n';
+}
+
+// Use the same physical holes, gate models and power rails as in free mode.
+export function mountGates(task,board,proto){
+  state.components=[];
+  state.wires=[];
+  const power='#e85648',ground='#273951',a='#1496cb',b='#ba68d3',y='#e58b19';
+  function mount(type,holes,rotation=0,props={}){
+    const c={id:state.compId++,type,x:0,y:0,mount:{boardId:proto.id,holes,rotation},...props};
+    Object.assign(c,componentPose(c,componentDef(c)));
+    state.components.push(c);
+  }
+  function wire(from,to,color,points=[]){
+    const end=pin=>({kind:'board',id:pin.startsWith('@')?board.id:proto.id,pin:pin.replace('@','')});
+    state.wires.push({id:state.wireId++,from:end(from),to:end(to),color,points:points.map(([x,y])=>({x,y}))});
+  }
+  const pad=(upper,col,row)=>(upper?'U':'L')+col+'_'+row;
+  const rail=(row,col)=>'P'+row+'_'+col;
+  wire('@5V','P0_0',power,[[66,468],[-6,468],[-6,64]]);
+  wire('@GND','P3_1',ground);
+  wire('P1_0','P3_0',ground,[[24,72],[24,200]]);
+  function chip(type,col){
+    const inv=type==='74hc04';
+    const holes=Array.from({length:14},(_,i)=>pad(i>=7,col+(i<7?i:13-i),i<7?0:4));
+    mount(type,holes,270);
+    wire(pad(true,col,0),rail(0,col-1-Math.floor(col/6)),power);
+    wire(pad(false,col+6,4),rail(3,col===10?13:20),ground);
+    // Keep unused CMOS inputs at a defined level. Leave their outputs open.
+    for(const n of inv?[3,5,9,11,13]:[4,5,9,10,12,13]){
+      const x=col+(n<=7?n-1:14-n);
+      wire(pad(n>7,x,n>7?0:4),rail(n>7?1:3,x-2-(x>=18?2:0)),ground);
+    }
+  }
+  function input(col,dest,color,row){
+    mount('button',[col-3,col].flatMap(x=>[pad(true,x,0),pad(true,x,1)]),0,{gateInput:col===4?'A':'B'});
+    wire(pad(true,col-3,2),rail(0,col===4?1:5),power);
+    mount('resistor',[pad(true,col,3),pad(false,col,1)],90,{value:'10kΩ'});
+    wire(pad(false,col,4),rail(3,col===4?3:7),ground);
+    wire(pad(true,col,2),pad(false,dest,row),color,[[34+8*col-6,104],[34+8*col-6,144+8*row]]);
+  }
+  function lamp(col,color,pin,contact){
+    mount('led',[pad(true,col,0),pad(true,col+1,0)],0,{ledColor:color});
+    mount('resistor',[pad(true,col,3),pad(false,col,1)],90,{value:'330Ω'});
+    wire(pad(true,col+1,2),rail(1,contact),ground);
+    wire('@~D'+pin,pad(false,col,4),color==='green'?'#22b573':power,[[34+8*col,pin===5?222:235]]);
+  }
+  chip(task.chip,10);
+  input(4,10,a,3);
+  if(!task.one)input(9,11,b,2);
+  if(task.chain){
+    chip('74hc04',18);
+    wire('L12_2','L18_2',y);
+  }
+  wire('@D4',task.chain?'L19_4':task.one?'L11_4':'L12_4',y,[[204,211]]);
+  lamp(26,task.blink?'red':'green',5,22);
+  if(task.pair)lamp(28,'red',6,24);
+}

@@ -1,4 +1,6 @@
-import {prepareHints} from './hints.js?v=uno-20261216-44';
+import {gateParts,gateFinals,gateCode} from './gates.js?v=avr-56';
+import {truthTable} from './truth-table.js?v=avr-56';
+import {prepareHints} from './hints.js?v=avr-56';
 import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-35';
 import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-35';
 import {bindInputs} from './press.js?v=uno-20261216-35';
@@ -8,10 +10,10 @@ import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=avr-53';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=avr-54';
+import {notebook} from './book.js?v=avr-56';
 import {freeControls} from './free-controls.js?v=avr-54';
 import {targetFor} from './targets.js?v=avr-53';
-import {uno,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-54';
+import {uno,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-56';
 import {decodeHex,upload} from './uno.js?v=avr-53';
 
 const $=id=>document.getElementById(id);
@@ -49,7 +51,7 @@ import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js
 import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-35';
 import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-35';
 import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-35";
-import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-42';
+import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=avr-56';
 challenges.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i%2)+' · '+task.name)));
 motion.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i)+' · '+task.name)));
@@ -102,7 +104,7 @@ museumParts.forEach((task,i)=>stage.add(new Option('3.'+(i+1)+' · '+task.name))
 museumFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 stationParts.forEach((task,i)=>stage.add(new Option('4.'+(i+1)+' · '+task.name)));
 stationFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
-for(const [number,lessons,finals] of [[5,lineParts,lineFinals],[6,sonarParts,sonarFinals],[7,deliveryParts,deliveryFinals],[8,escortParts,escortFinals],[9,routeParts,routeFinals],[10,explorerParts,explorerFinals]]){
+for(const [number,lessons,finals] of [[5,lineParts,lineFinals],[6,sonarParts,sonarFinals],[7,deliveryParts,deliveryFinals],[8,escortParts,escortFinals],[9,routeParts,routeFinals],[10,explorerParts,explorerFinals],[1,gateParts,gateFinals]]){
   lessons.forEach((task,i)=>stage.add(new Option(number+'.'+(i+1)+' · '+task.name)));
   finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 }
@@ -120,6 +122,7 @@ const parts=[
 const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:3,G:4,P:6,V:7};
 function starter(explain=false) {
   if(challenge())return "";
+  if(sensor()?.gates)return gateCode(sensor(),explain);
   if(sensor()?.robot)return robotCode(sensor(),explain);
   if(sensor()?.station)return stationCode(sensor(),explain);
   if(sensor()?.museum)return museumCode(sensor(),explain);
@@ -453,16 +456,27 @@ const projectCards={
   31:['El robot repartidor','robot-repartidor'],32:['El robot escorta','robot-escorta'],
   33:['El robot programable','robot-programable'],34:['El robot explorador','robot-explorador']
 };
-function loadPart(code) {
+let truth;
+const narrow=matchMedia('(max-width:850px)');
+function placeTruth(){
+  const target=narrow.matches?$('goal'):$('button-pins');
+  if(narrow.matches)target.after($('truth'));
+  else target.before($('truth'));
+}
+narrow.addEventListener('change',placeTruth);
+placeTruth();
+function loadPart(code,prediction) {
   monitor.reset();
   const lesson=buttonLesson(),serialTask=serialPart();
   const group=sensor()?familyOf(stage.selectedIndex):0;
   const motors=actuatorCards[group],project=projectCards[group];
+  const gates=serialTask?.gates;
+  truth=truthTable(serialTask,prediction);
   $('motor-note').hidden=!serialTask?.motor;
   $('robot-note').hidden=!serialTask?.robot;
-  if(serialTask&&(!motors||serialTask.serial))monitor.openLesson(serialTask.end);
+  if(serialTask&&!gates&&(!motors||serialTask.serial))monitor.openLesson(serialTask.end);
   $('lesson-index').querySelector('span').textContent=project?'PROJECTE ':'PRÀCTICA ';
-  $('lesson-index').firstChild.textContent=project?'LABS IV · ':motors?'LABS III · ':serialTask?'LABS II · ':'LABS I · ';
+  $('lesson-index').firstChild.textContent=gates?'LABS V · ':project?'LABS IV · ':motors?'LABS III · ':serialTask?'LABS II · ':'LABS I · ';
   $('env-note').hidden=!sensor()?.environment;
   $('button-pins').hidden=!lesson && !serialTask;
   $('button-pins').textContent=sensor()?sensor().pins:serialTask?
@@ -471,9 +485,9 @@ function loadPart(code) {
   const task=challenge();
   const song=musical()?(task??music[stage.selectedIndex-firstSound]):null;
   $('goal').textContent=task?task.goal:serialTask?serialTask.goal:lesson?lesson.goal:song ? song.goal : parts[stage.selectedIndex][1];
-  const card=project?group-24:motors?group-12:group?group-2:0;
+  const card=gates?group-34:project?group-24:motors?group-12:group?group-2:0;
   const number=card?String(card).padStart(2,'0'):serialTask?'01':lesson?'03':song?'02':'01';
-  const [title,file]=project??motors??sensorCards[card]??[];
+  const [title,file]=gates?['Les portes lògiques','portes']:project??motors??sensorCards[card]??[];
   $('lesson-index').lastChild.textContent=number;
   $('guide-pins').hidden=!!song || !!lesson || !!serialTask;
   $('sound-pins').hidden=!song;
@@ -626,7 +640,7 @@ function paint() {
 // Selection and dragging can recreate the SVG nodes.
 new MutationObserver(()=>{
   if(emulator && activeBoard()) {
-    paths=guided()?lamps(activeBoard()):freeCircuit(activeBoard()).paths;
+    paths=guided()&&!truth?lamps(activeBoard()):freeCircuit(activeBoard()).paths;
     paint();
   }
 }).observe($('components'),{childList:true});
@@ -646,6 +660,7 @@ $('step').onclick=()=>command('step');
 $('restart').onclick=()=>simulate('run');
 function simulate(mode) {
   invalidate();
+  if(truth&&!truth.ready())return;
   const source=editor.value, board=activeBoard();
   if(!board) return;
   if(!$('sound').hidden)enableSound();
@@ -674,7 +689,7 @@ function simulate(mode) {
         status('build','✓ Compila','Compila · '+target.name+' · '+image.size+' bytes','','ok');
         buzzers=[];
         const motors=[],servos=[],envParts=[],mics=[],probes=[],sonars=[],climate=[],analogParts=[],inputs=[],lesson=buttonLesson();
-        const free=guided()?null:freeCircuit(board);
+        const free=guided()&&!truth?null:freeCircuit(board);
         paths=free?.paths??lamps(board,buzzers,inputs,analogParts,climate,sonars,probes,mics,envParts,servos,motors);
         if(free)buzzers=free.devices.filter(d=>d.type==='buzzer'||d.type==='ky012').map(d=>d.id);
         const mq=envParts.find(c=>c.type==='mq2'),flame=envParts.find(c=>c.type==='flame-ir');
@@ -705,7 +720,7 @@ function simulate(mode) {
           $('rover-course').disabled=true;
           emulator?.postMessage({nextCourse:true});
         };
-        const grade=explorer?checkExplorer(task,robot):task?.robot==='route'?checkRoute(task,robot):escort?checkEscort(task,robot):delivery?checkDelivery(task,robot):robot?checkRobot(task):station?checkStation(task,station):task?.museum?checkMuseum(task):task?.home?checkHome(task):task?.house?checkHouse(task,house):task?.lift?checkLift(task):task?.reflex?checkReflex(task):task?.sorter?checkSorter(task):task?.irrigation?checkIrrigation(task):task?.box?checkBox(task):task?.arm?checkArm(task):task?.scan?checkScan(task):task?.door?checkDoor(task):task?.awning?checkAwning(task):task?.parking?checkParking(task):task?.motor?checkMotor(task):task?.servo?checkServo(task):task?.environment?checkEnvironment(task):task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
+        const grade=truth?()=>freePanel.verdict:explorer?checkExplorer(task,robot):task?.robot==='route'?checkRoute(task,robot):escort?checkEscort(task,robot):delivery?checkDelivery(task,robot):robot?checkRobot(task):station?checkStation(task,station):task?.museum?checkMuseum(task):task?.home?checkHome(task):task?.house?checkHouse(task,house):task?.lift?checkLift(task):task?.reflex?checkReflex(task):task?.sorter?checkSorter(task):task?.irrigation?checkIrrigation(task):task?.box?checkBox(task):task?.arm?checkArm(task):task?.scan?checkScan(task):task?.door?checkDoor(task):task?.awning?checkAwning(task):task?.parking?checkParking(task):task?.motor?checkMotor(task):task?.servo?checkServo(task):task?.environment?checkEnvironment(task):task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
         const ready=lesson && inputs.length===(lesson.n===2?2:1) &&
           inputs.every(({bit,up},i)=>bit===i && up===lesson.up) &&
           (lesson.n===3?buzzers.length:paths.length===3);
@@ -715,7 +730,7 @@ function simulate(mode) {
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
         emulator=new Worker(new URL('./simulator.js?v=avr-54',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
-        if(free)freePanel=freeControls(free,emulator);
+        if(free)freePanel=truth?truth.connect(free,emulator):freeControls(free,emulator);
         else releaseInputs=robot?null:bindInputs(inputs,emulator,task?.sorter);
         const displayDoor=task?.door?doorDisplay(task):null;
         let lastLevels;

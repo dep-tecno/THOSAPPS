@@ -69,7 +69,7 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
  p.on('console',m=>{if(/^\d+$/.test(m.text()))console.log(m.text())});
  const report=await p.evaluate(async checkCompiler=>{
    const {challengeAt,partsOf,unlocked,familyOf,guidedCount}=await import('./lab/challenges.js');
-   const {uno,lamps}=await import('./lab/circuit.js');
+   const {uno,lamps,freeCircuit}=await import('./lab/circuit.js');
    const sketches=[];
    const stage=document.querySelector('#stage'),issues=[],types=new Set(),families=new Set();
    let tasks=0;
@@ -100,7 +100,11 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
      const diagnostics=circuitReport();
      if(diagnostics.length)fail(diagnostics.map(d=>d.m).join(' '));
      const groups=Array.from({length:10},()=>[]);
-     const paths=lamps(uno(),...groups);
+     const logic=state.components.some(c=>COMPS[c.type].logic);
+     const free=logic?freeCircuit(uno()):null;
+     if(free?.issues.length)fail(free.issues.join(' '));
+     if(free)groups.push(free.devices);
+     const paths=free?free.paths:lamps(uno(),...groups);
      const detected=new Set([...paths,...groups.flat()].map(p=>p.component?.id??p.id??p));
      for(const c of state.components)if(!['supply5','resistor','l298n','l298n2'].includes(c.type)&&!detected.has(c.id))fail('detection '+c.type);
      if(i%20===19)await new Promise(r=>setTimeout(r,0));
