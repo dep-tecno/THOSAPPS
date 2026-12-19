@@ -38,7 +38,8 @@
       subject:identity.materia || '',
       teacher:identity.professor || '',
       stage:identity.etapa,
-      level:identity.nivell || ''
+      level:identity.nivell || '',
+      plan:SeguimentModel.planning(project)
     };
   }
 
@@ -51,7 +52,7 @@
     if (!app.groups.has(sheet.index)) {
       app.groups.set(sheet.index, SeguimentModel.createGroup(
         sheet.name,
-        app.project.planificacio.situacions || []
+        app.common.plan
       ));
     }
     return app.groups.get(sheet.index);
@@ -81,7 +82,7 @@
   function buildPreview() {
     const previews = [];
     for (const sheet of selectedSheets()) {
-      const group = SeguimentModel.createGroup(sheet.name, app.project.planificacio.situacions || []);
+      const group = SeguimentModel.createGroup(sheet.name, app.common.plan);
       SeguimentModel.importGroupRows(
         group,
         sheet.rows,
@@ -135,7 +136,7 @@
       + '<h3>Fitxa d’inici</h3><p>Recupera les dades comunes, l’etapa i les hores programades del projecte.</p>'
       + '<button type="button" id="open-project">' + (app.project ? 'Canvia el JSON' : 'Selecciona el JSON') + '</button>'
       + '<input id="project-file" type="file" accept=".json,application/json" hidden>'
-      + (app.project ? '<p class="file-detail">' + esc(app.common.stage + ' · ' + app.common.level) + '</p>'
+      + (app.project ? '<p class="file-detail">' + esc(app.common.level + ' ' + app.common.stage + ' · ' + app.common.plan.summary) + '</p>'
         : '<p class="file-detail">Encara no has seleccionat el fitxer.</p>') + '</article>';
     const workbookCard = '<article class="file-card' + (app.workbook ? ' is-loaded' : '') + '">'
       + '<div class="file-card-top"><span class="file-icon" aria-hidden="true">XLSX</span>'
@@ -238,20 +239,33 @@
     return -1;
   }
 
+  function challengeLines(item) {
+    return item.challenges.map((text, i) =>
+      'SA integrada' + (item.challenges.length > 1 ? ' ' + (i + 1) : '') + ' · ' + text);
+  }
+
+  function timingCell(item) {
+    const lines = challengeLines(item);
+    const detail = lines.length ? '<details><summary>' + (lines.length === 1 ? 'SA integrada' : lines.length + ' SA integrades')
+      + '</summary>' + lines.map(line => '<p>' + esc(line).replace(/\r?\n/g, '<br>') + '</p>').join('') + '</details>' : '';
+    return '<strong>' + esc(item.label) + '</strong><br><small>' + esc(item.schedule) + '</small>' + detail;
+  }
+
   function renderStep2() {
     return '<h2>3. Temporització</h2>'
-      + '<p>Les unitats i les hores programades provenen de la Fitxa. Introdueix les hores reals o confirma totes les hores d’un curs amb un sol botó.</p>'
+      + '<p>' + esc(app.common.plan.summary) + '</p>'
+      + '<p>Introdueix les hores reals o confirma que coincideixen amb les de la Fitxa.</p>'
       + renderGroupDetails('Temporització', selectedGroups(), group => {
         const index = groupIndex(group);
         const rows = group.timing.map((item, rowIndex) => {
           const difference = SeguimentModel.hoursDifference(item);
           const differenceText = difference === null ? 'Pendent de completar'
             : 'Diferència ' + (difference > 0 ? '+' : '') + difference + ' h';
-          return '<tr><td>' + esc(item.title) + '</td><td>' + esc(item.planned ?? 'Pendent') + '</td>'
+          return '<tr><td>' + timingCell(item) + '</td><td>' + esc(item.planned ?? 'Pendent') + '</td>'
             + '<td><input type="number" min="0" step="0.5" data-group="' + index + '" data-timing="' + rowIndex
             + '" data-time-field="actual" value="' + esc(item.actual) + '" aria-label="Hores realitzades"></td>'
             + '<td><textarea data-group="' + index + '" data-timing="' + rowIndex + '" data-time-field="observations"'
-            + ' aria-label="Observacions de la unitat">' + esc(item.observations) + '</textarea>'
+            + ' aria-label="Observacions de ' + esc(item.label) + '">' + esc(item.observations) + '</textarea>'
             + '<small data-difference="' + index + ':' + rowIndex + '">' + esc(differenceText) + '</small></td>'
             + '</tr>';
         }).join('');
@@ -264,7 +278,7 @@
         return '<div class="tools timing-actions"><button type="button" class="primary" data-confirm-planned="' + index + '">'
           + 'Confirma totes les hores com a iguals que les programades</button>'
           + '<span class="hint">Aquesta confirmació només s’aplica a ' + esc(group.name) + '.</span></div>'
-          + '<div class="scroll"><table><thead><tr><th>Unitat didàctica</th><th>Hores programades</th>'
+          + '<div class="scroll"><table><thead><tr><th>' + (group.kind === 'UD' ? 'Unitat didàctica' : 'Situació d’aprenentatge') + '</th><th>Hores programades</th>'
           + '<th>Hores realitzades</th><th>Observacions</th></tr></thead><tbody>'
           + rows + '<tr><th>Total</th><th>' + plannedTotal + '</th><th data-timing-actual-total="' + index + '">'
           + (actualTotal === null ? 'Pendent' : actualTotal) + '</th><th data-timing-difference-total="' + index + '">'
@@ -293,7 +307,7 @@
   function renderChange(group, groupKey, change, changeIndex) {
     const unitOptions = '<option value="">Canvi general</option>' + group.timing.map(item =>
       '<option value="' + esc(item.id) + '"' + (change.unitId === item.id ? ' selected' : '') + '>'
-      + esc(item.title) + '</option>').join('');
+      + esc(item.label) + '</option>').join('');
     const choice = changeMotiveChoice(change);
     const radioName = 'change-motive-' + groupKey + '-' + changeIndex;
     const options = SeguimentModel.TIME_REASONS.map(reason =>
@@ -319,7 +333,7 @@
 
   function renderStep3() {
     return '<h2>4. Canvis de temporització</h2>'
-      + '<p>Si hi ha canvis en aquest grup, indica la unitat afectada i tria un únic motiu.</p>'
+      + '<p>Si hi ha canvis, indica a quina part de la planificació afecten i tria un únic motiu.</p>'
       + renderGroupDetails('Canvis de temporització', selectedGroups(), group => {
         const index = groupIndex(group);
         const noSelected = group.noChangesConfirmed;
@@ -551,8 +565,8 @@
       const rounded = Math.round(value * 100) / 100;
       return rounded === 0 ? 'Igual' : (rounded > 0 ? '+' : '−') + hours(Math.abs(rounded));
     };
-    const entries = group.timing.map((item, index) => ({
-      label:(index + 1) + '. ' + item.title, planned:number(item.planned), actual:number(item.actual)
+    const entries = group.timing.map(item => ({
+      label:item.label, planned:number(item.planned), actual:number(item.actual)
     }));
     if (!entries.length) return [];
     const maximum = Math.max(1, ...entries.flatMap(row => [row.planned ?? 0, row.actual ?? 0]));
@@ -596,7 +610,7 @@
         marks += '<text x="740" y="' + (y + 31) + '" text-anchor="end" font-size="17" fill="#202B33">'
           + (difference === null ? 'Pendent' : delta(difference)) + '</text>';
       });
-      const caption = 'Hores programades i realitzades per unitat'
+      const caption = 'Hores programades i realitzades per ' + group.kind
         + (entries.length > 6 ? ' (' + (charts.length + 1) + '/' + Math.ceil(entries.length / 6) + ')' : '');
       const totals = 'Total programat: ' + (plannedTotal === null ? 'pendent' : hours(plannedTotal))
         + '. Total realitzat: ' + (actualTotal === null ? 'pendent' : hours(actualTotal)) + '.';
@@ -604,7 +618,7 @@
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="' + height + '" viewBox="0 0 760 '
         + height + '" font-family="Arial, sans-serif" role="img" aria-label="' + esc(caption) + '"><title>'
         + esc(caption) + '</title><rect width="760" height="' + height + '" fill="#FFFFFF"/>'
-        + '<text x="16" y="28" font-size="17" fill="#4B5966">Unitat / SA</text>'
+        + '<text x="16" y="28" font-size="17" fill="#4B5966">' + group.kind + '</text>'
         + '<text x="740" y="28" text-anchor="end" font-size="17" fill="#4B5966">Diferència</text>'
         + marks + '<rect x="260" y="' + (bottom + 14) + '" width="22" height="14" fill="#78848F"/>'
         + '<text x="290" y="' + (bottom + 27) + '" font-size="17" fill="#202B33">Programades</text>'
@@ -845,7 +859,7 @@
       + esc(app.common.academic || 'Pendent') + ' · ' + esc(app.common.subject || 'Pendent')
       + ' · ' + esc(app.common.teacher || 'Pendent') + '</p>'
       + '<p>Carpeta de Diversitat ' + (linkReady ? 'indicada' : 'pendent')
-      + ' · Hores reals pendents ' + timingPending + ' de ' + group.timing.length + ' unitats.</p>'
+      + ' · Hores reals pendents ' + timingPending + ' de ' + group.timing.length + ' ' + group.kind + '.</p>'
       + '<p>Alumnat que no assoleix ' + (group.includeStudents ? 'inclòs segons la selecció revisada' : 'omès del Word')
       + ' · Anotacions seleccionades ' + group.annotations.length + '.</p>'
       + '<button type="button" data-download-group="' + index + '"'
@@ -1036,7 +1050,7 @@
       const notes = [];
       if (difference !== null) notes.push('Diferència ' + (difference > 0 ? '+' : '') + difference + ' h');
       if (item.observations.trim()) notes.push(item.observations.trim());
-      return [item.title,item.planned ?? 'Pendent',actual,notes.join('\n')];
+      return [[item.label,item.schedule,...challengeLines(item)].join('\n'),item.planned ?? 'Pendent',actual,notes.join('\n')];
     });
     const plannedTotal = group.timing.reduce((sum, item) => sum + (Number(item.planned) || 0), 0);
     const actualComplete = group.timing.every(item => item.actual !== '' && item.actual != null);
@@ -1108,7 +1122,7 @@
         const unit = group.timing.find(item => item.id === change.unitId);
         const motive = selectedChangeMotive(change);
         return [
-          unit ? 'Unitat: ' + unit.title : 'Canvi general',
+          unit ? unit.label : 'Canvi general',
           'Motiu: ' + motive
         ].filter(Boolean).join('\n');
       }).join('\n\n');
@@ -1142,8 +1156,10 @@
       identitat:[
         'Departament: ' + app.common.department,
         'Curs acadèmic: ' + app.common.academic,
+        'Nivell: ' + app.common.level + ' ' + app.common.stage,
         'Grup: ' + group.name,
         'Matèria: ' + app.common.subject,
+        ...(app.common.plan.duration ? ['Matèria mare: ' + app.common.plan.mother, 'Durada: ' + app.common.plan.duration] : []),
         'Professor: ' + app.common.teacher
       ].join('\n'),
       pi:'Carpeta de Diversitat del grup',
@@ -1220,7 +1236,7 @@
       app.imported = false;
       app.previewed = false;
       render();
-      SeguimentImport.readProject(file).then(project => {
+      return SeguimentImport.readProject(file).then(project => {
         app.project = project;
         app.common = identityFromProject(project);
         app.codeConfirmed = false;
@@ -1230,9 +1246,9 @@
         app.imported = false;
         app.previewed = canPreview();
         render();
-        const issue=FitxaProjecte.planIssue(project);
+        const issue = FitxaProjecte.planIssue(project);
         setStatus((app.previewed?'JSON carregat. S’han actualitzat els recomptes del grup. ':'JSON de la Fitxa d’inici carregat. ')+
-          FitxaProjecte.catalogNotice(project)+(issue?' Revisa la Fitxa abans de preparar la Programació. '+issue:''));
+          FitxaProjecte.catalogNotice(project) + (issue ? ' Per completar la Programació, revisa la Fitxa. ' + issue : ''));
       }).catch(error => {
         setStatus(error instanceof SyntaxError ? 'El fitxer JSON no té un format vàlid.' : error.message, true);
       });

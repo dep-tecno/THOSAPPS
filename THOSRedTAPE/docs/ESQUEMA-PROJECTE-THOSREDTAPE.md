@@ -20,7 +20,7 @@ Els prototips orienten els futurs generadors; els camps del JSON han de seguir l
 - La Fitxa d'inici és l'origen de la identificació i de la planificació comuna. El seu JSON descarregable és la base de la Programació didàctica i del Seguiment. Cada tràmit reutilitza aquestes dades i afegeix només les seves dades pròpies.
 - La Fitxa, la Programació i el Seguiment comparteixen les SA, les hores previstes, les dates, els sabers, les competències i els criteris seleccionats. La Fitxa també desa quines competències es treballen a cada SA. Els canvis en la planificació comuna han de ser visibles als altres tràmits en tornar a obrir el projecte actualitzat.
 - El Seguiment pren les hores **programades** del projecte. Les hores realitzades, els PI, els resultats, els acords i les valoracions s'introdueixen o confirmen a part.
-- Els resultats del pas 6 del Seguiment provenen d'un **XLSX extern de notes** importat localment. El projecte pot desar-ne els recomptes agregats confirmats, però no incorpora automàticament les files individuals de l'XLSX.
+- Els resultats del punt 6 del Full de seguiment provenen d’un XLSX d’un sol grup. El docent el carrega al primer pas. Les dades de notes es tracten en memòria i el JSON original queda intacte.
 - El fitxer és local. La importació és voluntària; no hi ha servidor ni desament automàtic remot.
 - Els textos curriculars seleccionats queden copiats al projecte juntament amb la referència i l'empremta del catàleg. Això permet reproduir un document antic i detectar canvis de catàleg.
 
@@ -123,16 +123,14 @@ La Fitxa exporta el projecte amb `programacio: null`. En obrir-lo al generador d
 
 Per a l'Institut Thos i Codina, `codiCentre` es proposa com a `08046748` i omple el camp «Codi de la programació» del prototip. És una cadena per conservar el zero inicial. `codiDocumental` és un camp diferent de la Fitxa d'inici. Si el centre canvia, el codi de centre es pot modificar.
 
-## Importació de l'XLSX al pas 6 del Seguiment
+## Importació al Full de seguiment
 
-1. Obrir un fitxer local i mostrar-ne una vista prèvia. No assumir una disposició fixa de columnes.
-2. El professor identifica les columnes de grup, avaluació, qualificació i estat. Si cal fer la llista del punt 9, identifica també la columna de nom, amb revisió explícita.
-3. Reconciliar absents, no avaluats i baixes amb el recompte oficial; no convertir-los automàticament en NA.
-4. Mostrar els recomptes NA, AS, AN i AE i els percentatges calculats abans que el professor els confirmi. No deduir l'avaluació extraordinària si no consta a les dades.
-5. Desar al JSON els recomptes confirmats i la traça mínima de l'origen. Per defecte, no desar les files individuals, qualificacions personals ni el contingut íntegre de l'XLSX.
-6. En reobrir el projecte es poden recuperar els agregats confirmats. Per recalcular-los o auditar-los des de les files originals, el professor torna a importar l'XLSX.
-
-Quan es completa un Seguiment, una entrada de `seguiments` contindrà el grup, els recomptes per avaluació (`total`, `na`, `as`, `an`, `ae`), la confirmació del professor i una traça mínima de l'origen (`tipus`, nom i empremta del fitxer, data d'importació). Els percentatges es recalculen dels recomptes; no es desen com a valors independents.
+- `planificacio.situacions` determina l’ordre i el nombre de files. `organitzacio` amb valor `UD` indica unitats didàctiques. Si val `SA` o manca en un projecte anterior, es mantenen les situacions d’aprenentatge del fitxer.
+- Cada fila conserva l’identificador, el títol, els continguts d’origen, els sabers, les competències, la data d’inici, el trimestre i les hores previstes. L’optativa de centre fa servir la matèria mare i el període de quatre mesos del JSON. Si el període no té dates, no se n’inventen.
+- El text de `repteIntegrat` és el que apareix dins la UD. La Programació i el Seguiment utilitzen el mateix lector. Si les propostes seleccionades de `fitxa.state.sa` amb el mateix identificador reprodueixen el text exportat, se separen per proposta, respectant els salts de línia interns. En cas contrari es conserva el text com un sol repte.
+- Una fusió compta una vegada. El Full requereix almenys una fila i un títol i hores enteres positives per fila. Les hores realitzades només es consignen si el docent les introdueix o confirma.
+- L’única pestanya de l’XLSX dona el nom del grup. El docent revisa les columnes de número, nom, cognoms, tres trimestres i total del curs. L’etapa determina si s’interpreten categories d’ESO o qualificacions de Batxillerat de 0 a 10. Les notes que falten queden pendents de revisió.
+- Es genera un únic Word editable. El docent pot incloure al punt 9 els noms que ha revisat. El tràmit no torna a exportar el JSON.
 
 ## Descàrrega i importació
 

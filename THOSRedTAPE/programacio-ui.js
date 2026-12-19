@@ -145,14 +145,7 @@
     if (!file || file.size > 25_000_000) throw Error('Selecciona un JSON de projecte de menys de 25 MB.');
     const parsed = JSON.parse((await file.text()).replace(/^\uFEFF/,''));
     await FitxaProjecte.validate(parsed);
-    const plan=parsed.planificacio;
-    if(plan.organitzacio!=null&&!['SA','UD'].includes(plan.organitzacio))throw Error('Organització de la planificació desconeguda.');
-    for(const entry of plan.situacions){
-      if(entry.contingutsOrigen!=null&&(!Array.isArray(entry.contingutsOrigen)||entry.contingutsOrigen.some(t=>typeof t!=='string')))
-        throw Error('Continguts d’origen incorrectes a «'+entry.titol+'».');
-      if(entry.repteIntegrat!=null&&typeof entry.repteIntegrat!=='string')
-        throw Error('Repte integrat incorrecte a «'+entry.titol+'».');
-    }
+    FitxaProjecte.validatePlanFields(parsed);
     const issue=FitxaProjecte.planIssue(parsed);
     if(issue)throw Error(issue+' Obre el JSON a la Fitxa d’inici per completar-lo.');
     initialProgramacio(parsed); project=parsed; step=0;

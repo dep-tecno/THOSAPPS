@@ -31,8 +31,14 @@ const SeguimentImport = (() => {
     if (!['ESO','BATX'].includes(identity?.etapa)) {
       throw Error('La Fitxa ha d’identificar l’etapa ESO o Batxillerat.');
     }
-    if (!Array.isArray(project.planificacio?.situacions)) {
-      throw Error('El JSON no conté la planificació de la Fitxa d’inici.');
+    FitxaProjecte.validatePlanFields(project);
+    const plan = project.planificacio;
+    if (!plan.situacions.length) throw Error('Completa el pas 4 de la Fitxa abans de fer el seguiment.');
+    const label = plan.organitzacio === 'UD' ? 'UD' : 'SA';
+    for (const [index, unit] of plan.situacions.entries()) {
+      if (!unit.titol.trim() || !Number.isInteger(unit.horesPrevistes) || unit.horesPrevistes <= 0) {
+        throw Error(label + ' ' + (index + 1) + ' · Completa el títol i les hores programades al pas 4 de la Fitxa.');
+      }
     }
     return project;
   }

@@ -158,22 +158,47 @@ const SeguimentModel = (() => {
     }));
   }
 
-  function createGroup(sheetName, situations) {
+  const displayDate = iso => iso ? iso.split('-').reverse().join('/') : '';
+
+  function planning(project) {
+    const {planificacio:plan, identificacio:identity} = project;
+    const ud = plan.organitzacio === 'UD';
+    const kind = ud ? 'UD' : 'SA';
+    const optative = identity.tipusMateria === 'optativa-centre';
+    const period = plan.periode;
+    const duration = optative ? '4 mesos' + (period.inici && period.fi
+      ? ' · ' + displayDate(period.inici) + ' – ' + displayDate(period.fi) : '') : '';
+    const units = plan.situacions.map((item, index) => {
+      const term = optative ? null : item.trimestre;
+      const start = displayDate(item.dataInici);
+      return {
+        id:item.id, title:item.titol, label:kind + ' ' + (index + 1) + ' · ' + item.titol,
+        planned:item.horesPrevistes, startDate:item.dataInici, term,
+        schedule:[optative ? '4 mesos' : ['','1r trimestre','2n trimestre','3r trimestre'][term],
+          start && 'Inici previst ' + start].filter(Boolean).join(' · '),
+        saberIds:[...item.saberIds], competenciaIds:[...item.competenciaIds],
+        contents:[...(item.contingutsOrigen ?? [item.contingutOrigen])],
+        challenges:ud ? FitxaProjecte.integratedChallenges(project, item) : []
+      };
+    });
+    const total = units.reduce((sum, item) => sum + item.planned, 0);
+    const count = units.reduce((sum, item) => sum + item.challenges.length, 0);
+    const summary = [units.length + ' ' + kind, total + ' h programades',
+      count && (count === 1 ? '1 SA integrada' : count + ' SA integrades'),
+      optative && 'Optativa de centre', optative && 'Matèria mare · ' + identity.materiaMare, duration
+    ].filter(Boolean).join(' · ');
+    return {kind, units, summary, duration, mother:optative ? identity.materiaMare : ''};
+  }
+
+  function createGroup(sheetName, plan) {
     return {
       name:String(sheetName),
       records:[],
       evaluations:[],
       resultsReviewed:false,
       folderUrl:'',
-      timing:situations.map((item, index) => ({
-        id:item.id || 'unit-' + index,
-        saberIds:[...(item.saberIds || [])],
-        competenciaIds:[...(item.competenciaIds || [])],
-        title:String(item.titol || ''),
-        planned:item.horesPrevistes,
-        actual:'',
-        observations:''
-      })),
+      kind:plan.kind,
+      timing:plan.units.map(item => ({...item, actual:'', observations:''})),
       noChangesConfirmed:false,
       changesConfirmed:false,
       changes:[],
@@ -273,6 +298,7 @@ const SeguimentModel = (() => {
     IMPROVEMENT_OPTIONS,
     REASON_OPTIONS,
     STANDARD_ADAPTATIONS,
+    planning,
     createGroup,
     emptyCounts,
     importGroupRows,

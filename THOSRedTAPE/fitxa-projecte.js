@@ -53,6 +53,30 @@ const FitxaProjecte = (() => {
     const p=project.planificacio;
     return curricularIssue(p.situacions,project.curriculum.competencies,p.organitzacio==='UD'?'UD':'SA');
   }
+  // El camp compartit és la font del Word. Les targetes només aporten
+  // els límits entre reptes si reprodueixen exactament el text exportat.
+  function integratedChallenges(project,unit){
+    const text=unit.repteIntegrat?.trim();
+    if(!text)return [];
+    const cards=project.fitxa.state.sa.find(a=>a.id===unit.id)?.proposals;
+    if(Array.isArray(cards)){
+      const selected=cards.filter(p=>p?.selected===true&&typeof p.text==='string')
+        .map(p=>p.text.trim()).filter(Boolean);
+      if(selected.join('\n')===text)return selected;
+    }
+    return [text];
+  }
+  // Camps opcionals del JSON v1 que comparteixen els dos tràmits derivats.
+  function validatePlanFields(project){
+    const plan=project.planificacio;
+    if(plan.organitzacio!=null&&!['SA','UD'].includes(plan.organitzacio))throw Error('Organització de la planificació desconeguda.');
+    for(const entry of plan.situacions){
+      if(entry.contingutsOrigen!=null&&(!Array.isArray(entry.contingutsOrigen)||entry.contingutsOrigen.some(t=>typeof t!=='string')))
+        throw Error('Continguts d’origen incorrectes a «'+entry.titol+'».');
+      if(entry.repteIntegrat!=null&&typeof entry.repteIntegrat!=='string')
+        throw Error('Repte integrat incorrecte a «'+entry.titol+'».');
+    }
+  }
   async function create(editor, previous=null) {
     const e = clone(editor), s=e.state, cat=e.catalog;
     const centerOptative=s.subject==='__optativa_centre__';
@@ -205,6 +229,6 @@ const FitxaProjecte = (() => {
     }
     return new Blob([...chunks,...central,record(22,[[0,4,0x06054b50],[8,2,files.length],[10,2,files.length],[12,4,central.reduce((sum,b)=>sum+b.length,0)],[16,4,offset]])],{type:'application/zip'});
   }
-  return {create,validate,restore,hash,uuid,zip,catalogVersion,catalogNotice,curricularIssue,planIssue};
+  return {create,validate,restore,hash,uuid,zip,catalogVersion,catalogNotice,curricularIssue,planIssue,integratedChallenges,validatePlanFields};
 })();
 if(typeof module!=='undefined')module.exports=FitxaProjecte;
