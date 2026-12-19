@@ -117,6 +117,24 @@ const line = (x1,y1,x2,y2,stroke,dash='') =>
   `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="1.4" stroke-dasharray="${dash}"/>`;
 const text = (x,y,label,extra='') =>
   `<text x="${x}" y="${y}" text-anchor="middle" fill="#28495a" font-size="14" ${extra}>${label}</text>`;
+// Els dos diagrames comparteixen les unitats i la posició de les marques.
+function chartAxes(valueAt,maximum) {
+  let axes='';
+  for (let i=0;i<=5;i++) {
+    const fraction=linear ? i/5 : visual[i];
+    const x=left+(right-left)*fraction, y=base-(base-topY)*i/5;
+    const val=valueAt(fraction);
+    const xd=val===0 ? 0 : val<1 ? 3 : val<100 ? 2 : 1;
+    const yd=maximum<1 ? 3 : maximum<10 ? 2 : 1;
+    axes+=line(x,topY,x,base,'#d3e2e8')+text(x,base+23,fmt(val,xd));
+    axes+=line(left,y,right,y,'#d3e2e8')+
+      `<text x="${left-7}" y="${y+5}" font-size="14" text-anchor="end" fill="#28495a">${i ? fmt(maximum*1.15*i/5,yd) : '0'}</text>`;
+  }
+  axes+=line(left,topY,left,base,'#567483')+line(left,base,right,base,'#567483');
+  axes+=text((left+right)/2,302,forceMode?'Allargament ΔL (mm)':'Deformació nominal ε (%)','font-weight="600"');
+  axes+=text(0,0,forceMode?'Força axial F (kN)':'Tensió nominal σ (MPa)','transform="translate(16 140) rotate(-90)" font-weight="600"');
+  return axes;
+}
 function drawChart() {
   $('chartTitle').textContent = forceMode ? 'Força – allargament' : 'Tensió – deformació';
   $('didactic').setAttribute('aria-pressed',!linear);
@@ -125,20 +143,7 @@ function drawChart() {
     ? 'Escala lineal amb valors reals.' : 'Escala ampliada per trams.');
   $('legend').innerHTML = m.stages.map(([label],i)=>
     `<span style="--color:${colors[i]}">${label}</span>`).join('');
-  let axes = '', bands = '', marks = '';
-  for (let i=0;i<=5;i++) {
-    const strain = linear ? m.end*i/5 : m.anchors[i];
-    const x = px(strain), s = m.ultimate*1.15*i/5, y = py(s);
-    const val = xValue(strain);
-    const xd = val===0 ? 0 : val<1 ? 3 : val<100 ? 2 : 1;
-    const yd = yValue(m.ultimate)<1 ? 3 : yValue(m.ultimate)<10 ? 2 : 1;
-    axes += line(x,topY,x,base,'#d3e2e8')+text(x,base+23,fmt(val,xd));
-    axes += line(left,y,right,y,'#d3e2e8')+
-      `<text x="${left-7}" y="${y+5}" font-size="14" text-anchor="end" fill="#28495a">${i ? fmt(yValue(s),yd) : '0'}</text>`;
-  }
-  axes += line(left,topY,left,base,'#567483')+line(left,base,right,base,'#567483');
-  axes += text((left+right)/2,302,forceMode?'Allargament ΔL (mm)':'Deformació nominal ε (%)','font-weight="600"');
-  axes += text(0,0,forceMode?'Força axial F (kN)':'Tensió nominal σ (MPa)','transform="translate(16 140) rotate(-90)" font-weight="600"');
+  let bands = '', marks = '';
   for (let i=0;i<5;i++) {
     const a=m.anchors[i], b=m.anchors[i+1];
     let path='';
@@ -164,9 +169,10 @@ function drawChart() {
       ${text(x+dx,y+dy+5,letters[i],'font-weight="750"')}
       <circle cx="${x}" cy="${y}" r="10" fill="transparent"/></g>`;
   });
-  $('axes').innerHTML=axes;
+  $('axes').innerHTML=chartAxes(p=>xValue(inverse(p)),yValue(m.ultimate));
   $('bands').innerHTML=bands;
   $('marks').innerHTML=marks;
+  comparison.redraw();
 }
 
 function seekFromGraph(event) {
@@ -218,7 +224,7 @@ function cycleInProgress() {
 
 function showRecovery() {
   $('recovery').hidden=!release;
-  $('graphHelp').hidden=!!release;
+  $('graphHelp').hidden=!!release || comparison.visible();
   if (!release) return;
   const {start,residual,position,phase}=release;
   const label={unloading:'Descàrrega',unloaded:'Sense càrrega',reloading:'Recàrrega',reloaded:'Càrrega recuperada'};
@@ -229,11 +235,15 @@ function showRecovery() {
   $('cycleDot').style.left=position*100+'%';
 }
 
+function currentStress() {
+  if(eps===m.end) return 0;
+  return release ? release.at(release.position).stress : stressAt(eps);
+}
 function update() {
   const broken=eps===m.end;
   const point=release && release.phase!=='reloaded' ? -1 : m.anchors.findIndex(a=>near(eps,a));
   const stage=eps===0 || release ? -1 : m.zones.findIndex(a=>eps<=a);
-  const s=broken ? 0 : release ? release.at(release.position).stress : stressAt(eps);
+  const s=currentStress();
   const force=s*area()/1000;
   syncField('length',length0,Number.isInteger(length0)?0:2,'mm');
   syncField('diameter',diameter,Number.isInteger(diameter)?0:2,'mm');
@@ -288,6 +298,7 @@ function update() {
     playing ? 'Assaig en curs.' : eps===0 ? 'Proveta preparada per a l’assaig.' : title;
   if ($('message').textContent!==message) $('message').textContent=message;
   renderCursor(s,point,stage);
+  comparison.update(s);
   window.updateThosSpecimen3D?.({
     material:m.id,kind:m.kind,length0,diameter,strain:eps,broken,
     neckStart:m.zones[3],maxStrain:m.end,peakStrain:release?.start??eps,
@@ -356,7 +367,7 @@ function unload() {
 function matchesTensileStep(target,phase='loading') {
   const start=typeof target==='number' ? target/100 : m.anchors[letters.indexOf(target)];
   if (phase!=='loading') return release?.phase===phase && near(release.start,start);
-  return !release && (typeof target==='number' ? Math.abs(eps-start)<=1e-6 : near(eps,start));
+  return !release && (typeof target==='number' ? Number((eps*100).toFixed(4))===target : near(eps,start));
 }
 $('material').onchange=setMaterial;
 $('mode').onchange=()=>{forceMode=$('mode').value==='force';drawChart();update();};
@@ -367,6 +378,7 @@ $('next').onclick=()=>step(1);
 $('play').onclick=play;
 $('reset').onclick=reset;
 $('unload').onclick=unload;
+const comparison=initTensileComparison();
 setMaterial();
 
 initSpecimen3D().then(()=>{

@@ -31,6 +31,18 @@
      cases:[['steel',100,10,'C'],['steel',100,10,'C','unloaded'],['steel',100,10,'C','reloaded']],
      question:'Què ha passat durant la recàrrega fins a C?',
      choices:['Hem començat a l’origen O.','Hem recuperat la força de C partint d’un allargament permanent.','Hem afegit 4,81 mm més a l’allargament permanent.'],correct:1},
+    {id:'traccio-corbes',lab:'traccio',title:'Dues provetes, una sola corba?',compare:'force',
+     cases:[['steel',100,10,'D'],['steel',200,20,'D']],
+     question:'En quin diagrama coincideixen les corbes d’aquestes dues provetes?',
+     choices:['Només a F – ΔL.','Només a σ – ε.','En tots dos diagrames.'],correct:1},
+    {id:'traccio-rigidesa',lab:'traccio',title:'Acer o alumini?',compare:'stress',
+     cases:[['steel',100,10,.05],['aluminum',100,10,.05]],
+     question:'Quin material té més mòdul de Young segons les dues lectures?',
+     choices:['L’acer, amb un mòdul tres vegades més gran.','L’alumini, perquè requereix menys força.','Són iguals perquè s’han allargat el mateix.'],correct:0},
+    {id:'traccio-ductilitat',lab:'traccio',title:'Més resistent, més dúctil?',compare:'stress',includeRupture:true,
+     cases:[['steel',100,10,'D'],['steelhigh',100,10,'D']],
+     question:'Què distingeix l’acer alt en carboni de l’acer baix en carboni en aquest model?',
+     choices:['Arriba a una tensió més alta i s’allarga més abans de trencar-se.','Tenen la mateixa resistència perquè tenen el mateix mòdul de Young.','Arriba a una tensió més alta, però admet menys deformació abans de trencar-se.'],correct:2},
     {id:'compressio-esveltesa',lab:'compressio',title:'Una barra curta i una de llarga',
      cases:[['steel',120,10,50],['steel',800,10,50]],
      question:'Quina de les dues barres presenta vinclament en aquest model?',
@@ -53,7 +65,8 @@
      choices:['L’animació actual no permet comparar la resistència a l’impacte dels materials.','L’acer i el PVC reals absorbeixen sempre la mateixa energia.','El PVC és més resistent.'],correct:0}
   ];
   const byId = id => experiments.find(e=>e.id===id);
-  const labels = {steel:'Acer baix en carboni',pvc:'PVC'};
+  const labels = {steel:'Acer baix en carboni',steelhigh:'Acer alt en carboni',aluminum:'Alumini',pvc:'PVC'};
+  const percent=n=>String(n).replace('.',',');
   const launch = document.createElement('button');
   launch.id='open-book';
   launch.textContent='Quadern';
@@ -183,6 +196,22 @@
     if(size!==null) set(tensile?'diameter':'size',size,'input');
     if(!size && !tensile) set('size',10,'input');
   }
+  function trialMode(mode) {
+    $('mode').value=mode;
+    $('mode').dispatchEvent(new Event('change'));
+  }
+  function restoreComparison(exp) {
+    const task=exp.cases[1];
+    setup(task);
+    trialMode(exp.compare);
+    const target=task[3];
+    if(typeof target==='number') {
+      $('strain').value=target;
+      $('strain').dispatchEvent(new Event('input'));
+    } else {
+      [...$('points').children].find(b=>b.textContent===target).click();
+    }
+  }
   function capture([material,length,size,target,phase]) {
     if($('material').value!==material || (length!==null && +$('length').value!==length) ||
       (size!==null && +$(tensile?'diameter':'size').value!==size)) return null;
@@ -196,7 +225,7 @@
   function config([mat,length,size,target,phase]) {
     const operation=phase==='unloaded'?'descàrrega des de ':phase==='reloaded'?'recàrrega fins a ':'punt ';
     return [labels[mat],length && 'L = '+length+' mm',size && (current==='flexio'?'costat':'Ø')+' '+size+' mm',
-      tensile && typeof target==='string'?operation+target:(tensile?'ε = ':'')+target+' %'].filter(Boolean).join(' · ');
+      tensile && typeof target==='string'?operation+target:(tensile?'ε = ':'')+percent(target)+' %'].filter(Boolean).join(' · ');
   }
   const columns = {
     traccio:['Força F','Tensió σ','Deformació ε','Allargament ΔL'],
@@ -211,6 +240,7 @@
     table.className='qb-table';
     table.createCaption().textContent='Mesures registrades';
     const headers=['Proveta',...columns[exp.lab]];
+    if(exp.includeRupture) headers.push('ε a E');
     const head=table.createTHead().insertRow();
     for(const text of headers) {
       const cell=document.createElement('th');
@@ -278,7 +308,7 @@
     const target=task[3],phase=task[4];
     const cycleAction=phase==='unloaded'?'Descarrega':phase==='reloaded'?'Recarrega':null;
     const instruction=cycleAction?'Prem <b>«'+cycleAction+'»</b> i espera que el moviment s’aturi.':
-      strainTarget?'Escriu <b>'+task[3]+'</b> al camp «Deformació» i prem Retorn.':
+      strainTarget?'Escriu <b>'+percent(target)+'</b> al camp «Deformació» i prem Retorn.':
       tensile?'Prem <b>'+task[3]+'</b> sota la gràfica.':
       'Mou el lliscador «Intensitat de l’assaig» fins al <b>'+task[3]+' %</b>.';
     const sameSample=i>0 && task.slice(0,3).every((v,k)=>v===exp.cases[i-1][k]);
@@ -299,6 +329,10 @@
     $('qb-setup').onclick=()=>{
       if(!sameSample || $('material').value!==task[0] || +$('length').value!==task[1] ||
         +$(tensile?'diameter':'size').value!==task[2]) setup(task);
+      if(exp.compare) {
+        trialMode('stress');
+        if(i) $('bothTrials').click();
+      }
       if(cycleAction) {
         if(matchesTensileStep(target,phase)) {
           $('qb-feedback').textContent='Ja pots registrar la lectura.';
@@ -313,7 +347,7 @@
         $('qb-feedback').textContent=reload?'Quan la força arribi a zero, prem «Recarrega».':'Ets al punt '+target+'. Prem «Descarrega».';
         return;
       }
-      $('qb-feedback').textContent=strainTarget?'Proveta preparada. Ajusta la deformació al '+task[3]+' %.':
+      $('qb-feedback').textContent=strainTarget?'Proveta preparada. Ajusta la deformació al '+percent(target)+' %.':
         tensile?'Proveta preparada. Selecciona el punt '+task[3]+' i registra la lectura.':'Proveta preparada. Ajusta la intensitat al '+task[3]+' % i registra la lectura.';
     };
     $('qb-record').onclick=()=>{
@@ -331,11 +365,16 @@
         else if(length && +$('length').value!==length) feedback.textContent='Revisa la longitud. Per a aquesta lectura ha de ser de '+length+' mm.';
         else if(size && +$(tensile?'diameter':'size').value!==size) feedback.textContent='Revisa '+(current==='flexio'?'el costat':'el diàmetre')+'. Ha de ser de '+size+' mm.';
         else if(cycleAction) feedback.textContent='Cal completar la '+(phase==='unloaded'?'descàrrega des de ':'recàrrega fins a ')+target+'. Prem el botó del pas 1 i després «'+cycleAction+'».';
-        else if(strainTarget) feedback.textContent='Introdueix '+target+' al camp «Deformació» i prem Retorn. Registra la lectura abans de descarregar.';
+        else if(strainTarget) feedback.textContent='Introdueix '+percent(target)+' al camp «Deformació» i prem Retorn. Registra la lectura abans de descarregar.';
         else feedback.textContent=tensile?'Prem la lletra '+target+' sota la gràfica abans de registrar la mesura.':'Ajusta la intensitat al '+target+' %. Pots afinar-la amb les fletxes del teclat.';
         return;
       }
-      part.rows.push(value);
+      if(exp.compare && i && (!comparison.visible() || $('mode').value!==exp.compare)) {
+        const mode=exp.compare==='force'?'F – ΔL':'σ – ε';
+        $('qb-feedback').textContent='Prem «Compara» i tria '+mode+' per observar les dues corbes abans de registrar aquesta mesura.';
+        return;
+      }
+      part.rows.push(exp.includeRupture?value+' · '+materials[task[0]].elong+' %':value);
       book.last=exp.id;
       save();showGuide();
     };
@@ -403,6 +442,11 @@
   }
   function showGuide(step) {
     if(!tensile) $('load').step=active?'10':loadStep;
+    if(tensile) {
+      const comparing=!!active?.compare;
+      const first=comparing && state(active).rows.length ? active.cases[0] : null;
+      comparison.guide(comparing,first);
+    }
     panel.hidden=!active;
     panel.replaceChildren();
     if(!active) {
@@ -411,6 +455,7 @@
     }
     const exp=active, part=state(exp), lesson=materialLessons[exp.id];
     const complete=part.rows.length===exp.cases.length;
+    if(exp.compare && complete && !step) restoreComparison(exp);
     const phase=step || (complete?'explain':part.rows.length?'measure':'intro');
     panel.innerHTML=`
       <div class="qb-row qb-top">

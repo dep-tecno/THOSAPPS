@@ -125,6 +125,69 @@ const materialLessons = {
     challenge:'Pots comprovar els 0,16 mm amb el mòdul de Young de l’acer? Recorda que 1 GPa = 1.000 MPa.',
     solution:'En aquest tram idealitzat, ΔL elàstic ≈ L₀ · σ / E. Amb E = 207.000 MPa i σ = 330 MPa, obtenim 100 × 330 / 207.000 ≈ 0,1594 mm.'
   },
+  'traccio-corbes': {
+    ask:'Per què dues barres que suporten forces diferents poden dibuixar la mateixa corba?',
+    context:'Una empresa fabrica dues mides d’un mateix tirant. La versió gran té el doble de longitud i el doble de diàmetre. Vols saber si la diferència entre els assaigs prové de l’acer o de les dimensions.',
+    idea:'La màquina mesura força i allargament. Per comparar el material de les barres, divideix cada força per la seva secció inicial i cada allargament per la seva longitud inicial. Així obtens la tensió i la deformació.',
+    formula:'σ = F / A₀     ·     ε = ΔL / L₀     ·     A₀ = πd₀² / 4',
+    fixed:'Acer baix en carboni. Llegim el màxim D en tots dos assaigs.',
+    change:'De 100 a 200 mm de longitud i de 10 a 20 mm de diàmetre. Ara combinem els canvis de les pràctiques 01 i 02.',
+    predict:'Què esperes veure si superposes les dues corbes? Fes una predicció per a σ – ε i una altra per a F – ΔL.',
+    look:[
+      'Llegeix la força màxima i l’allargament corresponent al punt D. En registrar la mesura, el quadern fixarà aquesta proveta com a referència.',
+      'Amb «Compara» actiu, observa primer σ – ε. Localitza la línia discontínua sobre el traç de la proveta actual. Canvia a F – ΔL i compara la posició dels dos màxims. Registra la lectura en aquesta vista.'
+    ],
+    compare:'Divideix la força de la segona fila per la de la primera. Repeteix-ho amb ΔL, σ i ε. Quins dos quocients valen 1?',
+    tips:['Compara les coordenades dels dos màxims en kN i mm. Per coincidir, totes dues coordenades haurien de ser iguals.',null,
+      'Mira la taula. La segona barra arriba a D amb la mateixa força que la primera?'],
+    why:'El mateix acer segueix la mateixa corba de tensió i deformació. La segona proveta té quatre vegades la secció i dues vegades la longitud. Per això, a D, cal quadruplicar la força i duplicar l’allargament.',
+    work:'A D totes dues arriben a 395 MPa i al 25,90 %. En canvi, la força passa de 31,02 a 124,09 kN i l’allargament passa de 25,90 a 51,80 mm.',
+    reflect:'Explica a un company quin diagrama faries servir per comparar materials i quin per saber quanta força ha de fer la màquina.',
+    challenge:'Si la segona barra fes 200 mm de llarg però mantingués els 10 mm de diàmetre, on situaries el seu màxim al gràfic F – ΔL?',
+    solution:'Com que la secció tornaria a ser la mateixa, la força màxima seria de 31,02 kN. El doble de longitud mantindria el màxim a 51,80 mm d’allargament.'
+  },
+  'traccio-rigidesa': {
+    ask:'Quina barra costa més d’estirar mig mil·límetre per metre?',
+    context:'Dos tirants tenen la mateixa geometria. Vols que, amb una mateixa força petita, l’extrem es mogui tan poc com sigui possible. Al laboratori ho investigaràs fixant un allargament petit i mesurant la força necessària.',
+    idea:'La rigidesa del material en el tram proporcional es descriu amb el mòdul de Young. A igual deformació, compara les tensions. A l’escala didàctica els trams estan ampliats de manera desigual. Calcula el pendent amb les lectures numèriques.',
+    formula:'E = σ / ε     ·     0,05 % = 0,0005     ·     1 GPa = 1.000 MPa',
+    fixed:'Barres de 100 mm i Ø 10 mm. Totes dues s’allarguen un 0,05 %, és a dir, 0,05 mm.',
+    change:'Primer acer baix en carboni i després alumini.',
+    predict:'Quin tirant creus que necessita més força per assolir el mateix allargament? Com es veurà al gràfic?',
+    look:[
+      'Fixa’t que el punt és abans d’A. Llegeix la tensió de l’acer. La primera mesura quedarà fixada al comparador.',
+      'En la vista «Compara» tria σ – ε i l’escala didàctica. El rombe i el punt taronja tenen la mateixa coordenada horitzontal. Quin dels dos queda més amunt?'
+    ],
+    compare:'Comprova que els dos valors de ΔL són iguals. Divideix cada tensió en MPa per 0,0005 i passa el resultat a GPa. Quin és el quocient entre els dos mòduls?',
+    tips:[null,'Si necessites menys força per produir el mateix allargament, la barra ofereix més o menys resistència a deformar-se?',
+      'Has fixat l’allargament. Compara ara les tensions necessàries per aconseguir-lo.'],
+    why:'A la mateixa deformació, l’acer necessita tres vegades la tensió de l’alumini. Com que les dues barres tenen la mateixa secció, la força també es multiplica per tres.',
+    work:'Acer, 103,5 / 0,0005 = 207.000 MPa = 207 GPa. Alumini, 34,5 / 0,0005 = 69.000 MPa = 69 GPa. El quocient és 207 / 69 = 3.',
+    reflect:'Quin material triaries per limitar el moviment del tirant? Justifica-ho amb una dada de cada proveta.',
+    challenge:'Si apliques 34,5 MPa a les dues barres, quants mil·límetres s’allargarà cadascuna?',
+    solution:'Amb ΔL = L₀ · σ / E, l’alumini s’allarga 0,05 mm i l’acer, aproximadament 0,0167 mm. La tensió és prou petita perquè tots dos treballin al tram proporcional.'
+  },
+  'traccio-ductilitat': {
+    ask:'L’acer que suporta més tensió també és el que s’estira més abans de trencar-se?',
+    context:'Per triar entre dos acers necessites dues dades. Quina tensió nominal màxima assoleixen? Quanta deformació admeten fins a la ruptura? Busca cadascuna en un lloc diferent de la corba.',
+    idea:'La resistència a tracció correspon a l’altura del màxim D. En aquest model, la deformació a la ruptura és un indicador de ductilitat. La trobaràs al final de la corba, a E, i a la columna «ε a E» del comparador.',
+    formula:'Resistència a tracció = σ a D     ·     Allargament a la ruptura (%) = 100 · ΔL a E / L₀',
+    fixed:'Provetes de 100 mm de longitud i Ø 10 mm. Registrem D i consultem el final E de cada corba.',
+    change:'Acer baix en carboni i acer alt en carboni.',
+    predict:'Creus que la corba que pujarà més amunt també arribarà més a la dreta? Explica per què.',
+    look:[
+      'Llegeix la tensió màxima a D i consulta l’allargament de ruptura a la fitxa de l’acer. Registra D com a referència.',
+      'A «Compara», tria σ – ε. Observa quin màxim és més alt i quina corba acaba més a la dreta. Comprova els dos valors d’«ε a E» a la taula i registra D.'
+    ],
+    compare:'Has registrat les tensions a D. L’última columna afegeix la deformació a la ruptura de cada acer. Quina barra arriba a una tensió més alta? Quina s’allarga més abans de trencar-se?',
+    tips:['Segueix cada corba fins al seu extrem dret. Fixa’t en la columna «ε a E», que és diferent de la deformació a D.',
+      'El mòdul de Young descriu el tram proporcional. Per saber la resistència, llegeix la tensió al punt D.',null],
+    why:'L’acer alt en carboni arriba a una tensió nominal més elevada, però es trenca amb menys deformació. L’acer baix en carboni és més dúctil en aquesta simulació.',
+    work:'La resistència passa de 395 a 615 MPa, una diferència de 220 MPa. La deformació a E passa del 37 % al 25 %, una disminució de 12 punts percentuals.',
+    reflect:'Explica amb dos valors de la simulació per què resistència i ductilitat són propietats diferents.',
+    challenge:'Si les dues provetes mesuressin 150 mm al començament, quin allargament tindria cadascuna en el moment de trencar-se?',
+    solution:'L’acer baix en carboni s’allargaria 150 × 0,37 = 55,5 mm i l’alt en carboni, 150 × 0,25 = 37,5 mm.'
+  },
   'compressio-esveltesa': {
     ask:'Per què una barra comprimida es pot doblegar de costat?',
     context:'Imagina que empenys un regle pels dos extrems. Prova de pensar què passaria si només en deixessis lliure un tros curt entre les mans.',

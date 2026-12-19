@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>THOSMATERIAL · Laboratori de materials</title><meta name="description" content="Laboratori virtual de materials: assaig de tracció, proveta i diagrama tensió-deformació.">
-<link rel="stylesheet" href="traccio.css?v=3">
+<link rel="stylesheet" href="traccio.css?v=4">
 <link rel="stylesheet" href="quadern.css?v=2">
-<script defer src="practiques.js?v=cicle-1"></script>
-<script defer src="quadern.js?v=cicle-1"></script>
+<script defer src="practiques.js?v=compara-1"></script>
+<script defer src="quadern.js?v=compara-1"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script><link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 </head><body>
 <header class="app-header"><a class="brand" href="https://tecno-apps.cat/" target="_top" aria-label="THOSMATERIAL · Tecno-Apps"><img src="logo.svg" alt=""><h1>THOS<span>MATERIAL</span></h1></a><nav class="test-nav" aria-label="Tipus d’assaig"><button type="button" class="test-active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4M5 10h14v4H5z"/></svg><span>Tracció</span></button><a class="test-link" href="other-tests.html?test=compressio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M8 7l4 4 4-4M8 17l4-4 4 4M5 10h14v4H5z"/></svg><span>Compressió</span></a><a class="test-link" href="other-tests.html?test=flexio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18M5 15V9m14 6V9M6 11q6-7 12 0M12 3v6m-3-3 3 3 3-3"/></svg><span>Flexió</span></a><a class="test-link" href="other-tests.html?test=torsio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6a8 8 0 0 1 14 4M19 18a8 8 0 0 1-14-4M19 5v5h-5M5 19v-5h5M9 12h6"/></svg><span>Torsió</span></a><a class="test-link" href="other-tests.html?test=duresa"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6m-4-3 4 4 4-4M5 15h14v6H5zM9 12l3-3 3 3-3 3z"/></svg><span>Duresa</span></a><a class="test-link" href="other-tests.html?test=impacte"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v8m0 0 6 6M6 11l-3-3m3 3 3-3M12 17l4-3 4 4-4 3z"/> </svg><span>Impacte</span></a></nav><div class="header-balance" aria-hidden="true"></div></header>
@@ -65,13 +65,30 @@
             <option value="stress">σ – ε</option>
             <option value="force">F – ΔL</option>
           </select>
+          <button id="saveTrial" title="Fixa la lectura dins del laboratori per comparar dues provetes" aria-controls="comparison">Desa l’assaig</button>
+          <div class="switch" id="compareSwitch" role="group" aria-label="Corbes visibles" hidden>
+            <button id="singleTrial" aria-pressed="false">Individual</button>
+            <button id="bothTrials" aria-pressed="true">Compara</button>
+          </div>
           <span id="coords"></span>
         </div>
-        <div class="paper">
+        <div class="paper" id="singlePaper">
           <div id="legend"></div>
           <svg id="plot" viewBox="0 0 640 314" role="group" aria-labelledby="chartTitle" aria-describedby="graphHelp">
             <g id="axes"></g><g id="bands"></g><g id="guides"></g><g id="marks"></g>
             <circle id="cursor" r="7" fill="#ed791e" stroke="white" stroke-width="2.5" pointer-events="none"/>
+          </svg>
+        </div>
+        <div class="paper" id="comparePaper" hidden>
+          <div class="trial-key">
+            <span class="reference-key" id="refKey"></span>
+            <span class="current-key" id="liveKey"></span>
+          </div>
+          <svg id="comparePlot" viewBox="0 0 640 314" role="img" aria-labelledby="chartTitle refKey liveKey" aria-describedby="compareHelp">
+            <g id="compareAxes"></g><g id="comparePaths"></g>
+            <g id="compareCycle"></g>
+            <path id="savedDot" d="M0 -10 L10 0 L0 10 L-10 0 Z" stroke="#ad3268" stroke-width="3" fill="white"/>
+            <circle id="liveDot" r="6" fill="#ed791e" stroke="#fff" stroke-width="2"/>
           </svg>
         </div>
         <div class="nav" role="group" aria-label="Punts característics">
@@ -80,6 +97,7 @@
           <button id="next" title="Punt següent" aria-label="Punt següent">›</button>
         </div>
         <p class="hint" id="graphHelp"></p>
+        <p class="hint" id="compareHelp" hidden></p>
         <div id="recovery" hidden>
           <div class="heading"><b id="cycleTitle"></b><span>Allargament · mm</span></div>
           <div class="cycle-values">
@@ -99,6 +117,21 @@
       <div class="card">Deformació <b>ε</b><strong id="strainMetric"></strong></div>
       <div class="card">Allargament <b>ΔL</b><strong id="extensionMetric"></strong></div>
     </section>
+    <section class="card comparison" id="comparison" aria-labelledby="compareTitle" hidden>
+      <div class="heading">
+        <h2 id="compareTitle">Comparació de provetes</h2>
+        <div class="trial-actions">
+          <button id="trialCSV" title="Amb l’assaig aturat, descarrega les dues lectures en un fitxer CSV">Exporta CSV</button>
+          <button id="removeTrial">Treu la referència</button>
+        </div>
+      </div>
+      <p class="note" id="compareNote"></p>
+      <table id="trialTable">
+        <thead><tr><th scope="col">Proveta</th><th scope="col">L₀ / Ø (mm)</th><th scope="col">Punt o estat</th><th scope="col">F (kN)</th><th scope="col">σ (MPa)</th><th scope="col">ε (%)</th><th scope="col">ΔL (mm)</th><th scope="col">ε a E (%)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="trialInsight"></p>
+    </section>
     <section class="card info">
       <h2 id="zoneName"></h2>
       <p id="zoneText"></p>
@@ -110,5 +143,6 @@
 <footer>THOSMATERIAL · <a href="https://tecno-apps.cat/" target="_top">tecno-apps.cat</a></footer>
 <script src="traccio-model.js?v=3"></script>
 <script src="specimen3d.js?v=traccio-3d"></script>
-<script src="traccio.js?v=3"></script>
+<script src="comparador.js?v=1"></script>
+<script src="traccio.js?v=4"></script>
 </body></html>
