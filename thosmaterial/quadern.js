@@ -75,6 +75,18 @@
      cases:[['steel',120,20,60],['brick',120,20,60]],
      question:'Què podem concloure a partir de la mateixa reducció de longitud?',
      choices:['Les dues provetes transmeten la mateixa força.','Les dues provetes estan fracturades.','L’acer s’ha deformat plàsticament i el maó ja s’ha fracturat.'],correct:2},
+    {id:'compressio-retorn',lab:'compressio',title:'Recupera els 120 mm?',compressionData:true,view3d:'contour',
+     cases:[['steel',120,20,'A'],['steel',120,20,'A','unloaded'],['steel',120,20,50],['steel',120,20,50,'unloaded']],
+     question:'En quin cas queda un escurçament permanent quan la força arriba a zero?',
+     choices:['Només en descarregar des del 50 % del recorregut.','En tots dos casos, perquè el plat ha baixat.','En cap dels dos casos, perquè la força final és zero.'],correct:0},
+    {id:'compressio-recarrega',lab:'compressio',title:'El segon descens del plat',compressionData:true,view3d:'contour',
+     cases:[['aluminum',100,20,50],['aluminum',100,20,50,'unloaded'],['aluminum',100,20,50,'reloaded']],
+     question:'Quin recorregut fa el plat per recuperar la força de la primera lectura?',
+     choices:['Torna a baixar 0,60 mm des de la posició descarregada.','Baixa uns 0,14 mm, la part que havia recuperat la proveta.','Baixa uns 0,46 mm, tota la part permanent.'],correct:1},
+    {id:'compressio-metalls',lab:'compressio',title:'Acer i coure sota la premsa',compressionData:true,view3d:'contour',
+     cases:[['steel',100,20,10],['steel',100,20,10,'unloaded'],['copper',100,20,10],['copper',100,20,10,'unloaded']],
+     question:'Per què, amb el mateix escurçament imposat, només queda més curta la proveta de coure?',
+     choices:['Perquè el coure té menys secció.','Perquè l’acer ha rebut menys força.','Perquè el coure ha superat el seu límit elàstic i l’acer encara no.'],correct:2},
     {id:'flexio-suports',lab:'flexio',title:'La distància entre suports',
      cases:[['steel',120,10,20],['steel',240,10,20]],
      question:'Quina biga té més rigidesa a flexió, mesurada com a F/δ?',
@@ -94,7 +106,7 @@
   ];
   const byId = id => experiments.find(e=>e.id===id);
   const labels = {steel:'Acer baix en carboni',steelhigh:'Acer alt en carboni',aluminum:'Alumini',pvc:'PVC',
-    concrete:'Formigó',brick:'Maó ceràmic',wood:'Fusta paral·lela a la fibra'};
+    concrete:'Formigó',brick:'Maó ceràmic',wood:'Fusta paral·lela a la fibra',copper:'Coure'};
   const percent=n=>String(n).replace('.',',');
   const launch = document.createElement('button');
   launch.id='open-book';
@@ -194,7 +206,7 @@
       const b=document.createElement('button');
       b.className='qb-card';
       const progress=passed(exp)?'✓ Superada':(book.parts[exp.id]?.rows.length||book.parts[exp.id]?.prediction)?'En curs':'Comença →';
-      b.innerHTML=`<span><b>0${i+1} · ${exp.title}</b><small>${materialLessons[exp.id].ask}</small></span><strong>${progress}</strong>`;
+      b.innerHTML=`<span><b>${String(i+1).padStart(2,'0')} · ${exp.title}</b><small>${materialLessons[exp.id].ask}</small></span><strong>${progress}</strong>`;
       b.onclick=()=>start(exp);
       $('qb-list').append(b);
     });
@@ -249,7 +261,7 @@
       return ['forceMetric','stressMetric','strainMetric','extensionMetric'].map(id=>$(id).textContent).join(' · ');
     }
     if(compressive) {
-      if(!compressionLab.matches(target)) return null;
+      if(!compressionLab.matches(target,phase)) return null;
       const fields=active.compressionData?['metric1','cpStress','metric2','metric3','metric4']:['metric1','metric2','metric4'];
       return fields.map(key=>$(key).textContent).join(' · ');
     }
@@ -258,8 +270,11 @@
   }
   function config([mat,length,size,target,phase]) {
     const operation=phase==='unloaded'?'descàrrega des de ':phase==='reloaded'?'recàrrega fins a ':'punt ';
+    const progressLabel=phase==='unloaded'?'descàrrega des del ':phase==='reloaded'?'recàrrega fins al ':'progrés ';
+    const position=typeof target==='string'?operation+target:
+      (tensile?'ε = ':compressive?progressLabel:'')+percent(target)+' %';
     return [labels[mat],length && 'L = '+length+' mm',size && (current==='flexio'?'costat':'Ø')+' '+size+' mm',
-      (tensile || compressive) && typeof target==='string'?operation+target:(tensile?'ε = ':compressive?'progrés ':'')+percent(target)+' %'].filter(Boolean).join(' · ');
+      position].filter(Boolean).join(' · ');
   }
   const columns = {
     traccio:['Força F','Tensió σ','Deformació ε','Allargament ΔL'],
@@ -343,6 +358,7 @@
     const target=task[3],phase=task[4];
     const progressTarget=compressive && typeof target==='number';
     const cycleAction=phase==='unloaded'?'Descarrega':phase==='reloaded'?'Recarrega':null;
+    const cycleOrigin=progressTarget?percent(target)+' % de progrés':'punt '+target;
     const instruction=cycleAction?'Prem <b>«'+cycleAction+'»</b> i espera que el moviment s’aturi.':
       strainTarget?'Escriu <b>'+percent(target)+'</b> al camp «Deformació» i prem Retorn.':
       progressTarget?'Escriu <b>'+percent(target)+'</b> al camp «Progrés» i prem Retorn.':
@@ -372,17 +388,19 @@
         if(i) $('bothTrials').click();
       }
       if(cycleAction) {
-        if(matchesTensileStep(target,phase)) {
+        const matches=compressive?compressionLab.matches:matchesTensileStep;
+        if(matches(target,phase)) {
           $('qb-feedback').textContent='Ja pots registrar la lectura.';
           return;
         }
         // Després de reobrir un quadern, refés el punt de sortida del pas.
         const reload=phase==='reloaded';
-        if(!matchesTensileStep(target,reload?'unloaded':'loading')) {
+        if(compressive) compressionLab.prepareCycle(target,reload);
+        else if(!matches(target,reload?'unloaded':'loading')) {
           [...$('points').children].find(b=>b.textContent===target).click();
           if(reload) $('unload').click();
         }
-        $('qb-feedback').textContent=reload?'Quan la força arribi a zero, prem «Recarrega».':'Ets al punt '+target+'. Prem «Descarrega».';
+        $('qb-feedback').textContent=reload?'Quan la força arribi a zero, prem «Recarrega».':'Ets al '+cycleOrigin+'. Prem «Descarrega».';
         return;
       }
       $('qb-feedback').textContent=strainTarget?'Proveta preparada. Ajusta la deformació al '+percent(target)+' %.':
@@ -390,7 +408,7 @@
         tensile || compressive?'Proveta preparada. Selecciona el punt '+task[3]+' i registra la lectura.':'Proveta preparada. Ajusta la intensitat al '+task[3]+' % i registra la lectura.';
     };
     $('qb-record').onclick=()=>{
-      if(cycleAction && cycleInProgress()) {
+      if(compressive ? compressionLab.cycleMoving() : cycleAction && cycleInProgress()) {
         $('qb-feedback').textContent='Espera que acabi el moviment. Si està en pausa, reprèn-lo amb el botó ▶.';
         return;
       }
@@ -403,7 +421,7 @@
         if($('material').value!==material) feedback.textContent='Cal seleccionar '+labels[material]+'. Prem «Prepara la proveta» per configurar-la.';
         else if(length && +$('length').value!==length) feedback.textContent='Revisa la longitud. Per a aquesta lectura ha de ser de '+length+' mm.';
         else if(size && +$(tensile?'diameter':'size').value!==size) feedback.textContent='Revisa '+(current==='flexio'?'el costat':'el diàmetre')+'. Ha de ser de '+size+' mm.';
-        else if(cycleAction) feedback.textContent='Cal completar la '+(phase==='unloaded'?'descàrrega des de ':'recàrrega fins a ')+target+'. Prem el botó del pas 1 i després «'+cycleAction+'».';
+        else if(cycleAction) feedback.textContent='Cal completar la '+(phase==='unloaded'?'descàrrega des del ':'recàrrega fins al ')+cycleOrigin+'. Prem el botó del pas 1 i després «'+cycleAction+'».';
         else if(strainTarget) feedback.textContent='Introdueix '+percent(target)+' al camp «Deformació» i prem Retorn. Registra la lectura abans de descarregar.';
         else if(progressTarget) feedback.textContent='Introdueix '+target+' al camp «Progrés» i prem Retorn.';
         else feedback.textContent=tensile || compressive?'Prem «'+target+'» sota la gràfica abans de registrar la mesura.':'Ajusta la intensitat al '+target+' %. Pots afinar-la amb les fletxes del teclat.';

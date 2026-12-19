@@ -67,8 +67,41 @@ function compressionModel(material,m,L,d) {
     axial:'La proveta és al límit elàstic. Si superes aquest punt, una part de l’escurçament serà permanent.'
   };
   const maxStress=Math.max(...marks.map(({p})=>Math.max(stressAt(p),stressAt(p,true))));
-  const reading=p=>{
-    const stress=stressAt(p), strain=maxStrain*p;
+  // El model metàl·lic recupera la part elàstica amb pendent E.
+  // x és el progrés físic del plat, mai la posició ampliada a la pantalla.
+  function cycleLimit(x) {
+    if(brittle) return 'El model de fractura no inclou la recuperació en retirar la força.';
+    if(wood) return 'El model de la fusta no descriu la recuperació de les fibres.';
+    if(material==='pvc') return 'Falten dades de recuperació del PVC en funció del temps.';
+    if(buckles && x>threshold) return 'Després del vinclament no es modela la recuperació lateral. Torna a A per descarregar la barra recta.';
+    return '';
+  }
+  function startCycle(start) {
+    if(!(start>0 && start<=1) || cycleLimit(start)) return null;
+    const peak=stressAt(start);
+    const residual=start<=threshold ? 0 : Math.max(0,start-peak/(m.E*maxStrain));
+    const total=L*maxStrain*start, permanent=L*maxStrain*residual;
+    return {start,residual,peak,total,permanent,recoverable:total-permanent,
+      phase:'unloading',fraction:1};
+  }
+  const reading=(p,cycle=null)=>{
+    const strain=maxStrain*p;
+    if(cycle) {
+      const {fraction,peak,phase,start,residual}=cycle;
+      const stress=fraction*peak;
+      const labels={
+        unloading:['Descàrrega','El plat superior puja i les marques s’allunyen. La proveta recupera la part elàstica de l’escurçament.'],
+        unloaded:residual===0?
+          ['Recuperació completa','La força ha arribat a zero i la proveta torna a tenir la longitud inicial.']:
+          ['Escurçament permanent','La força ha arribat a zero, però la proveta és més curta que al principi. Compara el plat superior amb el contorn inicial.'],
+        reloading:['Recàrrega','El plat torna a baixar. La força creix pel mateix camí que ha seguit durant la descàrrega.'],
+        reloaded:['Recàrrega completada','La proveta ha tornat al punt on havies iniciat la descàrrega. L’escurçament permanent es manté.']
+      };
+      const [name,detail]=labels[phase];
+      const index=phase==='reloaded'?marks.findIndex(mark=>mark.p===start):-1;
+      return {stress,force:stress*area/1000,strain,shortening:L*strain,index,phase:name,detail,cycleStart:start};
+    }
+    const stress=stressAt(p);
     const index=marks.findIndex(mark=>mark.p===p);
     const zone=phases[Math.min(phases.length-1,marks.filter(mark=>mark.p<=p).length-1)];
     const phase=p===0?'Inici':index>0 && p<1?marks[index].name:zone.phase;
@@ -76,7 +109,7 @@ function compressionModel(material,m,L,d) {
     return {stress,force:stress*area/1000,strain,shortening:L*strain,index,phase,detail};
   };
   return {material,m,L,d,mode,area,I,threshold,failure,buckles,wood,brittle,criticalStress,criticalForce,
-    maxStrain,stressAt,marks,phases,reading,maxStress,ymax:1.15*maxStress};
+    maxStrain,stressAt,marks,phases,reading,maxStress,ymax:1.15*maxStress,cycleLimit,startCycle};
 }
 
 function compressionScale(marks,linear) {
@@ -98,7 +131,7 @@ function initCompression(models) {
   const force=v=>fmt(v,v<10?3:2)+' kN';
   const stress=v=>fmt(v,v<1?3:2)+' MPa';
   let model,scale,clock,p=0,linear=false,playing=false,frame=0,last=null;
-  let machine=null,pendingView=null;
+  let machine=null,pendingView=null,cycle=null;
   document.body.classList.add('compression-lab');
   document.title='THOSMATERIAL · Compressió';
   const aside=document.querySelector('main > aside');
@@ -115,8 +148,13 @@ function initCompression(models) {
     <div class="cp-speed"><label for="cpSpeed">Velocitat</label>
       <select id="cpSpeed"><option value=".25">×0,25</option><option value=".5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select>
     </div>
-    <div class="actions"><button id="play">▶ Inicia</button><button id="reset">↺ Reinicia</button></div>
-    <p class="note" id="cpStatus" role="status"></p>`;
+    <div class="actions">
+      <button id="play">▶ Inicia</button>
+      <button id="cpUnload" aria-describedby="cpLimit" disabled>Descarrega</button>
+      <button id="reset">↺ Reinicia</button>
+    </div>
+    <p class="note" id="cpStatus" role="status"></p>
+    <p class="note" id="cpLimit" hidden></p>`;
   material.setAttribute('aria-label','Material seleccionat');
   $('cpMaterial').append(material);
   $('sceneTitle').textContent='Premsa de compressió';
@@ -148,6 +186,21 @@ function initCompression(models) {
     ['metric1','Força compressiva F'],['cpStress','Tensió nominal σ'],
     ['metric2','Escurçament ΔL'],['metric3','Deformació ε']
   ].map(([key,title])=>`<div class="metric"><small>${title}</small><strong id="${key}"></strong></div>`).join('');
+  document.querySelector('.metrics').insertAdjacentHTML('afterend',`
+    <section class="panel" id="cpRecovery" aria-labelledby="cpRecoveryTitle" hidden>
+      <div class="cp-heading">
+        <h2 id="cpRecoveryTitle">Quina part de l’escurçament es recupera?</h2>
+        <span id="cpLength"></span>
+      </div>
+      <div class="cp-balance">
+        <div>Total abans de descarregar<strong id="cpTotal"></strong></div>
+        <span>=</span><div>Part permanent<strong id="cpPermanent"></strong></div>
+        <span>+</span><div>Part elàstica<strong id="cpElastic"></strong></div>
+      </div>
+      <div id="cpBar" aria-hidden="true"><div id="cpRest"></div><i id="cpNow"></i></div>
+      <p class="cp-foot">El punt taronja indica l’escurçament actual. En retirar la força es recupera el tram blau. A la vista frontal, la ratlla violeta marca la posició del plat just abans de descarregar.</p>
+      <p id="cpCalculation"></p>
+    </section>`);
   $('description').previousElementSibling.outerHTML='<h2 id="metric4"></h2>';
   $('formula').insertAdjacentHTML('beforebegin','<div id="cpThreshold" hidden></div>');
   $('formula').insertAdjacentHTML('afterend','<p class="cp-foot">Model didàctic amb valors orientatius. Les lectures de compressió es mostren en valor absolut. Les dimensions del dibuix no serveixen per mesurar.</p>');
@@ -200,7 +253,6 @@ function initCompression(models) {
     scale=compressionScale(model.marks,linear);
     $('cpTeaching').setAttribute('aria-pressed',!linear);
     $('cpReal').setAttribute('aria-pressed',linear);
-    $('cpGuide').textContent='Tria una lletra o clica la corba. '+(linear?'L’eix horitzontal és lineal.':'L’eix horitzontal amplia els trams curts.');
     let grid='',bands='',points='';
     const {marks,stressAt,phases,maxStrain,ymax}=model;
     $('cpLegend').innerHTML=phases.map(({phase},i)=>
@@ -242,10 +294,35 @@ function initCompression(models) {
         ${line(bx,33,cx,cy,'#6c8492','4 4')}<circle cx="${cx}" cy="${cy}" r="5" fill="#26465a" stroke="white" stroke-width="2"/>
         <circle cx="${bx}" cy="20" r="14" fill="white" stroke="#9ebbc9"/>${label(bx,25,key)}</g>`;
     });
-    chart.innerHTML=grid+bands+points+'<path id="cpLines" stroke="#a95012" stroke-dasharray="5 4" stroke-width="1.6" fill="none" pointer-events="none"/><circle id="cpDot" r="7" stroke="white" stroke-width="2.5" fill="#ed791e" pointer-events="none"/>';
+    chart.innerHTML=grid+bands+points+'<g id="cpPath" pointer-events="none"></g><path id="cpLines" stroke="#a95012" stroke-dasharray="5 4" stroke-width="1.6" fill="none" pointer-events="none"/><circle id="cpDot" r="7" stroke="white" stroke-width="2.5" fill="#ed791e" pointer-events="none"/>';
+    drawCycle();
+  }
+  function drawCycle() {
+    const guide=$('cpPath');
+    $('cpRecovery').hidden=!cycle;
+    if(!cycle) {
+      guide.replaceChildren();
+      $('cpGuide').textContent='Tria una lletra o clica la corba. '+(linear?'L’eix horitzontal és lineal.':'L’eix horitzontal amplia els trams curts.');
+      return;
+    }
+    const {start,residual,peak,total,permanent,recoverable}=cycle;
+    // Partim el traç als canvis d'escala per mantenir la projecció del cursor.
+    const steps=[residual,...model.marks.map(mark=>mark.p).filter(v=>v>residual && v<start),start];
+    const path=steps.map(v=>x(v)+','+y(peak*(v-residual)/(start-residual))).join(' ');
+    guide.innerHTML=`<polyline points="${path}" fill="none" stroke="#74429f" stroke-width="4" stroke-dasharray="7 4"/>
+      <circle cx="${x(residual)}" cy="${bottom}" r="6" fill="#74429f" stroke="white" stroke-width="2"/>
+      <circle cx="${x(start)}" cy="${y(peak)}" r="9" fill="none" stroke="#74429f" stroke-width="2"/>`;
+    $('cpGuide').textContent='Traç violeta · Descàrrega i recàrrega. Canviar de punt o de progrés tanca el cicle.';
+    $('cpTotal').textContent=fmt(total,4)+' mm';
+    $('cpPermanent').textContent=fmt(permanent,4)+' mm';
+    $('cpElastic').textContent=fmt(recoverable,4)+' mm';
+    $('cpRest').style.width=100*permanent/total+'%';
+    $('cpCalculation').textContent='En el diagrama lineal σ–ε, amb ε en tant per u, el pendent de retorn és E. Amb la tensió abans de descarregar, ΔL elàstic = L₀ · σ / E ≈ '+
+      fmt(model.L,0)+' mm × '+fmt(peak,3)+' MPa / '+fmt(model.m.E,0)+' MPa ≈ '+fmt(recoverable,4)+' mm.';
   }
   function configure() {
     stop();
+    cycle=null;
     p=0;
     const key=material.value,m=models[key],L=+$('length').value,d=+$('size').value;
     model=compressionModel(key,m,L,d);
@@ -276,51 +353,99 @@ function initCompression(models) {
     draw();
     render();
   }
+  function cycleMoving() {
+    return cycle?.phase==='unloading' || cycle?.phase==='reloading';
+  }
   function render() {
-    const r=model.reading(p),cx=x(p),cy=y(r.stress);
+    const r=model.reading(p,cycle),cx=x(p),cy=y(r.stress);
     $('load').value=Math.round(p*1000);
     sync('load',p*100,'%');
     $('metric1').textContent=force(r.force);
     $('cpStress').textContent=stress(r.stress);
-    $('metric2').textContent=fmt(r.shortening,r.shortening<1?4:2)+' mm';
+    $('metric2').textContent=fmt(r.shortening,(cycle || r.shortening<1)?4:2)+' mm';
     $('metric3').textContent=fmt(r.strain*100,4)+' %';
     $('metric4').textContent=r.phase;
-    $('description').textContent=p===0?'Què creus que passarà quan les plaques s’acostin? Compara la longitud inicial amb el diàmetre.':r.detail;
-    $('cpThreshold').hidden=model.threshold>1 || p<model.threshold;
+    $('description').textContent=p===0 && !cycle?'Què creus que passarà quan les plaques s’acostin? Compara la longitud inicial amb el diàmetre.':r.detail;
+    const reached=cycle?.start??p;
+    $('cpThreshold').hidden=model.threshold>1 || reached<model.threshold;
+    if(cycle) {
+      $('cpLength').textContent='Longitud actual · '+fmt(model.L-r.shortening,4)+' mm';
+      $('cpNow').style.left=100*p/cycle.start+'%';
+    }
     $('cpPhase').textContent=r.phase;
     $('cpCoords').textContent='ε = '+$('metric3').textContent+' · σ = '+$('cpStress').textContent;
     $('cpDot').setAttribute('cx',cx);
     $('cpDot').setAttribute('cy',cy);
     $('cpLines').setAttribute('d',`M${left} ${cy} H${cx} V${bottom}`);
     [...$('cpLegend').children].forEach((item,i)=>{
-      item.classList.toggle('cp-future',p===0 || p<model.marks[i].p);
-      item.classList.toggle('cp-now',p>=model.marks[i].p && (p<model.marks[i+1].p || model.marks[i+1].p===1));
+      item.classList.toggle('cp-future',reached===0 || reached<model.marks[i].p);
+      item.classList.toggle('cp-now',!cycle && p>=model.marks[i].p && (p<model.marks[i+1].p || model.marks[i+1].p===1));
     });
     [...$('cpPoints').children].forEach((b,i)=>b.setAttribute('aria-pressed',r.index===i));
-    $('play').textContent=playing?'Ⅱ Pausa':p===1?'▶ Repeteix':p?'▶ Continua':'▶ Inicia';
-    const status=playing?'Assaig en curs.':p===0?'El progrés indica el recorregut de les plaques. El 100 % correspon a ε = 1,20 %.':
+    const limit=model.cycleLimit(p);
+    $('cpLimit').hidden=!limit;
+    if($('cpLimit').textContent!==limit) $('cpLimit').textContent=limit;
+    $('cpUnload').disabled=!!limit || !p || cycleMoving() || cycle?.phase==='unloaded';
+    $('play').textContent=playing?'Ⅱ Pausa':cycleMoving()?(cycle.phase==='unloading'?'▶ Reprèn la descàrrega':'▶ Reprèn la recàrrega'):
+      cycle?.phase==='unloaded'?'▶ Recarrega':p===1?'▶ Repeteix':p?'▶ Continua':'▶ Inicia';
+    const status=cycle ? r.phase+(cycleMoving()&&!playing?' · Pausa':cycle.phase==='unloaded'?'. Prem «Recarrega» per tornar al punt de partida.':'') :
+      playing?'Assaig en curs.':p===0?'El progrés indica el recorregut de les plaques. El 100 % correspon a ε = 1,20 %.':
       r.index>=0?model.marks[r.index].key+' · '+model.marks[r.index].name:r.phase;
     if($('cpStatus').textContent!==status) $('cpStatus').textContent=status;
     machine?.update(model,p,r);
   }
   function stop() {cancelAnimationFrame(frame);playing=false;last=null;}
   function pause() {if(playing){stop();render();}}
-  function seek(q) {stop();p=Math.min(1,Math.max(0,q));render();}
+  function seek(q) {
+    stop();
+    if(cycle) {cycle=null;drawCycle();}
+    p=Math.min(1,Math.max(0,q));
+    render();
+  }
   function tick(now) {
     if(!playing) return;
     const dt=last===null?0:Math.min(100,now-last);
     last=now;
-    // L'animació amplia el temps dels trams curts també amb l'eix lineal.
-    p=clock.inverse(clock.position(p)+dt*Number($('cpSpeed').value)/18000);
-    if(p===1) stop();
+    const elapsed=dt*Number($('cpSpeed').value);
+    if(cycleMoving()) {
+      const down=cycle.phase==='unloading';
+      cycle.fraction=Math.max(0,Math.min(1,cycle.fraction+(down?-1:1)*elapsed/2000));
+      const {fraction,start,residual}=cycle;
+      p=fraction===1?start:residual+(start-residual)*fraction;
+      if(fraction===(down?0:1)) {
+        cycle.phase=down?'unloaded':'reloaded';
+        stop();
+      }
+    } else {
+      // L'animació amplia el temps dels trams curts també amb l'eix lineal.
+      p=clock.inverse(clock.position(p)+elapsed/18000);
+      if(p===1) stop();
+    }
     render();
     if(playing) frame=requestAnimationFrame(tick);
   }
-  $('play').onclick=()=>{
-    if(playing) return pause();
-    if(p===1) p=0;
+  function run() {
     playing=true;last=null;render();
     frame=requestAnimationFrame(tick);
+  }
+  function unload() {
+    if(cycleMoving() || cycle?.phase==='unloaded') return;
+    const next=model.startCycle(p);
+    if(!next) return;
+    stop();
+    cycle=next;
+    drawCycle();
+    run();
+  }
+  $('cpUnload').onclick=unload;
+  $('play').onclick=()=>{
+    if(playing) return pause();
+    if(cycle?.phase==='unloaded') cycle.phase='reloading';
+    else if(!cycleMoving()) {
+      if(cycle) {cycle=null;drawCycle();}
+      if(p===1) p=0;
+    }
+    run();
   };
   $('reset').onclick=()=>seek(0);
   material.onchange=configure;
@@ -336,9 +461,9 @@ function initCompression(models) {
   const delayed=setTimeout(()=>{
     $('cpWaiting').textContent='La vista 3D triga a carregar. Pots continuar amb la gràfica i les lectures.';
   },8000);
-  import('./compressio3d.js?v=1').then(({createCompressionMachine})=>{
+  import('./compressio3d.js?v=2').then(({createCompressionMachine})=>{
     const press=createCompressionMachine($('scene3d'));
-    press.update(model,p,model.reading(p));
+    press.update(model,p,model.reading(p,cycle));
     if(pendingView) press.prepareView(pendingView);
     machine=press;
     $('cpWaiting').hidden=true;
@@ -347,14 +472,24 @@ function initCompression(models) {
     document.querySelectorAll('.cp-views button,.cp-layers button').forEach(button=>button.disabled=true);
     $('cpWaiting').textContent='La vista 3D no està disponible. Pots continuar amb la gràfica i les lectures.';
   }).finally(()=>clearTimeout(delayed));
+  const targetPosition=target=>typeof target==='number'?target/100:model.marks.find(mark=>mark.key===target)?.p;
+  function matches(target,phase='loading') {
+    const goal=targetPosition(target);
+    if(phase==='loading') return !cycle && Math.abs(p-goal)<1e-9;
+    return cycle?.phase===phase && Math.abs(cycle.start-goal)<1e-9;
+  }
   return {
     prepareView(name) {
       if(machine) machine.prepareView(name);
       else pendingView=name;
     },
-    matches(target) {
-      if(typeof target==='number') return Math.abs(p*100-target)<1e-7;
-      return model.marks.some(mark=>mark.key===target && p===mark.p);
+    matches,cycleMoving,
+    prepareCycle(target,reload) {
+      if(matches(target,reload?'unloaded':'loading')) {pause();return;}
+      const start=targetPosition(target);
+      if(start===undefined) return;
+      seek(start);
+      if(reload) unload();
     }
   };
 }

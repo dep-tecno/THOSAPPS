@@ -21,7 +21,10 @@
 .compression-lab input[type=range] {display:block;margin:0;height:22px;cursor:pointer}
 .cp-speed {margin-top:10px}
 .cp-speed select {width:auto;padding:4px 10px}
-.compression-lab .actions {margin-top:12px}
+.compression-lab .actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px}
+.compression-lab #play {grid-column:1/-1}
+.compression-lab #cpUnload {background:#564585;border:1px solid #aa90da}
+.compression-lab #cpLimit {border-left:2px solid #efae5e;padding-left:9px;font-size:12px}
 .compression-lab #reset,.cp-heading button,#cpPoints button {border:1px solid #44697b;background:#214555}
 .compression-lab [aria-pressed=true]:is(#cpPoints button,.cp-heading button) {background:#007a91;border-color:#35b4c6;color:white}
 .compression-lab :is(#cpStatus,#cpGeometry,#cpHint,.cp-foot) {font-size:12px;line-height:1.45;color:#bdd7e5;margin:10px 0 0}
@@ -65,6 +68,25 @@
 .compression-lab #metric4 {font-size:16px;color:#64dbe7}
 #cpThreshold {padding:9px 12px;border-left:3px solid #efae5e;background:#102d40;font-weight:600;color:#ffe0ac;border-radius:5px;font-size:13px}
 .compression-lab #formula {color:#dcf4fb}
+.compression-lab #cpGuide {min-height:2.9em}
+.compression-lab #cpRecovery {border-color:#7b70a1;font-variant-numeric:tabular-nums;background:#192f45}
+#cpRecovery h2 {margin:0;color:#e3d8fc;font-size:16px}
+#cpLength {color:#e5f7fb;font-size:13px;font-weight:650}
+.cp-balance {display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:8px;align-items:center;text-align:center;margin:15px 0;font-size:13px;color:#c3d6e0}
+.cp-balance strong {display:block;color:white;font-size:19px}
+.cp-balance>span {font-size:20px}
+#cpPermanent {color:#d3afff}
+#cpElastic {color:#72dfef}
+#cpBar {height:7px;margin:12px 7px;position:relative;background:#55cadf;border-radius:4px}
+#cpRest {height:100%;background:#c59df6;border-radius:4px 0 0 4px}
+#cpNow {position:absolute;top:50%;transform:translate(-50%,-50%);width:15px;height:15px;border-radius:50%;background:#ed791e;border:2px solid white}
+#cpCalculation {font-size:13px;color:#e5f1fb;margin:8px 0 0}
+@media(max-width:540px) {
+  .cp-balance {display:block}
+  .cp-balance>span {display:none}
+  .cp-balance>div {display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:4px 0}
+  .cp-balance strong {font-size:15px;white-space:nowrap}
+}
 @media(max-width:1080px) {
   .compression-lab .twocol {grid-template-columns:1fr}
   .compression-lab .twocol .panel:first-child {order:2}

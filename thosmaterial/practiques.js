@@ -337,6 +337,74 @@ const materialLessons = {
     challenge:'Si només et donessin l’escurçament i les dimensions inicials, podries identificar quina proveta és la de maó?',
     solution:'Les dues tenen la mateixa geometria inicial i la mateixa deformació. Una fotografia de les fissures o la lectura de força permetrien distingir-les en aquests assaigs.'
   },
+  'compressio-retorn': {
+    ask:'Si el plat deixa de fer força, la proveta torna a mesurar 120 mm?',
+    context:'Una peça d’acer ha d’encaixar en un suport després de passar per la premsa. Provaràs dues compressions, una just al límit elàstic i una altra més enllà. Mesura la longitud que queda després de cada descàrrega.',
+    idea:'Quan el plat puja, la proveta recupera una part de la longitud. El que encara falta per arribar a la longitud inicial amb força zero és l’escurçament permanent. A la vista frontal, el contorn blau indica la forma inicial i la ratlla violeta marca on era el plat abans de descarregar.',
+    formula:'L final = L₀ − ΔL permanent     ·     ΔL recuperat = ΔL amb càrrega − ΔL permanent',
+    fixed:'Acer baix en carboni, 120 mm de longitud i 20 mm de diàmetre.',
+    change:'Primer retirem la força al límit elàstic A. Després ho fem al 50 % del recorregut de la premsa.',
+    predict:'Dibuixa on creus que quedarà el plat quan F = 0 en cada cas. Coincidirà amb la vora superior del contorn blau?',
+    look:[
+      'En aquesta barra curta, A indica el límit elàstic. Fixa’t en la tensió i llegeix l’escurçament abans de retirar la força.',
+      'Segueix el punt taronja fins que la força sigui zero. Comprova si ha arribat a O i mira la longitud actual al panell de recuperació.',
+      'Ara superes A. Compara la lectura de tensió amb els 295 MPa del límit elàstic. El 50 % és el progrés del plat.',
+      'Observa si el plat s’atura entre la ratlla violeta i el contorn inicial. Localitza la part permanent de la barra de colors i registra la lectura sense força.'
+    ],
+    compare:'Compara les files 2 i 4. En totes dues, F = 0. Resta cada escurçament dels 120 mm inicials. Quina de les dues longituds finals és menor?',
+    tips:[null,'Mira la segona fila. Quin escurçament es manté després de descarregar des del punt A?',
+      'Compara la deformació i l’escurçament de les dues files sense força. Han tornat a zero en tots dos casos?'],
+    why:'Fins a A, tota la deformació es recupera. Al 50 % de progrés l’acer ja ha entrat a la zona plàstica. Quan retirem la força només recupera la part elàstica.',
+    work:'Des d’A la proveta torna a mesurar 120 mm. Al 50 % s’ha escurçat 0,7200 mm. En recupera uns 0,1902 mm i en queden uns 0,5298 mm de permanents. La longitud final és d’uns 119,4702 mm.',
+    reflect:'Explica a qui ha de muntar la peça per què la lectura de força tota sola no li permet saber si encaixarà.',
+    challenge:'La longitud mínima per encaixar és de 119,50 mm. Quina diferència hi ha entre aquesta mida i la de la segona peça descarregada?',
+    solution:'A la peça li falten aproximadament 119,50 − 119,4702 = 0,0298 mm. És una lectura del model idealitzat.'
+  },
+  'compressio-recarrega': {
+    ask:'Quant ha de baixar el plat per tornar a fer la mateixa força?',
+    context:'Comprimeixes una proveta d’alumini, retires la força i, sense substituir-la, la tornes a comprimir. L’instrument continua prenent com a referència els 100 mm originals.',
+    idea:'Distingim la posició del plat del recorregut que fa entre dues posicions. La ratlla violeta conserva la posició a la primera parada. Quan recarreguis, observa des d’on comença el segon descens.',
+    formula:'Recorregut de recàrrega = ΔL final − ΔL sense força',
+    fixed:'Una sola proveta d’alumini de 100 mm i Ø 20 mm. La primera i la tercera lectura es fan al 50 % del recorregut.',
+    change:'El sentit de moviment del plat superior. Primer baixa, després puja i finalment torna a baixar.',
+    predict:'Creus que el plat haurà de baixar els mateixos mil·límetres la segona vegada? Justifica la predicció.',
+    look:[
+      'Anota mentalment la força i l’escurçament. Canvia a l’escala «Real» per veure el camí del cicle en un eix lineal.',
+      'Quan F = 0, mira on ha quedat el punt respecte de l’origen. Aquesta és la posició de partida del segon descens.',
+      'Observa com el punt ressegueix el traç violeta. Deixa que s’aturi automàticament. Si escrius directament 50 al camp de progrés, sortiràs del cicle.'
+    ],
+    compare:'Compara les forces de les files 1 i 3. Ara resta l’escurçament de la fila 2 del de la fila 3. A quina part del panell de recuperació correspon el resultat?',
+    tips:['Els 0,60 mm es mesuren des de l’inici de tot l’assaig. Mira quina part ja hi havia quan la força era nul·la.',null,
+      'Els 0,46 mm aproximats són l’escurçament que queda abans de tornar a prémer. Calcula la distància que encara falta per arribar a 0,60 mm.'],
+    why:'La proveta descarregada ja és més curta. Per recuperar la força anterior, la premsa només refà el recorregut elàstic. El model suposa que en aquest cicle no s’acumula escurçament permanent addicional.',
+    work:'La lectura passa aproximadament de 0,6000 a 0,4601 mm i torna a 0,6000 mm. El segon descens és de 0,6000 − 0,4601 = 0,1399 mm. La força torna a uns 30,32 kN.',
+    reflect:'Descriu amb les teves paraules la diferència entre els 0,60 mm que indica l’instrument i el recorregut realitzat durant la recàrrega.',
+    challenge:'Pots calcular el segon descens amb la tensió de la primera fila i el mòdul de Young de l’alumini?',
+    solution:'Amb E = 69.000 MPa, el tram elàstic val aproximadament L₀ · σ / E = 100 × 96,52 / 69.000 ≈ 0,14 mm.'
+  },
+  'compressio-metalls': {
+    ask:'La mateixa baixada del plat deixa la mateixa empremta en tots els metalls?',
+    context:'Una premsa comprimeix dues peces de la mateixa mida, una d’acer i una de coure. El topall limita el descens del plat a 0,12 mm. Necessites saber quina peça conservarà la longitud original en retirar la força.',
+    idea:'Compara la tensió de cada peça amb el límit elàstic del seu propi material. La força màxima que llegeixes no permet, per si sola, predir si quedarà una deformació permanent.',
+    formula:'ε = ΔL / L₀     ·     Deformació al límit elàstic = σ límit / E',
+    fixed:'Longitud de 100 mm, diàmetre de 20 mm i progrés del 10 %, que correspon a una deformació del 0,12 %.',
+    change:'Material de la proveta. Per a cada metall registrarem una lectura amb càrrega i una altra després de retirar-la.',
+    predict:'Si una de les peces necessita més força per arribar al topall, serà també la que quedarà més curta? Per què?',
+    look:[
+      'Compara la tensió de l’acer amb els 295 MPa de la fitxa. Localitza el punt taronja respecte d’A.',
+      'Comprova la longitud de l’acer quan la força arriba a zero. Registra la lectura abans de canviar de metall.',
+      'Ara mira el límit elàstic del coure, de 69 MPa. Amb el mateix escurçament, el cursor queda abans o després d’A?',
+      'Llegeix la part permanent en mil·límetres. La diferència és petita, així que guia’t pels números i no per la mida del dibuix.'
+    ],
+    compare:'Compara la tensió de les files 1 i 3 amb el límit de cada metall. Després compara els escurçaments de les files 2 i 4. Quin metall ha requerit més força i quin ha quedat més curt?',
+    tips:['Les dues seccions són circulars i tenen el mateix diàmetre. Què canvia a la fitxa del material?',
+      'Mira la força en kN a les files 1 i 3. Compara també cada tensió amb el límit elàstic corresponent.',null],
+    why:'L’acer requereix més força per arribar al topall, però es manté dins del tram elàstic. El coure supera el seu límit i conserva una part de l’escurçament quan la força torna a zero.',
+    work:'L’acer arriba a 248,4 MPa, per sota de 295 MPa. El coure arriba a uns 71,2 MPa, per sobre de 69 MPa. En descarregar, l’acer recupera els 100 mm i el coure queda uns 0,0553 mm més curt.',
+    reflect:'Justifica amb les tensions i les longituds finals per què no es pot decidir quin metall es deformarà permanentment mirant només la força aplicada.',
+    challenge:'Quina deformació percentual correspon al límit elàstic de cada metall? Compara els resultats amb el 0,12 % imposat.',
+    solution:'Per a l’acer, 100 × 295 / 207.000 ≈ 0,143 %. Per al coure, 100 × 69 / 110.000 ≈ 0,063 %. El 0,12 % queda entre aquests dos valors.'
+  },
   'flexio-suports': {
     ask:'Què li passa a un prestatge quan allunyem els suports?',
     context:'Vols col·locar llibres al centre d’un prestatge sense que es corbi gaire. Pots apropar o allunyar els dos suports.',

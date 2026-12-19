@@ -12,7 +12,8 @@ function visualShape(m,p,reading) {
   const q=reading.strain/m.maxStrain;
   const damage=clamp((p-m.threshold)/Math.max(.001,m.failure-m.threshold));
   const split=m.brittle?clamp((damage-.3)/.7):m.buckles&&m.wood&&p>=m.failure?1:0;
-  const shortening=m.buckles ? .17*q : m.brittle ? .12*q : m.wood ? .27*q : .24*q;
+  const amplification=m.buckles ? .17 : m.brittle ? .12 : m.wood ? .27 : .24;
+  const shortening=amplification*q;
   const h=h0*(1-shortening),low=-h0/2,high=low+h;
   const bow=m.buckles?Math.min(1.42-r0,.245*h0)*Math.sqrt(damage)*(m.wood ? .62 : 1):0;
   const crush=m.mode==='wood'?clamp((p-.2)/.48):0;
@@ -29,7 +30,8 @@ function visualShape(m,p,reading) {
     const angle=Math.atan(bow*pi*Math.cos(pi*t)/h)*Math.min(1,6*t,6*(1-t));
     return {x:bow*s,y:low+h*z,r,sin:Math.sin(angle),cos:Math.cos(angle)};
   }
-  return {h0,r0,low,high,h,bow,ring,damage,split,compact,ratio:clamp(reading.stress/m.maxStress)};
+  const loadedTop=reading.cycleStart===undefined ? null : low+h0*(1-amplification*reading.cycleStart);
+  return {h0,r0,low,high,h,bow,ring,damage,split,compact,loadedTop,ratio:clamp(reading.stress/m.maxStress)};
 }
 
 export function createCompressionMachine(host) {
@@ -266,6 +268,9 @@ export function createCompressionMachine(host) {
   const vertical=(x,parent,color)=>dashed([new T.Vector3(x,0,0),new T.Vector3(x,1,0)],parent,color);
   const outlines=[-1,1].map(side=>vertical(side,outline,0x68f3ff));
   const centre=vertical(0,axis,0xffe69b);
+  // Pla de contacte en començar la descàrrega. Queda fix mentre puja el plat.
+  const loadMark=dashed([new T.Vector3(-1.07,0,0),new T.Vector3(1.07,0,0)],scene,0xd3a8ff);
+  loadMark.renderOrder=6;
   for(const sign of [-1,1]) dashed(Array.from({length:65},(_,j)=>
     new T.Vector3(Math.sin(j*pi/32),sign*.5,Math.cos(j*pi/32))),outline,0x68f3ff);
   const arrows=[-1,1].map(sign=>{
@@ -283,6 +288,8 @@ export function createCompressionMachine(host) {
     head.position.y=h0/2+1.28;
     bottom.position.y=low;
     ram.position.y=high;
+    loadMark.visible=shape.loadedTop!==null;
+    if(loadMark.visible) loadMark.position.y=shape.loadedTop;
     const a=high+.44,b=head.position.y-.59;
     piston.position.y=(a+b)/2;
     piston.scale.y=b-a;
@@ -348,11 +355,15 @@ export function createCompressionMachine(host) {
     renderer.setSize(width,height,false);
     frame();
   }
-  let lastProgress=-1;
+  let lastProgress=-1,lastStart,lastStress,lastPhase;
   function update(next,p,reading) {
-    if(model===next && p===lastProgress) return;
+    if(model===next && p===lastProgress && reading.cycleStart===lastStart &&
+        reading.stress===lastStress && reading.phase===lastPhase) return;
     if(model?.material!==next.material) setFinish(next);
     lastProgress=p;
+    lastStart=reading.cycleStart;
+    lastStress=reading.stress;
+    lastPhase=reading.phase;
     model=next;
     shape=visualShape(model,p,reading);
     positionMachine();
