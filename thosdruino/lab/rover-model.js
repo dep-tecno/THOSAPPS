@@ -5,7 +5,10 @@ export function arena(kind,n){
   const line=kind==='line',mirror=n>=6?-1:1;
   const walls=[],bars=[];
   let x=14,y=38;
-  if(line){
+  if(kind==='delivery'){
+    for(const start of [42,90,124])bars.push([start,8]);
+    if([2,4,5,6,7].includes(n))walls.push([78,28,9,20]);
+  }else if(line){
     if(n===1)bars.push([70,9]);
     if(n===2||n===6)for(const start of [43,74,108])bars.push([start,7]);
     if(n===5||n===7)bars.push([121,26]);
@@ -38,8 +41,9 @@ function distance(world,x,y,dx,dy){
 export function chassis(kind,n){
   const world=arena(kind,n);
   const state={x:world.x,y:world.y,heading:0,left:0,right:0,turnA:0,turnB:0,
-    black:false,cm:0,collision:false,lost:false,crossings:0};
+    box:kind==='delivery'&&world.walls.length>0,black:false,cm:0,collision:false,lost:false,crossings:0};
   function move(left,right,dt){
+    if(kind==='delivery'&&!state.box)world.walls.length=0;
     state.left=left;
     state.right=right;
     state.turnA=(state.turnA+360*left*dt)%360;
@@ -91,10 +95,10 @@ export function attachRover(cpu,low,high,PinState,config,signal){
     move(sumA/span,sumB/span,span/16000000);
     last=cpu.cycles;
     sumA=sumB=0;
-    if(kind==='line'&&before!==state.black)signal(state.black);
+    if(kind!=='sonar'&&before!==state.black)signal(state.black);
     cpu.addClockEvent(step,2*510*64);
   }
-  if(kind==='line')signal(state.black);
+  if(kind!=='sonar')signal(state.black);
   cpu.addClockEvent(step,2*510*64);
   return state;
 }

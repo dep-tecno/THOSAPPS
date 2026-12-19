@@ -74,6 +74,8 @@ export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],
       inputs.push({id:c.id,bit:0,ir:true,up:false});
     if(c.type==='line-ir' && single(pin(c,'-'))==='GND' && single(pin(c,'+'))==='5V' && single(pin(c,'S'))==='D9')
       inputs.push({id:c.id,bit:1,ir:true,up:false});
+    if(c.type==='line-ir'&&dual.length&&single(pin(c,'-'))==='GND'&&single(pin(c,'+'))==='5V'&&single(pin(c,'S'))==='D12')
+      inputs.push({id:c.id,bit:4,ir:true,up:false});
     if(['ky020','ky002'].includes(c.type) && single(pin(c,'-'))==='GND' && single(pin(c,'+'))==='5V'){
       const bit=c.type==='ky020'?0:1;
       if(single(pin(c,'S'))==='D'+(8+bit))inputs.push({id:c.id,bit,up:true,balance:true});
@@ -244,7 +246,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         ['VS',7,'#ef4444'],['GND',9,'#111827'],['5V',11,'#dc648f'],
         ['ENA',13,'#ea8c20','~D3'],['IN1',15,'#0284c7','~D6'],['IN2',17,'#9357c4','D7'],
         ['IN3',19,'#0891b2','D4'],['IN4',21,'#be65b5','~D5'],['ENB',23,'#dca528','~D11']]){
-        const bend=sensor.robot==='sonar'&&col<=9?[{x:col===7?112:117,y:106},{x:col===7?112:117,y:175}]:[];
+        const bend=sensor.robot!=='line'&&col<=9?[{x:col===7?112:117,y:106},{x:col===7?112:117,y:175}]:[];
         wire(driver(pin),hole('U'+col+'_0'),color,bend);
         if(uno)link(uno,'U'+col+'_4',color);
       }
@@ -266,6 +268,15 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         bridge('U6_3','U9_2','#111827');
         link('D8','U2_4','#0284c7',[{x:50,y:326}]);
         link('~D9','U4_4','#9357c4',[{x:66,y:311}]);
+        if(sensor.robot==='delivery'){
+          const eye=add('line-ir',303,102);
+          wire(eye('S'),hole('U25_0'),'#03a08b');
+          wire(eye('+'),hole('U27_0'),'#dc648f');
+          wire(eye('-'),hole('U28_0'),'#111827');
+          bridge('U27_2','U11_3','#dc648f');
+          bridge('U28_2','U26_2','#111827');
+          link('D12','U25_4','#03a08b',[{x:80,y:334},{x:234,y:334}]);
+        }
       }
     }else if(sensor.motor){
       proto.y=94;

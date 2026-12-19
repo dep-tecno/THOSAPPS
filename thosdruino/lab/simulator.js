@@ -2,7 +2,7 @@ import {soilModel} from './valve.js?v=uno-20261216-35';
 import {gardenValues} from './garden.js?v=uno-20261216-35';
 import {microphone} from './mic-signal.js?v=uno-20261216-35';
 import {attachSonar} from './distance.js?v=uno-20261216-35';
-import {attachRover} from './rover-model.js?v=uno-20261216-38';
+import {attachRover} from './rover-model.js?v=uno-20261216-39';
 import {attachDHT} from './dht.js?v=uno-20261216-35';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
@@ -156,7 +156,7 @@ onmessage=({data})=>{
       const mode=high.pinState(bit);
       if(ir){
         if(mode!==PinState.Input && mode!==PinState.InputPullUp)valid=false;
-        high.setPin(bit,bit===0?!(held&1):!!(held&2));
+        high.setPin(bit,bit===0?!(held&1):!!(held&(1<<bit)));
         continue;
       }
       if(mode!==(up?PinState.InputPullUp:PinState.Input))valid=false;
@@ -165,7 +165,7 @@ onmessage=({data})=>{
   }
   if(inputs.length){high.addListener(refresh);refresh()}
   if(data.rover)rover=attachRover(cpu,low,high,PinState,data.rover,black=>{
-    held=black?2:0;
+    held=black?irMask:0;
     refresh();
   });
   const trace=lines?.some(Boolean);
@@ -234,6 +234,7 @@ onmessage=({data})=>{
     timer=setTimeout(tick,mode==='step'?0:Math.max(0,cpu.cycles/16000-(performance.now()-start)));
   }
   onmessage=({data})=>{
+    if(data.removeBox&&rover?.box){rover.box=false;return}
     if(data.env){setEnvironment(data.env);sample(true);return}
     if(data.ir!==undefined){
       held=(held&~irMask)|(data.ir&irMask);

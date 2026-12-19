@@ -1,4 +1,5 @@
-import {arena,width,height} from './rover-model.js?v=uno-20261216-38';
+import {deliveryGlobals,deliveryLoop} from './delivery.js?v=uno-20261216-39';
+import {arena,width,height} from './rover-model.js?v=uno-20261216-39';
 
 const line=[
   ['Dues rodes i un xassís','Fes avançar les dues rodes a PWM 150 durant un segon i atura-les dins la zona verda. El motor A és l’esquerre, vist des del robot.','Canvia només la velocitat de la roda dreta. Cap a quin costat es desvia?'],
@@ -35,7 +36,7 @@ export const sonarFinals=[
 ];
 
 export function robotCode({robot,n},explain){
-  const lines=[],track=robot==='line';
+  const lines=[],track=robot==='line',delivery=robot==='delivery';
   const add=(code,note)=>lines.push(code+(explain?' // '+note:''));
   if(track){
     add('const int lector = 9;','El KY-033 veu la pista');
@@ -51,7 +52,8 @@ export function robotCode({robot,n},explain){
   }else{
     add('const int trig = 8;','Envia l’impuls');
     add('const int eco = 9;','Rep el retorn');
-    if(n>=3)add('int girs = 0;','Recorda els girs acabats');
+    if(delivery)deliveryGlobals(add,n);
+    else if(n>=3)add('int girs = 0;','Recorda els girs acabats');
   }
   add('void rodes(int e, int d) {','Velocitats esquerra i dreta de -255 a 255');
   for(const [v,a,b,p,side] of [['e',6,7,3,'esquerra'],['d',4,5,11,'dreta']]){
@@ -66,8 +68,8 @@ export function robotCode({robot,n},explain){
   add('    pinMode(i, OUTPUT);','Activa cada sortida del controlador');
   add('  }','Fi del recorregut');
   add('  pinMode(11, OUTPUT);','PWM de la roda dreta');
-  if(track)add('  pinMode(lector, INPUT);','Llegeix el color del terra');
-  else{
+  if(track||delivery)add('  pinMode(lector, INPUT);','Llegeix el color del terra');
+  if(!track){
     add('  pinMode(trig, OUTPUT);','Controla l’emissor');
     add('  pinMode(eco, INPUT);','Escolta la resposta');
   }
@@ -89,7 +91,8 @@ export function robotCode({robot,n},explain){
     add('}','Fi de la mesura');
   }
   add('void loop() {','Actualitza les decisions');
-  if(track){
+  if(delivery)deliveryLoop(add,n);
+  else if(track){
     add('  bool negre = digitalRead(lector) == HIGH;','Som sobre la cinta?');
     if(n===2){
       add('  if (negre && !anterior) franges++;','Compta només quan entrem al negre');
@@ -213,11 +216,15 @@ export function checkRobot({robot,n}){
 }
 
 export function robotDisplay({robot:kind,n},motors){
-  const world=arena(kind,n),line=kind==='line';
+  const world=arena(kind,n),line=kind==='line',delivery=kind==='delivery';
   const get=id=>document.getElementById('rover-'+id);
   const scene=get('scene'),canvas=get('map'),expand=get('expand');
   const ctx=canvas.getContext('2d');
   const wheels=['left','right'].map(side=>motors.find(m=>m.side===side));
+  const remove=get('box'),hasBox=delivery&&world.walls.length>0;
+  remove.hidden=!hasBox;
+  remove.disabled=true;
+  scene.classList.toggle('delivery',delivery);
   scene.hidden=false;
   expand.textContent='Amplia';
   expand.onclick=()=>{expand.textContent=scene.classList.toggle('large')?'Redueix':'Amplia'};
@@ -234,34 +241,65 @@ export function robotDisplay({robot:kind,n},motors){
   ctx.setTransform(6,0,0,6,0,0);
   rect(0,0,width,height,'#e1ebee');
   for(let i=5;i<width;i+=5)for(let j=3;j<height;j+=5)circle(i,j,.22,'#acbdc9');
-  const [a,b]=lineGoal(n),[gx,gy]=target(n);
-  const goal=line?[(a+b)/2,38]:[gx,gy];
-  circle(...goal,9,'#90dbb7');
-  circle(...goal,6,'#b3f0d4');
-  if(line){
-    if(world.track){
-      const points=[];
-      for(let x=5;x<=146;x++)points.push([x,world.edge(x)+4*world.mirror]);
-      path(points,'#212d38',8);
+  if(delivery){
+    rect(0,0,width,15,'#354e61');
+    rect(0,61,width,15,'#354e61');
+    for(let i=0;i<width;i+=10){
+      for(const row of [2,64]){
+        rect(i+1,row,8,10,'#192e42');
+        rect(i+1.6,row+1,6.8,8,i%30?'#7b9cad':'#70b7af');
+        rect(i+3.4,row+2,3.2,1.3,'#e1ebee');
+      }
     }
-    for(const [start,size] of world.bars)rect(start,15,size,46,'#212d38');
-  }else{
-    for(const [x,y,w,h] of world.walls){
-      rect(x,y,w,h,'#95442f');rect(x+1,y+1,w-2,h-2,'#ee9865');
-      for(let i=y+3;i<y+h-2;i+=5)rect(x+1,i,w-2,1,'#c56e49');
+    for(const y of [16,59])rect(0,y,width,1,'#e7b248');
+    for(let x=1;x<width;x+=7)rect(x,37.5,4,1,'#9bb2bf');
+    ctx.textAlign='center';
+    ctx.font='bold 5px system-ui';
+    world.bars.forEach(([start,size],i)=>{
+      rect(start,25,size,26,'#1d2c37');
+      for(const y of [20.5,55]){
+        circle(start+size/2,y,4.4,'#036357');
+        ctx.fillStyle='white';
+        ctx.fillText(String(i+1),start+size/2,y+1.7);
+      }
+    });
+    ctx.textAlign='start';
+    ctx.font='bold 3.2px system-ui';
+    ctx.fillStyle='#175b45';
+    ctx.fillText('SORTIDA',5,23);
+  }else drawCourse();
+  function drawCourse(){
+    const [a,b]=lineGoal(n),[gx,gy]=target(n);
+    const goal=line?[(a+b)/2,38]:[gx,gy];
+    circle(...goal,9,'#90dbb7');
+    circle(...goal,6,'#b3f0d4');
+    if(line){
+      if(world.track){
+        const points=[];
+        for(let x=5;x<=146;x++)points.push([x,world.edge(x)+4*world.mirror]);
+        path(points,'#212d38',8);
+      }
+      for(const [start,size] of world.bars)rect(start,15,size,46,'#212d38');
+    }else{
+      for(const [x,y,w,h] of world.walls){
+        rect(x,y,w,h,'#95442f');rect(x+1,y+1,w-2,h-2,'#ee9865');
+        for(let i=y+3;i<y+h-2;i+=5)rect(x+1,i,w-2,1,'#c56e49');
+      }
+      ctx.strokeStyle='#4b6376';ctx.lineWidth=2;ctx.strokeRect(0,0,width,height);
     }
-    ctx.strokeStyle='#4b6376';ctx.lineWidth=2;ctx.strokeRect(0,0,width,height);
+    ctx.font='bold 3.4px system-ui';ctx.fillStyle='#175b45';
+    ctx.fillText('META',goal[0]-5,line?12:goal[1]<27?goal[1]+13:goal[1]-10);
   }
-  ctx.font='bold 3.4px system-ui';ctx.fillStyle='#175b45';
-  ctx.fillText('META',goal[0]-5,line?12:goal[1]<27?goal[1]+13:goal[1]-10);
   floor.getContext('2d').drawImage(canvas,0,0);
   let last='';
   return {
     config:{kind,n,polarities:wheels.map(m=>m?.polarity??0)},
     connected:motors.length===2&&wheels.every(Boolean),
+    hasBox,
+    allowRemoval(){remove.disabled=false},
     draw(r){
       const {x,y,heading,left,right}=r;
-      const key=[x,y,heading,left,right,r.collision,r.turnA,r.turnB].join('/');
+      const key=[x,y,heading,left,right,r.collision,r.turnA,r.turnB,r.cm,r.box].join('/');
       if(last===key)return;
       last=key;
       wheels.forEach((motor,i)=>{
@@ -271,6 +309,16 @@ export function robotDisplay({robot:kind,n},motors){
       if(!tip||Math.hypot(x-tip[0],y-tip[1])>.6)trail.push([x,y]);
       if(trail.length>400)trail.shift();
       ctx.drawImage(floor,0,0,width,height);
+      if(delivery){
+        remove.hidden=!r.box;
+        if(r.box){
+          const [a,b,w,h]=world.walls[0];
+          rect(a,b,w,h,'#794427');
+          rect(a+.6,b+.6,w-1.2,h-1.2,'#d98844');
+          rect(a+w/2-1,b+.6,2,h-1.2,'#f3bf80');
+          rect(a+1.5,b+3,4,2.4,'#fff6d8');
+        }
+      }
       path(trail,'#118caa',.85);
       ctx.save();
       ctx.translate(x,y);ctx.rotate(heading);
@@ -295,9 +343,15 @@ export function robotDisplay({robot:kind,n},motors){
       }else for(const j of [-2,2]){
         circle(5.5,j,1.9,'#dbe5e9');circle(5.5,j,1.2,'#112635');
       }
+      if(delivery){
+        rect(-3.8,-3.3,6.5,6.6,'#a05b2d');
+        rect(-3.2,-2.7,5.3,5.4,'#e89e55');
+        rect(-1.3,-2.7,1.4,5.4,'#ffe0a6');
+        circle(7,0,1.25,'#ffc549');circle(7,0,.8,r.black?'#101820':'#fff');
+      }
       ctx.restore();
       get('wheels').textContent='PWM · E '+Math.round(left*255)+'   D '+Math.round(right*255);
-      get('eye').textContent=r.collision?'Xoc':line?(r.black?'D9 · Negre':'D9 · Blanc'):r.cm+' cm';
+      get('eye').textContent=r.collision?'Xoc':delivery?r.cm+' cm · '+(r.black?'Negre':'Blanc'):line?(r.black?'D9 · Negre':'D9 · Blanc'):r.cm+' cm';
     }
   };
 }
