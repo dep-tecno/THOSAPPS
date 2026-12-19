@@ -1,6 +1,6 @@
-import {gateParts,gateFinals,gateCode} from './gates.js?v=avr-56';
-import {truthTable} from './truth-table.js?v=avr-56';
-import {prepareHints} from './hints.js?v=avr-56';
+import {gateParts,gateFinals,combinationParts,combinationFinals,gateCode} from './gates.js?v=avr-57';
+import {truthTable} from './truth-table.js?v=avr-57';
+import {prepareHints} from './hints.js?v=avr-57';
 import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-35';
 import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-35';
 import {bindInputs} from './press.js?v=uno-20261216-35';
@@ -10,10 +10,10 @@ import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=avr-53';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=avr-56';
+import {notebook} from './book.js?v=avr-57';
 import {freeControls} from './free-controls.js?v=avr-54';
 import {targetFor} from './targets.js?v=avr-53';
-import {uno,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-56';
+import {uno,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-57';
 import {decodeHex,upload} from './uno.js?v=avr-53';
 
 const $=id=>document.getElementById(id);
@@ -51,7 +51,7 @@ import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js
 import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-35';
 import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-35';
 import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-35";
-import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=avr-56';
+import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=avr-57';
 challenges.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i%2)+' · '+task.name)));
 motion.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i)+' · '+task.name)));
@@ -104,7 +104,7 @@ museumParts.forEach((task,i)=>stage.add(new Option('3.'+(i+1)+' · '+task.name))
 museumFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 stationParts.forEach((task,i)=>stage.add(new Option('4.'+(i+1)+' · '+task.name)));
 stationFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
-for(const [number,lessons,finals] of [[5,lineParts,lineFinals],[6,sonarParts,sonarFinals],[7,deliveryParts,deliveryFinals],[8,escortParts,escortFinals],[9,routeParts,routeFinals],[10,explorerParts,explorerFinals],[1,gateParts,gateFinals]]){
+for(const [number,lessons,finals] of [[5,lineParts,lineFinals],[6,sonarParts,sonarFinals],[7,deliveryParts,deliveryFinals],[8,escortParts,escortFinals],[9,routeParts,routeFinals],[10,explorerParts,explorerFinals],[1,gateParts,gateFinals],[2,combinationParts,combinationFinals]]){
   lessons.forEach((task,i)=>stage.add(new Option(number+'.'+(i+1)+' · '+task.name)));
   finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 }
@@ -487,7 +487,7 @@ function loadPart(code,prediction) {
   $('goal').textContent=task?task.goal:serialTask?serialTask.goal:lesson?lesson.goal:song ? song.goal : parts[stage.selectedIndex][1];
   const card=gates?group-34:project?group-24:motors?group-12:group?group-2:0;
   const number=card?String(card).padStart(2,'0'):serialTask?'01':lesson?'03':song?'02':'01';
-  const [title,file]=gates?['Les portes lògiques','portes']:project??motors??sensorCards[card]??[];
+  const [title,file]=serialTask?.combinational?['Lògica combinacional','combinacional']:gates?['Les portes lògiques','portes']:project??motors??sensorCards[card]??[];
   $('lesson-index').lastChild.textContent=number;
   $('guide-pins').hidden=!!song || !!lesson || !!serialTask;
   $('sound-pins').hidden=!song;

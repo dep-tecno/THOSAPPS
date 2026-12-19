@@ -1,3 +1,4 @@
+const totals=require('./notebook-counts.cjs');
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 (async()=>{
@@ -89,7 +90,7 @@ const assert=require('node:assert/strict');
   await click('exit-book');
   await p.setInputFiles('#book-file',file);
   await p.waitForSelector('#music-card');
-  assert.equal(await p.textContent('#total'),'6 de 219 parts superades');
+  assert.equal(await p.textContent('#total'),totals.partsLabel(6));
   await click('resume');
   assert.equal(await p.locator('#stage').evaluate(el=>el.selectedIndex),10);
   assert.equal(await p.inputValue('#sketch'),code);
@@ -109,7 +110,7 @@ const assert=require('node:assert/strict');
   old.parts.length=5;old.current=4;old.passed=[0,1,2,3,4];
   await p.setInputFiles('#book-file',{name:'old.thosdruino',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});
   await p.waitForSelector('#music-card');
-  assert.equal(await p.textContent('#total'),'5 de 219 parts superades');
+  assert.equal(await p.textContent('#total'),totals.partsLabel(5));
   await click('resume');
   assert.equal(await p.evaluate(()=>state.components.length),2);
   assert.deepEqual(errors,[]);

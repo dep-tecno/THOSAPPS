@@ -1,3 +1,4 @@
+const totals=require('./notebook-counts.cjs');
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 const checkCompiler=process.argv.includes('--compile');
@@ -130,6 +131,8 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
    await Promise.all([compile(),compile()]);
    return {compiled:checkCompiler?passed:null,total:stage.length,guidedCount,tasks,families:families.size,types:[...types],issues};
  },checkCompiler);
+ assert.equal(report.families,totals.cards);
+ assert.equal(report.guidedCount,totals.guided);
  assert.equal(report.tasks,report.families*2);
  assert.equal(report.total,report.guidedCount+report.tasks);
  console.log(JSON.stringify(report).slice(0,1200),errors.slice(0,5));

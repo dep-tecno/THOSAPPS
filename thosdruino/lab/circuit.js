@@ -1,4 +1,4 @@
-import {mountGates} from './gates.js?v=avr-56';
+import {mountGates} from './gates.js?v=avr-57';
 import {switchedLEDs,rcCircuit} from './discretes.js?v=avr-54';
 import {targets,targetFor,pinName,pinNumber} from './targets.js?v=avr-53';
 import {logicWiring,logicOutputs} from './ic-wiring.js?v=avr-54';

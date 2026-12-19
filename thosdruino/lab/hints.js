@@ -359,6 +359,16 @@ export const hints = {
     "Hi ha un únic cas sense avís. Busca a la taula quan la sortida de la porta OR val zero.",
     "Configura D5 com a sortida. Amb un if sobre digitalRead(4), separa el parpelleig del repòs.",
     "Si Y val 1, encén D5, espera 250 ms, apaga’l i espera 250 ms més. Si val 0, deixa D5 apagat i torna a llegir."
+  ],
+  295: [
+    "Les dues entrades de la NAND reben el mateix valor. A la taula de NAND, fixa’t només en 00 i 11.",
+    "Llegeix D4 com a entrada i configura D5 com a sortida. No tornis a invertir Y al programa.",
+    "Amb Y a 1, alterna HIGH i LOW a D5 amb un delay(200) després de cada canvi. Amb Y a 0, apaga el pilot."
+  ],
+  296: [
+    "Comença pels empats 00 i 11. Què indica la XOR quan les dues entrades coincideixen?",
+    "Llegeix Y a D4 i Z a D7. Si Y és 1, les entrades difereixen. En aquest cas Z et diu si A és el bit que val 1.",
+    "Si Y és 0, apaga els dos LED. En cas contrari, consulta Z per triar entre D5 i D6. Recorda apagar l’altre LED."
   ]
 };
 

@@ -1,3 +1,4 @@
+const totals=require('./notebook-counts.cjs');
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 (async()=>{
@@ -32,8 +33,8 @@ const assert=require('node:assert/strict');
  old.parts.length=221;
  old.passed=[0,213,214,215,216,217,218,219];
  await p.setInputFiles('#book-file',{name:'anterior.thosdruino',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});
- await p.waitForFunction(()=>document.querySelector('#total').textContent==='7 de 219 parts superades');
- assert.equal(await p.textContent('#total-challenges'),'1 de 72 reptes superats');
+ await p.waitForFunction(label=>document.querySelector('#total').textContent===label,totals.partsLabel(7));
+ assert.equal(await p.textContent('#total-challenges'),totals.challengesLabel(1));
  await click('labs-four');
  if(process.env.GUIDE_SCREEN)await p.screenshot({path:'../.proves-uno/museum-catalog.png'});
  await click('museum-card');
@@ -119,10 +120,10 @@ const assert=require('node:assert/strict');
  await click('next-part');
  assert.equal(await p.inputValue('#sketch'),'');
  assert.equal(await p.textContent('#sample'),'');
- assert.equal(await p.textContent('#total'),'13 de 219 parts superades');
+ assert.equal(await p.textContent('#total'),totals.partsLabel(13));
  assert.equal(await p.isVisible('#museum-scene'),false);
  const saved=await p.evaluate(()=>JSON.parse(sessionStorage.getItem('THOSDRUINO-QUADERN')));
- assert.equal(saved.parts.length,291);
+ assert.equal(saved.parts.length,totals.activities);
  assert.ok(saved.parts[226].code.includes('!anterior'));
  assert.ok(saved.passed.includes(219)&&saved.passed.includes(226));
  await click('from-code');

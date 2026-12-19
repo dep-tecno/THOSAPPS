@@ -1,3 +1,4 @@
+const totals=require('./notebook-counts.cjs');
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 (async()=>{
@@ -71,8 +72,8 @@ const assert=require('node:assert/strict');
    }
    await click('book-back');
  }
- assert.equal(await p.textContent('#total'),'29 de 219 parts superades');
- assert.equal(await p.textContent('#total-challenges'),'0 de 72 reptes superats');
+ assert.equal(await p.textContent('#total'),totals.partsLabel(29));
+ assert.equal(await p.textContent('#total-challenges'),totals.challengesLabel(0));
  assert.deepEqual(errors,[]);
  console.log('Challenge locks, migration, blank editors, independent drafts and negative simulation OK');
  }catch(e){

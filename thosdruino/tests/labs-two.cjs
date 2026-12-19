@@ -1,3 +1,4 @@
+const totals=require('./notebook-counts.cjs');
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 (async()=>{
@@ -78,8 +79,8 @@ const assert=require('node:assert/strict');
    if(i<28)await click('next-part');
  }
  await click('from-code');
- assert.equal(await p.textContent('#total'),'6 de 219 parts superades');
- assert.equal(await p.locator('#meter').evaluate(el=>el.max),219);
+ assert.equal(await p.textContent('#total'),totals.partsLabel(6));
+ assert.equal(await p.locator('#meter').evaluate(el=>el.max),totals.guided);
  const file=p.waitForEvent('download');await click('save-book');
  const path=await (await file).path();
  const book=JSON.parse(require('node:fs').readFileSync(path,'utf8'));
@@ -92,7 +93,7 @@ const assert=require('node:assert/strict');
  book.current=0;book.parts.length=23;book.passed=[0,5,11,22];
  await p.setInputFiles('#book-file',{name:'old.thosdruino',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(book))});
  await p.waitForSelector('#traffic-card');
- assert.equal(await p.textContent('#total'),'4 de 219 parts superades');
+ assert.equal(await p.textContent('#total'),totals.partsLabel(4));
  await click('resume');
  assert(await p.isHidden('#monitor'));
  assert.deepEqual(errors,[]);

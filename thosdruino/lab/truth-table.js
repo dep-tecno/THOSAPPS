@@ -10,13 +10,18 @@ export function truthTable(task,prediction){
   box.hidden=!task?.gates;
   if(box.hidden)return;
   const count=task.one?2:4;
-  const saved=typeof prediction==='string'&&/^[?01]+$/.test(prediction)&&prediction.length===count?prediction:'';
+  const signals=task.dual?['Y','Z']:['Y'];
+  const saved=typeof prediction==='string'&&/^[?01]+$/.test(prediction)&&prediction.length===count*signals.length?prediction:'';
   const heading=document.createElement('strong');
-  heading.textContent='Taula de veritat · '+task.gateName;
+  heading.textContent=(task.dual?'Taula · ':'Taula de veritat · ')+task.gateName;
+  const calculation=document.createElement('output');
+  calculation.className='truth-value';
+  calculation.setAttribute('aria-label','Resultat dels xips');
   const tip=document.createElement('p');
   const table=document.createElement('table');
-  table.setAttribute('aria-label',heading.textContent);
-  const rows=[task.one?'Prova A':'Prova A B','Predicció Y','Y del xip','Programa'].map(label=>{
+  table.setAttribute('aria-label','Taula de veritat · '+task.gateName);
+  const rows=[task.one?'Prova A':'Prova A B',...signals.map(s=>'Predicció '+s),
+    ...signals.map(s=>s+' del xip'),'Programa'].map(label=>{
     const row=table.insertRow();
     const cell=document.createElement('th');
     cell.scope='row';
@@ -26,6 +31,7 @@ export function truthTable(task,prediction){
   });
   const result=document.createElement('p');
   result.setAttribute('role','status');
+  if(task.dual)box.append(calculation);
   box.append(heading,tip,table,result);
   const buttons=[],selects=[],measured=[],checked=[];
   const combos=Array.from({length:count},(_,i)=>i.toString(2).padStart(task.one?1:2,'0'));
@@ -34,15 +40,18 @@ export function truthTable(task,prediction){
     message(selects.some(s=>s.value==='?')?'Completa la predicció i prem Simula.':'Prem Simula per comprovar la taula.');
   }
   function reset(){
-    text(tip,'0 = lliure · 1 = premut. Prediu Y abans de simular.');
+    text(calculation,task.dual==='sum'?'Z Y':task.dual?'A ? B':'');
+    text(tip,'0 = lliure · 1 = premut. Prediu '+signals.join(' i ')+'.');
+    selects.forEach(s=>s.onchange=prompt);
+    measured.forEach(cell=>{
+      text(cell,'–');
+      delete cell.dataset.ok;
+    });
     buttons.forEach((b,i)=>{
-      selects[i].onchange=prompt;
       b.disabled=true;
       b.setAttribute('aria-pressed','false');
       b.onclick=null;
-      text(measured[i],'–');
       text(checked[i],'–');
-      delete measured[i].dataset.ok;
       delete checked[i].dataset.ok;
     });
     prompt();
@@ -55,15 +64,18 @@ export function truthTable(task,prediction){
     press.setAttribute('aria-label','Prova '+label);
     press.title='Prova '+label;
     rows[0].insertCell().append(press);
-    const select=document.createElement('select');
-    select.setAttribute('aria-label','Predicció de Y per a '+label);
-    for(const choice of ['?','0','1'])select.add(new Option(choice,choice));
-    select.value=saved[i]||'?';
-    rows[1].insertCell().append(select);
-    measured.push(rows[2].insertCell());
-    checked.push(rows[3].insertCell());
+    signals.forEach((key,j)=>{
+      const select=document.createElement('select');
+      select.setAttribute('aria-label','Predicció de '+key+' per a '+label);
+      for(const choice of ['?','0','1'])select.add(new Option(choice,choice));
+      const pos=j*count+i;
+      select.value=saved[pos]||'?';
+      rows[1+j].insertCell().append(select);
+      measured[pos]=rows[1+signals.length+j].insertCell();
+      selects[pos]=select;
+    });
+    checked.push(rows.at(-1).insertCell());
     buttons.push(press);
-    selects.push(select);
   });
   reset();
   function ready(){
@@ -75,8 +87,8 @@ export function truthTable(task,prediction){
   }
   function connect(free,worker){
     const inputs=free.devices.map((d,i)=>d.logicButton?i:-1).filter(i=>i>=0);
-    const output=free.devices.findIndex(d=>d.logic&&d.pins['1Y']===4);
-    if(free.issues.length||inputs.length!==(task.one?1:2)||output<0||free.paths.length!==(task.pair?2:1))
+    const outputs=signals.map((_,j)=>free.devices.findIndex(d=>d.logic&&d.pins['1Y']===(j?7:4)));
+    if(free.issues.length||inputs.length!==(task.one?1:2)||outputs.includes(-1)||free.paths.length!==(task.pair?2:1))
       throw Error(free.issues[0]||'Revisa les connexions dels xips i els LED.');
     const parts=inputs.map(i=>$('comp-'+free.devices[i].id));
     const verified=new Set();
@@ -85,21 +97,21 @@ export function truthTable(task,prediction){
     text(tip,'Tria una columna o toca els polsadors. 1 = premut.');
     function choose(i){
       selected=i;
+      if(task.dual)text(calculation,'…');
       started=null;
+      verified.delete(i);
+      text(checked[i],'…');
+      delete checked[i].dataset.ok;
+      verdict='Comprovant els LED…';
       buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
       inputs.forEach((index,j)=>worker.postMessage({control:{index,value:combos[i][j]==='1'}}));
-      message('Comprovant els LED…');
+      message(verdict);
     }
     buttons.forEach((b,i)=>{
       b.disabled=false;
       b.onclick=()=>choose(i);
-      selects[i].onchange=()=>{
-        verified.delete(i);
-        text(checked[i],'–');
-        delete checked[i].dataset.ok;
-        choose(i);
-      };
     });
+    selects.forEach((select,pos)=>select.onchange=()=>choose(pos%count));
     // The transparent navigation surface covers the drawing. A tap toggles
     // a button, but a drag still pans the circuit, including in expanded view.
     const surface=$('pan-surface');
@@ -131,8 +143,7 @@ export function truthTable(task,prediction){
         return high?'1':'0';
       }).join('');
       if(actual!==combos[i])return;
-      const chip=frame.values[output];
-      const y=Number(chip.out['1Y']);
+      const [y,z]=outputs.map(index=>Number(frame.values[index].out['1Y']));
       const first=Number(frame.levels[5]),second=Number(frame.levels[6]);
       const ms=cycles/16000;
       if(started===null){
@@ -143,31 +154,47 @@ export function truthTable(task,prediction){
         correctSince=null;
       }
       if(ms-started<10)return;
-      const predicted=selects[i].value===String(y);
-      text(measured[i],String(y)+(predicted?' ✓':' ×'));
-      measured[i].dataset.ok=String(predicted);
+      // Read both bits from the simulated chip outputs. Z is the carry.
+      if(task.dual==='sum')text(calculation,actual[0]+' + '+actual[1]+' = '+z+y+'₂');
+      if(task.dual==='compare')text(calculation,actual[0]+(z?' > ':y?' < ':' = ')+actual[1]);
+      const mistakes=[];
+      signals.forEach((key,j)=>{
+        const pos=j*count+i;
+        const value=String(j?z:y);
+        const match=selects[pos].value===value;
+        text(measured[pos],value+(match?' ✓':' ×'));
+        measured[pos].dataset.ok=String(match);
+        if(!match)mistakes.push(key);
+      });
+      const predicted=!mistakes.length;
       let issue='';
-      if(chip.unstable||frame.blocked[output]!=null)issue='Configura D4 com a entrada.';
+      const blocked=outputs.find(index=>frame.values[index].unstable||frame.blocked[index]!=null);
+      if(blocked!==undefined)issue='Configura D'+free.devices[blocked].pins['1Y']+' com a entrada.';
       else if(task.blink&&y){
         if(previous!==first){
           if(lastEdge!==null){
             period=ms-lastEdge;
-            edges=Math.abs(period-250)<=35?edges+1:0;
+            edges=Math.abs(period-task.blink)<=35?edges+1:0;
           }
           lastEdge=ms;
           previous=first;
         }
-        if(ms-(lastEdge??started)>310){edges=0;issue='D5 ha de canviar cada 250 ms.'}
-        else if(period!==null&&!edges)issue='D5 canvia al cap de '+Math.round(period)+' ms. Calen 250 ms.';
+        if(ms-(lastEdge??started)>task.blink+60){edges=0;issue='D5 ha de canviar cada '+task.blink+' ms.'}
+        else if(period!==null&&!edges)issue='D5 canvia al cap de '+Math.round(period)+' ms. Calen '+task.blink+' ms.';
         else if(edges<2)issue='Mesurant el parpelleig de D5…';
       }else{
-        const green=task.chain?1-y:y;
-        if(first!==green||task.pair&&second===green){
+        let d5=task.invert?1-y:y,d6=1-d5;
+        if(task.dual==='sum')d6=z;
+        if(task.dual==='compare'){
+          d5=z;
+          d6=y&&!z?1:0;
+        }
+        if(first!==d5||task.pair&&second!==d6){
           correctSince=null;
           issue='Revisa '+(task.pair?'els LED de D5 i D6.':'el LED de D5.');
         }else{
           correctSince??=ms;
-          if(ms-correctSince<(task.blink?570:120))issue='Comprovant els LED…';
+          if(ms-correctSince<(task.blink?2*task.blink+70:120))issue='Comprovant els LED…';
         }
       }
       if(issue){
@@ -182,7 +209,7 @@ export function truthTable(task,prediction){
         else verified.delete(i);
         text(checked[i],'✓');
         checked[i].dataset.ok='true';
-        verdict=!predicted?'El programa funciona. Revisa la predicció de Y.':verified.size===count?true:'Prova una altra columna. '+verified.size+' de '+count+' comprovades.';
+        verdict=!predicted?'El programa funciona. Revisa la predicció de '+mistakes.join(' i ')+'.':verified.size===count?true:'Prova una altra columna. '+verified.size+' de '+count+' comprovades.';
       }
       message(verdict===true?'✓ Totes les combinacions són correctes.':verdict);
     }

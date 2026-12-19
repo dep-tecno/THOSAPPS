@@ -4,7 +4,7 @@ Obriu [l’entrada](../thosdruino.html) o [l’aplicació directa](index.html) e
 
 ## Estat del projecte
 
-El quadern té **36 targetes actives i 291 activitats**. El quadern manté els muntatges amb **Arduino Uno R3**. El mode lliure permet simular i carregar per USB a **Uno R3, Nano clàssic ATmega328P i Mega 2560**. Les altres plaques del catàleg es poden utilitzar per dibuixar.
+El quadern té **37 targetes actives i 297 activitats**. El quadern manté els muntatges amb **Arduino Uno R3**. El mode lliure permet simular i carregar per USB a **Uno R3, Nano clàssic ATmega328P i Mega 2560**. Les altres plaques del catàleg es poden utilitzar per dibuixar.
 
 | Família | Targetes actives | Parts guiades | Reptes | Total |
 | --- | ---: | ---: | ---: | ---: |
@@ -12,18 +12,20 @@ El quadern té **36 targetes actives i 291 activitats**. El quadern manté els m
 | LABS II · Sensors i comunicació | 10 | 60 | 20 | 80 |
 | LABS III · Motors i moviment | 12 | 72 | 24 | 96 |
 | LABS IV · Projectes guiats | 10 | 60 | 20 | 80 |
-| LABS V · Circuits integrats | 1 | 4 | 2 | 6 |
-| **Total** | **36** | **219** | **72** | **291** |
+| LABS V · Circuits integrats | 2 | 8 | 4 | 12 |
+| **Total** | **37** | **223** | **74** | **297** |
 
 A LABS I, cada variant del polsador compta com una part. A LABS II, la targeta «Comandament a distància» està pendent i queda fora dels totals.
 
 - [Ús a l’aula](#a-laula) i [monitor sèrie](#monitor-sèrie)
-- [Funcionament dels reptes](#reptes-finals) i [índex dels 72 reptes](#índex-dels-72-reptes)
+- [Funcionament dels reptes](#reptes-finals) i [índex dels 74 reptes](#índex-dels-74-reptes)
 - [Revisió local](#revisió-local) i [proves reproduïbles](#proves-reproduïbles)
 
 ### LABS V · Circuits integrats
 
-**01 · Les portes lògiques** ja està disponible. Quatre activitats guiades i dos reptes fan servir el mateix model de circuits integrats que el mode lliure. El muntatge ve preparat. L’alumnat escriu el programa amb l’ajuda dels comentaris de l’exemple.
+#### 01 · Les portes lògiques
+
+Quatre activitats guiades i dos reptes fan servir el mateix model de circuits integrats que el mode lliure. El muntatge ve preparat. L’alumnat escriu el programa amb l’ajuda dels comentaris de l’exemple.
 
 | Activitat | Xip | Què cal observar |
 | --- | --- | --- |
@@ -43,13 +45,29 @@ Els quaderns de 285 activitats conserven els índexs, els esborranys i les activ
 
 Executeu `node thosdruino/tests/gates.cjs` amb `AVR_TGZ` configurat per provar els quatre exemples, la migració, les prediccions i els errors. Per provar els dos reptes, `GATE_SOLUTIONS` pot apuntar a la carpeta dels programes docents descomprimits. El solucionari de LABS V es conserva fora del repositori.
 
+#### 02 · Lògica combinacional
+
+La segona targeta introdueix tres portes i les combina en un semisumador. Abans de simular, predigueu cada sortida per a totes les combinacions de polsadors. Escriviu l’exemple línia a línia a l’editor. Amb la simulació en marxa, canvieu de columna o toqueu els polsadors del muntatge.
+
+| Activitat | Xip | Què cal observar |
+| --- | --- | --- |
+| NAND · Dues claus, un xip | 74HC00 | Compareu la taula amb l’AND seguida de NOT de la targeta 01. El LED vermell indica que falta alguna clau. |
+| NOR · Sala lliure | 74HC02 | El verd indica que cap dels dos seients està ocupat. La primera porta té la sortida al pin 1 i les entrades als pins 2 i 3. |
+| XOR · Vots diferents | 74HC86 | Compareu els casos de desacord amb els de coincidència. Quina diferència hi ha entre OR i XOR? |
+| Semisumador · 1 + 1 | 74HC86 i 74HC08 | Els dos xips reben A i B. La XOR calcula la suma Y i l’AND, el transport Z. L’Uno llegeix Y a D4 i Z a D7. |
+
+Al **semisumador**, el vermell de l’esquerra (D6) val dues unitats i el verd de la dreta (D5) en val una. A la taula, llegiu els bits en l’ordre ZY. Amb els dos polsadors premuts veureu `1 + 1 = 10₂`. La xifra de la taula es calcula amb les sortides dels xips. El programa de l’alumne ha de reproduir-les amb els LED. Una predicció incorrecta i un error de programació reben indicacions separades.
+
+En superar les quatre parts, es desbloquegen **Inversor amb NAND** i **Comparador d’un bit**. Cada repte té tres pistes i comença amb l’editor buit. Al primer es comprova el temps d’encesa i d’apagada del pilot. Al segon, els LED han de distingir els dos sentits de la comparació i l’empat. Els programes docents i el solucionari són externs a l’aplicació.
+
+Els quaderns de 291 activitats conserven els índexs de les activitats, els programes, el progrés i les prediccions anteriors. Les sis noves activitats s’afegeixen al final. Executeu `node thosdruino/tests/gates.cjs --combination` per provar la targeta amb `AVR_TGZ`. Si definiu `GATE_SOLUTIONS`, feu-lo apuntar a la carpeta dels dos programes docents de la targeta 02. La prova física resta pendent.
+
 #### Targetes previstes
 
 Les propostes següents encara no compten per al progrés.
 
 | Targeta prevista | Recorregut guiat | Dos reptes possibles |
 | --- | --- | --- |
-| 02 · Lògica combinacional | NAND, NOR i XOR. Predir la sortida abans de simular. | Inversor amb NAND · Comparador d’un bit |
 | 03 · Dibuixem xifres | 5161AS, segments A–G, punt decimal i patrons binaris. | Dau electrònic · Compte enrere |
 | 04 · Codifiquem i descodifiquem | 74HC148, prioritat i senyals actius baixos. CD4511, codi BCD i memòria. | Indicador de prioritat · Dígit congelat |
 | 05 · Més pins amb menys cables | 74HC595 i 74HC165. Desplaçament de bits, ordre i registre de sortida. | Llum viatgera · Copiar vuit entrades a vuit LEDs |
@@ -63,13 +81,13 @@ Les propostes següents encara no compten per al progrés.
 
 | Comprovació | Resultat i abast |
 | --- | --- |
-| Muntatges | 291 activitats obertes. Extrems de cable vàlids, components de la pràctica reconeguts i cap conflicte d’alimentació detectat pel model. |
-| Exemples | 219 programes compilats amb AVR-GCC al Worker. S’ha llegit el HEX de cadascun. Aquesta comprovació no executa totes les seqüències interactives guiades. |
-| Reptes | 72 de 72 superats a l’Uno virtual amb almenys una solució per repte. S’ha comprovat el registre de cada resultat al quadern de prova. |
+| Muntatges | 297 activitats obertes. Extrems de cable vàlids, components de la pràctica reconeguts i cap conflicte d’alimentació detectat pel model. |
+| Exemples | 223 programes compilats amb AVR-GCC al Worker. S’ha llegit el HEX de cadascun. Aquesta comprovació no executa totes les seqüències interactives guiades. |
+| Reptes | 74 de 74 superats a l’Uno virtual amb almenys una solució per repte. S’ha comprovat el registre de cada resultat al quadern de prova. |
 | Catàleg | 91 definicions de components i 10 de plaques dibuixades. Inclou variants i referències antigues que es mantenen per poder recuperar muntatges. |
 | Desament i USB | Recuperació de codi i circuit en JSON, migració del quadern, monitor sèrie, càrrega a port simulat i errors de connexió o verificació. |
 
-Per comprovar els reptes s’han utilitzat quaderns de prova amb els requisits previs superats. Cada solució s’ha compilat i executat a Chrome amb AVR8js, accionant els controls de la pràctica. Les proves han contrastat els identificadors desats amb els 72 reptes del catàleg. Les solucions de prova es mantenen fora de l’aplicació. Que una solució sigui acceptada demostra que el repte es pot completar, però no garanteix que el corrector reconegui totes les alternatives.
+Per comprovar els reptes s’han utilitzat quaderns de prova amb els requisits previs superats. Cada solució s’ha compilat i executat a Chrome amb AVR8js, accionant els controls de la pràctica. Les proves han contrastat els identificadors desats amb els 74 reptes del catàleg. Les solucions de prova es mantenen fora de l’aplicació. Que una solució sigui acceptada demostra que el repte es pot completar, però no garanteix que el corrector reconegui totes les alternatives.
 
 **Pendent a l’aula.** Comproveu la correspondència entre les etiquetes virtuals i els mòduls disponibles, la polaritat i els llindars dels sensors, l’alimentació dels actuadors i la calibració dels desplaçaments i girs. La revisió actual s’ha fet en local, sense provar una placa física.
 
@@ -122,7 +140,7 @@ Al muntatge lliure, premeu **🔍 Verifica el circuit** al costat de **Codi**. S
 
 La verificació detallada comparteix amb el simulador de les tres plaques les connexions internes de la protoboard i del polsador, els camins dels LED i les regles dels components simulats. També comprova si prémer un polsador uniria dues alimentacions incompatibles. Les altres plaques mantenen la verificació bàsica. La lupa no analitza el codi, no calcula intensitats ni garanteix la correcció dels valors de les resistències.
 
-Des de la carpeta THOSAPPS, `node thosdruino/tests/verify.cjs` prova els diagnòstics i la localització. `node thosdruino/tests/catalog.cjs` revisa també els 291 muntatges del quadern.
+Des de la carpeta THOSAPPS, `node thosdruino/tests/verify.cjs` prova els diagnòstics i la localització. `node thosdruino/tests/catalog.cjs` revisa també els 297 muntatges del quadern.
 
 ### Tria dels pins al muntatge lliure
 
@@ -598,7 +616,7 @@ Per compilar els exemples, feu servir el paquet `@silinx/avr-gcc@0.1.0` de la ve
 | `node thosdruino/tests/uno-sync.cjs` | Sincronització tardana, primera petició perduda, signatura incorrecta i port sense resposta. |
 | `node thosdruino/tests/ldr.cjs` | Dibuix i connexions de la fotoresistència als muntatges que la fan servir. |
 
-A [tests](tests/) també hi ha proves específiques de les targetes. En el cas de `robots.cjs` executeu-lo una vegada sense opcions i una altra amb `--sonar`. La comprovació de les solucions dels 72 reptes s’ha fet per separat amb proves locals externes al repositori.
+A [tests](tests/) també hi ha proves específiques de les targetes. En el cas de `robots.cjs` executeu-lo una vegada sense opcions i una altra amb `--sonar`. La comprovació de les solucions dels 74 reptes s’ha fet per separat amb proves locals externes al repositori.
 
 **Antecedents de la prova física.** La prova física de comunicació amb un Uno amb CH340 a Windows va obtenir la signatura 1E 95 0F a 115200 bauds i la primera resposta uns 445 ms després del reinici per DTR. Aquesta prova no va escriure la memòria de programa. El docent ha confirmat la càrrega USB del programa de dues pampallugues a l’Uno original i a l’AZ-Delivery amb CH340. La prova del simulador comprova els intervals de 200, 200, 200 i 1500 ms. No s’han mesurat instrumentalment els temps de les plaques físiques.
 
@@ -649,7 +667,7 @@ Sota l’enunciat de cada repte, **💡 Necessito ajuda** mostra tres pistes d�
 
 Cada targeta activa acaba amb dos reptes. Per obrir-los cal superar totes les parts de la targeta, incloses les dues variants de cada activitat del polsador. Es poden resoldre en qualsevol ordre. El circuit està muntat i l’editor comença totalment buit. Cal escriure també `setup()` i `loop()`. No hi ha exemple per copiar. La simulació comprova el comportament del programa i admet solucions diferents.
 
-El quadern compta per separat les 219 parts guiades i els 72 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
+El quadern compta per separat les 223 parts guiades i els 74 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
 
 ## LABS II · Polsació i moviment
 
@@ -1031,7 +1049,7 @@ A **El carreró sense sortida** el robot ha de reconèixer que cap lectura later
 
 La prova física resta pendent. Cal ajustar la durada dels girs, els llindars de distància i la geometria de la cruïlla al xassís de l’aula. El model virtual utilitza un raig frontal ideal. Per provar la segona pista en una maqueta cal recol·locar el robot i els murs manualment.
 
-## Índex dels 72 reptes
+## Índex dels 74 reptes
 
 Els dos reptes de cada fila han superat la prova local de comportament.
 
@@ -1073,3 +1091,4 @@ Els dos reptes de cada fila han superat la prova local de comportament.
 | LABS IV · 09 | El robot programable | La patrulla | El laberint |
 | LABS IV · 10 | El robot explorador | El carreró sense sortida | La triple expedició |
 | LABS V · 01 | Les portes lògiques | Doble autorització | Avís de porta oberta |
+| LABS V · 02 | Lògica combinacional | Inversor amb NAND | Comparador d’un bit |

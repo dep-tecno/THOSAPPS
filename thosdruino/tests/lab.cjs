@@ -1,3 +1,4 @@
+const totals=require('./notebook-counts.cjs');
 // Run from the repository root with playwright-core and desktop Chrome.
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
@@ -200,7 +201,7 @@ const assert=require('node:assert/strict');
   const file=await (await download).path();
   await click('exit-book');
   const previous=JSON.parse(require('node:fs').readFileSync(file,'utf8'));
-  assert.equal(previous.parts.length,291);
+  assert.equal(previous.parts.length,totals.activities);
   previous.parts.length=4;
   await f.setInputFiles('#book-file',{name:'old.thosdruino',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(previous))});
   await f.waitForSelector('#traffic-card');
