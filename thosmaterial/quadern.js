@@ -10,9 +10,11 @@
   const bending=current==='flexio';
   const twisting=current==='torsio';
   const hardness=current==='duresa';
-  const lab=compressive?compressionLab:bending?flexionLab:twisting?torsionLab:hardness?hardnessLab:null;
+  const impact=current==='impacte';
+  const lab=compressive?compressionLab:bending?flexionLab:twisting?torsionLab:hardness?hardnessLab:impact?impactLab:null;
   const comparator=tensile?comparison:lab?.comparison;
   const indent=(id,method,point='Fi',diameter=5,load=10)=>[id,null,null,point,method,diameter,load];
+  const strike=(id,point='Fi',settings={})=>[id,null,null,point,settings];
   const experiments = [
     {id:'traccio-diametre', lab:'traccio', title:'El doble de diàmetre',
      cases:[['steel',100,10,'D'],['steel',100,20,'D']],
@@ -241,10 +243,54 @@
      cases:[indent('steel','hb'),indent('steel','hv')],
      question:'Com informes dels dos resultats?',
      choices:['En faig la mitjana.','Resto HBW d’HV per saber quant s’ha endurit.','Indico cada índex amb el seu mètode i la càrrega corresponent.'],correct:2},
-    {id:'impacte-model',lab:'impacte',title:'Què podem concloure del pèndol?',
-     cases:[['steel',null,null,100],['pvc',null,null,100]],
+    {id:'impacte-model',lab:'impacte',title:'Què ens diu el control?',diagram:'energy',
+     cases:[strike('steel','Fi',{mode:'control'}),strike('pvc','Fi',{mode:'control'})],
      question:'Quina conclusió permeten les dues lectures iguals?',
-     choices:['L’animació actual no permet comparar la resistència a l’impacte dels materials.','L’acer i el PVC reals absorbeixen sempre la mateixa energia.','El PVC és més resistent.'],correct:0}
+     choices:['El control dona una resposta fixa per a les dues mostres.','L’acer i el PVC reals absorbeixen sempre la mateixa energia.','El PVC és més resistent.'],correct:0},
+    {id:'impacte-mostres',lab:'impacte',title:'Quin cop deixa pujar més el pèndol?',impactData:'result',compare:'energy',view3d:'front',
+     cases:[strike('steel'),strike('pvc')],
+     question:'Amb quina mostra arriba més amunt el pèndol després del cop?',
+     choices:['Amb l’acer, perquè absorbeix més energia.','Amb el PVC, perquè queda més energia al pèndol.','Amb totes dues arriba al mateix angle.'],correct:1},
+    {id:'impacte-descens',lab:'impacte',title:'De l’alçada a la velocitat',impactData:'motion',diagram:'kinetic',view3d:'front',
+     cases:[strike('steel','O'),strike('steel','A'),strike('steel','B')],
+     question:'Què es manté constant durant la baixada ideal?',
+     choices:['La velocitat.','L’energia potencial.','La suma de les energies potencial i cinètica.'],correct:2},
+    {id:'impacte-cop',lab:'impacte',title:'Un instant abans i després del cop',impactData:'motion',diagram:'kinetic',view3d:'detail',
+     cases:[strike('steel','B'),strike('steel','C')],
+     question:'Quanta energia ha rebut la proveta entre B i C?',
+     choices:['96 J.','198,30 J.','294,30 J.'],correct:0},
+    {id:'impacte-angle',lab:'impacte',title:'Sortir de més amunt',impactData:'result',compare:'angle',view3d:'front',
+     cases:[strike('steel','Fi',{alpha:90}),strike('steel')],
+     question:'Què canvia en passar de 90° a 120° en aquestes dues ruptures?',
+     choices:['Es dupliquen els joules absorbits.','Augmenten l’energia inicial i l’angle final, amb la mateixa absorció.','Disminueix l’angle final.'],correct:1},
+    {id:'impacte-massa',lab:'impacte',title:'Un martell el doble de pesant',impactData:'motion',compare:'kinetic',
+     cases:[strike('steel','B',{mass:10}),strike('steel','B')],
+     question:'En duplicar la massa, què passa just abans del cop?',
+     choices:['Es duplica la velocitat.','Es mantenen tant la velocitat com l’energia cinètica.','Es duplica l’energia cinètica i es manté la velocitat.'],correct:2},
+    {id:'impacte-buit',lab:'impacte',title:'Mesurem les pèrdues en buit',impactData:'balance',compare:'potential',
+     cases:[strike('steel','Fi',{mode:'empty',loss:5}),strike('steel','Fi',{loss:5})],
+     question:'Quina energia podem atribuir a la proveta un cop corregides les pèrdues?',
+     choices:['110,72 J.','96 J.','14,72 J.'],correct:1},
+    {id:'impacte-rebot',lab:'impacte',title:'Quan el pèndol torna enrere',impactData:'result',compare:'angle',view3d:'general',
+     cases:[strike('steel','Fi',{mass:5}),strike('steel')],
+     question:'Com interpretes la lectura amb el martell de 5 kg?',
+     choices:['La mostra absorbeix energia i queda sencera. Cal repetir l’assaig amb energia suficient.','La ruptura requereix exactament 55,18 J.','La mostra no ha rebut energia.'],correct:0},
+    {id:'impacte-gruix',lab:'impacte',title:'Joules i joules per centímetre quadrat',impactData:'section',compare:'energy',
+     cases:[strike('steel','Fi',{width:5}),strike('steel')],
+     question:'Què obtens en dividir els joules per la secció neta?',
+     choices:['El doble d’índex amb el gruix més gran.','La meitat d’índex amb el gruix més gran.','120 J/cm² en tots dos casos.'],correct:2},
+    {id:'impacte-entalla',lab:'impacte',title:'Què queda sota la V?',impactData:'section',compare:'energy',view3d:'detail',
+     cases:[strike('steel'),strike('steel','Fi',{notch:4})],
+     question:'Què prediu el model en aprofundir l’entalla de 2 a 4 mm?',
+     choices:['L’energia es redueix a la meitat.','La secció neta i l’energia baixen un 25 %.','La secció neta augmenta.'],correct:1},
+    {id:'impacte-temperatura',lab:'impacte',title:'Quatre temperatures per a un acer',impactData:'section',diagram:'energy',
+     cases:[-40,0,20,60].map(temp=>strike('steel','Fi',{temp})),
+     question:'Què pots defensar amb aquestes quatre lectures?',
+     choices:['Aquest acer simulat absorbeix més energia a cada temperatura successiva.','Tots els acers reals es comporten igual.','La transició es produeix exactament a 0 °C.'],correct:0},
+    {id:'impacte-fred',lab:'impacte',title:'Repte final · una peça en fred',impactData:'section',compare:'energy',
+     cases:[strike('steel','Fi',{temp:-40}),strike('aluminum','Fi',{temp:-40})],
+     question:'Quina mostra supera el criteri simulat de 30 J a −40 °C?',
+     choices:['Només l’acer.','Totes dues.','Només l’alumini.'],correct:2}
   ];
   const byId = id => experiments.find(e=>e.id===id);
   const labels = {steel:'Acer baix en carboni',steelhigh:'Acer alt en carboni',aluminum:'Alumini',pvc:'PVC',
@@ -370,7 +416,7 @@
     panel.scrollIntoView({block:'nearest'});
   }
   function setup(task) {
-    if(hardness) return lab.prepareTask(task);
+    if(hardness || impact) return lab.prepareTask(task);
     const [material,length,size,,,width]=task;
     if(twisting) return lab.prepareShaft(material,length,size,width??0);
     if(bending) {
@@ -404,7 +450,7 @@
     }
   }
   function capture(task) {
-    if(hardness) return lab.issue(task)?null:lab.capture(active.hardData);
+    if(hardness || impact) return lab.issue(task)?null:lab.capture(active.hardData ?? active.impactData);
     const [material,length,size,target,phase,width=twisting?0:size,x]=task;
     if($('material').value!==material || (length!==null && +$('length').value!==length) ||
       (size!==null && +$(tensile?'diameter':'size').value!==size)) return null;
@@ -445,7 +491,7 @@
     return [...fields,['metric4','Fase']];
   }
   function config(task) {
-    if(hardness) return lab.config(task);
+    if(hardness || impact) return lab.config(task);
     const [mat,length,size,target,phase,width=twisting?0:size,x]=task;
     if(twisting) {
       const action=phase==='unloaded'?'Descàrrega des de ':phase==='reloaded'?'Recàrrega fins a ':'Punt ';
@@ -472,12 +518,18 @@
     duresa:['Força','Penetració','Fase'],
     impacte:['Energia','Angle final','Fase']
   };
+  const impactColumns={
+    motion:['Alçada h','Velocitat','E potencial','E cinètica','E absorbida'],
+    section:['Secció neta','E absorbida','Índex per secció','Estat'],
+    balance:['E inicial','Pèrdues','E del pèndol','E absorbida','Estat'],
+    result:['E disponible','E absorbida','Angle θ','Estat']
+  };
   function readings(exp,part) {
     const table=document.createElement('table');
     table.className='qb-table';
     table.createCaption().textContent='Mesures registrades';
     const dataColumns=twisting?shaftFields(exp).map(([,label])=>label):bending?beamFields(exp).map(([,label])=>label):exp.compressionData?['Força F','Tensió σ','Escurçament ΔL','Deformació ε','Fase']:columns[exp.lab];
-    const headers=['Proveta',...(exp.hardData==='optical'?['F màx.','d₁','d₂','Mitjana','Resultat']:
+    const headers=[impact?'Muntatge':'Proveta',...(exp.impactData?impactColumns[exp.impactData]:exp.hardData==='optical'?['F màx.','d₁','d₂','Mitjana','Resultat']:
       exp.hardData==='cycle'?['Força F','Penetració h','Mesura final','Resultat','Fase']:dataColumns)];
     if(exp.includeRupture) headers.push('ε a E');
     const head=table.createTHead().insertRow();
@@ -564,11 +616,12 @@
       'Mou el lliscador «Intensitat de l’assaig» fins al <b>'+task[3]+' %</b>.';
     const sectionSize=t=>t[5]??(twisting?0:t[2]);
     const sameSample=i>0 && sectionSize(task)===sectionSize(exp.cases[i-1]) && task.slice(0,3).every((v,k)=>v===exp.cases[i-1][k]) &&
+      (!impact || JSON.stringify(phase)===JSON.stringify(exp.cases[i-1][4])) &&
       (!hardness || (phase===exp.cases[i-1][4] && task[6]===exp.cases[i-1][6]));
     box.innerHTML=`
       <div class="qb-row"><h3>Mesura ${i+1} de ${exp.cases.length}</h3><span>${config(task)}</span></div>
       <div class="qb-procedure">
-        <button id="qb-setup">${cycleAction?'1 · Prepara la '+(phase==='unloaded'?'descàrrega':'recàrrega'):sameSample?'1 · Revisa la proveta':'1 · Prepara la proveta'}</button>
+        <button id="qb-setup">${impact?(sameSample?'1 · Revisa el muntatge':'1 · Prepara el muntatge'):cycleAction?'1 · Prepara la '+(phase==='unloaded'?'descàrrega':'recàrrega'):sameSample?'1 · Revisa la proveta':'1 · Prepara la proveta'}</button>
         <p class="qb-look"><b>2 · Observa.</b> ${instruction} ${lesson.look[i]}</p>
         <button id="qb-record" class="qb-primary">3 · Registra la mesura</button>
       </div>
@@ -580,7 +633,7 @@
       box.append(previous);
     }
     $('qb-setup').onclick=()=>{
-      if(hardness) {
+      if(hardness || impact) {
         if(!sameSample || !lab.configured(task)) setup(task);
       } else if(!sameSample || $('material').value!==task[0] || +$('length').value!==task[1] ||
         +$(tensile?'diameter':'size').value!==task[2] || (bending && +$('width').value!==sectionSize(task)) ||
@@ -607,7 +660,8 @@
         $('qb-feedback').textContent=reload?'Quan '+(twisting?'el parell':'la força')+' arribi a zero, prem «Recarrega».':'Ets al '+cycleOrigin+'. Prem «Descarrega».';
         return;
       }
-      $('qb-feedback').textContent=opticalEnd?'Prem Fi. Ajusta les guies horitzontal i vertical abans de registrar.':
+      $('qb-feedback').textContent=impact?'Muntatge preparat. Selecciona el punt '+target+' i registra la lectura.':
+        opticalEnd?'Prem Fi. Ajusta les guies horitzontal i vertical abans de registrar.':
         shaftTarget?'Eix preparat. Introdueix '+shaftInput+' i prem Retorn.':
         forceTarget?'Biga preparada. Introdueix '+target.force+' N a «Força central F».':
         strainTarget?'Proveta preparada. Ajusta la deformació al '+percent(target)+' %.':
@@ -625,7 +679,7 @@
       if(!value) {
         const [material,length,size,target]=task;
         const feedback=$('qb-feedback');
-        if(hardness) {feedback.textContent=lab.issue(task);return;}
+        if(hardness || impact) {feedback.textContent=lab.issue(task);return;}
         if($('material').value!==material) feedback.textContent='Cal seleccionar '+labels[material]+'. Prem «Prepara la proveta» per configurar-la.';
         else if(length && +$('length').value!==length) feedback.textContent='Revisa '+(bending?'la llum':'la longitud')+'. Per a aquesta lectura ha de ser de '+length+' mm.';
         else if(size && +$(tensile?'diameter':'size').value!==size) feedback.textContent='Revisa '+(bending?'l’alçada':'el diàmetre')+'. Ha de ser de '+size+' mm.';
@@ -642,7 +696,8 @@
         return;
       }
       if(exp.compare && i && (!comparator.visible() || $('mode').value!==exp.compare)) {
-        const mode=hardness?'F – h':twisting?(exp.compare==='force'?'T – θ':'τ – γ'):exp.compare==='force'?(bending?'F – δ':'F – ΔL'):'σ – ε';
+        const mode=impact?$('mode').querySelector('[value="'+exp.compare+'"]').textContent:
+          hardness?'F – h':twisting?(exp.compare==='force'?'T – θ':'τ – γ'):exp.compare==='force'?(bending?'F – δ':'F – ΔL'):'σ – ε';
         $('qb-feedback').textContent='Prem «Compara» i tria '+mode+' per observar les dues corbes abans de registrar aquesta mesura.';
         return;
       }
