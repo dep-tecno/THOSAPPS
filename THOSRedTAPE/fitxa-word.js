@@ -63,25 +63,25 @@ function buildWord(state, data) {
   const enc = new TextEncoder();
   const xml = v => String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   const para = value => String(value).split('\n').map(line=>'<w:p><w:r><w:t xml:space="preserve">'+xml(line)+'</w:t></w:r></w:p>').join('');
-  function compactRow(cells,heading=false){
-    return '<w:tr><w:trPr><w:cantSplit/>'+(heading?'<w:tblHeader/>':'')+'</w:trPr>'+cells.map((v,i)=>
-      '<w:tc><w:tcPr><w:tcW w:w="'+[3290,4830,780][i]+'" w:type="dxa"/>'+(heading?'<w:shd w:fill="DDEAF2"/>':'')+'</w:tcPr>'+
-      '<w:p><w:pPr><w:spacing w:before="40" w:after="40" w:line="224" w:lineRule="auto"/>'+(i===2?'<w:jc w:val="center"/>':'')+'</w:pPr><w:r><w:rPr>'+(heading||!i?'<w:b/>':'')+'<w:sz w:val="19"/></w:rPr><w:t>'+xml(v)+'</w:t></w:r></w:p></w:tc>').join('')+'</w:tr>';
+  function saberLines(rows){
+    return rows.map(([title,summary,hours])=>
+      '<w:p><w:pPr><w:keepLines/><w:spacing w:after="80"/></w:pPr>'+
+      '<w:r><w:rPr><w:b/></w:rPr><w:t>'+xml(title)+' ('+xml(hours)+')</w:t></w:r>'+
+      '<w:r><w:t xml:space="preserve"> — '+xml(summary)+'</w:t></w:r></w:p>').join('');
   }
   function table(headers, rows, widthOverride) {
     const widths=widthOverride||{2:[3100,5800],3:[1250,5700,1950],4:[850,850,5200,2000]}[headers.length];
     const row=(cells,heading)=>'<w:tr><w:trPr><w:cantSplit/>'+(heading?'<w:tblHeader/>':'')+'</w:trPr>'+cells.map((c,i)=>'<w:tc><w:tcPr><w:tcW w:w="'+widths[i]+'" w:type="dxa"/>'+(heading?'<w:shd w:fill="E4E8E7"/>':'')+'</w:tcPr>'+para(c)+'</w:tc>').join('')+'</w:tr>';
-    return '<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="0" w:type="auto"/></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid>'+(widthOverride?.length===3?compactRow(headers,true)+rows.map(c=>compactRow(c)).join(''):row(headers,true)+rows.map(c=>row(c,false)).join(''))+'</w:tbl>';
+    return '<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="0" w:type="auto"/></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid>'+row(headers,true)+rows.map(c=>row(c,false)).join('')+'</w:tbl>';
   }
   const optative=state.tipusMateria==='optativa-centre';
-  const blocks={CE:table(['Competència','Què aprendré a fer?','Criteris'],data.CE),SA:table([state.units?'Unitat didàctica':'Situació d’aprenentatge','Què aprendrem?','Hores'],[...data.SA,['Total','',state.sa.reduce((sum,a)=>sum+Number(a.hours),0)+' h']],[3290,4830,780]),SEQ:table([optative?'Unitat':'Trim','Núm',state.units?'Títol de la UD':'Títol de la SA',optative?'Data Inici (aproximada)':'Data Inici'],data.SEQ,optative?[1500,700,4800,2000]:undefined),EVAL:para(state.assessment)+table(['Instrument','Ponderació'],data.EVAL)+para(state.recovery),BIB:para(state.bib)};
+  const blocks={CE:table(['Competència','Què aprendré a fer?','Criteris'],data.CE),SA:saberLines(data.SA),SEQ:table([optative?'Unitat':'Trim','Núm',state.units?'Títol de la UD':'Títol de la SA',optative?'Data Inici (aproximada)':'Data Inici'],data.SEQ,optative?[1500,700,4800,2000]:undefined),EVAL:para(state.assessment)+table(['Instrument','Ponderació'],data.EVAL)+para(state.recovery),BIB:para(state.bib)};
   const fields={...state,level:state.year+' '+state.stage+' · '+state.academic+(optative?' · Proposta de quatre mesos · Matèria mare: '+state.materiaMare:'') ,date:new Date().toLocaleDateString('ca'),duration:state.hours+' h setmanals · '+state.hours*state.weeks+(optative?' h estimades en quatre mesos · '+state.weeks+' setmanes lectives':' h anuals estimades')+' · '+state.margin+' h de marge'};
   const entries=Object.entries(plantilla).map(([name,base64])=>{
     let bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
     if(name==='word/document.xml'){
       let doc=new TextDecoder().decode(bytes);
       // El marcador {{SA}} identifica la taula també quan es treballa per UD.
-      doc=doc.replaceAll('Relació de sabers a cada SA','Què treballarem durant el curs?');
       if(state.units)doc=doc
         .replaceAll('Seqüenciació de les SA','Seqüenciació de les UD');
       doc=doc.replace(/<w:p(?=[\s>])[^>]*>(?:(?!<w:p[\s>])[\s\S])*?<\/w:p>/g,p=>{
