@@ -92,6 +92,48 @@ Els models següents utilitzen els pins del dibuix i el programa que s’executa
 | [KY-012](https://sensorkit.joy-it.net/en/sensors/ky-012) | Connecteu S a la sortida i − a GND. Deixeu NC lliure. HIGH activa el so fix de 2.500 Hz i LOW el talla. |
 | [KY-019](https://sensorkit.joy-it.net/en/sensors/ky-019) | Connecteu VCC, GND i IN. Amb LOW es tanca COM–NC i amb HIGH, COM–NO. Proveu COM a 5 V de l’Uno virtual i un LED amb resistència a cada contacte fins a GND. Només se simula la commutació de LED discrets i del semàfor. |
 
+### Sensors en mode lliure · Fase 3
+
+Amb l’Uno R3, connecteu **+ a 5 V** i **− a GND**. Seguiu les lletres impreses al mòdul físic perquè l’ordre dels terminals varia segons la versió. Trieu el pin de senyal amb el cable i escriviu el mateix pin al programa. Per llegir **A** o **AO** empreu `analogRead` a A0–A5. Per a **DO** o els sensors digitals amb **S**, empreu `digitalRead` en una entrada. El KY-039 dona un senyal analògic a S i el KY-001 fa servir un protocol propi.
+
+Premeu **Codi → Simula**. Sota l’editor trobareu els controls i les lectures de cada sensor. Als mòduls amb AO i DO podeu connectar una sola sortida o totes dues a pins diferents. Els KY-024, KY-025, KY-028 i KY-036 conserven els cables antics i ara tenen tots dos senyals. En obrir un KY-038 antic cal connectar el nou terminal **+**. Les polaritats i els llindars següents descriuen el model virtual. Comproveu-los al monitor sèrie amb les peces de l’aula.
+
+| Mòdul i referència | Prova al simulador |
+| --- | --- |
+| [KY-003](https://sensorkit.joy-it.net/en/sensors/ky-003) i [KY-021](https://sensorkit.joy-it.net/en/sensors/ky-021) | Acosteu l’imant. El Hall digital i el contacte reed passen de HIGH a LOW. |
+| [KY-010](https://sensorkit.joy-it.net/en/sensors/ky-010) i [KY-017](https://sensorkit.joy-it.net/en/sensors/ky-017) | Talleu el feix o inclineu el mòdul per passar de LOW a HIGH. |
+| [KY-031](https://sensorkit.joy-it.net/en/sensors/ky-031) | Un cop genera un LOW de 120 ms. Un programa que espera massa entre lectures pot perdre l’impuls. |
+| [KY-013](https://sensorkit.joy-it.net/en/sensors/ky-013) i [KY-028](https://sensorkit.joy-it.net/en/sensors/ky-028) | Divisor NTC de 10 kΩ a 25 °C i beta 3950. En augmentar la temperatura, la lectura baixa. Al KY-028, DO passa a HIGH en arribar al llindar, inicialment 30 °C. |
+| [KY-024](https://sensorkit.joy-it.net/en/sensors/ky-024) i [KY-035](https://sensorkit.joy-it.net/en/sensors/ky-035) | Sense camp, la lectura és 512. Canvieu el signe per simular els dos pols. Al KY-024, DO passa a HIGH a partir del llindar, inicialment +40 %. |
+| [KY-025](https://sensorkit.joy-it.net/en/sensors/ky-025) | En acostar l’imant es tanca el contacte, AO baixa de 1023 a 0 i DO passa a HIGH. |
+| [KY-036](https://sensorkit.joy-it.net/en/sensors/ky-036) | Augmenteu el contacte del 0 al 100 %. AO va de 0 a 1023 i DO passa a HIGH a partir del llindar, inicialment 50 %. |
+| [KY-038](https://sensorkit.joy-it.net/en/sensors/ky-038) | Trieu silenci, veu, soroll fort o picada. AO oscil·la al voltant de 512. DO s’activa amb soroll fort o una picada. El so és sintètic i no s’utilitza el micròfon de l’ordinador. |
+| [KY-039](https://sensorkit.joy-it.net/en/sensors/ky-039) | Premeu **Posa el dit** i varieu el ritme. S genera impulsos analògics de 80 ms. El programa pot comptar els flancs per calcular les pulsacions per minut. És un senyal sintètic per aprendre a programar. |
+
+#### Termòmetre [KY-001](https://sensorkit.joy-it.net/en/sensors/ky-001) amb DS18B20
+
+Connecteu **S a A4** per provar aquest exemple. La capçalera local `THOSDS18B20.h` controla un únic sensor per pin amb alimentació externa i resistència de pull-up al mòdul. El [protocol del DS18B20](https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf) se simula a 12 bits amb presència, Skip ROM, conversió, lectura i comprovació CRC. No s’hi inclouen les biblioteques DallasTemperature ni OneWire, ni la cerca de múltiples dispositius al mateix fil.
+
+```cpp
+#include "THOSDS18B20.h"        // Biblioteca de THOSDRUINO
+THOSDS18B20 sonda(A4);          // Pin on hem connectat S
+
+void setup() {                  // Preparem el monitor
+  Serial.begin(9600);           // Velocitat del port sèrie
+}                               // Fi de la preparació
+
+void loop() {                   // Repetim la mesura
+  if (sonda.llegir()) {         // Esperem la conversió i comprovem les dades
+    Serial.println(sonda.temperatura()); // Escrivim els graus Celsius
+  } else {                      // Si la sonda no respon
+    Serial.println("Error");    // Avisem sense repetir l’última lectura
+  }                             // Fi de la comprovació
+  delay(20);                    // Pausa entre intents
+}                               // Tornem a començar
+```
+
+Canvieu la temperatura a −12 °C, premeu **Simula avaria** i després **Reconnecta**. Al monitor sèrie hauríeu de veure `-12.00`, després `Error` i finalment `-12.00` de nou.
+
 ### Prova sense components externs
 
 Afegiu només un Arduino Uno R3 al muntatge lliure i obriu **Codi**. El LED groc **L** de la placa virtual i l’indicador de la barra inferior segueixen la sortida D13. Aquest exemple fa dues pampallugues ràpides i una pausa llarga.

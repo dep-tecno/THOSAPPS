@@ -130,7 +130,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-45">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-47">
 </head>
 <body>
 
@@ -876,7 +876,7 @@ const COMPS={
       });
     }
   },
-  'ky001':{icon:'🌡️',label:'KY001 Temperatura',w:50,h:65,pins:[{id:'S',x:15,y:63},{id:'+',x:25,y:63},{id:'-',x:35,y:63}],render(g){
+  'ky001':{icon:'🌡️',label:'KY-001 · DS18B20',w:50,h:65,pins:[{id:'S',x:15,y:63},{id:'+',x:25,y:63},{id:'-',x:35,y:63}],render(g){
     // Leads
     g.appendChild(s('line',{x1:15,y1:50,x2:15,y2:63,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     g.appendChild(s('line',{x1:25,y1:50,x2:25,y2:63,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
@@ -888,6 +888,7 @@ const COMPS={
     g.appendChild(s('text',{x:25,y:36,'text-anchor':'middle','font-size':'5','fill':'#888','font-family':'monospace'},'DS18B20'));
     // Curve highlight
     g.appendChild(s('path',{d:'M 13 22 A 12 12 0 0 1 37 22',fill:'none',stroke:'rgba(255,255,255,0.18)','stroke-width':'2.5'}));
+    pinStrip(g,this.pins,this.h-11,5,4);
   }},
   'ky002':{icon:'📳',label:'KY-002 · Vibració',w:45,h:55,pins:[{id:'S',x:12,y:53},{id:'+',x:22,y:53},{id:'-',x:32,y:53}],render(g){
     // Leads
@@ -908,7 +909,7 @@ const COMPS={
     g.appendChild(s('ellipse',{cx:18,cy:6,rx:7,ry:2.5,fill:'rgba(255,255,255,0.35)'}));
     pinStrip(g,this.pins,43,4);
   }},
-  'ky003':{icon:'🧲',label:'KY003 Hall',w:48,h:62,pins:[{id:'S',x:14,y:60},{id:'+',x:24,y:60},{id:'-',x:34,y:60}],render(g){
+  'ky003':{icon:'🧲',label:'KY-003 · Hall digital',w:48,h:62,pins:[{id:'S',x:14,y:60},{id:'+',x:24,y:60},{id:'-',x:34,y:60}],render(g){
     // Leads
     g.appendChild(s('line',{x1:14,y1:48,x2:14,y2:60,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     g.appendChild(s('line',{x1:24,y1:48,x2:24,y2:60,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
@@ -921,6 +922,7 @@ const COMPS={
     g.appendChild(s('text',{x:24,y:43,'text-anchor':'middle','font-size':'4.5','fill':'#666','font-family':'monospace'},'HALL'));
     // Curved highlight
     g.appendChild(s('path',{d:'M 13 16 A 11 11 0 0 1 35 16',fill:'none',stroke:'rgba(255,255,255,0.18)','stroke-width':'2.5'}));
+    pinStrip(g,this.pins,this.h-11,5,4);
   }},
   'ky005':{icon:'📡',label:'KY005 IR TX',w:50,h:58,pins:[{id:'S',x:14,y:56},{id:'+',x:25,y:56},{id:'-',x:36,y:56}],render(g){
     // Leads
@@ -957,7 +959,7 @@ const COMPS={
     g.appendChild(s('line',{x1:14,y1:50,x2:14,y2:58,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     g.appendChild(s('line',{x1:34,y1:50,x2:34,y2:58,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
   }},
-  'ky013':{icon:'🌡️',label:'KY013 Temp Analog',w:52,h:68,pins:[{id:'A',x:14,y:66},{id:'+',x:26,y:66},{id:'-',x:38,y:66}],render(g){
+  'ky013':{icon:'🌡️',label:'KY-013 · Temperatura NTC',w:52,h:68,pins:[{id:'A',x:14,y:66},{id:'+',x:26,y:66},{id:'-',x:38,y:66}],render(g){
     // Leads
     g.appendChild(s('line',{x1:14,y1:52,x2:14,y2:66,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     g.appendChild(s('line',{x1:26,y1:52,x2:26,y2:66,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
@@ -973,8 +975,9 @@ const COMPS={
     g.appendChild(s('text',{x:26,y:22,'text-anchor':'middle','font-size':'5','fill':'#90caf9','font-weight':'bold'},'NTC'));
     // Highlight
     g.appendChild(s('ellipse',{cx:21,cy:14,rx:5,ry:3.5,fill:'rgba(255,255,255,0.25)'}));
+    pinStrip(g,this.pins,this.h-11,5,4);
   }},
-  'ky017':{icon:'🔀',label:'KY017 Tilt',w:50,h:58,pins:[{id:'S',x:14,y:56},{id:'+',x:25,y:56},{id:'-',x:36,y:56}],render(g){
+  'ky017':{icon:'🔀',label:'KY-017 · Inclinació',w:50,h:58,pins:[{id:'S',x:14,y:56},{id:'+',x:25,y:56},{id:'-',x:36,y:56}],render(g){
     // Leads
     g.appendChild(s('line',{x1:14,y1:44,x2:14,y2:56,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     g.appendChild(s('line',{x1:25,y1:44,x2:25,y2:56,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
@@ -986,9 +989,10 @@ const COMPS={
     g.appendChild(s('rect',{x:18,y:6,width:14,height:30,fill:'rgba(200,230,255,0.3)',stroke:'#9090a0','stroke-width':'1.2',rx:2}));
     g.appendChild(s('ellipse',{cx:25,cy:36,rx:7,ry:3,fill:'url(#silver)',stroke:'#aaa','stroke-width':'0.5'}));
     // Mercury ball inside
-    g.appendChild(s('ellipse',{cx:25,cy:28,rx:5,ry:4,fill:'url(#silver)',opacity:'0.8'}));
+    g.appendChild(s('ellipse',{'data-tilt-ball':'',cx:25,cy:28,rx:5,ry:4,fill:'url(#silver)',opacity:'0.8'}));
     // Glass shine
     g.appendChild(s('rect',{x:20,y:8,width:3,height:22,fill:'rgba(255,255,255,0.25)',rx:1}));
+    pinStrip(g,this.pins,this.h-11,5,4);
   }},
   'ky019':{icon:'🔌',label:'KY-019 · Relé',w:72,h:66,pins:[{id:'G',label:'GND',x:14,y:64},{id:'C',label:'IN',x:36,y:64},{id:'V',label:'VCC',x:58,y:64},{id:'NC',x:67,y:13},{id:'COM',x:67,y:26},{id:'NO',x:67,y:39}],render(g){
     // PCB
@@ -1117,7 +1121,7 @@ const COMPS={
     g.appendChild(s('line',{x1:30,y1:60,x2:30,y2:66,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     g.appendChild(s('line',{x1:45,y1:60,x2:45,y2:66,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
   }},
-  'ky039':{icon:'💓',label:'KY039 Pulso',w:54,h:66,pins:[{id:'S',x:13,y:64},{id:'+',x:27,y:64},{id:'-',x:41,y:64}],render(g){
+  'ky039':{icon:'💓',label:'KY-039 · Pols',w:54,h:66,pins:[{id:'S',x:13,y:64},{id:'+',x:27,y:64},{id:'-',x:41,y:64}],render(g){
     // PCB
     g.appendChild(s('rect',{x:4,y:8,width:46,height:50,rx:3,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'2'}));
     // IR emitter LED (left)
@@ -1130,11 +1134,12 @@ const COMPS={
     g.appendChild(s('text',{x:18,y:38,'text-anchor':'middle','font-size':'3.8','fill':'#888'},'IR'));
     g.appendChild(s('text',{x:36,y:38,'text-anchor':'middle','font-size':'3.8','fill':'#888'},'DET'));
     // Pulse waveform (decorative)
-    g.appendChild(s('polyline',{points:'6,48 12,48 14,44 17,52 20,44 23,52 26,48 48,48',fill:'none',stroke:'#ff69b4','stroke-width':'1.2'}));
+    g.appendChild(s('polyline',{'data-pulse':'',points:'6,45 12,45 14,41 17,49 20,41 23,49 26,45 48,45',fill:'none',stroke:'#ff69b4','stroke-width':'1.2'}));
     // Leads
     g.appendChild(s('line',{x1:13,y1:58,x2:13,y2:64,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     g.appendChild(s('line',{x1:27,y1:58,x2:27,y2:64,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     g.appendChild(s('line',{x1:41,y1:58,x2:41,y2:64,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
+    pinStrip(g,this.pins,this.h-11,5,4);
   }},
   'ky040':{icon:'🔄',label:'KY040 Encoder',w:58,h:68,pins:[{id:'G',x:10,y:66},{id:'C',x:20,y:66},{id:'D',x:38,y:66},{id:'S',x:48,y:66}],render(g){
     // PCB
@@ -1162,7 +1167,7 @@ const COMPS={
   'ky009':{icon:'🌈',label:'KY009 RGB LED',w:60,h:64,pins:[{id:'R',x:14,y:62},{id:'G',x:26,y:62},{id:'B',x:38,y:62},{id:'-',x:50,y:62}],render(g){
     drawColourModule(g,this.pins,this.w,'ky009');
   }},
-  'ky010':{icon:'🚫',label:'KY010 Light Block',w:55,h:60,pins:[{id:'S',x:13,y:58},{id:'+',x:27,y:58},{id:'-',x:41,y:58}],render(g){
+  'ky010':{icon:'🚫',label:'KY-010 · Barrera de llum',w:55,h:60,pins:[{id:'S',x:13,y:58},{id:'+',x:27,y:58},{id:'-',x:41,y:58}],render(g){
     // PCB base
     g.appendChild(s('rect',{x:4,y:38,width:47,height:14,rx:2,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'1.5'}));
     // U-fork: left arm (IR TX) + right arm (IR RX) + connecting base
@@ -1170,7 +1175,7 @@ const COMPS={
     g.appendChild(s('rect',{x:37,y:8,width:12,height:32,rx:2,fill:'url(#black-plastic)',stroke:'#333','stroke-width':'1'}));
     g.appendChild(s('rect',{x:6,y:36,width:43,height:6,rx:1,fill:'url(#black-plastic)',stroke:'#333','stroke-width':'0.5'}));
     // Slot gap
-    g.appendChild(s('rect',{x:18,y:8,width:19,height:30,fill:'#060610'}));
+    g.appendChild(s('rect',{'data-barrier':'',x:18,y:8,width:19,height:30,fill:'#060610'}));
     // IR LED window (left arm)
     g.appendChild(s('circle',{cx:12,cy:22,r:3,fill:'#1a0a00',stroke:'#2a1000','stroke-width':'0.5'}));
     g.appendChild(s('ellipse',{cx:11,cy:20,rx:1.5,ry:1,fill:'rgba(255,255,255,0.15)'}));
@@ -1182,6 +1187,7 @@ const COMPS={
     g.appendChild(s('text',{x:43,y:9,'text-anchor':'middle','font-size':'3.5',fill:'rgba(255,255,255,0.4)','font-family':'monospace'},'RX'));
     // Leads
     [13,27,41].forEach(x=>{g.appendChild(s('line',{x1:x,y1:52,x2:x,y2:58,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
+    pinStrip(g,this.pins,this.h-11,5,4);
   }},
   'ky011':{icon:'🔆',label:'KY011 Dual LED',w:56,h:62,pins:[{id:'R',x:15,y:60},{id:'G',x:28,y:60},{id:'-',x:41,y:60}],render(g){
     drawColourModule(g,this.pins,this.w,'ky011');
@@ -1222,7 +1228,7 @@ const COMPS={
     [14,26,38].forEach(x=>{g.appendChild(s('line',{x1:x,y1:56,x2:x,y2:62,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
     pinStrip(g,this.pins,53,5);
   }},
-  'ky021':{icon:'🧲',label:'KY021 Mini Reed',w:50,h:62,pins:[{id:'S',x:14,y:60},{id:'+',x:25,y:60},{id:'-',x:36,y:60}],render(g){
+  'ky021':{icon:'🧲',label:'KY-021 · Reed mini',w:50,h:62,pins:[{id:'S',x:14,y:60},{id:'+',x:25,y:60},{id:'-',x:36,y:60}],render(g){
     // PCB
     g.appendChild(s('rect',{x:6,y:38,width:38,height:16,rx:2,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'1.5'}));
     // Glass tube (reed switch)
@@ -1236,8 +1242,9 @@ const COMPS={
     g.appendChild(s('rect',{x:19,y:10,width:3,height:22,fill:'rgba(255,255,255,0.18)',rx:1.5}));
     // Leads
     [14,25,36].forEach(x=>{g.appendChild(s('line',{x1:x,y1:54,x2:x,y2:60,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
+    pinStrip(g,this.pins,this.h-11,5,4);
   }},
-  'ky024':{icon:'🧲',label:'KY024 Linear Hall',w:52,h:66,pins:[{id:'A',x:14,y:64},{id:'+',x:26,y:64},{id:'-',x:38,y:64}],render(g){
+  'ky024':{icon:'🧲',pinHit:5,label:'KY-024 · Hall lineal',w:52,h:66,pins:[{id:'A',label:'AO',x:14,y:64},{id:'+',x:26,y:64},{id:'-',x:38,y:64},{id:'D',label:'DO',x:48,y:64}],render(g){
     // PCB
     g.appendChild(s('rect',{x:6,y:30,width:40,height:28,rx:2,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'1.5'}));
     // 49E Hall sensor (TO-92 half-cylinder)
@@ -1248,11 +1255,12 @@ const COMPS={
     // Ceramic capacitor on PCB
     g.appendChild(s('rect',{x:30,y:36,width:10,height:6,rx:1,fill:'#d4a050',stroke:'#a07820','stroke-width':'0.5'}));
     // PCB label
-    g.appendChild(s('text',{x:14,y:50,'font-size':'4',fill:'#9fc','font-family':'monospace'},'KY-024'));
+    g.appendChild(s('text',{x:14,y:47,'font-size':'4',fill:'#9fc','font-family':'monospace'},'KY-024'));
     // Leads
-    [14,26,38].forEach(x=>{g.appendChild(s('line',{x1:x,y1:58,x2:x,y2:64,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
+    this.pins.forEach(({x})=>{g.appendChild(s('line',{x1:x,y1:58,x2:x,y2:64,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
+    pinStrip(g,this.pins,this.h-11,5,4);
   }},
-  'ky025':{icon:'🧲',label:'KY025 Big Reed',w:56,h:68,pins:[{id:'S',x:16,y:66},{id:'+',x:28,y:66},{id:'-',x:40,y:66}],render(g){
+  'ky025':{icon:'🧲',pinHit:5,label:'KY-025 · Reed amb comparador',w:56,h:68,pins:[{id:'S',label:'DO',x:16,y:66},{id:'+',x:28,y:66},{id:'-',x:40,y:66},{id:'A',label:'AO',x:50,y:66}],render(g){
     // PCB
     g.appendChild(s('rect',{x:6,y:44,width:44,height:16,rx:2,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'1.5'}));
     // Larger glass tube (reed switch)
@@ -1265,7 +1273,8 @@ const COMPS={
     // Glass shine
     g.appendChild(s('rect',{x:21,y:8,width:3,height:30,fill:'rgba(255,255,255,0.18)',rx:1.5}));
     // Leads
-    [16,28,40].forEach(x=>{g.appendChild(s('line',{x1:x,y1:60,x2:x,y2:66,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
+    this.pins.forEach(({x})=>{g.appendChild(s('line',{x1:x,y1:60,x2:x,y2:66,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
+    pinStrip(g,this.pins,this.h-11,5,4);
   }},
   'ky027':{icon:'💡',label:'KY027 Magic LED',w:58,h:66,pins:[{id:'G',x:10,y:64},{id:'V',x:22,y:64},{id:'S',x:36,y:64},{id:'L',x:48,y:64}],render(g){
     // PCB
@@ -1281,7 +1290,7 @@ const COMPS={
     // Leads
     [10,22,36,48].forEach(x=>{g.appendChild(s('line',{x1:x,y1:56,x2:x,y2:64,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
   }},
-  'ky028':{icon:'🌡️',label:'KY028 Dig Temp',w:54,h:68,pins:[{id:'S',x:14,y:66},{id:'+',x:27,y:66},{id:'-',x:40,y:66}],render(g){
+  'ky028':{icon:'🌡️',pinHit:5,label:'KY-028 · Temperatura AO/DO',w:54,h:68,pins:[{id:'S',label:'DO',x:14,y:66},{id:'+',x:27,y:66},{id:'-',x:40,y:66},{id:'A',label:'AO',x:50,y:66}],render(g){
     // PCB
     g.appendChild(s('rect',{x:4,y:34,width:46,height:26,rx:2,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'1.5'}));
     // NTC thermistor bead (glass bead, blue)
@@ -1297,9 +1306,10 @@ const COMPS={
     g.appendChild(s('circle',{cx:14,cy:48,r:5,fill:'#444',stroke:'#333','stroke-width':'0.8'}));
     g.appendChild(s('line',{x1:11,y1:48,x2:17,y2:48,stroke:'#999','stroke-width':'1'}));
     // Leads
-    [14,27,40].forEach(x=>{g.appendChild(s('line',{x1:x,y1:60,x2:x,y2:66,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
+    this.pins.forEach(({x})=>{g.appendChild(s('line',{x1:x,y1:60,x2:x,y2:66,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
+    pinStrip(g,this.pins,this.h-11,5,4);
   }},
-  'ky031':{icon:'📳',label:'KY031 Knock',w:50,h:60,pins:[{id:'S',x:14,y:58},{id:'+',x:25,y:58},{id:'-',x:36,y:58}],render(g){
+  'ky031':{icon:'📳',label:'KY-031 · Cops',w:50,h:60,pins:[{id:'S',x:14,y:58},{id:'+',x:25,y:58},{id:'-',x:36,y:58}],render(g){
     // PCB
     g.appendChild(s('rect',{x:6,y:36,width:38,height:16,rx:2,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'1.5'}));
     // Metal vibration cylinder (knock sensor)
@@ -1314,6 +1324,7 @@ const COMPS={
     g.appendChild(s('ellipse',{cx:20,cy:8,rx:7,ry:2,fill:'rgba(255,255,255,0.4)'}));
     // Leads
     [14,25,36].forEach(x=>{g.appendChild(s('line',{x1:x,y1:52,x2:x,y2:58,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
+    pinStrip(g,this.pins,this.h-11,5,4);
   }},
   'line-ir':{icon:'➡️',label:'KY-033 · Lector de línia',w:42,h:80,mountable:true,
     pins:[{id:'S',x:13,y:80},{id:'+',x:21,y:80},{id:'-',x:29,y:80}],render(g,part,pins){
@@ -1365,7 +1376,7 @@ const COMPS={
     g.appendChild(s('path',{d:'M 14 10 Q 17 6,22 9 Q 20 14,16 16 Z',fill:'rgba(255,255,255,.65)'}));
     pinStrip(g,this.pins,51,5);
   }},
-  'ky035':{icon:'🧲',label:'KY035 Hall Sens',w:50,h:64,pins:[{id:'A',x:14,y:62},{id:'+',x:25,y:62},{id:'-',x:36,y:62}],render(g){
+  'ky035':{icon:'🧲',label:'KY-035 · Hall analògic',w:50,h:64,pins:[{id:'A',x:14,y:62},{id:'+',x:25,y:62},{id:'-',x:36,y:62}],render(g){
     // PCB
     g.appendChild(s('rect',{x:6,y:30,width:38,height:26,rx:2,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'1.5'}));
     // 49E Hall sensor (TO-92 half-cylinder)
@@ -1376,11 +1387,12 @@ const COMPS={
     // Ceramic capacitor
     g.appendChild(s('rect',{x:28,y:36,width:10,height:6,rx:1,fill:'#d4a050',stroke:'#a07820','stroke-width':'0.5'}));
     // PCB label
-    g.appendChild(s('text',{x:25,y:50,'text-anchor':'middle','font-size':'4',fill:'#9fc','font-family':'monospace'},'KY-035'));
+    g.appendChild(s('text',{x:25,y:46,'text-anchor':'middle','font-size':'4',fill:'#9fc','font-family':'monospace'},'KY-035'));
     // Leads
     [14,25,36].forEach(x=>{g.appendChild(s('line',{x1:x,y1:56,x2:x,y2:62,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
+    pinStrip(g,this.pins,this.h-11,5,4);
   }},
-  'ky036':{icon:'🖐️',label:'KY036 Metal Touch',w:56,h:64,pins:[{id:'S',x:16,y:62},{id:'+',x:28,y:62},{id:'-',x:40,y:62}],render(g){
+  'ky036':{icon:'🖐️',pinHit:5,label:'KY-036 · Tacte',w:56,h:64,pins:[{id:'S',label:'DO',x:16,y:62},{id:'+',x:28,y:62},{id:'-',x:40,y:62},{id:'A',label:'AO',x:50,y:62}],render(g){
     // PCB
     g.appendChild(s('rect',{x:6,y:10,width:44,height:44,rx:3,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'1.5'}));
     // Exposed copper touch pad
@@ -1393,11 +1405,12 @@ const COMPS={
     g.appendChild(s('text',{x:41,y:25,'text-anchor':'middle','font-size':'4',fill:'#888','font-family':'monospace'},'S8050'));
     g.appendChild(s('path',{d:'M 36 14 A 5 5 0 0 1 46 14',fill:'none',stroke:'rgba(255,255,255,0.15)','stroke-width':'2'}));
     // Status LED
-    g.appendChild(s('circle',{cx:13,cy:44,r:3.5,fill:'#ff3333',stroke:'#aa0000','stroke-width':'0.5'}));
+    g.appendChild(s('circle',{'data-touch':'',cx:13,cy:44,r:3.5,fill:'#512431',stroke:'#aa0000','stroke-width':'0.5'}));
     // PCB label
-    g.appendChild(s('text',{x:28,y:50,'text-anchor':'middle','font-size':'4',fill:'#9fc','font-family':'monospace'},'KY-036'));
+    g.appendChild(s('text',{x:28,y:44,'text-anchor':'middle','font-size':'4',fill:'#9fc','font-family':'monospace'},'KY-036'));
     // Leads
-    [16,28,40].forEach(x=>{g.appendChild(s('line',{x1:x,y1:54,x2:x,y2:62,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
+    this.pins.forEach(({x})=>{g.appendChild(s('line',{x1:x,y1:54,x2:x,y2:62,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
+    pinStrip(g,this.pins,this.h-11,5,4);
   }},
   'mic4':{icon:'🎤',label:'KY-037 · Micròfon',w:46,h:84,mountable:true,
     pins:['AO','GND','VCC','DO'].map((id,i)=>({id,x:11+8*i,y:84})),
@@ -1414,7 +1427,7 @@ const COMPS={
       for(let y=9;y<=19;y+=5)for(let x=18;x<=28;x+=5)g.append(s('circle',{cx:x,cy:y,r:1,fill:'#748591'}));
       pins.forEach(({x,id},i)=>g.append(s('text',{x,y:74,'text-anchor':'middle',fill:'white','font-size':5},['AO','−','+','DO'][i]),s('path',{d:'M'+x+' 77V84',stroke:'#cca25d','stroke-width':2})));
     }},
-  'ky038':{icon:'🎤',label:'KY038 Mic',w:58,h:66,pins:[{id:'A',x:14,y:64},{id:'G',x:29,y:64},{id:'D',x:44,y:64}],render(g){
+  'ky038':{icon:'🎤',pinHit:5,label:'KY-038 · Micròfon AO/DO',w:58,h:66,pins:[{id:'A',label:'AO',x:14,y:64},{id:'G',label:'−',x:29,y:64},{id:'D',label:'DO',x:44,y:64},{id:'+',x:54,y:64}],render(g){
     g.appendChild(s('rect',{x:4,y:8,width:50,height:50,rx:3,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'2'}));
     g.appendChild(s('circle',{cx:22,cy:26,r:10,fill:'#1a1a1a',stroke:'#3a3a3a','stroke-width':'1.5'}));
     g.appendChild(s('circle',{cx:22,cy:26,r:8,fill:'#2a2a2a'}));
@@ -1424,10 +1437,11 @@ const COMPS={
     g.appendChild(s('text',{x:42,y:27,'text-anchor':'middle','font-size':'4','fill':'#666','font-family':'monospace'},'LM393'));
     g.appendChild(s('circle',{cx:42,cy:42,r:5,fill:'#444',stroke:'#333','stroke-width':'0.8'}));
     g.appendChild(s('line',{x1:39,y1:42,x2:45,y2:42,stroke:'#999','stroke-width':'1'}));
-    g.appendChild(s('circle',{cx:10,cy:50,r:3,fill:'#ff3333'}));
-    [14,29,44].forEach(x=>{
+    g.appendChild(s('circle',{cx:10,cy:46,r:3,fill:'#512431','data-mic':''}));
+    this.pins.forEach(({x})=>{
       g.appendChild(s('line',{x1:x,y1:58,x2:x,y2:64,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     });
+    pinStrip(g,this.pins,this.h-11,5,4);
   }},
 
   // ── Components discrets ──
@@ -2313,9 +2327,9 @@ function buildPalette(){
     ]],
     ['🌡️ Temperatura',[
       {name:'dht11',icon:'💧',label:'KY015 DHT11'},
-      {name:'ky001',icon:'🌡️',label:'KY001 DS18B20'},
-      {name:'ky013',icon:'🌡️',label:'KY013 Temp Analògic'},
-      {name:'ky028',icon:'🌡️',label:'KY028 Temp Digital'}
+      {name:'ky001',icon:'🌡️',label:COMPS.ky001.label},
+      {name:'ky013',icon:'🌡️',label:COMPS.ky013.label},
+      {name:'ky028',icon:'🌡️',label:COMPS.ky028.label}
     ]],
     ['💡 LEDs',[
       {name:'led',icon:'💡',label:'LED'},
@@ -2329,9 +2343,9 @@ function buildPalette(){
     ]],
     ['☀️ Llum i So',[
       {name:'ldr',icon:'☀️',label:'LDR · Fotoresistència'},
-      {name:'ky010',icon:'🚫',label:'KY010 Barrera'},
+      {name:'ky010',icon:'🚫',label:COMPS.ky010.label},
       {name:'mic4',icon:'🎤',label:'KY-037 · Micròfon AO/DO'},
-      {name:'ky038',icon:'🎤',label:'KY038 Micròfon'}
+      {name:'ky038',icon:'🎤',label:COMPS.ky038.label}
     ]],
     ['📡 IR i Proximitat',[
       {name:'yl-69',icon:'🌱',label:'YL-69 Humitat del sòl'},
@@ -2343,27 +2357,27 @@ function buildPalette(){
       {name:'line-ir',icon:'➡️',label:'KY-033 · Lector de línia'}
     ]],
     ['🧲 Magnètics',[
-      {name:'ky003',icon:'🧲',label:'KY003 Hall Digital'},
-      {name:'ky024',icon:'🧲',label:'KY024 Hall Lineal'},
-      {name:'ky035',icon:'🧲',label:'KY035 Hall Analògic'},
-      {name:'ky021',icon:'🧲',label:'KY021 Reed Mini'},
-      {name:'ky025',icon:'🧲',label:'KY025 Reed Gran'}
+      {name:'ky003',icon:'🧲',label:COMPS.ky003.label},
+      {name:'ky024',icon:'🧲',label:COMPS.ky024.label},
+      {name:'ky035',icon:'🧲',label:COMPS.ky035.label},
+      {name:'ky021',icon:'🧲',label:COMPS.ky021.label},
+      {name:'ky025',icon:'🧲',label:COMPS.ky025.label}
     ]],
     ['🔀 Moviment',[
       {name:'pir',icon:'👁️',label:'PIR Moviment'},
       {name:'ky002',icon:'📳',label:'KY-002 · Vibració'},
-      {name:'ky017',icon:'🔀',label:'KY017 Tilt Mercuri'},
+      {name:'ky017',icon:'🔀',label:COMPS.ky017.label},
       {name:'ky020',icon:'🎯',label:'KY-020 · Inclinació'},
-      {name:'ky031',icon:'📳',label:'KY031 Knock'}
+      {name:'ky031',icon:'📳',label:COMPS.ky031.label}
     ]],
     ['🎮 Interacció',[
       {name:'button',icon:'⊙',label:'Polsador tàctil'},
       {name:'ky023',icon:'🕹️',label:'KY023 Joystick'},
       {name:'ky040',icon:'🔄',label:'KY040 Encoder'},
-      {name:'ky036',icon:'🖐️',label:'KY036 Tàctil Metal'},
+      {name:'ky036',icon:'🖐️',label:COMPS.ky036.label},
       {name:'flame-ir',icon:'🔥',label:'KY-026 · Flama'},
       {name:'mq2',icon:'💨',label:'MQ-2 · Gas i fum'},
-      {name:'ky039',icon:'💓',label:'KY039 Pulsòmetre'}
+      {name:'ky039',icon:'💓',label:COMPS.ky039.label}
     ]],
     ['📡 Comunicació',[
       {name:'oled',icon:'📱',label:'OLED 0.96" SSD1306'},
@@ -2644,7 +2658,7 @@ function renderComponents(){
     const artTop=d.artTop||0;
     cg.appendChild(s('rect',{class:'comp-rect',x:-5,y:artTop-5,width:d.w+10,height:d.h+10-artTop,rx:4}));
     d.pins.forEach(p=>{
-      cg.appendChild(s('circle',{cx:p.x,cy:p.y,r:d.mountable?3.7:8,class:mounted?'pin-circle mounted-pin':'pin-circle','data-pin':p.id,'data-pin-label':p.label||p.id}));
+      cg.appendChild(s('circle',{cx:p.x,cy:p.y,r:d.mountable?3.7:d.pinHit??8,class:mounted?'pin-circle mounted-pin':'pin-circle','data-pin':p.id,'data-pin-label':p.label||p.id}));
       cg.appendChild(s('circle',{cx:p.x,cy:p.y,r:d.mountable?1.6:3,class:'pin-dot','data-pin':p.id}));
     });
     if(c.label||c.value){
@@ -4091,14 +4105,14 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <strong>Informació del programa</strong>
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
-        <a href="lab/compiler.js?v=uno-20261216-35" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-46" target="_top" id="direct">Obre l’app directament</a>
+        <a href="lab/compiler.js?v=uno-20261216-47" target="_blank" rel="noopener">Font del compilador</a>
+        <a href="./index.html?v=uno-20261216-47" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-46"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-47"></script>
 
 </body>
 </html>

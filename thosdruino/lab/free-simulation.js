@@ -1,3 +1,5 @@
+import {sensors,attachSensor} from './sensors.js?v=uno-20261216-47';
+import {attachDS18B20} from './ds18b20.js?v=uno-20261216-47';
 import {AVRIOPort,PinState} from './avr8js.js';
 import {attachMotor,attachServo,attachBuzzer} from './outputs.js?v=uno-20261216-45';
 import {attachSonar} from './distance.js?v=uno-20261216-45';
@@ -67,10 +69,12 @@ function attachDevice(cpu,adc,ports,device){
     const pin=ports[pins.data];
     return {change:attachDHT(cpu,pin.port,PinState,pin.bit).set};
   }
-  if(type==='mic4'){
+  if(type==='mic4'||type==='ky038'){
     const mic=microphone(cpu,adc,digital?.port,{ao:pins.analog!=null,digital:!!digital},channel,digital?.bit);
     return {change:mic.select,read:mic.sample};
   }
+  if(type==='ky001')return attachDS18B20(cpu,ports[pins.data],PinState,sensors[type].range[1]);
+  if(sensors[type])return attachSensor(cpu,adc,ports,device);
   if(pins.analog!=null){
     const change=position=>{
       let value;
@@ -118,7 +122,7 @@ function attachDevice(cpu,adc,ports,device){
 
 export function attachFree(cpu,adc,ports,{devices,lights}){
   const parts=devices.map(d=>attachDevice(cpu,adc,ports,d));
-  // These lines are driven by sensors. DATA on a DHT11 is bidirectional.
+  // These lines are driven by sensors. DHT11 and 1-Wire DATA are bidirectional.
   const inputs=devices.map(({pins})=>[pins.analog,pins.digital,pins.echo]
     .filter(n=>n!=null).map(n=>ports[n]));
   const pwm=lights.filter(n=>[3,5,6,9,10,11].includes(n)).map(n=>[n,measurePWM(cpu,ports[n])]);

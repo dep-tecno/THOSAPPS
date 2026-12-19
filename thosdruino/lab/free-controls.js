@@ -1,3 +1,4 @@
+import {sensors} from './sensors.js?v=uno-20261216-47';
 import {describe} from './audio.js?v=uno-20261216-4';
 
 const names={
@@ -42,7 +43,8 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
   if(bulbs.length&&!relayMask)element(panel,'small','LED · '+bulbs.join(' · '));
   devices.forEach((device,index)=>{
     const {id,type,pins}=device;
-    const label=names[type]+(device.channel?' · '+device.channel:'');
+    const spec=sensors[type];
+    const label=(spec?COMPS[type].label:names[type])+(device.channel?' · '+device.channel:'');
     const part=()=>document.getElementById('comp-'+id);
     const send=value=>worker.postMessage({control:{index,value}});
     const row=element(panel,'div');
@@ -172,7 +174,35 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
         toggle.textContent=input.disabled?'Recupera l’obstacle':'Retira l’obstacle';
         send(input.disabled?null:Number(input.value));
       });
-    }else if(type==='mic4'){
+    }else if(spec&&type!=='ky038'){
+      if(spec.range){
+        range(...spec.range,value=>send({value}));
+        if(spec.threshold!=null&&pins.digital!=null){
+          const [,,min,max,unit]=spec.range;
+          range('Llindar HIGH',spec.threshold,min,max,unit,threshold=>send({threshold}));
+        }
+      }
+      let active=false;
+      const toggle=spec.toggle&&button(spec.toggle[0],()=>send({active:!active}));
+      const pulse=spec.pulse&&button(spec.pulse,()=>send({active:true}));
+      if(type==='ky001')element(row,'small','  #include "THOSDS18B20.h"');
+      control.draw=state=>{
+        active=state.active;
+        const lit=type==='ky039'?state.beat:spec.threshold!=null?state.level:!spec.data&&active;
+        part()?.classList.toggle('pushed',!!lit);
+        if(toggle){
+          setText(toggle,spec.toggle[Number(active)]);
+          toggle.setAttribute('aria-pressed',String(active));
+        }
+        if(pulse)pulse.setAttribute('aria-pressed',String(active));
+        const values=[];
+        if(pins.analog!=null)values.push((pins.digital!=null?'AO ':'')+state.raw);
+        if(pins.digital!=null)values.push((pins.analog!=null?'DO ':'')+(state.level?'HIGH':'LOW'));
+        if(type==='ky039')values.push(active?(state.beat?'♥':'♡'):'Sense dit');
+        if(type==='ky001')values.push(active?'Sense resposta':state.busy?'Conversió…':'1-Wire');
+        setText(status,values.join(' · '));
+      };
+    }else if(type==='mic4'||type==='ky038'){
       const options=['Silenci','Veu','Soroll fort','Picada'].map((text,i)=>button(text,()=>send(i)));
       control.draw=({level})=>{
         options.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(level===i)));
@@ -263,7 +293,7 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
         const tone=control.draw?.(values[i],mask,brightness,cycles);
         if(tone)pitch=tone;
         if(blocked[i]!=null)setText(control.status,pinName(blocked[i])+' està en mode OUTPUT');
-        else if(!control.draw||control.type==='mic4')setText(control.status,'');
+        else if(!control.draw||control.type==='mic4'||control.type==='ky038')setText(control.status,'');
         if(control.type==='buzzer'&&values[i])pitch=values[i];
       });
       for(const path of paths){
@@ -278,6 +308,7 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
       controller.abort();
       for(const c of controls){
         c.part()?.classList.remove('pushed','sounding');
+        c.part()?.querySelector('[data-mic]')?.setAttribute('fill','#512431');
         c.part()?.querySelector('[data-emitter]')?.removeAttribute('style');
         c.part()?.querySelector('[data-beam]')?.setAttribute('opacity',0);
         c.part()?.querySelector('[data-contact]')?.setAttribute('d','M27 21 L17 15');

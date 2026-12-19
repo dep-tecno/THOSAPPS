@@ -235,6 +235,79 @@ const assert=require('node:assert/strict');
     assert.match(await p.textContent('#pitch'),/Silenci/);
     await stop();
     console.log('KY-027 input and LED, relay NC/NO, laser, active sound and seven-colour LED OK');
+    const thermometer=require('node:fs').readFileSync(__dirname+'/../README.md','utf8')
+      .split('#### Termòmetre [KY-001]')[1].split('```cpp')[1].split('```')[0].trim();
+    await run([['ky001',{...ky,S:'A4'}]],thermometer);
+    await output('22.00');
+    await slider('ky001',-12);
+    await output('-12.00');
+    await row('ky001').locator('button').click();
+    await output('Error');
+    await row('ky001').locator('button').click();
+    await output('-12.00');
+    await stop();
+    console.log('KY-001 1-Wire, signed conversion, missing sensor and recovery OK');
+
+    const click=type=>row(type).locator('button').click();
+    const readings=list=>sketch(list.map((expr,i)=>i===list.length-1?'Serial.println('+expr+');':
+      'Serial.print('+expr+');Serial.print(",");').join(''));
+    await run(['ky003','ky010','ky017','ky021','ky031'].map((type,i)=>[type,{...ky,S:['A3','D3','D6','D9','D12'][i]}]),
+      readings(['A3',3,6,9,12].map(pin=>'digitalRead('+pin+')')));
+    await output('1,0,0,1,1');
+    for(const id of ['ky003','ky010','ky017','ky021'])await click(id);
+    await output('0,1,1,0,1');
+    assert.equal(await p.locator('#comp-3.pushed [data-tilt-ball]').count(),1);
+    await click('ky031');
+    await p.waitForFunction(()=>messages.includes('0,1,1,0,0'));
+    await output('0,1,1,0,1');
+    await stop();
+    console.log('Hall, barrier, tilt, reed and timed knock OK');
+
+    const mixed=[['ky013',{...ky,A:'A4'}],['ky028',{...ky,A:'A2',S:'D6'}],
+      ['ky024',{...ky,A:'A0',D:'D4'}],['ky035',{...ky,A:'A3'}],
+      ['ky025',{...ky,A:'A5',S:'D9'}],['ky036',{...ky,A:'A1',S:'D8'}]];
+    await run(mixed,readings([4,2,0,3,5,1].map(n=>'analogRead(A'+n+')')
+      .concat([6,4,9,8].map(n=>'digitalRead('+n+')'))));
+    await output('512,512,512,512,1023,0,0,0,0,0');
+    await slider('ky013',45);
+    await slider('ky028',45);
+    await slider('ky024',50);
+    await slider('ky035',-50);
+    await click('ky025');
+    await slider('ky036',100);
+    await output('310,310,712,312,0,1023,1,1,1,1');
+    await slider('ky024',70,1);
+    await slider('ky028',60,1);
+    await output('310,310,712,312,0,1023,0,0,1,1');
+    await stop();
+    assert.equal((await run([['ky028',{...ky,S:'D7'}],['ky024',{...ky,A:'A4'}]])).devices.length,2);
+    assert.equal((await run([['ky028',{...ky,S:'A5',A:'A5'}]])).devices.length,0);
+    assert.equal((await run([['ky013',{...ky,A:'D3'}],['ky038',{A:'A0',G:'GND'}]])).devices.length,0);
+    const collision=await run([['ky001',{...ky,S:'A0'}],['ky003',{...ky,S:'A0'}]]);
+    assert.equal(collision.devices.length,0);
+    assert.match(collision.issues.join(' '),/dues fonts/);
+    await run([['ky024',{...ky,A:'A3'}],['ky024',{...ky,D:'D3'}]],
+      readings(['analogRead(A3)','digitalRead(3)']));
+    const hall=row('ky024');
+    await hall.first().locator('input').fill('40');
+    await output('672,0');
+    await hall.last().locator('input').first().fill('90');
+    await output('672,1');
+    await stop();
+    console.log('Six ADC inputs, independent digital thresholds, optional outputs and incomplete wiring OK');
+
+    await run([['ky039',{...ky,S:'A1'}],['ky038',{'+':'5V',G:'GND',A:'A3',D:'D11'}]],
+      readings(['digitalRead(11)','analogRead(A3)','analogRead(A1)']));
+    await output('0,512,0');
+    await slider('ky039',120);
+    await click('ky039');
+    await output('0,512,720');
+    await output('0,512,460');
+    await click('ky039');
+    await row('ky038').getByText('Soroll fort').click();
+    await p.waitForFunction(()=>/^1,(?!512)\d+,0\r?$/m.test(messages));
+    await stop();
+    console.log('Synthetic heartbeat and KY-038 microphone OK');
     assert.deepEqual(errors,[]);
   }catch(e){
     console.log(await p.evaluate(()=>[document.getElementById('errors')?.textContent,window.messages?.slice(-100),window.frame?.freeFrame]));

@@ -1,3 +1,5 @@
+import {sensors} from './sensors.js?v=uno-20261216-47';
+
 export function uno() {
   const boards=state.boards.filter(b=>!['mb102','proto830','proto400'].includes(b.type));
   return boards.length===1 && boards[0].type==='uno' ? boards[0] : null;
@@ -108,7 +110,24 @@ function freeDevices({pin,single,terminals,resistors,external,through},component
     const powered=(v='V',g='G')=>rail(c,v)==='5V'&&rail(c,g)==='GND';
     const before=devices.length;
     let hint='Revisa els pins, els 5 V i GND.';
-    switch(type){
+    const sensor=sensors[type];
+    if(sensor){
+      const {analog,digital,data,ground='-'}=sensor;
+      const signal=data?'S a un pin digital':analog&&digital?'AO a A0–A5 o DO a un pin digital':
+        analog?analog+' a A0–A5':'S a un pin digital';
+      hint='Connecta '+signal+', + a 5 V i − a GND.';
+      if(powered('+',ground)){
+        const pins={};
+        if(data)pins.data=gpio(c,data);
+        if(analog){
+          const n=adc(c,analog);
+          if(n!==null)pins.analog=n;
+          else if(digital&&terminals.has(pin(c,analog)))issues.push(label(c)+' · AO necessita una entrada A0–A5.');
+        }
+        if(digital&&gpio(c,digital)!==null)pins.digital=gpio(c,digital);
+        if(Object.keys(pins).length)add(pins,Object.keys(pins));
+      }
+    }else switch(type){
       case 'ky009': case 'ky011': case 'ky016': {
         hint='Connecta − a GND i una resistència en sèrie per cada color que vulguis controlar.';
         if(rail(c,'-')!=='GND')break;
