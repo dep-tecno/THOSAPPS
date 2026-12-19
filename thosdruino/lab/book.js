@@ -5,7 +5,7 @@ import {catalog} from './catalog.js?v=uno-20261216-42';
 import {sensorAt,firstExplorer,firstRoute,firstEscort,firstDelivery,firstLineBot,firstSonarBot,firstStation,firstMuseum,firstHome,firstHouse,firstLift,firstReflex,firstSorter,firstIrrigation,firstBox,firstArm,firstScan,firstDoor,firstAwning,firstParking,firstMotor,firstServo,firstEnvironment,firstInfrared,firstBalance,firstMic,firstGarden,firstDistance,firstWeather,firstAnalog,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=uno-20261216-42';
 const $=id=>document.getElementById(id);
 const sessionKey='THOSDRUINO-QUADERN';
-import {prepare} from './circuit.js?v=uno-20261216-45';
+import {prepare} from './circuit.js?v=uno-20261216-46';
 const empty=()=>({boards:[],components:[],texts:[],wires:[]});
 function validate(book) {
   const check=ok=>{if(!ok) throw Error('Format de quadern no vàlid.')};

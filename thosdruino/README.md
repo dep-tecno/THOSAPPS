@@ -36,7 +36,7 @@ Per comprovar els reptes s’han utilitzat quaderns de prova amb els requisits p
 
 ### Dibuix i connexions
 
-S’ha corregit el dibuix dels borns del relé KY-019, que podia interrompre el renderitzat. També s’han ajustat els límits dels símbols KY-016, KY-024 i KY-035, la continuïtat visual dels LED amb la base, la polaritat del brunzidor passiu i el contrast de les marques del díode. La fotoresistència i el mòdul KY-027 comparteixen el mateix dibuix de la pista resistiva.
+S’ha corregit el dibuix dels borns del relé KY-019, que podia interrompre el renderitzat. També s’han ajustat els límits dels símbols KY-016, KY-024 i KY-035, la continuïtat visual dels LED amb la base, la polaritat del brunzidor passiu i el contrast de les marques del díode. El KY-027 mostra el contacte d’inclinació i el LED. El KY-016 incorpora el terminal comú i el KY-019 incorpora NC, COM i NO.
 
 Els noms impresos al costat dels terminals ajuden a identificar el cablejat. Per exemple, l’HC-SR04 mostra VCC, TRIG, ECHO i GND. En passar el cursor per sobre d’un pin es veu l’etiqueta corresponent. S’han comparat les 87 definicions amb la versió anterior. Les dimensions, els identificadors interns i les coordenades dels terminals es mantenen per conservar els muntatges desats.
 
@@ -77,6 +77,20 @@ void loop() {                          // Repeteix la lectura.
 }                                      // Torna a començar.
 ```
 
+
+### Llums, brunzidor actiu i relé en mode lliure
+
+Els models següents utilitzen els pins del dibuix i el programa que s’executa a l’Uno virtual. Són models didàctics. El pinatge i les resistències dels mòduls de l’aula poden variar. Les referències enllaçades descriuen els mòduls de partida.
+
+| Mòdul | Com provar-lo a la simulació |
+| --- | --- |
+| [KY-009](https://sensorkit.joy-it.net/en/sensors/ky-009) i [KY-016](https://sensorkit.joy-it.net/en/sensors/ky-016) | Connecteu − a GND i una resistència en sèrie a cada canal utilitzat. Proveu R, G i B amb tres sortides PWM. El panell mostra els tres nivells de 0 a 255 i la lent barreja els colors. En muntatges antics del KY-016 cal afegir el cable del nou terminal −. |
+| [KY-011](https://sensorkit.joy-it.net/en/sensors/ky-011) | Mateix muntatge amb R i G. Barregeu els dos canals per obtenir groc. |
+| [KY-027](https://sensorkit.joy-it.net/en/sensors/ky-027) | Connecteu G i V, S a una entrada i L a una sortida amb resistència. «Inclina» posa S a HIGH i «Posa dret» el torna a LOW. El programa decideix quan encén L. |
+| [KY-034](https://sensorkit.joy-it.net/en/sensors/ky-034) | Connecteu − a GND i + a una sortida amb resistència. Amb HIGH, el model recorre set colors a intervals didàctics de mig segon. Amb LOW s’apaga. |
+| [KY-008](https://arduinomodules.info/ky-008-laser-transmitter-module/) | A la simulació, S a HIGH mostra el feix i LOW l’apaga. El model només representa l’emissió visual. |
+| [KY-012](https://sensorkit.joy-it.net/en/sensors/ky-012) | Connecteu S a la sortida i − a GND. Deixeu NC lliure. HIGH activa el so fix de 2.500 Hz i LOW el talla. |
+| [KY-019](https://sensorkit.joy-it.net/en/sensors/ky-019) | Connecteu VCC, GND i IN. Amb LOW es tanca COM–NC i amb HIGH, COM–NO. Proveu COM a 5 V de l’Uno virtual i un LED amb resistència a cada contacte fins a GND. Només se simula la commutació de LED discrets i del semàfor. |
 
 ### Prova sense components externs
 
@@ -178,7 +192,7 @@ Per compilar els exemples, feu servir el paquet `@silinx/avr-gcc@0.1.0` de la ve
 
 | Ordre | Què comprova |
 | --- | --- |
-| `node thosdruino/tests/free.cjs` | Pins del mode lliure, controls independents, entrades, PWM, dos servos, motors, pausa, reinici i connexions incorrectes. |
+| `node thosdruino/tests/free.cjs` | Pins del mode lliure, controls independents, entrades, PWM, dos servos, motors, llums, relé, brunzidor actiu, pausa, reinici i connexions incorrectes. |
 | `node thosdruino/tests/catalog.cjs --compile` | Revisió del catàleg i compilació dels exemples guiats amb lectura del HEX. |
 | `node thosdruino/tests/challenges.cjs` | Bloqueig dels reptes, esborranys, migració i una simulació negativa. |
 | `node thosdruino/tests/lab.cjs` | Circuit, errors de compilació, invalidació del binari, càrrega simulada i desament. |

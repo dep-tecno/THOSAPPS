@@ -45,6 +45,8 @@ function measurePWM(cpu,{port,bit}){
 
 function attachDevice(cpu,adc,ports,device){
   const {type,pins}=device;
+  // Plain output devices use the sampled GPIO mask and PWM in the renderer.
+  if(['ky008','ky009','ky011','ky012','ky016','ky019','ky034'].includes(type))return {};
   const digital=ports[pins.digital],channel=pins.analog-14;
   const drive=value=>digital.port.setPin(digital.bit,value);
   if(type==='servo'){

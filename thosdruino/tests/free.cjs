@@ -190,6 +190,51 @@ const assert=require('node:assert/strict');
     await run([['pir',{...power,O:'D6'}]],sketch('','pinMode(6,OUTPUT);'));
     await row('pir').getByText('D6 està en mode OUTPUT').waitFor();
     await stop();
+    // Each RGB channel has its own resistor and PWM output.
+    const colourParts=[];
+    for(const type of ['ky009','ky016','ky011']){
+      const pins={'-':'GND'};
+      for(const [key,pad] of Object.entries({R:'D3',G:'D5',B:'D6'})){
+        if(type==='ky011'&&key==='B')continue;
+        pins[key]=[colourParts.length,'1'];
+        colourParts.push(['resistor',{2:pad}]);
+      }
+      colourParts.push([type,pins]);
+    }
+    await run(colourParts,'void setup(){analogWrite(3,255);analogWrite(5,128);analogWrite(6,64);}\nvoid loop(){}');
+    await p.waitForFunction(()=>[...document.querySelectorAll('[data-emitter]')].every(e=>{
+      const [r,g,b]=e.style.fill.match(/\d+/g)?.map(Number)||[];
+      return r===255&&Math.abs(g-128)<5&&(Math.abs(b-64)<5||b===0);
+    }));
+    assert.equal(await p.locator('[data-emitter]').count(),3);
+    assert.deepEqual(await p.locator('[data-emitter]').evaluateAll(list=>list.map(e=>Number(e.style.fill.match(/\d+/g).at(-1))>0)),[true,true,false]);
+    await stop();
+    const noGround=await run([['ky016',{R:[1,'1']}],['resistor',{2:'D6'}]]);
+    assert.equal(noGround.devices.length,0);
+    console.log('RGB and bicolour mixing, PWM and missing GND OK');
+    const outputs=[['ky019',{...power,C:'D7',COM:'5V'}],
+      ['resistor',{1:[0,'NC']}],['led',{A:[1,'2'],K:'GND'}],
+      ['resistor',{1:[0,'NO']}],['led',{A:[3,'2'],K:'GND'}],
+      ['ky012',{'+':'D2','-':'GND'}],['ky008',{'+':'D4','-':'GND'}],
+      ['ky027',{...power,S:'A3',L:[8,'1']}],['resistor',{2:'D9'}],
+      ['ky034',{'+':[10,'1'],'-':'GND'}],['resistor',{2:'D12'}]];
+    await run(outputs,sketch('bool on=digitalRead(A3); digitalWrite(7,on);digitalWrite(2,on);digitalWrite(4,on);digitalWrite(9,on);digitalWrite(12,on);',
+      'pinMode(A3,INPUT);pinMode(7,OUTPUT);pinMode(2,OUTPUT);pinMode(4,OUTPUT);pinMode(9,OUTPUT);pinMode(12,OUTPUT);'));
+    await p.waitForSelector('#comp-3 [data-lamp].lit');
+    assert.equal(await p.locator('#comp-5 [data-lamp].lit').count(),0);
+    await row('ky027').locator('button').click();
+    await p.waitForSelector('#comp-5 [data-lamp].lit');
+    assert.equal(await p.locator('#comp-3 [data-lamp].lit').count(),0);
+    assert.equal(await p.getAttribute('#comp-7 [data-beam]','opacity'),'1');
+    assert.match(await p.textContent('#pitch'),/2500 Hz/);
+    assert.equal(await p.locator('#comp-6.sounding').count(),1);
+    await row('ky034').getByText('Color 2 de 7').waitFor();
+    await row('ky027').locator('button').click();
+    await p.waitForSelector('#comp-3 [data-lamp].lit');
+    assert.equal(await p.getAttribute('#comp-7 [data-beam]','opacity'),'0');
+    assert.match(await p.textContent('#pitch'),/Silenci/);
+    await stop();
+    console.log('KY-027 input and LED, relay NC/NO, laser, active sound and seven-colour LED OK');
     assert.deepEqual(errors,[]);
   }catch(e){
     console.log(await p.evaluate(()=>[document.getElementById('errors')?.textContent,window.messages?.slice(-100),window.frame?.freeFrame]));

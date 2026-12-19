@@ -8,9 +8,9 @@ import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=uno-20261216-9';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-45';
-import {freeControls} from './free-controls.js?v=uno-20261216-45';
-import {uno,lamps,freeCircuit} from './circuit.js?v=uno-20261216-45';
+import {notebook} from './book.js?v=uno-20261216-46';
+import {freeControls} from './free-controls.js?v=uno-20261216-46';
+import {uno,lamps,freeCircuit} from './circuit.js?v=uno-20261216-46';
 import {decodeHex,upload} from './uno.js?v=uno-20261216-10';
 
 const $=id=>document.getElementById(id);
@@ -423,7 +423,7 @@ function invalidate() {
   $('errors').textContent='';
   status('usb',serial?'○ USB':'Sense USB',idleUSB);
   stop();
-  $('sound').hidden=!musical() && buttonLesson()?.n!==3 && !state.components.some(c=>c.type==='buzzer');
+  $('sound').hidden=!musical() && buttonLesson()?.n!==3 && !state.components.some(c=>c.type==='buzzer'||c.type==='ky012');
   if(!uno()) status('virtual','! Circuit','','Per simular, afegeix un únic Arduino Uno R3 al llenç.','warn');
 }
 const sensorCards={
@@ -617,7 +617,7 @@ function paint() {
 // Selection and dragging can recreate the SVG nodes.
 new MutationObserver(()=>{
   if(emulator && uno()) {
-    paths=lamps(uno());
+    paths=guided()?lamps(uno()):freeCircuit(uno()).switchedPaths(mask);
     paint();
   }
 }).observe($('components'),{childList:true});
@@ -664,7 +664,7 @@ function simulate(mode) {
         const motors=[],servos=[],envParts=[],mics=[],probes=[],sonars=[],climate=[],analogParts=[],inputs=[],lesson=buttonLesson();
         const free=guided()?null:freeCircuit(board);
         paths=free?.paths??lamps(board,buzzers,inputs,analogParts,climate,sonars,probes,mics,envParts,servos,motors);
-        if(free)buzzers=free.devices.filter(d=>d.type==='buzzer').map(d=>d.id);
+        if(free)buzzers=free.devices.filter(d=>d.type==='buzzer'||d.type==='ky012').map(d=>d.id);
         const mq=envParts.find(c=>c.type==='mq2'),flame=envParts.find(c=>c.type==='flame-ir');
         inputs.sort((a,b)=>a.bit-b.bit);
         const task=serialPart();
@@ -701,7 +701,7 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-45',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-46',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
         if(free)freePanel=freeControls(free,emulator);
         else releaseInputs=robot?null:bindInputs(inputs,emulator,task?.sorter);
@@ -805,7 +805,7 @@ function simulate(mode) {
               path.element.style.filter='brightness('+(.44+1.21*duty)+') saturate('+(1+.6*duty)+') drop-shadow(0 0 '+(5*duty)+'px gold)';
           }
           pitch=hz;
-          if(freeFrame)({mask,pitch}=freePanel.draw(freeFrame,paths,mask));
+          if(freeFrame)({mask,pitch}=freePanel.draw(freeFrame,paths,mask,cycles));
           if(listen && !passed && listen(hz,cycles)) {
             passed=true;
             book.pass();
@@ -872,7 +872,11 @@ function simulate(mode) {
           paint();
         };
         if(free){
-          const lights=[...new Set(paths.map(p=>Math.log2(p.bit)))];
+          const lights=[...new Set([
+            ...paths.map(p=>Math.log2(p.bit)),
+            ...free.devices.flatMap(d=>['ky009','ky011','ky016','ky027'].includes(d.type)?Object.values(d.pins):[]),
+            ...(free.relayMask?[3,5,6,9,10,11]:[])
+          ])];
           emulator.postMessage({free:{devices:free.devices,lights},flash:image.flash,lines:data.lines,mode});
           return;
         }

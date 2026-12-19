@@ -4,7 +4,7 @@ export function uno() {
 }
 
 // Collapse ideal conductors, keeping resistors as distinct edges.
-function network(board) {
+function network(board,contacts=[]) {
   const nets=new Map();
   function root(key) {
     if (!nets.has(key)) return key;
@@ -24,6 +24,10 @@ function network(board) {
       const x=pin(c,a),y=pin(c,b);
       if(x!==y)nets.set(x,y);
     }
+  }
+  for(const {id,contact} of contacts){
+    const common=pin({id},'COM'),switched=pin({id},contact);
+    if(common!==switched)nets.set(common,switched);
   }
   const terminals=new Map();
   for(const {id,net:alias} of BOARDS.uno.pins) {
@@ -51,7 +55,7 @@ export function unoPin(label) {
   return null;
 }
 
-function lampPaths({pin,single,through}) {
+function lampPaths({pin,single,through},allowSupply=false) {
   const result=[];
   for(const c of state.components) {
     const module=c.type==='traffic-light';
@@ -64,7 +68,8 @@ function lampPaths({pin,single,through}) {
       const drive=direct ? (module && single(a) ? a : through(a)) :
         (!module && single(through(k))==='GND' ? a : null);
       const label=single(drive);
-      const number=unoPin(label);
+      // Bit 20 represents an always-high rail on the display, never an AVR pin.
+      const number=allowSupply&&label==='5V'?20:unoPin(label);
       if(number===null)continue;
       const bit=1<<number;
       const element=document.querySelector('#comp-'+c.id+' [data-lamp="'+channel+'"]');
@@ -77,11 +82,12 @@ function lampPaths({pin,single,through}) {
 
 // Pin numbers come exclusively from the electrical nets, never from the sketch.
 // "sources" drive the Uno. Multiple consumers of one output are allowed.
-function freeDevices({pin,single,terminals,resistors,external},components) {
+function freeDevices({pin,single,terminals,resistors,external,through},components) {
   const devices=[],issues=[],sources=new Map();
   const rail=(c,p)=>single(pin(c,p));
   const gpio=(c,p)=>unoPin(rail(c,p));
   const adc=(c,p)=>/^A[0-5]$/.test(rail(c,p))?gpio(c,p):null;
+  const lightPin=(c,p)=>unoPin(single(through(pin(c,p))));
   const drivers=components.filter(c=>['l298n','l298n2'].includes(c.type) &&
     external.has(pin(c,'VS')) && rail(c,'GND')==='GND' && rail(c,'5V')==='5V');
   const label=c=>COMPS[c.type].label;
@@ -103,6 +109,34 @@ function freeDevices({pin,single,terminals,resistors,external},components) {
     const before=devices.length;
     let hint='Revisa els pins, els 5 V i GND.';
     switch(type){
+      case 'ky009': case 'ky011': case 'ky016': {
+        hint='Connecta − a GND i una resistència en sèrie per cada color que vulguis controlar.';
+        if(rail(c,'-')!=='GND')break;
+        const pins={};
+        for(const key of type==='ky011'?'RG':'RGB'){
+          const number=lightPin(c,key);
+          if(number!==null)pins[key]=number;
+          else if(gpio(c,key)!==null)issues.push(label(c)+' · Falta la resistència del canal '+key+'.');
+        }
+        if(Object.keys(pins).length)add(pins);
+        break;
+      }
+      case 'ky008': case 'ky012': case 'ky034':
+        hint=type==='ky034'?'Connecta + al pin amb una resistència en sèrie i − a GND.':
+          'Connecta S a una sortida digital i − a GND.';
+        if(rail(c,'-')==='GND')add({signal:type==='ky034'?lightPin(c,'+'):gpio(c,'+')});
+        break;
+      case 'ky019':
+        hint='Connecta IN al pin de control, VCC a 5 V i GND a massa.';
+        if(powered())add({signal:gpio(c,'C')});
+        break;
+      case 'ky027': {
+        hint='Connecta G a GND, V a 5 V, S a una entrada i L a una sortida amb resistència.';
+        if(!powered())break;
+        const digital=gpio(c,'S'),lamp=lightPin(c,'L');
+        if(digital!==null&&lamp!==null)add({digital,lamp},['digital']);
+        break;
+      }
       case 'motor': {
         hint='Revisa les sortides del L298N, la font externa i el GND comú.';
         const plus=pin(c,'+'),minus=pin(c,'-');
@@ -201,7 +235,15 @@ function freeDevices({pin,single,terminals,resistors,external},components) {
 
 export function freeCircuit(board) {
   const wiring=network(board);
-  return {paths:lampPaths(wiring),...freeDevices(wiring,state.components)};
+  const {devices,issues}=freeDevices(wiring,state.components);
+  const relays=devices.filter(d=>d.type==='ky019');
+  // Resolve the isolated contacts only when a relay changes state.
+  const relayMask=relays.reduce((mask,r)=>mask|(1<<r.pins.signal),0);
+  const switchedPaths=mask=>lampPaths(network(board,relays.map(({id,pins})=>({
+    id,contact:mask&(1<<pins.signal)?'NO':'NC'
+  }))),true);
+  const paths=relayMask?switchedPaths(0):lampPaths(wiring,true);
+  return {paths,devices,issues,relayMask,switchedPaths};
 }
 
 // The notebook keeps its prescribed pin assignments and grading rules.

@@ -1,6 +1,8 @@
 import {describe} from './audio.js?v=uno-20261216-4';
 
 const names={
+  ky008:'Làser KY-008',ky009:'RGB KY-009',ky011:'Bicolor KY-011',ky012:'Brunzidor actiu',
+  ky016:'RGB KY-016',ky019:'Relé KY-019',ky027:'LED màgic KY-027',ky034:'Set colors KY-034',
   servo:'Servo SG90',motor:'Motor DC',buzzer:'Brunzidor',button:'Polsador',
   pot:'Potenciòmetre',ldr:'Llum · LDR','yl-69':'Humitat del sòl',rain:'Pluja',
   mq2:'Gas · MQ-2','flame-ir':'Flama · KY-026',mic4:'So · KY-037',pir:'Moviment · PIR',
@@ -8,7 +10,7 @@ const names={
   ky032:'Obstacles','line-ir':'Lector de línia'
 };
 const pinName=n=>n<14?'D'+n:'A'+(n-14);
-const roles={trig:'TRIG ',echo:'ECHO ',analog:'AO ',digital:'DO '};
+const roles={R:'R ',G:'G ',B:'B ',trig:'TRIG ',echo:'ECHO ',analog:'AO ',digital:'DO '};
 function element(parent,tag,text){
   const node=document.createElement(tag);
   if(text)node.textContent=text;
@@ -20,7 +22,9 @@ function setText(node,text){
 }
 
 // One control per connected component, even if several have the same type.
-export function freeControls({devices,issues,paths},worker){
+export function freeControls({devices,issues,paths,relayMask,switchedPaths},worker){
+  let contacts=0;
+  const alternatives=relayMask?switchedPaths(relayMask):[];
   const panel=document.getElementById('free-controls');
   const controller=new AbortController();
   const on=(el,event,handler)=>el.addEventListener(event,handler,{signal:controller.signal,capture:true});
@@ -29,13 +33,13 @@ export function freeControls({devices,issues,paths},worker){
   const numbers=new Set([...devices.flatMap(d=>Object.values(d.pins)),...paths.map(p=>Math.log2(p.bit))]);
   if(numbers.has(0)||numbers.has(1))issues.push('D0 i D1 també s’utilitzen per al port sèrie. Evita combinar-los amb Serial.');
   for(const c of state.components){
-    if(/^(traffic-light|led(-red|-green|-blue)?)$/.test(c.type)&&!paths.some(p=>p.component===c))
+    if(/^(traffic-light|led(-red|-green|-blue)?)$/.test(c.type)&&![...paths,...alternatives].some(p=>p.component===c))
       issues.push(COMPS[c.type].label+' · Revisa la polaritat, el retorn a GND i el pin de sortida.'+
         (c.type==='traffic-light'?'':' Cal una resistència en sèrie.'));
   }
   for(const text of issues)element(panel,'p',text);
   const bulbs=paths.map(p=>p.channel==='A'?p.label:p.channel+' '+p.label);
-  if(bulbs.length)element(panel,'small','LED · '+bulbs.join(' · '));
+  if(bulbs.length&&!relayMask)element(panel,'small','LED · '+bulbs.join(' · '));
   devices.forEach((device,index)=>{
     const {id,type,pins}=device;
     const label=names[type]+(device.channel?' · '+device.channel:'');
@@ -46,10 +50,10 @@ export function freeControls({devices,issues,paths},worker){
     row.dataset.component=id;
     const head=element(row,'div');
     element(head,'strong',label);
-    const tags=type!=='motor'?roles:device.channel==='A'?
+    const tags=type==='ky027'?{digital:'S ',lamp:'L '}:type!=='motor'?roles:device.channel==='A'?
       {enable:'ENA ',a:'IN1 ',b:'IN2 '}:{enable:'ENB ',a:'IN3 ',b:'IN4 '};
     const lines=Object.entries(pins).map(([key,n])=>
-      (Object.keys(pins).length>1?tags[key]||'':'')+pinName(n));
+      (Object.keys(pins).length>1||['R','G','B'].includes(key)?tags[key]||'':'')+pinName(n));
     element(head,'small',lines.join(' · '));
     const status=element(head,'output');
     const control={id,type,part,send,status};
@@ -95,7 +99,54 @@ export function freeControls({devices,issues,paths},worker){
       };
       return input;
     }
-    if(['pot','ldr','rain','yl-69','mq2'].includes(type)){
+    if(['ky008','ky009','ky011','ky012','ky016','ky019','ky027','ky034'].includes(type)){
+      const trigger=type==='ky027'?button('Inclina',()=>send(!tilted)):null;
+      let tilted=false,poweredSince=null;
+      const colours=['#ff3030','#ff8414','#ffe72a','#33ed52','#16d9ff','#4545ff','#e632fc'];
+      control.draw=(value,mask,brightness,cycles)=>{
+        const svg=part(),light=svg?.querySelector('[data-emitter]');
+        const high=pins.signal!=null&&!!(mask&(1<<pins.signal));
+        const level=n=>n==null?0:brightness[n]??Number(!!(mask&(1<<n)));
+        let colour=null,description='';
+        if(type==='ky012'){
+          svg?.classList.toggle('sounding',high);
+          setText(status,high?'2.500 Hz':'Silenci');
+          return high?2500:0;
+        }
+        if(type==='ky019'){
+          colour=high?'#ff3b34':null;
+          svg?.querySelector('[data-contact]')?.setAttribute('d',high?'M27 21 L37 15':'M27 21 L17 15');
+          description=high?'Actiu · COM–NO':'Repòs · COM–NC';
+        }else if(type==='ky008'){
+          svg?.querySelector('[data-beam]')?.setAttribute('opacity',high?1:0);
+          colour=high?'#ff3030':null;
+          description=high?'Emet':'Apagat';
+        }else if(type==='ky034'){
+          if(!high)poweredSince=null;
+          else poweredSince??=cycles;
+          const step=high?Math.floor((cycles-poweredSince)/8000000)%7:0;
+          colour=high?colours[step]:null;
+          description=high?'Color '+(1+step)+' de 7':'Apagat';
+        }else if(type==='ky027'){
+          tilted=value.active;
+          trigger.setAttribute('aria-pressed',String(tilted));
+          setText(trigger,tilted?'Posa dret':'Inclina');
+          svg?.classList.toggle('pushed',tilted);
+          const power=level(pins.lamp);
+          if(power)colour='rgb('+Math.round(255*power)+','+Math.round(201*power)+',0)';
+          description='S '+(value.level?'HIGH':'LOW')+' · L '+Math.round(power*100)+' %';
+        }else{
+          const values=['R','G','B'].map(ch=>Math.round(level(pins[ch])*255));
+          if(values.some(Boolean))colour='rgb('+values.join(',')+')';
+          description=values.slice(0,type==='ky011'?2:3).map((v,i)=>'RGB'[i]+' '+v).join(' · ');
+        }
+        if(light){
+          light.style.fill=colour||'#344051';
+          light.style.filter=colour?'drop-shadow(0 0 5px '+colour+')':'none';
+        }
+        setText(status,description);
+      };
+    }else if(['pot','ldr','rain','yl-69','mq2'].includes(type)){
       const gas=type==='mq2';
       range('',gas?200:0,0,gas?1023:100,gas?'':' %',v=>{
         send(v);
@@ -197,10 +248,20 @@ export function freeControls({devices,issues,paths},worker){
   return {
     connected:devices.length>0,
     issues,
-    draw({values,brightness,blocked},paths,mask){
+    draw({values,brightness,blocked},paths,mask,cycles){
+      if(contacts!==(mask&relayMask)){
+        contacts=mask&relayMask;
+        for(const p of paths){
+          p.element.classList.remove('lit');
+          p.element.style.removeProperty('filter');
+        }
+        paths.splice(0,paths.length,...switchedPaths(mask));
+      }
+      mask|=1<<20; // Supply rail for lamps on an isolated relay contact.
       let pitch=0;
       controls.forEach((control,i)=>{
-        control.draw?.(values[i]);
+        const tone=control.draw?.(values[i],mask,brightness,cycles);
+        if(tone)pitch=tone;
         if(blocked[i]!=null)setText(control.status,pinName(blocked[i])+' està en mode OUTPUT');
         else if(!control.draw||control.type==='mic4')setText(control.status,'');
         if(control.type==='buzzer'&&values[i])pitch=values[i];
@@ -217,6 +278,9 @@ export function freeControls({devices,issues,paths},worker){
       controller.abort();
       for(const c of controls){
         c.part()?.classList.remove('pushed','sounding');
+        c.part()?.querySelector('[data-emitter]')?.removeAttribute('style');
+        c.part()?.querySelector('[data-beam]')?.setAttribute('opacity',0);
+        c.part()?.querySelector('[data-contact]')?.setAttribute('d','M27 21 L17 15');
         c.part()?.querySelector('[data-dial]')?.removeAttribute('transform');
         c.part()?.querySelector('[data-light]')?.setAttribute('opacity',0);
         c.part()?.querySelector('[data-ir-led]')?.setAttribute('fill','#4e2431');

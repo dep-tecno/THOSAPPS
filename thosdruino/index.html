@@ -549,6 +549,21 @@ function pinStrip(g,pins,y,size=5,endPad=7){
     'font-family':'monospace','font-weight':'bold',fill:'#fff','data-legend':pin.id},pin.label||pin.id));
 }
 
+function drawColourModule(g,pins,width,type){
+  const x=width/2;
+  for(const p of pins)g.appendChild(s('line',{x1:p.x,y1:38,x2:p.x,y2:p.y,stroke:'url(#silver)','stroke-width':2}));
+  g.appendChild(s('rect',{x:3,y:7,width:width-6,height:41,rx:3,fill:'url(#pcb)',stroke:'#375c62'}));
+  if(type==='ky009'){
+    g.appendChild(s('rect',{x:x-14,y:9,width:28,height:23,rx:2,fill:'#e5e3d8',stroke:'#938f80'}));
+  }else{
+    g.appendChild(s('ellipse',{cx:x,cy:21,rx:14,ry:14,fill:'#b8ccd2',stroke:'#638697'}));
+  }
+  g.appendChild(s('circle',{'data-emitter':'',cx:x,cy:21,r:type==='ky009'?9:12,fill:'#374559'}));
+  g.appendChild(s('ellipse',{cx:x-4,cy:16,rx:4,ry:2,fill:'#fff',opacity:.6}));
+  g.appendChild(s('text',{x,y:39,'text-anchor':'middle','font-size':5,fill:'#c8f4eb'},'KY-'+type.slice(2)));
+  pinStrip(g,pins,46,5,type==='ky016'?3:7);
+}
+
 function drawLdrFace(g,transform){
   const face=s('g',{transform});
   face.append(s('circle',{cx:24,cy:21,r:17,fill:'#f1ba6a',stroke:'#783a1d','stroke-width':1.5}),
@@ -923,7 +938,7 @@ const COMPS={
     // Label
     g.appendChild(s('text',{x:25,y:34,'text-anchor':'middle','font-size':'5','fill':'#fae3c4'},'IR TX'));
   }},
-  'ky008':{icon:'🔴',label:'KY008 Laser',w:48,h:60,pins:[{id:'+',x:14,y:58},{id:'-',x:34,y:58}],render(g){
+  'ky008':{icon:'🔴',label:'KY-008 · Làser',w:48,h:60,pins:[{id:'+',label:'S',x:14,y:58},{id:'-',x:34,y:58}],render(g){
     // PCB
     g.appendChild(s('rect',{x:4,y:8,width:40,height:42,rx:3,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'2'}));
     // Laser module cylinder (side view)
@@ -931,12 +946,13 @@ const COMPS={
     g.appendChild(s('rect',{x:16,y:16,width:16,height:18,fill:'#888',stroke:'#555','stroke-width':'0.8'}));
     g.appendChild(s('ellipse',{cx:24,cy:34,rx:8,ry:3.5,fill:'#aaa',stroke:'#777','stroke-width':'0.8'}));
     // Glass lens (red)
-    g.appendChild(s('circle',{cx:24,cy:34,r:3.5,fill:'#cc0000',stroke:'#880000','stroke-width':'0.5'}));
+    g.appendChild(s('circle',{'data-emitter':'',cx:24,cy:34,r:3.5,fill:'#621418',stroke:'#880000','stroke-width':'0.5'}));
     g.appendChild(s('circle',{cx:23,cy:33,r:1.5,fill:'rgba(255,120,120,0.5)'}));
     // Beam indicator
-    g.appendChild(s('line',{x1:24,y1:37,x2:24,y2:50,stroke:'#ff0000','stroke-width':'1.5',opacity:'0.6','stroke-dasharray':'2,2'}));
+    g.appendChild(s('line',{'data-beam':'',x1:24,y1:37,x2:24,y2:52,stroke:'#ff3939','stroke-width':'2.4',opacity:0}));
     // Metal highlight
     g.appendChild(s('ellipse',{cx:20,cy:14,rx:5,ry:2,fill:'rgba(255,255,255,0.3)'}));
+    pinStrip(g,this.pins,47,5);
     // Leads
     g.appendChild(s('line',{x1:14,y1:50,x2:14,y2:58,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     g.appendChild(s('line',{x1:34,y1:50,x2:34,y2:58,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
@@ -974,32 +990,34 @@ const COMPS={
     // Glass shine
     g.appendChild(s('rect',{x:20,y:8,width:3,height:22,fill:'rgba(255,255,255,0.25)',rx:1}));
   }},
-  'ky019':{icon:'🔌',label:'KY-019 · Relé',w:72,h:66,pins:[{id:'G',label:'GND',x:14,y:64},{id:'C',label:'IN',x:36,y:64},{id:'V',label:'VCC',x:58,y:64}],render(g){
+  'ky019':{icon:'🔌',label:'KY-019 · Relé',w:72,h:66,pins:[{id:'G',label:'GND',x:14,y:64},{id:'C',label:'IN',x:36,y:64},{id:'V',label:'VCC',x:58,y:64},{id:'NC',x:67,y:13},{id:'COM',x:67,y:26},{id:'NO',x:67,y:39}],render(g){
     // PCB
     g.appendChild(s('rect',{x:4,y:8,width:64,height:52,rx:3,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'2'}));
     // Relay body (blue plastic box)
     g.appendChild(s('rect',{x:8,y:12,width:38,height:28,rx:2,fill:'#0d47a1',stroke:'#082566','stroke-width':'1.5'}));
-    g.appendChild(s('text',{x:27,y:27,'text-anchor':'middle','font-size':'6.5','fill':'#fff','font-weight':'bold'},'RELAY'));
+    g.appendChild(s('text',{x:27,y:29,'text-anchor':'middle','font-size':'6.5','fill':'#fff','font-weight':'bold'},'RELÉ'));
     g.appendChild(s('text',{x:27,y:35,'text-anchor':'middle','font-size':'4.5','fill':'#90caf9'},'SRD-5VDC'));
     // Relay body highlight
     g.appendChild(s('rect',{x:9,y:13,width:36,height:5,rx:1,fill:'rgba(255,255,255,0.12)'}));
-    // Screw terminal block
-    g.appendChild(s('rect',{x:50,y:12,width:14,height:28,rx:1,fill:'#9e9e9e',stroke:'#757575','stroke-width':'0.8'}));
-    [17,25,33].forEach(y=>{
-      g.appendChild(s('rect',{x:51,y:y-3,width:12,height:6,rx:0.5,fill:'#bdbdbd',stroke:'#888','stroke-width':'0.4'}));
-      g.appendChild(s('circle',{cx:57,cy:y,r:1.8,fill:'#444'}));
-    });
+    g.appendChild(s('rect',{x:47,y:8,width:21,height:37,rx:1,fill:'#364b5b'}));
+    for(const pin of this.pins.slice(3)){
+      g.appendChild(s('text',{x:48,y:pin.y+1.6,'font-size':5,'font-weight':'bold',fill:'white'},pin.id));
+      g.appendChild(s('circle',{cx:67,cy:pin.y,r:4,fill:'#bcb9ae',stroke:'#655c4f'}));
+    }
+    for(const [cx,cy] of [[17,15],[27,21],[37,15]])
+      g.appendChild(s('circle',{cx,cy,r:1.6,fill:'#fff'}));
+    g.appendChild(s('path',{'data-contact':'',d:'M27 21 L17 15',stroke:'#f9ce70','stroke-width':1.6}));
     // Flyback diode
     g.appendChild(s('rect',{x:9,y:45,width:12,height:6,rx:1,fill:'#333',stroke:'#111','stroke-width':'0.5'}));
     g.appendChild(s('text',{x:15,y:50,'text-anchor':'middle','font-size':'4','fill':'#888','font-family':'monospace'},'1N4007'));
     // Status LED
-    g.appendChild(s('circle',{cx:56,cy:48,r:3.5,fill:'#ff3333',stroke:'#aa0000','stroke-width':'0.5'}));
+    g.appendChild(s('circle',{'data-emitter':'',cx:56,cy:48,r:3.5,fill:'#621418',stroke:'#aa0000','stroke-width':'0.5'}));
     g.appendChild(s('circle',{cx:55,cy:47,r:1.5,fill:'rgba(255,180,180,0.5)'}));
     // Leads
     g.appendChild(s('line',{x1:14,y1:60,x2:14,y2:64,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     g.appendChild(s('line',{x1:36,y1:60,x2:36,y2:64,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     g.appendChild(s('line',{x1:58,y1:60,x2:58,y2:64,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
-    pinStrip(g,this.pins,58,5);
+    pinStrip(g,this.pins.slice(0,3),58,5);
   }},
   'ky022':{icon:'📡',label:'KY022 IR RX',w:54,h:62,pins:[{id:'S',x:13,y:60},{id:'+',x:27,y:60},{id:'-',x:41,y:60}],render(g){
     // Leads
@@ -1142,19 +1160,7 @@ const COMPS={
     });
   }},
   'ky009':{icon:'🌈',label:'KY009 RGB LED',w:60,h:64,pins:[{id:'R',x:14,y:62},{id:'G',x:26,y:62},{id:'B',x:38,y:62},{id:'-',x:50,y:62}],render(g){
-    // PCB
-    g.appendChild(s('rect',{x:4,y:11,width:52,height:41,rx:2,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'1.5'}));
-    // RGB SMD pads
-    [[14,20,'#cc0000','#ff8080','red'],[30,20,'#00aa00','#80ff80','green'],[46,20,'#0000cc','#8080ff','blue']].forEach(([cx,cy,fill,light,n])=>{
-      g.appendChild(s('circle',{cx,cy,r:12,fill:`url(#led-glow-${n})`,opacity:'0.4'}));
-      g.appendChild(s('circle',{cx,cy,r:8,fill,stroke:'rgba(0,0,0,0.3)','stroke-width':'0.8'}));
-      g.appendChild(s('ellipse',{cx:cx-3,cy:cy-3,rx:3.5,ry:2.5,fill:light,opacity:'0.6'}));
-    });
-    // Leads
-    pinStrip(g,this.pins,48,5);
-    [14,26,38,50].forEach(x=>{
-      g.appendChild(s('line',{x1:x,y1:52,x2:x,y2:62,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
-    });
+    drawColourModule(g,this.pins,this.w,'ky009');
   }},
   'ky010':{icon:'🚫',label:'KY010 Light Block',w:55,h:60,pins:[{id:'S',x:13,y:58},{id:'+',x:27,y:58},{id:'-',x:41,y:58}],render(g){
     // PCB base
@@ -1178,32 +1184,16 @@ const COMPS={
     [13,27,41].forEach(x=>{g.appendChild(s('line',{x1:x,y1:52,x2:x,y2:58,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
   }},
   'ky011':{icon:'🔆',label:'KY011 Dual LED',w:56,h:62,pins:[{id:'R',x:15,y:60},{id:'G',x:28,y:60},{id:'-',x:41,y:60}],render(g){
-    // Glow halos
-    g.appendChild(s('circle',{cx:18,cy:20,r:18,fill:'url(#led-glow-red)',opacity:'0.4'}));
-    g.appendChild(s('circle',{cx:38,cy:20,r:18,fill:'url(#led-glow-green)',opacity:'0.4'}));
-    // Leads
-    g.appendChild(s('line',{x1:15,y1:46,x2:15,y2:60,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
-    g.appendChild(s('line',{x1:28,y1:46,x2:28,y2:60,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
-    g.appendChild(s('line',{x1:41,y1:46,x2:41,y2:60,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
-    g.appendChild(s('rect',{x:6,y:25,width:44,height:21,rx:3,fill:'#142638',stroke:'#7197a8'}));
-    // Plastic bases
-    g.appendChild(s('path',{d:'M 6 44 Q 6 48, 13 48 L 23 48 Q 28 48, 28 44 L 28 42 L 6 42 Z',fill:'#2d2d2d'}));
-    g.appendChild(s('path',{d:'M 28 44 Q 28 48, 35 48 L 45 48 Q 50 48, 50 44 L 50 42 L 28 42 Z',fill:'#2d2d2d'}));
-    // LED domes
-    g.appendChild(s('ellipse',{cx:18,cy:22,rx:10,ry:14,fill:'url(#led-red)',stroke:'#8b0000','stroke-width':'1.5'}));
-    g.appendChild(s('ellipse',{cx:38,cy:22,rx:10,ry:14,fill:'url(#led-green)',stroke:'#003d1a','stroke-width':'1.5'}));
-    // Highlights
-    g.appendChild(s('path',{d:'M 11 10 Q 14 6, 19 9 Q 17 14, 13 16 Z',fill:'rgba(255,255,255,.7)'}));
-    g.appendChild(s('path',{d:'M 31 10 Q 34 6, 39 9 Q 37 14, 33 16 Z',fill:'rgba(255,255,255,.7)'}));
-    pinStrip(g,this.pins,42,5);
+    drawColourModule(g,this.pins,this.w,'ky011');
   }},
   'ky012':{
     label:'Brunzidor actiu KY-012',w:55,h:62,mountable:true,
-    pins:[{id:'-',x:19.5,y:58},{id:'NC',x:27.5,y:58},{id:'+',x:35.5,y:58}],
+    pins:[{id:'-',x:19.5,y:58},{id:'NC',x:27.5,y:58},{id:'+',label:'S',x:35.5,y:58}],
     render(g,component,pins){
       g.appendChild(s('rect',{x:2,y:1,width:51,height:50,rx:2,fill:'#252829',stroke:'#555952','stroke-width':.7}));
       [6,49].forEach(cx=>g.appendChild(s('circle',{cx,cy:5,r:1.9,fill:'#131515',stroke:'#b8b6a2','stroke-width':.65})));
       drawPiezoHousing(g,27.5,23,16);
+      g.appendChild(s('path',{class:'waves',d:'M10 15 Q4 23 10 31 M6 12 Q-2 23 6 34 M45 15 Q51 23 45 31 M49 12 Q57 23 49 34',fill:'none',stroke:'#48e3ce','stroke-width':2}));
       g.appendChild(s('text',{x:27.5,y:43,'text-anchor':'middle','font-size':5,fill:'#ebece4','font-family':'monospace'},'KY-012'));
       g.appendChild(s('rect',{x:15.5,y:48,width:24,height:4,rx:.6,fill:'#141414',stroke:'#646664','stroke-width':.4}));
       pins.forEach((pin,i)=>{
@@ -1212,23 +1202,8 @@ const COMPS={
       });
     }
   },
-  'ky016':{icon:'🌈',label:'KY016 RGB LED 3C',w:52,h:58,pins:[{id:'R',x:12,y:56},{id:'G',x:26,y:56},{id:'B',x:40,y:56}],render(g){
-    // Glow halos
-    [[12,18,'red'],[26,18,'green'],[40,18,'blue']].forEach(([cx,cy,n])=>{
-      g.appendChild(s('circle',{cx:cx,cy:cy,r:12,fill:'url(#led-glow-'+n+')',opacity:'0.4'}));
-    });
-    // Leads
-    [12,26,40].forEach(x=>{
-      g.appendChild(s('line',{x1:x,y1:44,x2:x,y2:56,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
-    });
-    // Shared base
-    g.appendChild(s('rect',{x:4,y:26,width:44,height:20,rx:2,fill:'#112637',stroke:'#7197a8'}));
-    // LED domes
-    [['#ff1a1a','#7a0000','red',12],['#00d96b','#003d1a','green',26],['#1a66ff','#001a4d','blue',40]].forEach(([f,st,n,cx])=>{
-      g.appendChild(s('ellipse',{cx:cx,cy:22,rx:8,ry:10,fill:'url(#led-'+n+')',stroke:st,'stroke-width':'1.5'}));
-      g.appendChild(s('path',{d:'M '+(cx-6)+' 12 Q '+(cx-3)+' 8, '+(cx+1)+' 10 Q '+(cx-1)+' 15, '+(cx-4)+' 17 Z',fill:'rgba(255,255,255,.65)'}));
-    });
-    pinStrip(g,this.pins,42,5);
+  'ky016':{icon:'🌈',label:'KY016 RGB LED 3C',w:52,h:58,pins:[{id:'R',x:12,y:56},{id:'G',x:26,y:56},{id:'B',x:40,y:56},{id:'-',x:51,y:56}],render(g){
+    drawColourModule(g,this.pins,this.w,'ky016');
   }},
   'ky020':{icon:'🎯',label:'KY-020 · Inclinació',w:52,h:64,pins:[{id:'S',x:14,y:62},{id:'+',x:26,y:62},{id:'-',x:38,y:62}],render(g){
     // PCB
@@ -1295,14 +1270,14 @@ const COMPS={
   'ky027':{icon:'💡',label:'KY027 Magic LED',w:58,h:66,pins:[{id:'G',x:10,y:64},{id:'V',x:22,y:64},{id:'S',x:36,y:64},{id:'L',x:48,y:64}],render(g){
     // PCB
     g.appendChild(s('rect',{x:4,y:20,width:50,height:36,rx:3,fill:'url(#pcb)',stroke:'#0d3d14','stroke-width':'1.5'}));
-    drawLdrFace(g,'translate(16 34) scale(.60) translate(-24 -21)');
-    // LED right side (5mm, yellow auto-flash)
-    g.appendChild(s('circle',{cx:48,cy:22,r:12,fill:'url(#led-glow-yellow)',opacity:'0.4'}));
-    g.appendChild(s('ellipse',{cx:44,cy:24,rx:7,ry:10,fill:'rgba(255,220,60,0.6)',stroke:'#cca800','stroke-width':'1.5'}));
+    g.appendChild(s('rect',{x:10,y:11,width:13,height:31,rx:6,fill:'#7da1a9',stroke:'#d6e4ed'}));
+    g.appendChild(s('circle',{'data-tilt-ball':'',cx:16.5,cy:36,r:4,fill:'#d7e8f4'}));
+    g.appendChild(s('ellipse',{'data-emitter':'',cx:44,cy:24,rx:7,ry:10,fill:'#674724',stroke:'#cca800','stroke-width':'1.5'}));
     g.appendChild(s('path',{d:'M 38 14 Q 41 10,45 13 Q 43 18,40 20 Z',fill:'rgba(255,255,255,.6)'}));
     // Labels
-    g.appendChild(s('text',{x:16,y:50,'text-anchor':'middle','font-size':'4',fill:'#9fc','font-family':'monospace'},'LDR'));
+    g.appendChild(s('text',{x:16,y:48,'text-anchor':'middle','font-size':'4',fill:'#9fc','font-family':'monospace'},'TILT'));
     g.appendChild(s('text',{x:44,y:50,'text-anchor':'middle','font-size':'4',fill:'#9fc','font-family':'monospace'},'LED'));
+    pinStrip(g,this.pins,54,4);
     // Leads
     [10,22,36,48].forEach(x=>{g.appendChild(s('line',{x1:x,y1:56,x2:x,y2:64,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
   }},
@@ -1379,21 +1354,16 @@ const COMPS={
     [14,30,46].forEach(x=>{g.appendChild(s('line',{x1:x,y1:54,x2:x,y2:62,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));});
   }},
   'ky034':{icon:'🌈',label:'KY034 7 Col LED',w:48,h:60,pins:[{id:'+',x:14,y:58},{id:'-',x:34,y:58}],render(g){
-    // Glow halo (multi-color blend)
-    g.appendChild(s('circle',{cx:24,cy:22,r:20,fill:'url(#led-glow-yellow)',opacity:'0.35'}));
     // Leads
     g.appendChild(s('line',{x1:14,y1:46,x2:14,y2:58,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     g.appendChild(s('line',{x1:34,y1:46,x2:34,y2:58,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     // Plastic base
     g.appendChild(s('path',{d:'M 8 44 Q 8 48,17 48 L 31 48 Q 40 48,40 44 L 40 42 L 8 42 Z',fill:'#2d2d2d'}));
     // LED dome (clear, auto-cycling rainbow)
-    g.appendChild(s('ellipse',{cx:24,cy:24,rx:14,ry:18,fill:'rgba(255,220,80,0.45)',stroke:'rgba(255,200,50,0.8)','stroke-width':'1.5'}));
-    g.appendChild(s('ellipse',{cx:24,cy:22,rx:11,ry:14,fill:'rgba(255,80,80,0.18)'}));
-    g.appendChild(s('ellipse',{cx:24,cy:24,rx:8,ry:10,fill:'rgba(80,255,80,0.14)'}));
-    g.appendChild(s('ellipse',{cx:24,cy:26,rx:6,ry:7,fill:'rgba(80,80,255,0.18)'}));
+    g.appendChild(s('ellipse',{'data-emitter':'',cx:24,cy:24,rx:14,ry:18,fill:'#3c4656',stroke:'rgba(255,200,50,0.8)','stroke-width':'1.5'}));
     // Highlight
     g.appendChild(s('path',{d:'M 14 10 Q 17 6,22 9 Q 20 14,16 16 Z',fill:'rgba(255,255,255,.65)'}));
-    g.appendChild(s('text',{x:14,y:56,'text-anchor':'middle','font-size':'5',fill:'rgba(255,80,80,0.75)'},'+'));
+    pinStrip(g,this.pins,51,5);
   }},
   'ky035':{icon:'🧲',label:'KY035 Hall Sens',w:50,h:64,pins:[{id:'A',x:14,y:62},{id:'+',x:25,y:62},{id:'-',x:36,y:62}],render(g){
     // PCB
@@ -2350,7 +2320,7 @@ function buildPalette(){
     ['💡 LEDs',[
       {name:'led',icon:'💡',label:'LED'},
       {name:'traffic-light',icon:'🚦',label:'Semàfor LED'},
-      {name:'ky008',icon:'🔴',label:'KY008 Laser'},
+      {name:'ky008',icon:'🔴',label:'KY-008 · Làser'},
       {name:'ky009',icon:'🌈',label:'KY009 RGB SMD'},
       {name:'ky011',icon:'🔆',label:'KY011 LED Bicolor'},
       {name:'ky016',icon:'🌈',label:'KY016 RGB THT'},
@@ -4122,13 +4092,13 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=uno-20261216-35" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-45" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=uno-20261216-46" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-45"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-46"></script>
 
 </body>
 </html>
