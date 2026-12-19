@@ -1,3 +1,4 @@
+import {ohms,farads} from './discretes.js?v=avr-54';
 import {pinNumber} from './targets.js?v=avr-53';
 // Resolve the DIP pins against the same ideal nets as the Uno and breadboard.
 // Keep net identifiers, not GPIO masks: a chip can drive another chip directly.
@@ -18,12 +19,7 @@ function timer(c,{pin,single,terminals},components,report,used){
   const cv=pin(c,'CV');
   const bypass=capacitors.find(p=>p.type==='cap-cer'&&single(at(p,'1','2',cv))==='GND');
   if(terminals.has(cv)||cv===cap||cv===dis)return fail('Deixa CV lliure o posa un condensador ceràmic a GND.');
-  const farad=matches[0].value||(matches[0].type==='cap-cer'?'100nF':'100µF');
-  const C=parseFloat(farad)*(farad.includes('p')?1e-12:farad.includes('n')?1e-9:1e-6);
-  const ohms=r=>{
-    const v=r.value||'4.7kΩ';
-    return parseFloat(v)*(v.includes('k')?1e3:v.includes('M')?1e6:1);
-  };
+  const C=farads(matches[0]);
   const high=Math.LN2*(ohms(a)+ohms(b))*C,low=Math.LN2*ohms(b)*C;
   if(!Number.isFinite(high+low)||Math.min(high,low)<.00001)
     return fail('Augmenta R o C. La simulació necessita almenys 10 µs per nivell.');

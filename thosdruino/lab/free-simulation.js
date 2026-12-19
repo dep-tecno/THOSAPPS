@@ -104,11 +104,41 @@ function attachHandControl(cpu,adc,ports,{type,pins}){
   };
 }
 
+// Integrate the previous drive level right up to each GPIO edge or ADC
+// conversion. Rendering can be paused or throttled without changing the result.
+function attachRC(cpu,adc,{port,bit},channel,tau){
+  let last=cpu.cycles,volts=0,drive=null;
+  function advance(){
+    if(drive!==null){
+      const dt=(cpu.cycles-last)/16000000;
+      volts+=(drive-volts)*-Math.expm1(-dt/tau);
+    }
+    last=cpu.cycles;
+    adc.channelValues[channel]=volts;
+  }
+  function edge(){
+    const mode=port.pinState(bit);
+    const next=mode===PinState.High?5:mode===PinState.Low?0:null;
+    if(next===drive)return;
+    advance();
+    drive=next;
+  }
+  edge();
+  port.addListener(edge);
+  const read=adc.onADCRead;
+  adc.onADCRead=input=>{
+    if(input.channel===channel)advance();
+    read(input);
+  };
+  return {read(){advance();return {volts,drive}}};
+}
+
 function attachDevice(cpu,adc,ports,device){
   const {type,pins}=device;
   // Plain output devices use the sampled GPIO mask and PWM in the renderer.
-  if(['ky008','ky009','ky011','ky012','ky016','ky019','ky034'].includes(type))return {};
+  if(['transistor','diode','ky008','ky009','ky011','ky012','ky016','ky019','ky034'].includes(type))return {};
   const digital=ports[pins.digital],channel=pins.analog-adc.base;
+  if(device.tau)return attachRC(cpu,adc,ports[pins.signal],channel,device.tau);
   const drive=value=>digital.port.setPin(digital.bit,value);
   if(type==='ky023'||type==='ky040')return attachHandControl(cpu,adc,ports,device);
   if(type==='servo'){

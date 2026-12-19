@@ -75,6 +75,17 @@ Col·loqueu **una sola placa de control** al llenç. Obriu **Codi → Simula**. 
 - Al Mega, les etiquetes RX0/TX0 corresponen a D0/D1. RX1/TX1, RX2/TX2 i RX3/TX3 corresponen respectivament a D19/D18, D17/D16 i D15/D14. El monitor segueix `Serial`. El terminal HC-05 admet també `Serial1`, `Serial2` i `Serial3` als parells indicats. Les sortides PWM del Mega són D2–D13 i D44–D46.
 - Proveu primer el [LED integrat](#prova-sense-components-externs) amb `LED_BUILTIN`. Les tres plaques utilitzen D13. Quan canvieu de model, reviseu els pins del circuit i les biblioteques encara que el codi font sigui el mateix.
 
+### Paleta de components
+
+A l’esquerra, **Components del projecte** mostra les peces que ja heu col·locat. Premeu-ne una per seleccionar-la al llenç. Més avall, desplegueu una de les 13 categories i premeu una peça per afegir-la al muntatge.
+
+- Per començar, trobareu les resistències a **Bàsics i alimentació**, el semàfor a **LEDs i làser** i el polsador i el potenciòmetre a **Controls**.
+- A **So** hi ha els micròfons i els brunzidors. A **Motors i relés** hi ha també els controladors. **Pantalles** agrupa el visualitzador de set segments, la LCD i l’OLED.
+- Els sensors s’agrupen a **Medi ambient**, **Llum i distància**, **Cos i moviment** i **Magnetisme**. Els emissors i receptors IR i el Bluetooth són a **Comunicació**.
+- **Circuits integrats** conté 14 xips amb funció simulada. Al final, **Encapsulats genèrics** conté 12 DIP marcats amb **Només dibuix**. La categoria comença plegada.
+
+Amb **Ctrl+F**, cerqueu per nom, referència o funció. Per exemple, `semafor`, `KY037`, `KY-037` o `porta logica`. El número al costat de cada categoria indica les coincidències. Esborreu la cerca amb **Esc** o **×** per recuperar les categories que teníeu obertes.
+
 ### Verifica el circuit amb la lupa
 
 Al muntatge lliure, premeu **🔍 Verifica el circuit** al costat de **Codi**. Si la barra no hi cap sencera, desplaceu-la horitzontalment. Podeu revisar el cablejat abans de programar i sense connectar cap placa per USB.
@@ -104,7 +115,7 @@ A **Codi**, el pin el determina el cable que va fins a la placa, també si passa
 | HC-SR04 | TRIG i ECHO en dos pins digitals diferents. Ajusteu els centímetres o retireu l’obstacle. |
 | Brunzidor passiu | Connecteu + al pin de `tone()` i − a GND. Es mesura la freqüència del senyal. La reproducció de so és monofònica. |
 | Servo SG90 | Senyal al pin de `attach()`, alimentació de la font externa de 5 V i massa comuna. Cada servo llegeix els seus impulsos. |
-| Motor DC i L298N | A **Actuadors** hi ha les versions d’un canal i de dos. Connecteu el motor a les dues sortides del seu canal. Calen alimentació externa, 5 V de lògica, GND comú i les tres línies de control per canal. El simulador representa el sentit i la potència, sense calcular les revolucions reals. |
+| Motor DC i L298N | A **Motors i relés** hi ha les versions d’un canal i de dos. Connecteu el motor a les dues sortides del seu canal. Calen alimentació externa, 5 V de lògica, GND comú i les tres línies de control per canal. El simulador representa el sentit i la potència, sense calcular les revolucions reals. |
 
 A l’Uno i al Nano podeu utilitzar D0–D13 i A0–A5 com a pins digitals. Reserveu D0 i D1 si utilitzeu `Serial`. Per regular amb PWM en aquestes dues plaques feu servir D3, D5, D6, D9, D10 o D11. Les biblioteques que comparteixen temporitzadors poden interferir entre si. Si dos sensors envien senyals al mateix pin, el panell avisa i desactiva les entrades en conflicte. La resistència i la font externa intervenen en el reconeixement del circuit. El simulador no calcula tensions i corrents arbitraris.
 
@@ -179,7 +190,7 @@ Canvieu la temperatura a −12 °C, premeu **Simula avaria** i després **Reconn
 
 ### Controls interactius en mode lliure · Fase 4
 
-A **Interacció**, trieu el joystick o l’encoder. Connecteu + a 5 V i − o GND a GND. Seguiu les etiquetes dels terminals de la vostra peça, que poden tenir un ordre diferent. Els dos polsadors **SW** són opcionals. Si els connecteu, feu servir `INPUT_PULLUP`. En repòs llegireu HIGH i mentre mantingueu **Prem SW** llegireu LOW.
+A **Controls**, trieu el joystick o l’encoder. Connecteu + a 5 V i − o GND a GND. Seguiu les etiquetes dels terminals de la vostra peça, que poden tenir un ordre diferent. Els dos polsadors **SW** són opcionals. Si els connecteu, feu servir `INPUT_PULLUP`. En repòs llegireu HIGH i mentre mantingueu **Prem SW** llegireu LOW.
 
 #### Joystick KY-023
 
@@ -400,7 +411,7 @@ Al terminal del component apareix **Hola!**. Escriviu **ABC** i premeu **Envia**
 
 ### Circuits integrats en mode lliure · Fase 7
 
-Trieu **Circuits integrats** a la paleta. En seleccionar un CI, **Propietats** mostra les potes numerades mirant el xip des de dalt, amb l’osca a dalt. El número correspon al terminal físic encara que es giri el xip. En mode cable, passeu per damunt d’una pota per consultar-ne la funció. Les peces **DIP** genèriques continuen servint per dibuixar. El visualitzador és a **LEDs**.
+Trieu **Circuits integrats** a la paleta. En seleccionar un CI, **Propietats** mostra les potes numerades mirant el xip des de dalt, amb l’osca a dalt. El número correspon al terminal físic encara que es giri el xip. En mode cable, passeu per damunt d’una pota per consultar-ne la funció. Les peces **DIP** genèriques continuen servint per dibuixar. El visualitzador de set segments és a **Pantalles**.
 
 En aquests models l’alimentació és de 5 V amb GND comú. La barra `/` marca una entrada o una sortida activa a nivell baix. Per als polsadors d’entrada d’un CI feu servir una resistència de polarització, per exemple 10 kΩ a GND i polsador a 5 V. El model permet unir sortides amb entrades d’altres CI, llegir-les des de l’Uno i alimentar LEDs amb resistència en sèrie. No deixeu entrades CMOS a l’aire al muntatge físic. La lupa del simulador ignora les portes completament desconnectades. Reviseu el full del model concret abans de cablejar-lo.
 
@@ -422,6 +433,38 @@ A l’Uno i al Nano, per a SPI feu servir **mode 0**, D13 com a rellotge, D11 pe
 
 **Límits.** Lògica ideal, sense corrents, toleràncies, temps de propagació ni model analògic general. El NE555 comença amb la durada periòdica ideal. Les lectures dels convertidors no modelitzen soroll ni impedàncies. La simulació de SPI per maquinari aplica els vuit flancs en bloc i respecta el temps global de transferència del byte. Els exemples són per provar en local abans de la validació amb el material de l’aula.
 
+
+### Fase 9 · Transistor, díode i circuits RC
+
+Per començar amb el circuit muntat i el programa comentat, descarregueu el fitxer JSON de [l’interruptor amb BC547 i 1N4007](examples/THOSDRUINO-BC547-1N4007.json) o del [circuit RC](examples/THOSDRUINO-RC.json). A THOSDRUINO, premeu **Obre**, seleccioneu el fitxer i aneu a **Codi → Simula**.
+
+De les **85 peces de la paleta**, sense comptar les plaques, **73** participen en almenys un muntatge simulat. Aquesta xifra inclou peces passives, alimentació i components amb models limitats. Els **12 DIP genèrics** representen encapsulats sense funció assignada. Les 91 definicions internes també inclouen sis variants antigues per recuperar fitxers. Per simular els sensors antics de flama, so i línia, trieu els mòduls actuals de la paleta i reviseu-ne els terminals.
+
+En mode lliure, proveu aquests muntatges amb l’Uno R3, el Nano clàssic o el Mega 2560. Podeu canviar D5 per una altra sortida i A0 per una altra entrada analògica si també adapteu el programa.
+
+| Peça | Muntatge i prova |
+| --- | --- |
+| [BC547](https://www.onsemi.com/pdf/datasheet/bc550-d.pdf) | De 5 V al LED amb 330 Ω en sèrie. C al càtode del LED, E a GND i B a D5 amb una segona resistència de 4,7 kΩ. Configureu D5 com a sortida. Amb `digitalWrite(5, HIGH)` el transistor condueix. Amb `LOW` queda en tall. Proveu també `analogWrite(5, 128)` en un pin PWM. |
+| [1N4007](https://www.vishay.com/docs/88503/1n4001.pdf) | D5 → 330 Ω → díode → LED → GND. La banda del díode identifica el càtode K. Si l’invertiu, el LED no s’encén i el verificador avisa. També funciona en sèrie amb el LED del circuit anterior. |
+| Electrolític o ceràmic | D5 → 10 kΩ → A0. Entre A0 i GND, poseu un condensador de 100 µF amb el negatiu a GND. Si feu servir un ceràmic, les dues orientacions són vàlides. Canvieu el valor de R o C a les propietats de la peça abans de tornar a simular. |
+
+**Experiment RC.** El panell mostra la tensió i la constant de temps τ = R × C. Amb 10 kΩ i 100 µF, τ és un segon. Al monitor sèrie, a 9600 bauds, la lectura puja des de prop de zero fins a uns 647 al cap d’un segon. Quan la sortida baixa, la tensió decreix. Amb 100 kΩ el procés triga deu vegades més.
+
+```cpp
+void setup() {                         // Preparem la placa
+  pinMode(5, OUTPUT);                  // D5 controla la càrrega
+  Serial.begin(9600);                  // Obrim el monitor sèrie
+}                                      // Fi de la preparació
+
+void loop() {                          // Repetim el cicle cada deu segons
+  bool carrega = millis() % 10000 < 5000; // Cinc segons per fase
+  digitalWrite(5, carrega);            // HIGH carrega i LOW descarrega
+  Serial.println(analogRead(A0));      // Mesurem la unió entre R i C
+  delay(100);                          // Esperem una dècima de segon
+}                                      // Tornem a mesurar
+```
+
+**Límits del model.** El BC547 és un interruptor ideal per al retorn del LED a massa. El díode només comprova el sentit de conducció en aquesta classe de circuits en sèrie. El simulador no calcula guany, corrents, caigudes de tensió ni protecció de càrregues inductives. El circuit RC suposa una sola resistència, un condensador inicialment descarregat i una sortida ideal de 0 o 5 V. Amb la sortida en alta impedància es conserva la càrrega, sense fuites ni resistència interna de pull-up. El càlcul utilitza els cicles de l’AVR en cada canvi de sortida i lectura de l’ADC. El NE555 conserva el seu propi model astable.
 
 ### Prova sense components externs
 
@@ -517,7 +560,7 @@ Web Serial obre el selector només quan l’usuari prem el botó. Es carrega la 
 
 ### Proves reproduïbles
 
-Des de l’arrel del repositori, amb Node.js, Chrome i `playwright-core` disponibles, executeu `node thosdruino/tests/catalog.cjs`. Aquesta prova obre el catàleg, comprova els dibuixos, els pins, les connexions dels muntatges, els requisits de desbloqueig i els editors buits dels reptes. Les peticions de la prova es resolen amb fitxers locals.
+Des de l’arrel del repositori, amb Node.js, Chrome i `playwright-core` disponibles, executeu `node thosdruino/tests/palette.cjs` per comprovar la paleta, el cercador i la recuperació de fitxers antics. Per revisar el quadern, executeu `node thosdruino/tests/catalog.cjs`. Aquesta prova obre el catàleg, comprova els dibuixos, els pins, les connexions dels muntatges, els requisits de desbloqueig i els editors buits dels reptes. Les peticions de la prova es resolen amb fitxers locals.
 
 Per compilar els exemples, feu servir el paquet `@silinx/avr-gcc@0.1.0` de la versió fixada. Si cal obtenir-lo, executeu `npm pack --ignore-scripts @silinx/avr-gcc@0.1.0` en una carpeta temporal i definiu `AVR_TGZ` amb la ruta absoluta del fitxer `.tgz`. Des de l’arrel del repositori podeu executar aquestes proves.
 

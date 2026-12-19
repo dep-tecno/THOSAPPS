@@ -1,0 +1,133 @@
+{
+  "v": 1,
+  "boards": [
+    {
+      "id": 0,
+      "type": "uno",
+      "x": 42,
+      "y": 250,
+      "rot": 0
+    }
+  ],
+  "components": [
+    {
+      "id": 0,
+      "type": "cap-elec",
+      "x": 285,
+      "y": 74,
+      "rot": 0,
+      "value": "100µF"
+    },
+    {
+      "id": 1,
+      "type": "resistor",
+      "x": 200,
+      "y": 116.5,
+      "rot": 0,
+      "value": "10kΩ"
+    }
+  ],
+  "texts": [],
+  "wires": [
+    {
+      "id": 0,
+      "color": "#38c5ff",
+      "points": [
+        {
+          "x": 232,
+          "y": 184
+        },
+        {
+          "x": 201,
+          "y": 184
+        }
+      ],
+      "from": {
+        "kind": "board",
+        "id": 0,
+        "pin": "~D5"
+      },
+      "to": {
+        "kind": "comp",
+        "id": 1,
+        "pin": "1"
+      }
+    },
+    {
+      "id": 1,
+      "color": "#ff914a",
+      "points": [],
+      "from": {
+        "kind": "comp",
+        "id": 1,
+        "pin": "2"
+      },
+      "to": {
+        "kind": "comp",
+        "id": 0,
+        "pin": "+"
+      }
+    },
+    {
+      "id": 2,
+      "color": "#ff914a",
+      "points": [
+        {
+          "x": 241,
+          "y": 164
+        },
+        {
+          "x": 340,
+          "y": 164
+        },
+        {
+          "x": 340,
+          "y": 480
+        },
+        {
+          "x": 208,
+          "y": 480
+        }
+      ],
+      "from": {
+        "kind": "comp",
+        "id": 1,
+        "pin": "2"
+      },
+      "to": {
+        "kind": "board",
+        "id": 0,
+        "pin": "A0"
+      }
+    },
+    {
+      "id": 3,
+      "color": "#8496a7",
+      "points": [
+        {
+          "x": 357,
+          "y": 122
+        },
+        {
+          "x": 357,
+          "y": 498
+        },
+        {
+          "x": 122,
+          "y": 498
+        }
+      ],
+      "from": {
+        "kind": "comp",
+        "id": 0,
+        "pin": "-"
+      },
+      "to": {
+        "kind": "board",
+        "id": 0,
+        "pin": "GND1"
+      }
+    }
+  ],
+  "code": "const int sortida = 5;             // D5 controla la càrrega\nconst int lectura = A0;            // A0 mesura la tensió del condensador\n\nvoid setup() {                     // Preparació\n  pinMode(sortida, OUTPUT);        // Configurem D5 com a sortida\n  Serial.begin(9600);              // Obrim el monitor sèrie\n}                                  // Fi de la preparació\n\nvoid loop() {                      // El cicle dura deu segons\n  digitalWrite(sortida, HIGH);     // Comencem a carregar el condensador\n  for (int i = 0; i < 50; i++) {   // Prenem cinquanta mostres\n    delay(100);                    // Esperem una dècima de segon\n    Serial.println(analogRead(lectura)); // La lectura puja cap a 1023\n  }                                // Fi de la càrrega\n  digitalWrite(sortida, LOW);      // Ara el descarreguem\n  for (int i = 0; i < 50; i++) {   // Prenem cinquanta mostres més\n    delay(100);                    // Mateix interval\n    Serial.println(analogRead(lectura)); // La lectura baixa cap a zero\n  }                                // Fi de la descàrrega\n}                                  // Tornem a començar"
+}

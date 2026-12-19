@@ -543,9 +543,10 @@ const assert=require('node:assert/strict');
       const board={id:77,type:'proto830',x:0,y:0,rot:0};
       state.boards.push(board); state.components=[];
       const results=[];
-      for(const type of [...Object.keys(logicParts),'ne555','5161as']){
+      const discrete=['transistor','diode','cap-cer','cap-elec'];
+      for(const type of [...Object.keys(logicParts),'ne555','5161as',...discrete]){
         const def=COMPS[type];
-        const c={id:123,type,x:0,y:0,rot:type==='5161as'?0:90};
+        const c={id:123,type,x:0,y:0,rot:type==='5161as'||discrete.includes(type)?0:90};
         const first=worldPoint(c,def,def.pins[0]);
         c.x=178-first.x;c.y=(type==='5161as'?108:68)-first.y;
         const mount=findMount(c);
@@ -555,7 +556,44 @@ const assert=require('node:assert/strict');
       return results;
     });
     assert.deepEqual(mounts,[]);
-    console.log('All functional DIP packages and digit fit the breadboard');
+    console.log('Discrete components, functional DIP packages and digit fit the breadboard');
+    const npn=[['transistor',{E:'GND',B:[1,'1'],C:[2,'K']}],['resistor',{2:'D5'},'4.7kΩ'],['led',{A:[3,'2']}],['resistor',{1:'5V'},'330Ω']];
+    const rectifier=[['diode',{A:'D5',K:[1,'1']}],['resistor',{2:[2,'A']},'330Ω'],['led',{K:'GND'}]];
+    const charge=[['cap-elec',{'+':'A0','-':'GND'},'10µF'],['resistor',{1:'D5',2:'A0'},'10kΩ']];
+    for(const parts of [npn,rectifier]){
+      await run(parts,sketch('analogWrite(5,128);','pinMode(5,OUTPUT);'));
+      await p.waitForSelector('[data-lamp].lit');
+      await p.waitForFunction(()=>Math.abs(window.frame?.freeFrame?.brightness[5]-.5)<.05);
+      assert.match(await row(parts[0][0]).innerText(),/Conducció/);
+      await stop();
+    }
+    const reverse=await run([['diode',{K:'D5',A:[1,'1']}],...rectifier.slice(1)]);
+    assert.equal(reverse.lights,0);
+    assert.equal(reverse.issues.length,1);
+    assert.match(reverse.issues[0],/1N4007.*invertit/);
+    for(const pins of [{E:'GND',B:'D5',C:[2,'K']},{B:[1,'1'],C:[2,'K']},{E:[2,'K'],C:'GND',B:[1,'1']}]){
+      assert.equal((await run([['transistor',pins],...npn.slice(1)])).lights,0);
+    }
+    assert.equal((await run([['diode',{A:'D5',K:[1,'A']}],['led',{K:'GND'}]])).lights,0);
+    const combined=[...npn.slice(0,2),['led',{A:[4,'K']}],npn[3],['diode',{A:[3,'2']}]];
+    await run(combined,sketch('digitalWrite(5,HIGH);delay(250);digitalWrite(5,LOW);delay(250);','pinMode(5,OUTPUT);'));
+    await p.waitForSelector('[data-lamp].lit');
+    await p.waitForSelector('[data-lamp].lit',{state:'hidden'});
+    await stop();
+    assert.equal((await run([['cap-elec',{'+':'GND','-':'A0'}],charge[1]])).devices.length,0);
+    assert.equal((await run([charge[0]])).devices.length,0);
+    const checkRC=async(parts,n,a,expected)=>{
+      const sample='digitalWrite('+n+',HIGH);delay(100);Serial.print(analogRead('+a+'));Serial.print(",");digitalWrite('+n+',LOW);delay(100);Serial.println(analogRead('+a+'));';
+      await run(parts,sketch('delay(500);','pinMode('+n+',OUTPUT);'+sample));
+      await p.waitForFunction(()=>window.messages.includes('\n'));
+      const values=(await p.evaluate(()=>window.messages.trim())).split(',').map(Number);
+      for(const [i,v] of expected.entries())assert(Math.abs(values[i]-v)<=3,values.join(','));
+      assert(await row(parts[0][0]).locator('meter').isVisible());
+      await stop();
+    };
+    await checkRC(charge,5,'A0',[647,238]);
+    await checkRC([charge[0],['resistor',{1:'D5',2:'A0'},'100kΩ']],5,'A0',[97,88]);
+    console.log('BC547, 1N4007, PWM, RC and polarity checks OK');
     const truth=sketch('for(int i=0;i<4;i++){digitalWrite(2,i&1);digitalWrite(3,i>>1);Serial.print(digitalRead(4));}Serial.println();','pinMode(2,OUTPUT);pinMode(3,OUTPUT);');
     const gates=[['74hc08','0001'],['74hc32','0111'],['74hc04','1010'],['74hc00','1110'],['74hc02','1000'],['74hc86','0110']];
     for(const [type,table] of gates){
@@ -623,6 +661,7 @@ const assert=require('node:assert/strict');
     for(const type of ['nano','mega']){
       await choose(type);
       const mega=type==='mega',pin=mega?53:12,analog=mega?'A15':'A7';
+      await checkRC([['cap-cer',{'1':'GND','2':analog},'100nF'],['resistor',{1:analog,2:'D'+pin},'1MΩ']],pin,analog,[647,238]);
       const code='#ifndef ARDUINO_AVR_'+(mega?'MEGA2560':'NANO')+'\n#error bad board\n#endif\n'+sketch('digitalWrite('+pin+', HIGH);digitalWrite(LED_BUILTIN,HIGH);Serial.println(analogRead('+analog+'));delay(100);digitalWrite(LED_BUILTIN,LOW);delay(100);','pinMode('+pin+',OUTPUT);pinMode(LED_BUILTIN,OUTPUT);');
       await run([['led',{A:[1,'1'],K:'GND'}],['resistor',{2:'D'+pin}],['pot',{...power,W:analog}]],code);
       await p.waitForSelector('[data-lamp].lit');

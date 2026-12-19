@@ -1,5 +1,6 @@
+import {switchedLEDs,rcCircuit} from './discretes.js?v=avr-54';
 import {targets,targetFor,pinName,pinNumber} from './targets.js?v=avr-53';
-import {logicWiring,logicOutputs} from './ic-wiring.js?v=avr-53';
+import {logicWiring,logicOutputs} from './ic-wiring.js?v=avr-54';
 import {sensors} from './sensors.js?v=avr-53';
 
 export function selectedBoard() {
@@ -54,7 +55,7 @@ function network(board,contacts=[]) {
   return {net,pin,single,terminals,resistors,through,external,target};
 }
 
-function lampPaths({pin,single,through,target},allowSupply=false,drivers=new Map()) {
+function lampPaths({pin,single,through,target},allowSupply=false,drivers=new Map(),routes=new Map()) {
   const result=[];
   for(const c of state.components) {
     const module=c.type==='traffic-light';
@@ -69,9 +70,11 @@ function lampPaths({pin,single,through,target},allowSupply=false,drivers=new Map
       const direct=single(k)==='GND';
       const drive=direct ? (module && (single(a)||drivers.has(a)) ? a : through(a)) :
         (!module&&!digit && single(through(k))==='GND' ? a : null);
-      const chip=drivers.get(drive);
-      const label=chip?.label||single(drive);
-      const number=allowSupply&&label==='5V'?-1:pinNumber(label,target);
+      const route=routes.get(c.id);
+      if(route===null)continue;
+      const chip=route?undefined:drivers.get(drive);
+      const label=route?.label||chip?.label||single(drive);
+      const number=route?.number??(allowSupply&&label==='5V'?-1:pinNumber(label,target));
       if(number===null&&!chip)continue;
       // Only the Uno notebook grader needs a 32-bit mask.
       const bit=chip||number<0||number>=20?0:1<<number;
@@ -97,6 +100,7 @@ function freeDevices(wiring,components) {
   const drivers=components.filter(c=>['l298n','l298n2'].includes(c.type) &&
     external.has(pin(c,'VS')) && rail(c,'GND')==='GND' && rail(c,'5V')==='5V');
   const label=c=>COMPS[c.type].label;
+  const {routes,parts}=switchedLEDs(wiring,components,report);
   const logic=logicWiring(wiring,components,report,target);
   for(const d of logic.devices){
     devices.push(d);
@@ -383,6 +387,20 @@ function freeDevices(wiring,components) {
         if(Object.keys(pins).length)add(pins,Object.keys(pins));
         break;
       }
+      case 'cap-elec': case 'cap-cer': {
+        const rc=rcCircuit(c,wiring,components,report);
+        if(rc)add({signal:rc.signal,analog:rc.analog},['analog'],{tau:rc.tau});
+        continue;
+      }
+      case 'transistor': case 'diode': {
+        const route=parts.get(id);
+        if(route)add(route.number===-1?{}:{signal:route.number});
+        else if(parts.has(id))continue;
+        else if(type==='transistor')
+          report(c,'Connecta E a GND, B a una sortida amb resistència i C al càtode del LED. Alimenta el LED amb 5 V i una altra resistència.');
+        else report(c,'Posa el díode en sèrie amb un LED i una resistència. A cap a la sortida i K (banda) cap a GND.');
+        continue;
+      }
       case 'resistor': case 'supply5': case 'l298n': case 'l298n2': continue;
       default:
         if(!/^(traffic-light|led(-red|-green|-blue)?)$/.test(type))report(c,'Només dibuix. La simulació no pot comprovar aquesta peça.');
@@ -429,12 +447,12 @@ function freeDevices(wiring,components) {
       m:'El bus I²C necessita '+pinName(target.sda,target)+' i '+pinName(target.scl,target)+'. Mou els altres senyals a pins diferents.'});
     for(const device of bus)conflicts.add(device);
   }
-  return {devices:devices.filter(d=>!conflicts.has(d)),diagnostics};
+  return {devices:devices.filter(d=>!conflicts.has(d)),diagnostics,routes};
 }
 
 // Explain the missing path using the same nets and series resistors as lampPaths.
 // A relay lamp is valid if it works in either position of its contact.
-function checkLights({single,pin,through,net,target},paths,diagnostics,drivers){
+function checkLights({single,pin,through,net,target},paths,diagnostics,drivers,routes){
   const source=n=>pinNumber(n,target)!==null||n==='5V'||n==='3V3';
   const end=n=>single(n)||single(through(n));
   const wired=new Set(state.wires.flatMap(w=>[net(w.from),net(w.to)]));
@@ -467,7 +485,7 @@ function checkLights({single,pin,through,net,target},paths,diagnostics,drivers){
       }
       continue;
     }
-    if(valid.length)continue;
+    if(valid.length||routes.has(c.id))continue;
     const a=pin(c,'A');
     if(a===k)report('Les dues potes estan unides. Separa A i K en grups de forats diferents.','err');
     else if(end(a)==='GND'&&source(end(k)))
@@ -481,7 +499,7 @@ function checkLights({single,pin,through,net,target},paths,diagnostics,drivers){
 
 export function freeCircuit(board) {
   const wiring=network(board);
-  const {devices,diagnostics}=freeDevices(wiring,state.components);
+  const {devices,diagnostics,routes}=freeDevices(wiring,state.components);
   for(const [key,terminals] of wiring.terminals){
     const signals=[...terminals].filter(t=>pinNumber(t,wiring.target)!==null);
     if(signals.length<2)continue;
@@ -492,12 +510,16 @@ export function freeCircuit(board) {
   const relays=devices.filter(d=>d.type==='ky019');
   // Resolve the isolated contacts only when a relay changes state.
   const relayPins=relays.map(r=>r.pins.signal);
-  const switchedPaths=(levels=[])=>lampPaths(network(board,relays.map(({id,pins})=>({
-    id,contact:levels[pins.signal]?'NO':'NC'
-  }))),true,drivers);
-  const paths=relays.length?switchedPaths():lampPaths(wiring,true,drivers);
+  const switchedPaths=(levels=[])=>{
+    if(!relays.length)return lampPaths(wiring,true,drivers,routes);
+    const current=network(board,relays.map(({id,pins})=>({
+      id,contact:levels[pins.signal]?'NO':'NC'
+    })));
+    return lampPaths(current,true,drivers,switchedLEDs(current,state.components,()=>{}).routes);
+  };
+  const paths=switchedPaths();
   const closed=relays.length?switchedPaths(Array(wiring.target.digital).fill(true)):[];
-  checkLights(wiring,[...paths,...closed],diagnostics,drivers);
+  checkLights(wiring,[...paths,...closed],diagnostics,drivers,routes);
   const power=findPowerConflicts(state.wires,state.boards,mountedConnections(),state.components);
   // A short joins power nets. Other checks would then report spurious missing grounds.
   const problems=power.some(p=>p.power)?power:

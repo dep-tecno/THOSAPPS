@@ -8,10 +8,10 @@ import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=avr-53';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=avr-53';
-import {freeControls} from './free-controls.js?v=avr-53';
+import {notebook} from './book.js?v=avr-54';
+import {freeControls} from './free-controls.js?v=avr-54';
 import {targetFor} from './targets.js?v=avr-53';
-import {uno,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-53';
+import {uno,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-54';
 import {decodeHex,upload} from './uno.js?v=avr-53';
 
 const $=id=>document.getElementById(id);
@@ -713,7 +713,7 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=avr-53',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL('./simulator.js?v=avr-54',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
         if(free)freePanel=freeControls(free,emulator);
         else releaseInputs=robot?null:bindInputs(inputs,emulator,task?.sorter);

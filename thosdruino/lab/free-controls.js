@@ -3,6 +3,7 @@ import {sensors} from './sensors.js?v=uno-20261216-47';
 import {describe} from './audio.js?v=uno-20261216-4';
 
 const names={
+  transistor:'BC547',diode:'1N4007','cap-elec':'RC · Electrolític','cap-cer':'RC · Ceràmic',
   ky008:'Làser KY-008',ky009:'RGB KY-009',ky011:'Bicolor KY-011',ky012:'Brunzidor actiu',
   ky016:'RGB KY-016',ky019:'Relé KY-019',ky027:'LED màgic KY-027',ky034:'Set colors KY-034',
   servo:'Servo SG90',motor:'Motor DC',buzzer:'Brunzidor',button:'Polsador',
@@ -121,6 +122,7 @@ export function freeControls({devices,issues,paths,relayPins,switchedPaths,targe
     const tags=type==='ky027'?{digital:'S ',lamp:'L '}:type!=='motor'?roles:device.channel==='A'?
       {enable:'ENA ',a:'IN1 ',b:'IN2 '}:{enable:'ENB ',a:'IN3 ',b:'IN4 '};
     const lines=Object.entries(pins).map(([key,n])=>{
+      if(device.tau)return (key==='signal'?'Sortida ':'Lectura ')+pinName(n);
       if(type==='mcp4921')return ({CLK:'SCK',DIN:'SDI'}[key]||key)+'→'+pinName(n);
       if(device.logic||display||type==='mpu6050'||type==='hc05')return key+'→'+pinName(n);
       const named=hand||Object.keys(pins).length>1||['R','G','B'].includes(key);
@@ -183,7 +185,26 @@ export function freeControls({devices,issues,paths,relayPins,switchedPaths,targe
       on(btn,'keyup',()=>release(btn));
       on(btn,'blur',()=>release(btn));
     }
-    if(device.logic){
+    if(device.tau){
+      const tau=Number(device.tau.toPrecision(6));
+      const scale=tau>=1?1:tau>=.001?1e3:tau>=.000001?1e6:1e9;
+      const unit=({1:'s',1000:'ms',1000000:'µs',1000000000:'ns'})[scale];
+      element(head,'small','τ = '+Number((tau*scale).toPrecision(3)).toLocaleString('ca')+' '+unit);
+      const bar=element(row,'meter');
+      bar.max=5;
+      bar.setAttribute('aria-label','Tensió del condensador en volts');
+      control.draw=({volts,drive})=>{
+        bar.value=volts;
+        const state=drive===null?'Configura '+pinName(pins.signal)+' com a OUTPUT':
+          Math.abs(drive-volts)<.005?(drive?'Carregat':'Descarregat'):drive?'Carregant':'Descarregant';
+        setText(status,state+' · '+volts.toFixed(2).replace('.',',')+' V');
+      };
+    }else if(type==='transistor'||type==='diode'){
+      control.draw=(value,mask,brightness)=>{
+        const duty=pins.signal==null?1:brightness[pins.signal]??Number(outputs[pins.signal]);
+        setText(status,duty<.002?'Tall':duty>.998?'Conducció':'Conducció · '+Math.round(duty*100)+' %');
+      };
+    }else if(device.logic){
       const {gate,gates,outputs,timing}=device.logic;
       const bits=element(row,'div');
       bits.className='logic-bits';

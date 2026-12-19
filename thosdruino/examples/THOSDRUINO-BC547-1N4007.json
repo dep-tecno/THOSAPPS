@@ -1,0 +1,196 @@
+{
+  "v": 1,
+  "boards": [
+    {
+      "id": 0,
+      "type": "uno",
+      "x": 42,
+      "y": 250,
+      "rot": 0
+    }
+  ],
+  "components": [
+    {
+      "id": 0,
+      "type": "transistor",
+      "x": 274,
+      "y": 110,
+      "rot": 0
+    },
+    {
+      "id": 1,
+      "type": "resistor",
+      "x": 239,
+      "y": 195.5,
+      "rot": 0,
+      "value": "4.7kΩ"
+    },
+    {
+      "id": 2,
+      "type": "led",
+      "x": 263,
+      "y": 54,
+      "rot": 0
+    },
+    {
+      "id": 3,
+      "type": "resistor",
+      "x": 119,
+      "y": 68.5,
+      "rot": 0,
+      "value": "330Ω"
+    },
+    {
+      "id": 4,
+      "type": "diode",
+      "x": 184,
+      "y": 66,
+      "rot": 0
+    }
+  ],
+  "texts": [],
+  "wires": [
+    {
+      "id": 0,
+      "color": "#ef4444",
+      "points": [
+        {
+          "x": 108,
+          "y": 486
+        },
+        {
+          "x": 18,
+          "y": 486
+        },
+        {
+          "x": 18,
+          "y": 74
+        }
+      ],
+      "from": {
+        "kind": "board",
+        "id": 0,
+        "pin": "5V"
+      },
+      "to": {
+        "kind": "comp",
+        "id": 3,
+        "pin": "1"
+      }
+    },
+    {
+      "id": 1,
+      "color": "#ef4444",
+      "points": [],
+      "from": {
+        "kind": "comp",
+        "id": 3,
+        "pin": "2"
+      },
+      "to": {
+        "kind": "comp",
+        "id": 4,
+        "pin": "A"
+      }
+    },
+    {
+      "id": 2,
+      "color": "#ef4444",
+      "points": [],
+      "from": {
+        "kind": "comp",
+        "id": 4,
+        "pin": "K"
+      },
+      "to": {
+        "kind": "comp",
+        "id": 2,
+        "pin": "A"
+      }
+    },
+    {
+      "id": 3,
+      "color": "#ff914a",
+      "points": [],
+      "from": {
+        "kind": "comp",
+        "id": 2,
+        "pin": "K"
+      },
+      "to": {
+        "kind": "comp",
+        "id": 0,
+        "pin": "C"
+      }
+    },
+    {
+      "id": 4,
+      "color": "#38c5ff",
+      "points": [
+        {
+          "x": 232,
+          "y": 201
+        }
+      ],
+      "from": {
+        "kind": "board",
+        "id": 0,
+        "pin": "~D5"
+      },
+      "to": {
+        "kind": "comp",
+        "id": 1,
+        "pin": "1"
+      }
+    },
+    {
+      "id": 5,
+      "color": "#38c5ff",
+      "points": [
+        {
+          "x": 286,
+          "y": 201
+        }
+      ],
+      "from": {
+        "kind": "comp",
+        "id": 1,
+        "pin": "2"
+      },
+      "to": {
+        "kind": "comp",
+        "id": 0,
+        "pin": "B"
+      }
+    },
+    {
+      "id": 6,
+      "color": "#8496a7",
+      "points": [
+        {
+          "x": 346,
+          "y": 158
+        },
+        {
+          "x": 346,
+          "y": 480
+        },
+        {
+          "x": 122,
+          "y": 480
+        }
+      ],
+      "from": {
+        "kind": "comp",
+        "id": 0,
+        "pin": "E"
+      },
+      "to": {
+        "kind": "board",
+        "id": 0,
+        "pin": "GND1"
+      }
+    }
+  ],
+  "code": "const int baseNPN = 5;             // Sortida cap a la resistència de base\n\nvoid setup() {                     // Preparació\n  pinMode(baseNPN, OUTPUT);        // La placa controla el transistor\n}                                  // Fi de la preparació\n\nvoid loop() {                      // Cicle de llum\n  digitalWrite(baseNPN, HIGH);     // El BC547 condueix i el LED s’encén\n  delay(800);                      // Llum plena durant 800 ms\n  analogWrite(baseNPN, 128);       // PWM aproximadament al 50 %\n  delay(800);                      // Observa el canvi de brillantor\n  digitalWrite(baseNPN, LOW);      // El transistor queda en tall\n  delay(800);                      // El LED queda apagat durant 800 ms\n}                                  // Tornem a començar"
+}

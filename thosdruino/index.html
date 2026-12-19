@@ -33,15 +33,23 @@ nav{position:sticky;top:0;z-index:100;background:rgba(15,17,23,0.97);backdrop-fi
 #pal-search-clear:hover{color:var(--text)}
 #pal-list{flex:1;overflow-y:auto}
 .pal-section{padding:0 .45rem;border-bottom:1px solid var(--border)}
-.pal-title{display:flex;align-items:center;gap:.5rem;min-height:34px;padding:.4rem .45rem;font-size:.72rem;font-weight:700;color:var(--text);list-style:none;border-radius:5px;cursor:pointer}
+.pal-title{display:flex;align-items:center;gap:.35rem;min-height:34px;padding:.4rem .45rem;font-size:.72rem;font-weight:700;color:var(--text);list-style:none;border-radius:5px;cursor:pointer}
+.pal-title>span[aria-hidden]{flex:0 0 16px;text-align:center}
 .pal-title::-webkit-details-marker{display:none}
 .pal-title::before{content:'';flex:0 0 6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg)}
 .pal-section[open]>.pal-title::before{transform:rotate(45deg)}
 .pal-title:hover,.pal-title:focus-visible{color:var(--green);background:var(--bg3)}
 .pal-section[open]{padding-bottom:.25rem}
+.pal-section[open]>.pal-title{color:var(--green)}
+.pal-count{margin-left:auto;color:#b1bbcf;font-size:.66rem;font-weight:600;font-variant-numeric:tabular-nums}
+.pal-drawing{display:block;color:#ffcc80;font-size:.64rem;font-weight:500;line-height:1.4}
+#pal-list .pal-item[hidden]{display:none}
+#pal-list .pal-item:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+#pal-list .pal-item{width:100%;border:0;background:transparent;color:inherit;font:inherit;font-size:.72rem;text-align:left;overflow-wrap:anywhere;line-height:1.3}
+#pal-list .pal-item:hover{background:var(--bg3);color:var(--green)}
+#pal-list .pal-icon{flex:0 0 24px;height:24px;font-size:.85rem}
 .pal-item{display:flex;align-items:center;gap:.4rem;padding:.35rem .5rem;border-radius:6px;cursor:pointer;margin-bottom:1px;transition:all .15s}
 .pal-item:hover{background:var(--bg3);color:var(--green)}
-.project-component{width:100%;border:0;background:transparent;color:inherit;font:inherit;font-size:.71rem;text-align:left;overflow-wrap:anywhere}
 .project-empty{margin:.3rem .5rem .55rem;font-size:.7rem;color:var(--muted)}
 .pal-icon{width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:var(--bg3);border-radius:5px;font-size:1rem}
 .pal-text{font-size:.75rem;line-height:1.3;flex:1}
@@ -244,8 +252,8 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
   </div>
   <div id="palette-body">
     <div id="pal-search-wrap">
-      <input id="pal-search" type="text" placeholder="🔍 Cercar component…" autocomplete="off"/>
-      <button id="pal-search-clear" title="Netejar">✕</button>
+      <input id="pal-search" type="text" aria-label="Cerca un component" placeholder="Nom o referència…" autocomplete="off"/>
+      <button id="pal-search-clear" title="Esborra la cerca">✕</button>
     </div>
     <div id="pal-list"></div>
   </div>
@@ -1526,8 +1534,8 @@ const COMPS={
   }},
 
   // ── Components discrets ──
-  'transistor':{icon:'🔺',label:'Transistor BC547',w:24,h:48,
-    pins:[{id:'C',x:4,y:48},{id:'B',x:12,y:48},{id:'E',x:20,y:48}],
+  'transistor':{mountable:true,icon:'🔺',label:'Transistor BC547',w:24,h:48,
+    pins:[{id:'C',label:'C · Col·lector',x:4,y:48},{id:'B',label:'B · Base',x:12,y:48},{id:'E',label:'E · Emissor',x:20,y:48}],
     render(g){
       g.appendChild(s('line',{x1:4,y1:28,x2:4,y2:48,stroke:'url(#silver)','stroke-width':'2','stroke-linecap':'round'}));
       g.appendChild(s('line',{x1:12,y1:28,x2:12,y2:48,stroke:'url(#silver)','stroke-width':'2','stroke-linecap':'round'}));
@@ -1536,39 +1544,39 @@ const COMPS={
       g.appendChild(s('path',{d:'M 2 18 A 10 10 0 0 1 22 18',fill:'url(#black-plastic)',stroke:'#000','stroke-width':'1.2'}));
       g.appendChild(s('ellipse',{cx:9,cy:15,rx:4,ry:2.5,fill:'rgba(255,255,255,0.12)'}));
       g.appendChild(s('text',{x:12,y:26,'text-anchor':'middle','font-size':'3.5','fill':'rgba(200,200,200,0.85)','font-family':'monospace'},'BC547'));
-      g.appendChild(s('text',{x:4,y:43,'text-anchor':'middle','font-size':'3.5','fill':'rgba(255,255,255,0.45)','font-family':'monospace'},'C'));
-      g.appendChild(s('text',{x:12,y:43,'text-anchor':'middle','font-size':'3.5','fill':'rgba(255,255,255,0.45)','font-family':'monospace'},'B'));
-      g.appendChild(s('text',{x:20,y:43,'text-anchor':'middle','font-size':'3.5','fill':'rgba(255,255,255,0.45)','font-family':'monospace'},'E'));
+      g.appendChild(s('text',{x:4,y:41,'text-anchor':'middle','font-size':'5','fill':'#fff',stroke:'#182436','stroke-width':1,'paint-order':'stroke','font-family':'monospace'},'C'));
+      g.appendChild(s('text',{x:12,y:41,'text-anchor':'middle','font-size':'5','fill':'#fff',stroke:'#182436','stroke-width':1,'paint-order':'stroke','font-family':'monospace'},'B'));
+      g.appendChild(s('text',{x:20,y:41,'text-anchor':'middle','font-size':'5','fill':'#fff',stroke:'#182436','stroke-width':1,'paint-order':'stroke','font-family':'monospace'},'E'));
     }},
-  'diode':{icon:'⬡',label:'Díode 1N4007',w:32,h:16,
-    pins:[{id:'A',x:0,y:8},{id:'K',x:32,y:8}],
+  'diode':{mountable:true,icon:'⬡',label:'Díode 1N4007',w:32,h:16,
+    pins:[{id:'A',label:'A · Ànode',x:0,y:8},{id:'K',label:'K · Càtode (banda)',x:32,y:8}],
     render(g){
       g.appendChild(s('line',{x1:0,y1:8,x2:8,y2:8,stroke:'url(#silver)','stroke-width':'2','stroke-linecap':'round'}));
       g.appendChild(s('line',{x1:24,y1:8,x2:32,y2:8,stroke:'url(#silver)','stroke-width':'2','stroke-linecap':'round'}));
-      g.appendChild(s('ellipse',{cx:16,cy:8,rx:8,ry:6,fill:'#b0bec5',stroke:'#78909c','stroke-width':'1'}));
-      g.appendChild(s('rect',{x:21,y:2,width:3,height:12,fill:'#37474f'}));
-      g.appendChild(s('ellipse',{cx:12,cy:5,rx:4.5,ry:2,fill:'rgba(255,255,255,0.5)'}));
+      g.appendChild(s('rect',{x:7,y:3,width:18,height:10,rx:2,fill:'#23272e',stroke:'#555d68','stroke-width':'1'}));
+      g.appendChild(s('rect',{x:20,y:3,width:3,height:10,fill:'#e5e9ef'}));
+      g.appendChild(s('ellipse',{cx:13,cy:5,rx:4.5,ry:1,fill:'rgba(255,255,255,0.25)'}));
       g.appendChild(s('text',{x:4,y:6,'text-anchor':'middle','font-size':'4','fill':'#fff','stroke':'#182436','stroke-width':.9,'paint-order':'stroke','font-family':'monospace'},'A'));
       g.appendChild(s('text',{x:28,y:6,'text-anchor':'middle','font-size':'4','fill':'#fff','stroke':'#182436','stroke-width':.9,'paint-order':'stroke','font-family':'monospace'},'K'));
     }},
-  'cap-elec':{icon:'🔋',label:'Condensador 100µF',w:24,h:48,
+  'cap-elec':{mountable:true,icon:'🔋',label:'Condensador 100µF',w:24,h:48,
     pins:[{id:'+',x:8,y:48},{id:'-',x:16,y:48}],
-    render(g){
+    render(g,c={}){
       g.appendChild(s('rect',{x:4,y:8,width:16,height:28,rx:3,fill:'#1a237e',stroke:'#0d1452','stroke-width':'1.2'}));
       g.appendChild(s('ellipse',{cx:12,cy:8,rx:8,ry:4,fill:'#283593',stroke:'#0d1452','stroke-width':'1'}));
       g.appendChild(s('ellipse',{cx:12,cy:36,rx:8,ry:3,fill:'#1a237e',stroke:'#0d1452','stroke-width':'1'}));
       g.appendChild(s('rect',{x:16,y:8,width:4,height:28,rx:2,fill:'#e8eaf6',opacity:'0.75'}));
       g.appendChild(s('text',{x:10,y:25,'text-anchor':'middle','font-size':'7','fill':'rgba(255,255,255,0.8)','font-weight':'bold'},'+'));
-      g.appendChild(s('text',{x:12,y:32,'text-anchor':'middle','font-size':'3','fill':'rgba(255,255,255,0.5)','font-family':'monospace'},'100uF'));
+      g.appendChild(s('text',{x:12,y:32,'text-anchor':'middle','font-size':'3','fill':'rgba(255,255,255,0.5)','font-family':'monospace'},c.value||'100µF'));
       g.appendChild(s('line',{x1:8,y1:36,x2:8,y2:48,stroke:'url(#silver)','stroke-width':'2','stroke-linecap':'round'}));
       g.appendChild(s('line',{x1:16,y1:36,x2:16,y2:48,stroke:'url(#silver)','stroke-width':'2','stroke-linecap':'round'}));
     }},
   'cap-cer':{icon:'🟠',label:'Condensador 100nF',w:24,h:40,
     pins:[{id:'1',x:8,y:40},{id:'2',x:16,y:40}],
-    render(g){
+    render(g,c={}){
       g.appendChild(s('ellipse',{cx:12,cy:14,rx:10,ry:7,fill:'#e65100',stroke:'#bf360c','stroke-width':'1.2'}));
       g.appendChild(s('ellipse',{cx:9,cy:10,rx:5,ry:3,fill:'rgba(255,255,255,0.3)'}));
-      g.appendChild(s('text',{x:12,y:17,'text-anchor':'middle','font-size':'4','fill':'rgba(255,255,255,0.9)','font-family':'monospace'},'104'));
+      g.appendChild(s('text',{x:12,y:17,'text-anchor':'middle','font-size':'4','fill':'rgba(255,255,255,0.9)','font-family':'monospace'},c.value||'100nF'));
       g.appendChild(s('line',{x1:8,y1:20,x2:8,y2:40,stroke:'url(#silver)','stroke-width':'2','stroke-linecap':'round'}));
       g.appendChild(s('line',{x1:16,y1:20,x2:16,y2:40,stroke:'url(#silver)','stroke-width':'2','stroke-linecap':'round'}));
     }},
@@ -1727,9 +1735,9 @@ for(const [type,sx,sy] of [
   COMPS[type]={
     ...original,w:original.w*sx,h:original.h*sy,mountable:true,crossChannel:type==='ne555',
     pins:original.pins.map(pin=>({...pin,x:pin.x*sx,y:pin.y*sy})),
-    render(g){
+    render(g,component){
       const art=s('g',{transform:`scale(${sx} ${sy})`});
-      original.render(art);
+      original.render(art,component);
       g.appendChild(art);
     }
   };
@@ -2358,18 +2366,93 @@ function buildBoardsPanel(){
   });
 }
 
+// The catalogue order follows classroom use. Keep the saved component IDs
+// independent of the labels, search terms and position in the palette.
+const paletteGroups=[
+  ['Bàsics i alimentació','🔩',['resistor','diode','transistor','cap-elec','cap-cer','supply5']],
+  ['LEDs i làser','💡',['led','traffic-light','ky009','ky011','ky016','ky027','ky034','ky008']],
+  ['Controls','🎮',['button','pot','ky023','ky040','ky036']],
+  ['So','🔊',['buzzer','ky012','mic4','ky038']],
+  ['Motors i relés','⚙️',['servo','motor','l298n','l298n2','ky019']],
+  ['Pantalles','📺',['5161as','lcd','oled']],
+  ['Medi ambient','🌱',['dht11','ky001','ky013','ky028','rain','yl-69','flame-ir','mq2'],'sensor'],
+  ['Llum i distància','☀️',['ldr','hc-sr04','ky032','line-ir','ky010'],'sensor'],
+  ['Cos i moviment','📳',['pir','ky039','mpu6050','ky002','ky031','ky017','ky020'],'sensor'],
+  ['Magnetisme','🧲',['ky003','ky024','ky035','ky021','ky025'],'sensor'],
+  ['Comunicació','📡',['hc05','ky005','ky022']],
+  ['Circuits integrats','▣',[...Object.keys(logicParts),'ne555']],
+  ['Encapsulats genèrics','▣',DIP_PIN_COUNTS.flatMap(n=>[24,28].includes(n)?['dip-'+n,'dip-'+n+'-wide']:['dip-'+n])]
+];
+const paletteNames={
+  'dip-24':'DIP-24 · 7,62 mm','dip-28':'DIP-28 · 7,62 mm',
+  'cap-elec':'Condensador electrolític · 100 µF','cap-cer':'Condensador ceràmic · 100 nF',
+  ky009:'KY-009 · LED RGB SMD',ky011:'KY-011 · LED bicolor',ky016:'KY-016 · LED RGB THT',
+  ky027:'KY-027 · LED màgic',ky034:'KY-034 · LED de 7 colors',
+  servo:'Servo SG90 · 180°',motor:'Motor de corrent continu',mic4:'KY-037 · Micròfon AO/DO',
+  dht11:'DHT11 · Temperatura i humitat',ky001:'KY-001 · Temperatura DS18B20',
+  'yl-69':'YL-69 · Humitat del sòl',rain:'Sensor de pluja',ldr:'LDR · Fotoresistència',
+  'hc-sr04':'HC-SR04 · Ultrasons',pir:'PIR · Moviment',ky039:'KY-039 · Pols cardíac',
+  mpu6050:'MPU6050 · Acceleròmetre i giroscopi',
+  '74hc595':'74HC595 · Registre de 8 sortides','74hc165':'74HC165 · Registre de 8 entrades',
+  cd4511:'CD4511 · Descodificador BCD a 7 segments'
+};
+const paletteIcons={led:'💡','traffic-light':'🚦',resistor:'〰️',button:'⊙',buzzer:'🔊',ky012:'🔊',rain:'🌧️','yl-69':'🌱'};
+const paletteTerms={
+  button:'pulsador boto',buzzer:'buzzer piezo',ky012:'buzzer',ky040:'codificador rotatiu',
+  pot:'resistència variable',servo:'servomotor',motor:'DC CC',l298n:'motor controlador',l298n2:'motor controlador',
+  supply5:'font 5V',dht11:'KY-015 humitat aire',ldr:'sensor de llum',pir:'HC-SR501 presencia',
+  'yl-69':'humitat terra',ky032:'infraroig IR', 'line-ir':'infraroig IR seguidor de linia',
+  ky005:'infraroig',ky022:'infraroig',mic4:'sensor de so',ky038:'sensor de so',
+  '5161as':'display LED set segments',lcd:'display 16x2',oled:'display I2C',mpu6050:'I2C',
+  cd4511:'decoder',mcp3008:'ADC convertidor analogic digital',mcp4921:'DAC convertidor digital analogic',
+  ne555:'oscil·lador timer',transistor:'NPN',diode:'rectificador'
+};
+const paletteIndex=new Map();
+function searchKey(value){
+  return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[µμ]/g,'u').replace(/[^a-z0-9/]+/g,' ').trim();
+}
+function drawingOnly(type){
+  return type.startsWith('dip-')||['ky026','ky033','ky037'].includes(type);
+}
+function paletteSection(title,icon='',drawing=false){
+  const section=document.createElement('details');
+  section.className='pal-section';
+  const heading=document.createElement('summary');
+  heading.className='pal-title';
+  if(icon){
+    const symbol=document.createElement('span');
+    symbol.setAttribute('aria-hidden','true');
+    symbol.textContent=icon;
+    heading.append(symbol);
+  }
+  const name=document.createElement('span');
+  name.textContent=title;
+  if(drawing){
+    const tag=document.createElement('small');
+    tag.className='pal-drawing';
+    tag.textContent='Només dibuix';
+    name.append(tag);
+  }
+  const count=document.createElement('span');
+  count.className='pal-count';
+  heading.append(name,count);
+  section.append(heading);
+  return section;
+}
 function refreshProjectComponents(){
   const section=document.getElementById('project-components');
   const list=document.getElementById('project-component-list');
   list.replaceChildren();
   state.components.forEach((component,index)=>{
-    const name=COMPS[component.type].label;
-    const label=[component.label?.trim()||name,component.value].filter(Boolean).join(' · ');
+    const {type}=component;
+    const title=paletteNames[type]||COMPS[type].label;
+    const name=type.startsWith('cap-')&&component.value?title.split(' · ')[0]:title;
+    const label=[component.label?.trim()||name,component.value,drawingOnly(type)?'Només dibuix':''].filter(Boolean).join(' · ');
     const item=document.createElement('button');
     item.type='button';
     item.className='pal-item project-component';
     item.textContent=(index+1)+'. '+label;
-    item.dataset.label=(label+' '+name).toLowerCase();
+    item.dataset.label=searchKey(label+' '+name+' '+(paletteIndex.get(type)||''));
     item.onclick=()=>{if(state.mode!=='move')setMode('move');select(component.id);};
     list.appendChild(item);
   });
@@ -2379,156 +2462,95 @@ function refreshProjectComponents(){
     empty.textContent='Encara no hi ha components al projecte.';
     list.appendChild(empty);
   }
-  const query=document.getElementById('pal-search').value.trim().toLowerCase();
-  if(query)filterPaletteSection(section,query);
+  filterPaletteSection(section,document.getElementById('pal-search').value);
+  updatePaletteEmpty();
 }
 
 function filterPaletteSection(section,query){
-  let match=false;
+  const terms=searchKey(query).split(' ').filter(Boolean);
+  let count=0;
   section.querySelectorAll('.pal-item').forEach(item=>{
-    const show=!query||item.dataset.label.includes(query);
-    item.style.display=show?'':'none';
-    if(show)match=true;
+    const words=item.dataset.label.split(' ');
+    // Short names like "so" and "OR" must not match "sensor" or "motor".
+    item.hidden=!terms.every(term=>{
+      if(/^(so|or|and|nor|ir|led|\d+)$/.test(term))return words.includes(term);
+      return item.dataset.label.includes(term);
+    });
+    if(!item.hidden)count++;
   });
-  section.hidden=Boolean(query)&&!match;
-  if(query)section.open=match;
+  section.querySelector('.pal-count').textContent=count;
+  section.hidden=terms.length>0&&!count;
+  if(terms.length)section.open=count>0;
+}
+function updatePaletteEmpty(){
+  document.getElementById('pal-empty').hidden=!!document.querySelector('#pal-list .pal-section:not([hidden])');
 }
 
 function buildPalette(){
   const p=document.getElementById('pal-list');
-  const project=document.createElement('details');
+  const project=paletteSection('Components del projecte');
   project.id='project-components';
-  project.className='pal-section';
   project.open=true;
-  const summary=document.createElement('summary');
-  summary.className='pal-title';
-  summary.textContent='Components del projecte';
   const projectList=document.createElement('div');
   projectList.id='project-component-list';
-  project.append(summary,projectList);
-  p.appendChild(project);
-  const categories=[
-    ['🔩 Discrets',[
-      {name:'resistor',icon:'〰️',label:'Resistència'},
-      {name:'transistor',icon:'🔺',label:'Transistor BC547'},
-      {name:'diode',icon:'⬡',label:'Díode 1N4007'},
-      {name:'cap-elec',icon:'🔋',label:'Condensador 100µF'},
-      {name:'cap-cer',icon:'🟠',label:'Condensador 100nF'},
-    ]],
-    ['▣ Circuits integrats',[
-      ...Object.keys(logicParts).map(name=>({name,icon:'▣',label:COMPS[name].label})),
-      {name:'ne555',icon:'⏱️',label:COMPS.ne555.label}
-    ]],
-    ['Encapsulats DIP',[...DIP_PIN_COUNTS.map(count=>`dip-${count}`),'dip-24-wide','dip-28-wide']
-      .map(name=>({name,icon:'▣',label:COMPS[name].label}))],
-    ['🔌 Actuadors',[
-      {name:'buzzer',icon:'🔊',label:'Brunzidor piezoelèctric passiu'},
-      {name:'ky012',icon:'🔊',label:'Brunzidor actiu KY-012'},
-      {name:'pot',icon:'🎚️',label:'Potenciòmetre'},
-      {name:'servo',icon:'⚙️',label:'Servo SG90 · 180°'},
-      {name:'supply5',icon:'🔌',label:'Font externa de 5 V'},
-      {name:'l298n',icon:'⚡',label:'L298N · Canal A'},
-      {name:'l298n2',icon:'⚡',label:'L298N · Canals A i B'},
-      {name:'motor',icon:'⚡',label:'Motor DC'},
-      {name:'lcd',icon:'📺',label:'LCD 16×2'},
-      {name:'ky019',icon:'🔌',label:'KY-019 · Relé'}
-    ]],
-    ['🌡️ Temperatura',[
-      {name:'dht11',icon:'💧',label:'KY015 DHT11'},
-      {name:'ky001',icon:'🌡️',label:COMPS.ky001.label},
-      {name:'ky013',icon:'🌡️',label:COMPS.ky013.label},
-      {name:'ky028',icon:'🌡️',label:COMPS.ky028.label}
-    ]],
-    ['💡 LEDs',[
-      {name:'5161as',icon:'8',label:COMPS['5161as'].label},
-      {name:'led',icon:'💡',label:'LED'},
-      {name:'traffic-light',icon:'🚦',label:'Semàfor LED'},
-      {name:'ky008',icon:'🔴',label:'KY-008 · Làser'},
-      {name:'ky009',icon:'🌈',label:'KY009 RGB SMD'},
-      {name:'ky011',icon:'🔆',label:'KY011 LED Bicolor'},
-      {name:'ky016',icon:'🌈',label:'KY016 RGB THT'},
-      {name:'ky027',icon:'💡',label:'KY027 LED Màgic'},
-      {name:'ky034',icon:'🌈',label:'KY034 LED 7 Colors'}
-    ]],
-    ['☀️ Llum i So',[
-      {name:'ldr',icon:'☀️',label:'LDR · Fotoresistència'},
-      {name:'ky010',icon:'🚫',label:COMPS.ky010.label},
-      {name:'mic4',icon:'🎤',label:'KY-037 · Micròfon AO/DO'},
-      {name:'ky038',icon:'🎤',label:COMPS.ky038.label}
-    ]],
-    ['📡 IR i Proximitat',[
-      {name:'yl-69',icon:'🌱',label:'YL-69 Humitat del sòl'},
-      {name:'rain',icon:'🌧️',label:'Sensor de pluja'},
-      {name:'hc-sr04',icon:'📡',label:'HC-SR04 Ultrasònic'},
-      {name:'ky005',icon:'📡',label:COMPS.ky005.label},
-      {name:'ky022',icon:'📡',label:COMPS.ky022.label},
-      {name:'ky032',icon:'📡',label:'KY-032 · Obstacles'},
-      {name:'line-ir',icon:'➡️',label:'KY-033 · Lector de línia'}
-    ]],
-    ['🧲 Magnètics',[
-      {name:'ky003',icon:'🧲',label:COMPS.ky003.label},
-      {name:'ky024',icon:'🧲',label:COMPS.ky024.label},
-      {name:'ky035',icon:'🧲',label:COMPS.ky035.label},
-      {name:'ky021',icon:'🧲',label:COMPS.ky021.label},
-      {name:'ky025',icon:'🧲',label:COMPS.ky025.label}
-    ]],
-    ['🔀 Moviment',[
-      {name:'pir',icon:'👁️',label:'PIR Moviment'},
-      {name:'ky002',icon:'📳',label:'KY-002 · Vibració'},
-      {name:'ky017',icon:'🔀',label:COMPS.ky017.label},
-      {name:'ky020',icon:'🎯',label:'KY-020 · Inclinació'},
-      {name:'ky031',icon:'📳',label:COMPS.ky031.label}
-    ]],
-    ['🎮 Interacció',[
-      {name:'button',icon:'⊙',label:'Polsador tàctil'},
-      {name:'ky023',icon:'🕹️',label:COMPS.ky023.label},
-      {name:'ky040',icon:'🔄',label:COMPS.ky040.label},
-      {name:'ky036',icon:'🖐️',label:COMPS.ky036.label},
-      {name:'flame-ir',icon:'🔥',label:'KY-026 · Flama'},
-      {name:'mq2',icon:'💨',label:'MQ-2 · Gas i fum'},
-      {name:'ky039',icon:'💓',label:COMPS.ky039.label}
-    ]],
-    ['📡 Comunicació',[
-      {name:'oled',icon:'📱',label:'OLED 0.96" SSD1306'},
-      {name:'mpu6050',icon:'🔄',label:COMPS.mpu6050.label},
-      {name:'hc05',icon:'📶',label:COMPS.hc05.label}
-    ]]
-  ];
-  categories.forEach(([title,items])=>{
-    const sec=document.createElement('details');
-    sec.className='pal-section';
-    const tit=document.createElement('summary');
-    tit.className='pal-title';
-    tit.textContent=title;
-    sec.appendChild(tit);
-    items.slice().sort((a,b)=>a.label.localeCompare(b.label,'ca',{numeric:true})).forEach(sensor=>{
-      const item=document.createElement('div');
-      item.className='pal-item';
-      item.dataset.label=sensor.label.toLowerCase();
-      item.innerHTML=`<div class="pal-icon" style="width:24px;height:24px;font-size:.85rem;flex-shrink:0">${sensor.icon}</div><div style="font-size:.68rem;line-height:1.2">${sensor.label}</div>`;
-      item.onclick=()=>addComponent(sensor.name);
-      sec.appendChild(item);
-    });
-    p.appendChild(sec);
-  });
+  project.append(projectList);
+  p.append(project);
 
-  // Search logic
+  for(const [title,icon,types,keyword=''] of paletteGroups){
+    const drawing=drawingOnly(types[0]);
+    const section=paletteSection(title,icon,drawing);
+    section.querySelector('.pal-count').textContent=types.length;
+    for(const type of types){
+      const def=COMPS[type];
+      const label=paletteNames[type]||def.label;
+      const item=document.createElement('button');
+      item.type='button';
+      item.className='pal-item';
+      item.dataset.type=type;
+      const logic=def.logic?.gate?'porta lògica':'';
+      const terms=[label,def.label,title,keyword,paletteTerms[type]||'',logic,drawing?'Només dibuix':''];
+      const text=terms.join(' ');
+      item.dataset.label=searchKey(text+' '+text.replaceAll('-',''));
+      paletteIndex.set(type,item.dataset.label);
+      const symbol=document.createElement('span');
+      symbol.className='pal-icon';
+      symbol.setAttribute('aria-hidden','true');
+      symbol.textContent=paletteIcons[type]||def.icon||icon;
+      item.append(symbol,label);
+      item.onclick=()=>addComponent(type);
+      section.append(item);
+    }
+    p.append(section);
+  }
+  const empty=document.createElement('p');
+  empty.id='pal-empty';
+  empty.className='project-empty';
+  empty.setAttribute('role','status');
+  empty.textContent='Cap coincidència. Prova el nom o la referència de la peça.';
+  empty.hidden=true;
+  p.append(empty);
+
   const inp=document.getElementById('pal-search');
   const clr=document.getElementById('pal-search-clear');
   const sections=[...p.querySelectorAll('.pal-section')];
-  let openBeforeSearch=null;
+  let beforeSearch=null;
   const filter=()=>{
-    const q=inp.value.trim().toLowerCase();
-    clr.style.display=q?'block':'none';
-    if(q&&!openBeforeSearch)openBeforeSearch=sections.map(section=>section.open);
+    const active=!!searchKey(inp.value);
+    clr.style.display=inp.value?'block':'none';
+    if(active&&!beforeSearch)beforeSearch={open:sections.map(section=>section.open),scroll:p.scrollTop};
     sections.forEach((section,index)=>{
-      filterPaletteSection(section,q);
-      if(!q&&openBeforeSearch)section.open=openBeforeSearch[index];
+      filterPaletteSection(section,inp.value);
+      if(!active&&beforeSearch)section.open=beforeSearch.open[index];
     });
-    if(!q)openBeforeSearch=null;
+    updatePaletteEmpty();
+    if(active)p.scrollTop=0;
+    else if(beforeSearch){p.scrollTop=beforeSearch.scroll;beforeSearch=null;}
   };
   inp.addEventListener('input',filter);
-  clr.addEventListener('click',()=>{inp.value='';filter();inp.focus();});
+  clr.onclick=()=>{inp.value='';filter();inp.focus();};
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&inp.value){e.preventDefault();clr.click();}
+  });
 }
 
 function addBoard(type){
@@ -4292,20 +4314,20 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=avr-53" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=avr-53" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=avr-55" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
 <script type="module">
-import {selectedBoard,freeCircuit} from './lab/circuit.js?v=avr-53';
+import {selectedBoard,freeCircuit} from './lab/circuit.js?v=avr-54';
 inspectUno=()=>{
   const board=selectedBoard();
   return board?freeCircuit(board).diagnostics:null;
 };
 </script>
-<script type="module" src="lab/lab.js?v=avr-53"></script>
+<script type="module" src="lab/lab.js?v=avr-54"></script>
 
 </body>
 </html>
