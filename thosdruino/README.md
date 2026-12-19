@@ -205,6 +205,74 @@ void loop() {                      // Comprovem la roda contínuament
 }                                  // Tornem a comprovar
 ```
 
+### Pantalles en mode lliure · Fase 5
+
+Amb una Uno R3, trieu la pantalla del catàleg i connecteu-la abans de prémer **Codi → Simula**. La pantalla del circuit i la vista ampliada de sota el codi mostren les mateixes dades. La lupa revisa els cables. Si espereu dades i no n’arriben, compareu els pins del panell amb els del programa. Les biblioteques següents ja són locals.
+
+#### LCD 16×2
+
+El model és un [HD44780](https://cdn.sparkfun.com/assets/9/5/f/7/b/HD44780.pdf) paral·lel. Per a aquest exemple de quatre bits, feu les connexions següents. Les etiquetes de l’esquerra corresponen al mòdul.
+
+| LCD | Uno R3 o component |
+| --- | --- |
+| VSS, RW | GND |
+| VDD | 5 V |
+| V0 | Al simulador, GND o cursor del potenciòmetre entre 5 V i GND. Si el feu servir, ajusteu **Contrast LCD**. |
+| RS, E | D12, D11 |
+| D4, D5, D6, D7 | D5, D4, D3, D2, en aquest ordre |
+| D0, D1, D2, D3 | Lliures en mode de quatre bits |
+| A i K | Il·luminació opcional. En el model, A a 5 V a través d’una resistència i K a GND. |
+
+```cpp
+#include <LiquidCrystal.h>           // Control de la pantalla LCD
+LiquidCrystal lcd(12, 11, 5, 4, 3, 2); // RS, E, D4, D5, D6 i D7
+
+void setup() {                        // Preparem la pantalla
+  lcd.begin(16, 2);                   // 16 columnes i dues files
+  lcd.print("THOSDRUINO");            // Escrivim a la primera fila
+}                                     // Fi de la preparació
+
+void loop() {                         // Actualitzem el comptador
+  lcd.setCursor(0, 1);                // Primera columna de la segona fila
+  lcd.print(millis() / 1000);         // Segons des de l’inici
+  lcd.print(" s");                    // Unitat de temps
+  delay(100);                         // Esperem una dècima de segon
+}                                     // Tornem a començar
+```
+
+Per canviar els pins, canvieu també l’ordre dels arguments del constructor. El simulador llegeix les escriptures en baixar E, admet bus de quatre o vuit bits, posició del cursor, desplaçament del text i caràcters personalitzats. La tipografia, el contrast i la llum de fons són aproximacions visuals. No es llegeix l’estat intern del controlador amb RW. Per al muntatge físic consulteu [l’exemple de connexió d’Arduino](https://docs.arduino.cc/learn/electronics/lcd-displays/) i la fitxa de la vostra peça.
+
+#### OLED SSD1306
+
+La pantalla [SSD1306](https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf) té **128 × 64 píxels**, bus **I²C** i adreça **0x3C** al simulador. Connecteu GND a GND, VCC a 3V3, SDA a A4 i SCL a A5. També podeu utilitzar la parella SDA i SCL de l’Uno. El model virtual admet VCC a 5 V per representar mòduls compatibles. Abans de muntar la peça real, comproveu-ne la tensió d’alimentació, els nivells lògics i l’adreça.
+
+```cpp
+#include <Wire.h>                      // Comunicació I²C
+#include <Adafruit_GFX.h>              // Text i formes
+#include <Adafruit_SSD1306.h>          // Control de l’OLED
+Adafruit_SSD1306 oled(128, 64, &Wire, -1); // Amplada, alçada, bus i sense pin de reinici
+
+void setup() {                          // Preparem la pantalla
+  if (!oled.begin(SSD1306_SWITCHCAPVCC, 0x3C)) { // Reservem el búfer
+    while (true) {}                     // Ens aturem si falta memòria
+  }                                     // Fi de la comprovació
+  oled.setTextColor(SSD1306_WHITE);     // Dibuixem amb píxels clars
+  oled.setTextSize(2);                  // Lletra doble
+}                                       // Fi de la preparació
+
+void loop() {                           // Dibuixem un fotograma
+  oled.clearDisplay();                  // Buidem el búfer
+  oled.setCursor(4, 8);                 // Posició del text en píxels
+  oled.print("THOSDRUINO");             // Títol
+  int x = (millis() / 20) % 120;        // Posició horitzontal
+  oled.fillRect(x, 44, 8, 8, SSD1306_WHITE); // Quadrat mòbil
+  oled.display();                       // Enviem el búfer a la pantalla
+  delay(40);                            // Pausa entre fotogrames
+}                                       // Repetim el moviment
+```
+
+Proveu de treure `oled.display()`. El dibuix es queda al búfer de l’Uno fins que l’envieu. La versió actual emula les escriptures per I²C, la memòria gràfica, l’orientació, la inversió i l’encesa. Admet una OLED per bus. Queden fora d’aquest model l’ús per SPI, el desplaçament automàtic per maquinari i els altres controladors de pantalla.
+
 ### Prova sense components externs
 
 Afegiu només un Arduino Uno R3 al muntatge lliure i obriu **Codi**. El LED groc **L** de la placa virtual i l’indicador de la barra inferior segueixen la sortida D13. Aquest exemple fa dues pampallugues ràpides i una pausa llarga.
@@ -324,6 +392,19 @@ A [tests](tests/) també hi ha proves específiques de les targetes. En el cas d
 - El repositori no distribueix els binaris de la cadena de compilació. El [Worker independent](lab/compiler.js) i el [controlador](lab/gcc/src/index.js) es distribueixen en codi font amb la llicència AGPL indicada. Les llicències específiques d’aquests fitxers i de les dependències prevalen sobre l’avís general del repositori.
 
 Referències de disseny consultades · [Arduino Web](https://github.com/Shubin123/arduino-web), [Arduino Web Uploader](https://github.com/dbuezas/arduino-web-uploader), [Web Serial](https://developer.chrome.com/docs/capabilities/serial/).
+
+### Biblioteques de les pantalles
+
+S’han comprovat les versions i les sumes SHA-256 dels quatre ZIP amb l’[índex oficial d’Arduino](https://downloads.arduino.cc/libraries/library_index.json.gz). L’aplicació incorpora els fitxers font necessaris, les metadades i els avisos originals. S’ha normalitzat l’espai final de línia i s’han situat els fitxers de LiquidCrystal directament a la seva carpeta. El Worker només carrega fitxers locals d’una llista fixa segons els `#include`. Wire i SPI formen part del paquet AVR-GCC existent.
+
+| Paquet original | Fitxers i llicència locals | SHA-256 del ZIP original |
+| --- | --- | --- |
+| [LiquidCrystal 1.0.7](https://downloads.arduino.cc/libraries/github.com/arduino-libraries/LiquidCrystal-1.0.7.zip) | [Arduino](lab/displays/LiquidCrystal-1.0.7/README.adoc) · [LGPL-2.1 o posterior](lab/displays/LiquidCrystal-1.0.7/LGPL-2.1.txt) | `f7b14c42afbbdcfbe66073e6ef1e4cbaa03f5d11f52f9ab91c916b6ccac38434` |
+| [Adafruit SSD1306 2.5.15](https://downloads.arduino.cc/libraries/github.com/adafruit/Adafruit_SSD1306-2.5.15.zip) | [Controlador i imatge inicial](lab/displays/Adafruit_SSD1306-2.5.15/README.md) · [BSD](lab/displays/Adafruit_SSD1306-2.5.15/license.txt) | `baae7579d6818dd7d6458f9eb130d2a56234c837047a10d09e7900ad59a68708` |
+| [Adafruit GFX 1.12.4](https://downloads.arduino.cc/libraries/github.com/adafruit/Adafruit_GFX_Library-1.12.4.zip) | [Gràfics i font bàsica](lab/displays/Adafruit_GFX_Library-1.12.4/README.md) · [BSD](lab/displays/Adafruit_GFX_Library-1.12.4/license.txt) | `4709ba79b911013829a321c583a441cbc6cc06c0aac549df5679fb27e8913a41` |
+| [Adafruit BusIO 1.17.4](https://downloads.arduino.cc/libraries/github.com/adafruit/Adafruit_BusIO-1.17.4.zip) | [Capçaleres necessàries per a GFX](lab/displays/Adafruit_BusIO-1.17.4/README.md) · [MIT](lab/displays/Adafruit_BusIO-1.17.4/LICENSE) | `c7bab1b6c6eee64b50964c8e149b795719a01f1d9dfcdcef170b35daa696349b` |
+
+El perifèric [TWI](lab/twi.js) prové del mateix AVR8js 0.21.1, sota [llicència MIT](lab/avr8js.LICENSE). Els models dels controladors són a [displays.js](lab/displays.js) i la representació del contingut a [display-view.js](lab/display-view.js). Les proves de [mode lliure](tests/free.cjs) compilen els dos exemples anteriors.
 
 ## Reptes finals
 

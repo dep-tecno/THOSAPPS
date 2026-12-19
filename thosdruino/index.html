@@ -136,7 +136,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-48">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-50">
 </head>
 <body>
 
@@ -860,6 +860,7 @@ const COMPS={
           g.appendChild(s('rect',{x:19.5+col*10.7,y:15+row*24,width:9.2,height:22,rx:0.5,fill:'rgba(0,70,0,0.22)',stroke:'rgba(0,50,0,0.35)','stroke-width':'0.3'}));
         }
       }
+      g.appendChild(s('g',{'data-display':'lcd',transform:'translate(18 14)','pointer-events':'none'}));
       // Screen glare
       g.appendChild(s('rect',{x:18,y:14,width:172,height:10,rx:1,fill:'rgba(255,255,255,0.07)'}));
       // Contrast trimmer pot (blue)
@@ -1531,9 +1532,7 @@ const COMPS={
       g.appendChild(s('rect',{x:2,y:8,width:68,height:58,rx:3,fill:'url(#pcb-dark)',stroke:'#1e3a5f','stroke-width':'1.5'}));
       g.appendChild(s('rect',{x:6,y:12,width:60,height:38,rx:2,fill:'#111',stroke:'#2a2a2a','stroke-width':'1'}));
       g.appendChild(s('rect',{x:8,y:14,width:56,height:34,rx:1,fill:'#040408'}));
-      g.appendChild(s('text',{x:13,y:22,'font-size':'5','fill':'rgba(100,180,255,0.85)','font-family':'monospace','font-weight':'bold'},'Hello World!'));
-      g.appendChild(s('text',{x:13,y:30,'font-size':'4.5','fill':'rgba(100,180,255,0.65)','font-family':'monospace'},'Temp: 23.5 C'));
-      g.appendChild(s('text',{x:13,y:38,'font-size':'4.5','fill':'rgba(100,180,255,0.45)','font-family':'monospace'},'Hum:  62 %'));
+      g.appendChild(s('g',{'data-display':'oled',transform:'translate(8 17) scale(.4375)','pointer-events':'none'}));
       g.appendChild(s('text',{x:36,y:56,'text-anchor':'middle','font-size':'5','fill':'#60a5fa','font-family':'monospace','font-weight':'bold'},'SSD1306'));
       g.appendChild(s('text',{x:36,y:62,'text-anchor':'middle','font-size':'3.5','fill':'#4a8fbf','font-family':'monospace'},'0.96" OLED I2C'));
       [{cx:5,cy:11},{cx:69,cy:11},{cx:5,cy:63},{cx:69,cy:63}].forEach(({cx,cy})=>
@@ -4194,21 +4193,21 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <strong>Informació del programa</strong>
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
-        <a href="lab/compiler.js?v=uno-20261216-47" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-49" target="_top" id="direct">Obre l’app directament</a>
+        <a href="lab/compiler.js?v=uno-20261216-50" target="_blank" rel="noopener">Font del compilador</a>
+        <a href="./index.html?v=uno-20261216-50" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
 <script type="module">
-import {uno,freeCircuit} from './lab/circuit.js?v=uno-20261216-49';
+import {uno,freeCircuit} from './lab/circuit.js?v=uno-20261216-50';
 inspectUno=()=>{
   const board=uno();
   return board?freeCircuit(board).diagnostics:null;
 };
 </script>
-<script type="module" src="lab/lab.js?v=uno-20261216-49"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-50"></script>
 
 </body>
 </html>

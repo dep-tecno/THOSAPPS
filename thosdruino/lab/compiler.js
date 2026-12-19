@@ -49,13 +49,23 @@ async function toolchain() {
   return createAvrGcc({read:path=>files.get(path)});
 }
 
-// Only fetch the fixed, local AVR sources for programs that include Servo.h.
+// Library paths are fixed and local. No part of the student's source enters a URL.
 async function libraries(source) {
-  if(!/^\s*#\s*include\s*[<"]Servo\.h[>"]/m.test(source))return {};
-  const files=['Servo.h','avr/ServoTimers.h','avr/Servo.cpp'];
-  return Object.fromEntries(await Promise.all(files.map(async name=>{
-    const response=await fetch(new URL('./servo-1.3.0/'+name,import.meta.url),{mode:'same-origin'});
-    if(!response.ok)throw Error('No s’ha pogut obrir la biblioteca local Servo.');
+  const includes=new Set([...source.matchAll(/^\s*#\s*include\s*[<"]([^>"]+)[>"]/gm)].map(m=>m[1]));
+  const files=[];
+  const add=(folder,names)=>names.forEach(name=>files.push([folder,name]));
+  if(includes.has('Servo.h'))add('servo-1.3.0',['Servo.h','avr/ServoTimers.h','avr/Servo.cpp']);
+  if(includes.has('LiquidCrystal.h'))
+    add('displays/LiquidCrystal-1.0.7',['LiquidCrystal.h','LiquidCrystal.cpp']);
+  if(includes.has('Adafruit_SSD1306.h')||includes.has('Adafruit_GFX.h')){
+    add('displays/Adafruit_GFX_Library-1.12.4',['Adafruit_GFX.h','Adafruit_GFX.cpp','gfxfont.h','glcdfont.c']);
+    add('displays/Adafruit_BusIO-1.17.4',['Adafruit_I2CDevice.h','Adafruit_SPIDevice.h']);
+  }
+  if(includes.has('Adafruit_SSD1306.h'))
+    add('displays/Adafruit_SSD1306-2.5.15',['Adafruit_SSD1306.h','Adafruit_SSD1306.cpp','splash.h']);
+  return Object.fromEntries(await Promise.all(files.map(async ([folder,name])=>{
+    const response=await fetch(new URL('./'+folder+'/'+name,import.meta.url),{mode:'same-origin'});
+    if(!response.ok)throw Error('No s’ha pogut obrir el fitxer local '+name+'.');
     return [name,await response.text()];
   })));
 }

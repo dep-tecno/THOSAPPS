@@ -1,3 +1,4 @@
+import {attachI2C,attachLCD} from './displays.js?v=uno-20261216-50';
 import {sensors,attachSensor} from './sensors.js?v=uno-20261216-47';
 import {attachDS18B20} from './ds18b20.js?v=uno-20261216-47';
 import {AVRIOPort,PinState} from './avr8js.js';
@@ -178,7 +179,13 @@ function attachDevice(cpu,adc,ports,device){
 }
 
 export function attachFree(cpu,adc,ports,{devices,lights}){
-  const parts=devices.map(d=>attachDevice(cpu,adc,ports,d));
+  const screen=attachI2C(cpu,devices);
+  const parts=devices.map(d=>{
+    if(d.type==='lcd')return attachLCD(cpu,ports,PinState,d);
+    if(d.type==='oled')return screen(d.address);
+    if(d.type==='pot'&&d.contrast)return {};
+    return attachDevice(cpu,adc,ports,d);
+  });
   // These lines are driven by sensors. DHT11 and 1-Wire DATA are bidirectional.
   const inputs=devices.map(({pins})=>[pins.analog,pins.digital,pins.echo,pins.x,pins.y,pins.sw,pins.clk,pins.dt]
     .filter(n=>n!=null).map(n=>ports[n]));

@@ -396,6 +396,75 @@ const assert=require('node:assert/strict');
     await dial.getByText(/D8 està en mode OUTPUT/).waitFor();
     await stop();
     console.log('Simultaneous controls, optional signals, interrupt on D2, wiring and pinMode checks OK');
+    const lcd=['lcd',{VSS:'GND',VDD:'5V',V0:'GND',RW:'GND',RS:'D12',E:'D11',D4:'D5',D5:'D4',D6:'D3',D7:'D2'}];
+    const oled=['oled',{VCC:'3V3',GND:'GND',SDA:'SDA',SCL:'SCL'}];
+    await run([lcd],codeFor('LCD 16×2'));
+    const lcdText=()=>p.locator('#comp-1 [data-lcd-image]').textContent();
+    await p.waitForFunction(()=>document.querySelector('#comp-1 [data-lcd-image]')?.textContent==='THOSDRUINO0s');
+    assert.equal(await row('lcd').locator('[data-lcd-image]').textContent(),await lcdText());
+    await p.waitForFunction(()=>document.querySelector('#comp-1 [data-cell="16"]')?.textContent==='1');
+    await stop();
+    assert.equal(await p.locator('[data-lcd-image]').count(),0);
+    const changed=['lcd',{...lcd[1],RS:'A0',E:'D8',V0:[1,'W'],A:[2,'1'],K:'GND'}];
+    const peripherals=[['pot',power],['resistor',{2:'5V'}]];
+    const custom='#include <LiquidCrystal.h>\nLiquidCrystal lcd(A0,8,5,4,3,2);\n'+
+      'void setup(){lcd.begin(16,2);byte art[]={31,1,2,4,8,16,31,0};lcd.createChar(0,art);lcd.clear();lcd.setCursor(3,1);lcd.write(byte(0));lcd.print("ABC");}\nvoid loop(){}';
+    await run([changed,...peripherals],custom);
+    await p.waitForSelector('#comp-1 [data-custom="0"]');
+    assert.equal(await p.textContent('#comp-1 [data-cell="20"]'),'A');
+    assert.equal(await p.getAttribute('#comp-1 [data-lcd-image] rect','fill'),'#bce661');
+    await slider('pot',80);
+    await row('lcd').getByText('Revisa el contrast').waitFor();
+    await slider('pot',0);
+    await row('lcd').getByText('4 bits').waitFor();
+    await stop();
+    await run([lcd],custom);
+    await p.waitForFunction(()=>frame.cycles>4500000);
+    assert.equal(await lcdText(),'');
+    await stop();
+    console.log('LCD 16x2 guide, timer, remapped pins, contrast, backlight, CGRAM and strobe mismatch OK');
+
+    await run([oled],codeFor('OLED SSD1306'));
+    const pixels='#comp-1 [data-oled-image]';
+    await p.waitForFunction(()=>frame.freeFrame.values[0].ram.slice(640).some(Boolean));
+    const first=await p.getAttribute(pixels,'d');
+    assert(first.length>100);
+    await p.waitForFunction(path=>document.querySelector('#comp-1 [data-oled-image]').getAttribute('d')!==path,first);
+    assert(await p.evaluate(()=>document.querySelector('#comp-1 [data-oled-image]').getAttribute('d')===
+      document.querySelector('#free-controls [data-oled-image]').getAttribute('d')));
+    await stop();
+    assert.equal(await p.locator('[data-oled-image]').count(),0);
+    const alias=['oled',{...oled[1],SDA:'A4',SCL:'A5'}];
+    const wire='#include <Wire.h>\nvoid tx(int a,int c,int b){Wire.beginTransmission(a);Wire.write(c);Wire.write(b);Serial.println(Wire.endTransmission());}\n'+
+      'void setup(){Serial.begin(9600);Wire.begin();tx(0x3D,0,0xAF);tx(0x3C,0,0xAF);tx(0x3C,0x40,1);}\nvoid loop(){}';
+    await run([alias],wire);
+    await p.waitForFunction(()=>messages.includes('2\r\n0\r\n0\r\n'));
+    assert.equal(await p.getAttribute(pixels,'d'),'M127 63h1v1H127z');
+    await stop();
+    await run([],wire);
+    await p.waitForFunction(()=>messages.includes('2\r\n2\r\n2\r\n'));
+    await stop();
+    for(const broken of [
+      [['lcd',{...lcd[1],E:'D12'}]],
+      [['lcd',{...lcd[1],RW:'5V'}]],
+      [['oled',{...oled[1],SDA:'A5',SCL:'A4'}]],
+      [oled,alias],
+      [oled,['pot',{...power,W:'A4'}]]
+    ]){
+      const result=await run(broken);
+      assert(result.issues.length);
+      assert(!result.devices.some(d=>['lcd','oled'].includes(d.type)));
+    }
+    console.log('OLED animation and I2C aliases, raw Wire writes, ACK/NACK, missing display, conflicts OK');
+    const eight=['lcd',{...lcd[1],D0:'D6',D1:'D7',D2:'D8',D3:'D9'}];
+    const both='#include <LiquidCrystal.h>\nLiquidCrystal lcd(12,11,6,7,8,9,5,4,3,2);\n'+
+      codeFor('OLED SSD1306').replace('void setup() {','void setup() { lcd.begin(16,2); lcd.print("DUES");');
+    await run([eight,oled],both);
+    await p.waitForFunction(()=>frame.freeFrame.values[1].ram.some(Boolean));
+    assert.equal(await lcdText(),'DUES');
+    await row('lcd').getByText('8 bits').waitFor();
+    await stop();
+    console.log('LCD 8-bit and OLED together OK');
     assert.deepEqual(errors,[]);
   }catch(e){
     console.log(await p.evaluate(()=>[document.getElementById('errors')?.textContent,window.messages?.slice(-100),window.frame?.freeFrame]));

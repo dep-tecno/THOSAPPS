@@ -88,6 +88,12 @@ function freeDevices({pin,single,terminals,resistors,external,through},component
     external.has(pin(c,'VS')) && rail(c,'GND')==='GND' && rail(c,'5V')==='5V');
   const label=c=>COMPS[c.type].label;
   const usedDrivers=new Set();
+  const contrasts=new Map();
+  for(const lcd of components.filter(c=>c.type==='lcd')){
+    const pot=components.find(c=>c.type==='pot'&&pin(c,'W')===pin(lcd,'V0')&&
+      [rail(c,'V'),rail(c,'G')].sort().join()==='5V,GND');
+    if(pot)contrasts.set(lcd.id,pot);
+  }
   for(const c of components){
     const {id,type}=c;
     const initial=diagnostics.length;
@@ -131,6 +137,46 @@ function freeDevices({pin,single,terminals,resistors,external,through},component
         if(Object.keys(pins).length)add(pins,Object.keys(pins));
       }
     }else switch(type){
+      case 'lcd': {
+        if(!powered('VDD','VSS'))break;
+        const pot=contrasts.get(id);
+        if(rail(c,'V0')!=='GND'&&!pot){
+          hint='Connecta V0 a GND o al cursor d’un potenciòmetre entre 5 V i GND per ajustar el contrast.';
+          break;
+        }
+        const pins={RS:gpio(c,'RS'),E:gpio(c,'E')};
+        if(rail(c,'RW')!=='GND')pins.RW=gpio(c,'RW');
+        const eight=['D0','D1','D2','D3'].some(key=>gpio(c,key)!==null);
+        for(let i=eight?0:4;i<8;i++)pins['D'+i]=gpio(c,'D'+i);
+        const missing=Object.keys(pins).filter(key=>pins[key]===null);
+        if(missing.length){
+          hint='Revisa '+missing.join(', ')+'. Connecta RW a GND i RS, E i D4–D7 a sortides diferents. Deixa D0–D3 lliures per treballar amb 4 bits.';
+          break;
+        }
+        const backlight=(single(through(pin(c,'A')))==='5V'&&rail(c,'K')==='GND')||
+          (rail(c,'A')==='5V'&&single(through(pin(c,'K')))==='GND');
+        if(rail(c,'A')==='GND'||rail(c,'K')==='5V')
+          report(c,'Revisa la polaritat de la llum de fons. A és el positiu i K el negatiu.','err');
+        else if(!backlight&&(rail(c,'A')||rail(c,'K')))
+          report(c,'Per il·luminar el fons, connecta A a 5 V amb una resistència en sèrie i K a GND.');
+        add(pins,[],{backlight,contrastPot:pot?.id});
+        break;
+      }
+      case 'oled': {
+        const v=rail(c,'VCC'),g=rail(c,'GND');
+        if(v==='GND'||['5V','3V3'].includes(g)){
+          report(c,'Polaritat invertida. Revisa VCC i GND.','err');
+          break;
+        }
+        if(!['5V','3V3'].includes(v)||g!=='GND'){
+          hint='Falta alimentació. Revisa VCC i GND de la pantalla.';
+          break;
+        }
+        hint='Connecta SDA a A4 i SCL a A5, o fes servir els terminals SDA i SCL de l’Uno.';
+        if(rail(c,'SDA')==='A4'&&rail(c,'SCL')==='A5')
+          add({SDA:18,SCL:19},[],{address:0x3c});
+        break;
+      }
       case 'ky023': case 'ky040': {
         const stick=type==='ky023';
         hint=stick?'Connecta + a 5 V, − a GND i VRx o VRy a A0–A5. SW és opcional.':
@@ -219,7 +265,11 @@ function freeDevices({pin,single,terminals,resistors,external,through},component
         break;
       case 'pot':
         hint='Connecta el cursor a A0–A5 i els extrems a 5 V i GND.';
-        if(powered()||powered('G','V'))add({analog:adc(c,'W')},['analog'],{reverse:!powered()});
+        if(powered()||powered('G','V')){
+          const analog=adc(c,'W');
+          if(analog===null&&[...contrasts.values()].includes(c))add({},[],{contrast:true,reverse:!powered()});
+          else add({analog},['analog'],{reverse:!powered()});
+        }
         break;
       case 'ldr':
         hint='Fes un divisor entre 5 V i GND amb una resistència i llegeix la unió a A0–A5.';
@@ -290,6 +340,17 @@ function freeDevices({pin,single,terminals,resistors,external,through},component
     diagnostics.push({l:'err',components:items.map(d=>d.id),
       m:(number<14?'D'+number:'A'+(number-14))+' · Hi ha dues fonts de senyal. Separa els cables i tria entrades diferents.'});
     for(const device of items)conflicts.add(device);
+  }
+  const screens=devices.filter(d=>d.type==='oled');
+  if(screens.length){
+    const shared=devices.filter(d=>d.type!=='oled'&&Object.values(d.pins).some(n=>n===18||n===19));
+    if(screens.length>1||shared.length){
+      const parts=[...screens,...shared];
+      diagnostics.push({l:'err',components:parts.map(d=>d.id),m:screens.length>1?
+        'Les dues OLED tenen l’adreça 0x3C. Deixa una sola pantalla OLED al bus.':
+        'L’OLED necessita A4 i A5 per a I²C. Mou els altres senyals a pins diferents.'});
+      for(const d of screens)conflicts.add(d);
+    }
   }
   return {devices:devices.filter(d=>!conflicts.has(d)),diagnostics};
 }

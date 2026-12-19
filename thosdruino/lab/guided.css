@@ -231,6 +231,9 @@ body[data-notebook].circuit-large #lab[open] {visibility:hidden}
 #lab #free-controls p {border-left:3px solid #ffc96a;padding-left:8px;color:#ffda8b;font-size:12px}
 #lab #free-controls button {margin:5px 5px 0 0;padding:5px 9px;font-size:12px;touch-action:none;user-select:none}
 #lab #free-controls button[aria-pressed=true] {background:#79edcc;color:#102537}
+#free-controls .display-view {display:block;margin:7px auto 1px;width:100%;height:auto;border-radius:3px}
+#free-controls .display-view.lcd {max-width:344px}
+#free-controls .display-view.oled {max-width:256px;background:#040408;shape-rendering:crispEdges}
 #free-controls .hand-control {margin-top:5px}
 #lab #free-controls .hand-control button {margin:0}
 #free-controls .hand-control small {flex:1;min-width:100px;max-width:155px}

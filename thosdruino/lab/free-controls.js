@@ -1,3 +1,4 @@
+import {displayView} from './display-view.js?v=uno-20261216-50';
 import {sensors} from './sensors.js?v=uno-20261216-47';
 import {describe} from './audio.js?v=uno-20261216-4';
 
@@ -95,6 +96,7 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
   const on=(el,event,handler)=>el.addEventListener(event,handler,{signal:controller.signal,capture:true});
   const active=new Map();
   const controls=[];
+  const contrastLevels=new Map();
   const numbers=new Set([...devices.flatMap(d=>Object.values(d.pins)),...paths.map(p=>Math.log2(p.bit))]);
   if(numbers.has(0)||numbers.has(1))issues.push('D0 i D1 també s’utilitzen per al port sèrie. Evita combinar-los amb Serial.');
   for(const text of issues)element(panel,'p',text);
@@ -104,7 +106,8 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
     const {id,type,pins}=device;
     const spec=sensors[type];
     const hand=type==='ky023'||type==='ky040';
-    const label=(spec||hand?COMPS[type].label:names[type])+(device.channel?' · '+device.channel:'');
+    const display=type==='lcd'||type==='oled';
+    const label=(spec||hand||display?COMPS[type].label:names[type])+(device.channel?' · '+device.channel:'');
     const part=()=>document.getElementById('comp-'+id);
     const send=value=>worker.postMessage({control:{index,value}});
     const row=element(panel,'div');
@@ -114,8 +117,11 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
     element(head,'strong',label);
     const tags=type==='ky027'?{digital:'S ',lamp:'L '}:type!=='motor'?roles:device.channel==='A'?
       {enable:'ENA ',a:'IN1 ',b:'IN2 '}:{enable:'ENB ',a:'IN3 ',b:'IN4 '};
-    const lines=Object.entries(pins).map(([key,n])=>
-      (hand||Object.keys(pins).length>1||['R','G','B'].includes(key)?tags[key]||'':'')+pinName(n));
+    const lines=Object.entries(pins).map(([key,n])=>{
+      if(display)return key+'→'+pinName(n);
+      const named=hand||Object.keys(pins).length>1||['R','G','B'].includes(key);
+      return (named?tags[key]||'':'')+pinName(n);
+    });
     element(head,'small',lines.join(' · '));
     const status=element(head,'output');
     const control={id,type,part,send,status};
@@ -171,7 +177,9 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
       on(btn,'keyup',()=>release(btn));
       on(btn,'blur',()=>release(btn));
     }
-    if(hand){
+    if(display){
+      displayView(row,control,device,()=>contrastLevels.get(device.contrastPot)??1);
+    }else if(hand){
       const stick=type==='ky023';
       const area=element(row,'div');
       area.className='hand-control';
@@ -253,7 +261,14 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
       };
     }else if(['pot','ldr','rain','yl-69','mq2'].includes(type)){
       const gas=type==='mq2';
-      range('',gas?200:0,0,gas?1023:100,gas?'':' %',v=>{
+      const contrast=type==='pot'&&devices.some(d=>d.contrastPot===id);
+      function setContrast(v){
+        const position=device.reverse?100-v:v;
+        contrastLevels.set(id,Math.max(0,1-position/40));
+      }
+      if(contrast)setContrast(0);
+      range(contrast?'Contrast LCD':'',gas?200:0,0,gas?1023:100,gas?'':' %',v=>{
+        if(contrast)setContrast(v);
         send(v);
         part()?.querySelector('[data-dial]')?.setAttribute('transform','rotate('+(v*2.7-135)+' 34 26)');
         part()?.querySelector('[data-light]')?.setAttribute('opacity',v/100);
@@ -402,6 +417,7 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
     close(){
       controller.abort();
       for(const c of controls){
+        c.clear?.();
         c.part()?.classList.remove('pushed','sounding');
         c.part()?.querySelector('[data-stick],[data-encoder]')?.removeAttribute('transform');
         c.part()?.querySelector('[data-mic]')?.setAttribute('fill','#512431');
