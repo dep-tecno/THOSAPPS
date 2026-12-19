@@ -405,6 +405,69 @@ const materialLessons = {
     challenge:'Quina deformació percentual correspon al límit elàstic de cada metall? Compara els resultats amb el 0,12 % imposat.',
     solution:'Per a l’acer, 100 × 295 / 207.000 ≈ 0,143 %. Per al coure, 100 × 69 / 110.000 ≈ 0,063 %. El 0,12 % queda entre aquests dos valors.'
   },
+  'compressio-columna': {
+    ask:'Una columna més llarga necessita més recorregut del plat per començar a vinclar-se?',
+    context:'En un expositor es vol substituir un muntant de 300 mm per un de 600 mm del mateix gruix. El plat de la premsa ens permet seguir dues coses alhora, la força que suporta el muntant i els mil·límetres que s’ha escurçat.',
+    idea:'En aquestes dues barres, A marca l’inici del vinclament. Fins a A, la barra s’escurça elàsticament. A la gràfica F – ΔL, l’altura del punt indica força i la posició horitzontal indica escurçament. Amb l’escala didàctica, llegeix els valors de la taula per calcular proporcions.',
+    formula:'Fcr = π²EI / L₀²     ·     ΔL a A = Fcr · L₀ / (E · A₀)',
+    fixed:'Acer, diàmetre de 10 mm i extrems articulats. Fes les dues lectures just al punt A.',
+    change:'Duplica només la longitud inicial, de 300 a 600 mm.',
+    predict:'Dibuixa mentalment el segon màxim. Quedarà més amunt o més avall que el primer? Més a la dreta o més a l’esquerra?',
+    look:[
+      'A F – ΔL, llegeix la força crítica i l’escurçament en mm. En registrar la mesura, el rombe rosa fixarà aquest punt.',
+      'Amb «Compara» i F – ΔL, localitza el punt taronja respecte del rombe. El plat ha baixat més o menys abans d’arribar al nou llindar?'
+    ],
+    compare:'Divideix la força de la fila 2 per la de la fila 1. Repeteix la divisió amb els escurçaments. Compara els dos quocients.',
+    tips:['La longitud apareix al quadrat al denominador de la força crítica. Quant val 2²?',null,
+      'A més de duplicar la longitud, has canviat la força a què arriba la barra. Multiplica els dos factors de canvi a la fórmula de ΔL.'],
+    why:'La columna llarga arriba al vinclament amb menys força. Tot i que és més llarga, la força ha disminuït prou perquè el plat també hagi baixat menys.',
+    work:'Fcr passa d’uns 11,143 kN a 2,786 kN, un quart. L’escurçament passa de 0,2056 mm a 0,1028 mm. El factor de canvi és ¼ × 2 = ½.',
+    reflect:'Explica per què una barra el doble de llarga arriba a A amb menys escurçament. Justifica-ho amb dues parelles de dades.',
+    challenge:'Què passa amb la deformació percentual ε al punt A? Comprova-ho a la taula o canvia a σ – ε.',
+    solution:'ε = ΔL / L₀. Dividim la meitat de l’escurçament pel doble de longitud. La deformació queda en un quart, del 0,0685 % al 0,0171 % aproximadament.'
+  },
+  'compressio-proporcions': {
+    ask:'Una còpia a escala doble pot suportar el doble de força?',
+    context:'Un taller construeix una maqueta i una versió a escala doble d’un mateix suport cilíndric. En la peça gran tant la longitud com el diàmetre es dupliquen. Els dos canvis tenen efectes oposats sobre el vinclament.',
+    idea:'La longitud apareix al quadrat al denominador de la fórmula d’Euler. El diàmetre intervé en el moment d’inèrcia de la secció, elevat a la quarta potència. Calcula per separat els dos efectes abans de combinar-los.',
+    formula:'I = πd⁴ / 64     ·     Fcr = π²EI / L₀²     ·     σcr = Fcr / A₀',
+    fixed:'Acer, extrems articulats i proporció L₀/d = 30. Mesura les dues provetes a A.',
+    change:'Passa de 300 mm de longitud i 10 mm de diàmetre a 600 mm i 20 mm.',
+    predict:'Si la forma es manté, es mantindrà també la força de vinclament? I la tensió que suporta cada mm²?',
+    look:[
+      'Anota la força i la tensió de la barra petita. Sota el diàmetre, observa la secció A₀ en mm².',
+      'Compara les altures dels dos màxims a F – ΔL. Canvia a σ – ε i observa les dues corbes. Torna a F – ΔL per registrar la lectura.'
+    ],
+    compare:'Calcula quantes vegades ha augmentat la força. Fes el mateix amb la tensió. Quina relació té la diferència amb la secció de les dues barres?',
+    tips:[null,'Mantenir la proporció L₀/d conserva la tensió crítica. Quants mm² té ara la secció?',
+      'Duplicar el diàmetre multiplica I per setze. Encara has de tenir en compte que també has duplicat la longitud.'],
+    why:'El diàmetre té més pes perquè intervé elevat a quatre. La força crítica creix en la mateixa proporció que la secció i cada mm² suporta la mateixa tensió.',
+    work:'Fcr es multiplica per 2⁴ / 2² = 4. Passa d’uns 11,143 kN a 44,572 kN. La secció també es multiplica per quatre. En tots dos casos σcr ≈ 141,88 MPa.',
+    reflect:'Explica com dues barres amb la mateixa tensió crítica poden suportar forces diferents. Inclou el factor de canvi de la secció.',
+    challenge:'Si allargues primer la barra fins a 600 mm mantenint el diàmetre de 10 mm, quina força crítica obtens? Què guanyes després en passar a 20 mm?',
+    solution:'En allargar-la, la força baixa a uns 2,786 kN. A 600 mm de longitud, duplicar només el diàmetre multiplica la força per setze fins a uns 44,572 kN.'
+  },
+  'compressio-rigidesa': {
+    ask:'Dues barres idèntiques de materials diferents comencen a vinclar-se amb el mateix descens del plat?',
+    context:'En una estructura lleugera es vol substituir una barra d’acer per una d’alumini de les mateixes dimensions. Abans del canvi, cal esbrinar quina càrrega fa perdre l’estabilitat a cada barra.',
+    idea:'A igual geometria, la força crítica d’Euler depèn del mòdul de Young E. Aquest mateix mòdul determina la força necessària per escurçar la barra en el tram elàstic. Fixa’t en les dues coordenades del màxim.',
+    formula:'Fcr = π²EI / L₀²     ·     ΔL a A = Fcr · L₀ / (E · A₀)',
+    fixed:'Longitud de 600 mm, diàmetre de 10 mm i extrems articulats. Les dues barres arriben al vinclament dins del tram elàstic.',
+    change:'Substitueix l’acer per alumini mantenint la geometria i els suports.',
+    predict:'Quina barra creus que arribarà a A amb més força? Haurà baixat més el plat en aquesta barra?',
+    look:[
+      'Llegeix el mòdul E de l’acer a la fitxa. Registra el màxim de la corba F – ΔL com a referència.',
+      'Compara el mòdul E de l’alumini amb el de l’acer. A F – ΔL, mira si el rombe rosa i el punt taronja queden alineats verticalment. Comprova els mil·límetres a la taula.'
+    ],
+    compare:'Divideix la força de l’acer per la de l’alumini. Si consultes el quocient «actual / referència», recorda que està calculat en l’ordre invers. Compara també els dos escurçaments.',
+    tips:['La geometria és igual. Busca a les fitxes quina propietat de la fórmula d’Euler canvia.',
+      'A la fórmula de l’escurçament, què passa si la força del numerador i el mòdul E del denominador es multipliquen pel mateix factor?',null],
+    why:'L’acer del model és tres vegades més rígid que l’alumini. Necessita el triple de força per escurçar-se els mateixos mil·límetres. A A, els dos efectes es compensen en calcular l’escurçament.',
+    work:'207 GPa / 69 GPa = 3. L’acer arriba a uns 2,786 kN i l’alumini a 0,929 kN. El plat ha baixat uns 0,1028 mm en tots dos casos.',
+    reflect:'Justifica amb les lectures per què conèixer només el descens del plat no permet deduir quina força crítica suporta cada barra.',
+    challenge:'En aquest model ideal, què passaria si cada barra hagués de suportar 1,5 kN sense vinclar-se?',
+    solution:'La càrrega és inferior als 2,786 kN de l’acer i superior als 0,929 kN de l’alumini. Només la barra d’acer es mantindria per sota del llindar calculat.'
+  },
   'flexio-suports': {
     ask:'Què li passa a un prestatge quan allunyem els suports?',
     context:'Vols col·locar llibres al centre d’un prestatge sense que es corbi gaire. Pots apropar o allunyar els dos suports.',

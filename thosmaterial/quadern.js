@@ -7,6 +7,7 @@
   const tensile = !!$('strain');
   const current = tensile ? 'traccio' : document.querySelector('[data-test][aria-current]')?.dataset.test || 'compressio';
   const compressive=current==='compressio';
+  const comparator=tensile?comparison:compressive?compressionLab.comparison:null;
   const experiments = [
     {id:'traccio-diametre', lab:'traccio', title:'El doble de diàmetre',
      cases:[['steel',100,10,'D'],['steel',100,20,'D']],
@@ -87,6 +88,18 @@
      cases:[['steel',100,20,10],['steel',100,20,10,'unloaded'],['copper',100,20,10],['copper',100,20,10,'unloaded']],
      question:'Per què, amb el mateix escurçament imposat, només queda més curta la proveta de coure?',
      choices:['Perquè el coure té menys secció.','Perquè l’acer ha rebut menys força.','Perquè el coure ha superat el seu límit elàstic i l’acer encara no.'],correct:2},
+    {id:'compressio-columna',lab:'compressio',title:'Una columna el doble de llarga',compressionData:true,compare:'force',view3d:'axis',
+     cases:[['steel',300,10,'A'],['steel',600,10,'A']],
+     question:'Quan dupliquem només la longitud, com canvien la força crítica i l’escurçament al punt A?',
+     choices:['Tots dos es redueixen a la meitat.','La força es redueix a un quart i l’escurçament a la meitat.','La força es redueix a un quart i l’escurçament es duplica.'],correct:1},
+    {id:'compressio-proporcions',lab:'compressio',title:'Què pesa més, el diàmetre o la longitud?',compressionData:true,compare:'force',view3d:'axis',
+     cases:[['steel',300,10,'A'],['steel',600,20,'A']],
+     question:'Si dupliquem alhora la longitud i el diàmetre, què passa al llindar de vinclament?',
+     choices:['La força crítica es multiplica per quatre i la tensió crítica es manté.','La força i la tensió crítiques es mantenen.','La força crítica es multiplica per setze i la tensió crítica per quatre.'],correct:0},
+    {id:'compressio-rigidesa',lab:'compressio',title:'Acer o alumini, quin suporta més càrrega?',compressionData:true,compare:'force',view3d:'axis',
+     cases:[['steel',600,10,'A'],['aluminum',600,10,'A']],
+     question:'Quina diferència hi ha entre les barres quan arriben al punt A?',
+     choices:['Les dues suporten la mateixa força perquè tenen les mateixes dimensions.','L’acer suporta el triple de força i s’escurça el triple.','L’acer suporta el triple de força amb el mateix escurçament.'],correct:2},
     {id:'flexio-suports',lab:'flexio',title:'La distància entre suports',
      cases:[['steel',120,10,20],['steel',240,10,20]],
      question:'Quina biga té més rigidesa a flexió, mesurada com a F/δ?',
@@ -246,7 +259,8 @@
     setup(task);
     trialMode(exp.compare);
     const target=task[3];
-    if(typeof target==='number') {
+    if(compressive) compressionLab.selectPoint(target);
+    else if(typeof target==='number') {
       $('strain').value=target;
       $('strain').dispatchEvent(new Event('input'));
     } else {
@@ -384,7 +398,7 @@
         +$(tensile?'diameter':'size').value!==task[2]) setup(task);
       if(exp.view3d) compressionLab.prepareView(exp.view3d);
       if(exp.compare) {
-        trialMode('stress');
+        trialMode(compressive?exp.compare:'stress');
         if(i) $('bothTrials').click();
       }
       if(cycleAction) {
@@ -427,7 +441,7 @@
         else feedback.textContent=tensile || compressive?'Prem «'+target+'» sota la gràfica abans de registrar la mesura.':'Ajusta la intensitat al '+target+' %. Pots afinar-la amb les fletxes del teclat.';
         return;
       }
-      if(exp.compare && i && (!comparison.visible() || $('mode').value!==exp.compare)) {
+      if(exp.compare && i && (!comparator.visible() || $('mode').value!==exp.compare)) {
         const mode=exp.compare==='force'?'F – ΔL':'σ – ε';
         $('qb-feedback').textContent='Prem «Compara» i tria '+mode+' per observar les dues corbes abans de registrar aquesta mesura.';
         return;
@@ -500,10 +514,10 @@
   }
   function showGuide(step) {
     if(!tensile && !compressive) $('load').step=active?'10':loadStep;
-    if(tensile) {
+    if(comparator) {
       const comparing=!!active?.compare;
       const first=comparing && state(active).rows.length ? active.cases[0] : null;
-      comparison.guide(comparing,first);
+      comparator.guide(comparing,first);
     }
     panel.hidden=!active;
     panel.replaceChildren();

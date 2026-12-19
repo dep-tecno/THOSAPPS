@@ -242,48 +242,85 @@ function initCompression(models) {
     $(key).setAttribute('aria-valuetext',input.defaultValue+' '+unit);
   }
   const left=79,right=641,top=39,bottom=307;
-  const x=q=>left+(right-left)*scale.position(q);
-  const y=s=>bottom-(bottom-top)*s/model.ymax;
+  const comparison=initCompressionComparison({
+    models,fmt,
+    snapshot() {
+      pause();
+      return {model,p,reading:model.reading(p,cycle),cycle:cycle?{...cycle}:null};
+    },
+    refresh() {draw();render();}
+  });
+  const plotX=v=>left+(right-left)*scale.position(v);
+  const plotY=v=>bottom-(bottom-top)*v/scale.ymax;
+  const x=(q,m=model)=>plotX(q*scale.extent(m));
+  const y=(s,m=model)=>plotY(scale.ordinate(m,s));
   const colors=['#12816e','#bc7111','#2375ad','#8c509d'];
   const chart=$('chart');
   const line=(x1,y1,x2,y2,c='#d4e2eb',dash='')=>
     `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-dasharray="${dash}" stroke-width="1.5"/>`;
   const label=(x,y,t,align='middle')=>`<text x="${x}" y="${y}" text-anchor="${align}" fill="#28495a" font-size="15">${t}</text>`;
+  function sectionPath(m,i) {
+    const a=m.marks[i].p,b=m.marks[i+1].p;
+    const steps=scale.breaks(m,a,b);
+    let path='M'+x(a,m)+' '+y(m.stressAt(a),m);
+    for(let k=1;k<steps.length;k++) {
+      const start=steps[k-1],end=steps[k];
+      const count=Math.ceil(72*(end-start)/(b-a));
+      for(let j=1;j<=count;j++) {
+        const q=j===count?end:start+(end-start)*j/count;
+        path+=' L'+x(q,m)+' '+y(m.stressAt(q,true),m);
+      }
+    }
+    if(m.stressAt(b,true)!==m.stressAt(b)) path+=' L'+x(b,m)+' '+y(m.stressAt(b),m);
+    return path;
+  }
+  function cyclePoints(m,{residual,start,peak}) {
+    return scale.breaks(m,residual,start).map(v=>
+      x(v,m)+','+y(peak*(v-residual)/(start-residual),m)).join(' ');
+  }
   function draw() {
-    scale=compressionScale(model.marks,linear);
+    const ref=comparison.reference(),forceMode=comparison.forceMode();
+    scale=compressionAxes(model,ref?.model,forceMode,linear);
+    comparison.draw(model);
+    $('chartTitle').textContent=forceMode?'Força – escurçament':'Tensió – deformació';
+    chart.setAttribute('aria-label',$('chartTitle').textContent+(ref?' · Referència i proveta actual':''));
     $('cpTeaching').setAttribute('aria-pressed',!linear);
     $('cpReal').setAttribute('aria-pressed',linear);
     let grid='',bands='',points='';
-    const {marks,stressAt,phases,maxStrain,ymax}=model;
+    const {marks,stressAt,phases}=model;
+    const {ymax}=scale;
+    $('cpLegend').hidden=!!ref;
     $('cpLegend').innerHTML=phases.map(({phase},i)=>
       `<span style="--phase:${colors[i]}">${phase}</span>`).join('');
     for(let i=0;i<=5;i++) {
       const s=ymax*i/5;
-      grid+=line(left,y(s),right,y(s))+label(left-8,y(s)+5,i?fmt(s,ymax<10?2:ymax<100?1:0):'0','end');
+      grid+=line(left,plotY(s),right,plotY(s))+label(left-8,plotY(s)+5,i?fmt(s,ymax<1?3:ymax<10?2:ymax<100?1:0):'0','end');
     }
-    const ticks=linear || marks.length===2 ? [0,.2,.4,.6,.8,1] : marks.map(mark=>mark.p);
-    for(const q of ticks) {
-      const v=q*maxStrain*100;
-      grid+=line(x(q),top,x(q),bottom)+label(x(q),bottom+24,q?fmt(v,v<.1?4:v<1?3:2):'0');
+    for(const v of scale.ticks) {
+      grid+=line(plotX(v),top,plotX(v),bottom)+label(plotX(v),bottom+24,v?fmt(v,v<.1?4:v<1?3:2):'0');
     }
     grid+=line(left,top,left,bottom,'#658294')+line(left,bottom,right,bottom,'#658294')+
-      label((left+right)/2,364,'Deformació de compressió ε (%)')+
-      '<text transform="translate(19 173) rotate(-90)" text-anchor="middle" fill="#28495a" font-size="15">Tensió nominal σ (MPa)</text>';
+      label((left+right)/2,364,forceMode?'Escurçament ΔL (mm)':'Deformació de compressió ε (%)')+
+      '<text transform="translate(16 173) rotate(-90)" text-anchor="middle" fill="#28495a" font-size="15">'+
+      (forceMode?'Força compressiva F (kN)':'Tensió nominal σ (MPa)')+'</text>';
     phases.forEach(({phase},i)=>{
       const a=marks[i].p,b=marks[i+1].p;
-      let path='M'+x(a)+' '+y(stressAt(a));
-      for(let j=1;j<=72;j++) {
-        const q=j===72?b:a+(b-a)*j/72;
-        path+=' L'+x(q)+' '+y(stressAt(q,true));
-      }
-      if(stressAt(b,true)!==stressAt(b)) path+=' L'+x(b)+' '+y(stressAt(b));
-      bands+=`<g><title>${phase}</title><rect x="${x(a)}" y="${top}" width="${x(b)-x(a)}" height="${bottom-top}" fill="${colors[i]}" opacity=".09"/>
-        <path d="${path}" fill="none" stroke="${colors[i]}" stroke-width="4" stroke-linejoin="round"/></g>`;
+      if(!ref) bands+=`<rect x="${x(a)}" y="${top}" width="${x(b)-x(a)}" height="${bottom-top}" fill="${colors[i]}" opacity=".09"/>`;
+      bands+=`<path d="${sectionPath(model,i)}" fill="none" stroke="${ref?'#00768d':colors[i]}" stroke-width="4" stroke-linejoin="round"><title>${phase}</title></path>`;
     });
+    if(ref) {
+      const m=ref.model;
+      const path=m.phases.map((_,i)=>sectionPath(m,i)).join(' ');
+      bands+=`<path d="${path}" stroke="#ad3268" stroke-width="3" stroke-dasharray="8 5" fill="none"/>`;
+      if(ref.cycle) bands+=`<polyline points="${cyclePoints(m,ref.cycle)}" stroke="#ad3268" stroke-width="3" stroke-dasharray="4 3" fill="none"/>`;
+      points+=`<path transform="translate(${x(ref.p,m)} ${y(ref.reading.stress,m)})" d="M0 -12 L12 0 0 12 -12 0 Z" fill="#ad3268" stroke="white" stroke-width="2" pointer-events="none"/>`;
+    }
     $('cpPoints').replaceChildren();
+    let previous=left-36;
     marks.forEach(({key,p:q,name},i)=>{
       const cx=x(q),cy=y(stressAt(q));
-      const bx=linear?Math.max(left+36*i,Math.min(right-36*(marks.length-1-i),cx)):cx;
+      const bx=Math.max(previous+36,Math.min(right-36*(marks.length-1-i),cx));
+      previous=bx;
       const button=document.createElement('button');
       button.textContent=key;
       button.setAttribute('aria-label',key+' · '+name);
@@ -302,13 +339,13 @@ function initCompression(models) {
     $('cpRecovery').hidden=!cycle;
     if(!cycle) {
       guide.replaceChildren();
-      $('cpGuide').textContent='Tria una lletra o clica la corba. '+(linear?'L’eix horitzontal és lineal.':'L’eix horitzontal amplia els trams curts.');
+      $('cpGuide').textContent=(comparison.visible()?'Rombe rosa · referència. Punt taronja · proveta actual. ':'Tria una lletra o clica la corba. ')+
+        (linear?'L’eix horitzontal és lineal.':'L’eix horitzontal amplia els trams curts.');
       return;
     }
     const {start,residual,peak,total,permanent,recoverable}=cycle;
     // Partim el traç als canvis d'escala per mantenir la projecció del cursor.
-    const steps=[residual,...model.marks.map(mark=>mark.p).filter(v=>v>residual && v<start),start];
-    const path=steps.map(v=>x(v)+','+y(peak*(v-residual)/(start-residual))).join(' ');
+    const path=cyclePoints(model,cycle);
     guide.innerHTML=`<polyline points="${path}" fill="none" stroke="#74429f" stroke-width="4" stroke-dasharray="7 4"/>
       <circle cx="${x(residual)}" cy="${bottom}" r="6" fill="#74429f" stroke="white" stroke-width="2"/>
       <circle cx="${x(start)}" cy="${y(peak)}" r="9" fill="none" stroke="#74429f" stroke-width="2"/>`;
@@ -373,7 +410,9 @@ function initCompression(models) {
       $('cpNow').style.left=100*p/cycle.start+'%';
     }
     $('cpPhase').textContent=r.phase;
-    $('cpCoords').textContent='ε = '+$('metric3').textContent+' · σ = '+$('cpStress').textContent;
+    $('cpCoords').textContent=comparison.forceMode()?'ΔL = '+$('metric2').textContent+' · F = '+$('metric1').textContent:
+      'ε = '+$('metric3').textContent+' · σ = '+$('cpStress').textContent;
+    comparison.update(model,r,cycle,playing);
     $('cpDot').setAttribute('cx',cx);
     $('cpDot').setAttribute('cy',cy);
     $('cpLines').setAttribute('d',`M${left} ${cy} H${cx} V${bottom}`);
@@ -455,7 +494,11 @@ function initCompression(models) {
     const tag=e.target.closest('[data-index]');
     if(tag) return seek(model.marks[+tag.dataset.index].p);
     const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(chart.getScreenCTM().inverse());
-    if(point.x>=left&&point.x<=right&&point.y>=top&&point.y<=bottom) seek(scale.inverse((point.x-left)/(right-left)));
+    if(point.x>=left&&point.x<=right&&point.y>=top&&point.y<=bottom) {
+      const q=scale.valueAt((point.x-left)/(right-left))/scale.extent(model);
+      if(q<=1+1e-9) seek(q);
+      else $('cpStatus').textContent='La proveta actual acaba abans d’aquest escurçament. Tria un punt de la corba blava.';
+    }
   };
   configure();
   const delayed=setTimeout(()=>{
@@ -483,7 +526,8 @@ function initCompression(models) {
       if(machine) machine.prepareView(name);
       else pendingView=name;
     },
-    matches,cycleMoving,
+    matches,cycleMoving,comparison,
+    selectPoint(target) {seek(targetPosition(target));},
     prepareCycle(target,reload) {
       if(matches(target,reload?'unloaded':'loading')) {pause();return;}
       const start=targetPosition(target);
