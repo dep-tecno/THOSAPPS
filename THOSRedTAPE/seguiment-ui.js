@@ -1230,9 +1230,9 @@
         app.imported = false;
         app.previewed = canPreview();
         render();
-        setStatus(app.previewed
-          ? 'JSON carregat. Els recomptes agregats de l’Excel s’han actualitzat.'
-          : 'JSON de la Fitxa d’inici carregat.');
+        const issue=FitxaProjecte.planIssue(project);
+        setStatus((app.previewed?'JSON carregat. S’han actualitzat els recomptes del grup. ':'JSON de la Fitxa d’inici carregat. ')+
+          FitxaProjecte.catalogNotice(project)+(issue?' Revisa la Fitxa abans de preparar la Programació. '+issue:''));
       }).catch(error => {
         setStatus(error instanceof SyntaxError ? 'El fitxer JSON no té un format vàlid.' : error.message, true);
       });

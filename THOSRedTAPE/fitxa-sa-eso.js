@@ -206,9 +206,19 @@ function proposeEsoPlan(){
   }
   const groups=esoGroups(esoCount());
   const hours=esoDurations(budget,groups.length);
+  const titles=groups.map((group,i)=>{
+    const original=esoTitle(group,i,groups);
+    if(group.ids.some(id=>customTopics.has(id))||typeof FitxaSabersESO==='undefined')return original;
+    const revised=FitxaSabersESO.challenge(group.sab.map(id=>curriculumActiu.sab[id]));
+    return revised||original;
+  });
+  const usedTitles=new Set();
   s.sa=groups.map((group,i)=>{
     const {ids,sab}=group;
-    const title=esoTitle(group,i,groups);
+    let title=titles[i];
+    if(usedTitles.has(title))title=esoTitle(group,i,groups);
+    if(usedTitles.has(title))title+=' · '+(i+1);
+    usedTitles.add(title);
     const own=ids.every(id=>customTopics.has(id));
     const contentTexts=ids.map(esoContent);
     const unmatchedTexts=ids.filter(id=>!selectedSabersForTopic(id).length).map(esoContent);

@@ -67,8 +67,7 @@ function fitxaResum(a,catalog,subject){
   const line=picked.join(' · ')||fitxaConcepte(texts[0]);
   return line.charAt(0).toUpperCase()+line.slice(1)+(/[.!?…]$/.test(line)?'':'.');
 }
-function buildWord(state, data) {
-  const enc = new TextEncoder();
+function fitxaDocumentXml(state, data) {
   const xml = v => String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   const para = value => String(value).split('\n').map(line=>'<w:p><w:r><w:t xml:space="preserve">'+xml(line)+'</w:t></w:r></w:p>').join('');
   function saberLines(rows){
@@ -85,19 +84,52 @@ function buildWord(state, data) {
   const optative=state.tipusMateria==='optativa-centre';
   const blocks={CE:table(['Competència','Què aprendré a fer?','Criteris'],data.CE),SA:saberLines(data.SA),SEQ:table([optative?'Unitat':'Trim','Núm',state.units?'Títol de la UD':'Títol de la SA',optative?'Data Inici (aproximada)':'Data Inici'],data.SEQ,optative?[1500,700,4800,2000]:undefined),EVAL:para(state.assessment)+table(['Instrument','Ponderació'],data.EVAL)+para(state.recovery),BIB:para(state.bib)};
   const fields={...state,level:state.year+' '+state.stage+' · '+state.academic+(optative?' · Proposta de quatre mesos · Matèria mare: '+state.materiaMare:'') ,date:new Date().toLocaleDateString('ca'),duration:state.hours+' h setmanals · '+state.hours*state.weeks+(optative?' h estimades en quatre mesos · '+state.weeks+' setmanes lectives':' h anuals estimades')+' · '+state.margin+' h de marge'};
-  const entries=Object.entries(plantilla).map(([name,base64])=>{
-    let bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
-    if(name==='word/document.xml'){
-      let doc=new TextDecoder().decode(bytes);
-      // El marcador {{SA}} identifica la taula també quan es treballa per UD.
-      if(state.units)doc=doc
-        .replaceAll('Seqüenciació de les SA','Seqüenciació de les UD');
-      doc=doc.replace(/<w:p(?=[\s>])[^>]*>(?:(?!<w:p[\s>])[\s\S])*?<\/w:p>/g,p=>{
-        const marker=p.match(/\{\{(\w+)\}\}/);if(!marker)return p;
-        return blocks[marker[1]]??p.replace(marker[0],()=>xml(fields[marker[1]]));
-      });
-      bytes=enc.encode(doc);
+  let doc=new TextDecoder().decode(Uint8Array.from(atob(plantilla['word/document.xml']),c=>c.charCodeAt(0)));
+  // El marcador {{SA}} identifica la taula també quan es treballa per UD.
+  if(state.units)doc=doc
+    .replaceAll('Seqüenciació de les SA','Seqüenciació de les UD');
+  doc=doc.replace(/<w:p(?=[\s>])[^>]*>(?:(?!<w:p[\s>])[\s\S])*?<\/w:p>/g,p=>{
+    const marker=p.match(/\{\{(\w+)\}\}/);if(!marker)return p;
+    return blocks[marker[1]]??p.replace(marker[0],()=>xml(fields[marker[1]]));
+  });
+  return doc;
+}
+
+// Projecció de només lectura del mateix XML que s'inclou al DOCX.
+// No inserim mai l'XML del document com a HTML.
+function fitxaPreview(state,data){
+  const doc=new DOMParser().parseFromString(fitxaDocumentXml(state,data),'application/xml');
+  const body=doc.getElementsByTagName('w:body')[0];
+  if(!body)return '<p>No s’ha pogut preparar la vista prèvia.</p>';
+  const all=(node,tag)=>Array.from(node.getElementsByTagName('w:'+tag));
+  function content(node){
+    return all(node,'r').map(run=>{
+      const text=all(run,'t').map(t=>esc(t.textContent)).join('');
+      return all(run,'b').length?'<strong>'+text+'</strong>':text;
+    }).join('');
+  }
+  let cover=true,html='<div class="paper-cover">';
+  for(const node of body.children){
+    if(node.localName==='p'){
+      const value=content(node);
+      if(!value.trim())continue;
+      if(cover&&value.trim()==='Índex'){cover=false;html+='</div>';continue;}
+      const heading=all(node,'pStyle')[0]?.getAttribute('w:val')?.startsWith('Heading');
+      html+=heading?'<h3>'+value+'</h3>':'<p>'+value+'</p>';
     }
+    if(node.localName==='tbl'){
+      html+='<div class="paper-scroll" tabindex="0"><table>'+all(node,'tr').map(row=>{
+        const tag=all(row,'tblHeader').length?'th':'td';
+        return '<tr>'+all(row,'tc').map(cell=>'<'+tag+'>'+all(cell,'p').map(content).join('<br>')+'</'+tag+'>').join('')+'</tr>';
+      }).join('')+'</table></div>';
+    }
+  }
+  return html+(cover?'</div>':'');
+}
+function buildWord(state, data) {
+  const enc = new TextEncoder();
+  const entries=Object.entries(plantilla).map(([name,base64])=>{
+    const bytes=name==='word/document.xml'?enc.encode(fitxaDocumentXml(state,data)):Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
     return [enc.encode(name),bytes];
   });
   const chunks=[], central=[];let offset=0;

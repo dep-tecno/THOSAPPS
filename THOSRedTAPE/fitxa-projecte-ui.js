@@ -65,6 +65,8 @@ async function readFitxaProject(file){
       q('import-catalog').textContent='El catàleg actual és diferent. Es conservaran els textos del projecte. Pots iniciar una Fitxa nova amb el catàleg actual si vols canviar-los.';
     else if(project.orientacions?.sha256&&typeof orientacionsESOManifest!=='undefined'&&orientacionsESOManifest.sources[project.orientacions.file]?.sha256!==project.orientacions.sha256)
       q('import-catalog').textContent='El PDF d’orientacions ha canviat. Es conservaran les propostes i seleccions desades en aquest projecte.';
+    const issue=FitxaProjecte.planIssue(project);
+    q('import-catalog').textContent+=' '+FitxaProjecte.catalogNotice(project)+(issue?' Esborrany pendent. '+issue:'');
     q('import-project-dialog').showModal();
   }catch(error){pendingProject=null;q('project-status').textContent='No s’ha importat cap dada: '+(error instanceof SyntaxError?'el fitxer no conté un JSON vàlid.':error.message);}
 }

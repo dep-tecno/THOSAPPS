@@ -5,6 +5,9 @@ const FitxaSabersESO=(()=>{
   const sheets=[...catalegESO,...catalegReligioESO];
   const concepts=new Map(), summaries=new Map();
   const key=entries=>entries.map(e=>e.id).sort((a,b)=>a-b).join(',');
+  // Paraules comunes al resum i a cada concepte per mantenir el focus
+  // quan el docent modifica una selecció. Mai no afegim sabers desmarcats.
+  const roots=text=>new Set((text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z0-9]{4,}/g)||[]).map(w=>w.slice(0,5)));
   function register(name,labels,sets){
     const sheet=sheets.find(c=>c.sheet===name);
     if(!sheet||sheet.sab.length!==labels.length)return;
@@ -12,8 +15,12 @@ const FitxaSabersESO=(()=>{
       if(!concepts.has(text))concepts.set(text,{id:concepts.size,label:labels[i]});
       return concepts.get(text);
     });
-    for(const [ids,line] of Object.entries(sets)){
-      summaries.set(key(ids.split(',').map(i=>entries[i])),line);
+    for(const [ids,value] of Object.entries(sets)){
+      const [line,title]=Array.isArray(value)?value:[value];
+      const terms=ids.split(',').map(i=>entries[i]);
+      const words=roots(line);
+      const scores=new Map(terms.map(t=>[t.id,[...roots(t.label)].filter(w=>words.has(w)).length]));
+      summaries.set(key(terms),{line,title,scores});
     }
   }
 
@@ -58,16 +65,16 @@ const FitxaSabersESO=(()=>{
     'ús de diccionaris i gramàtiques',  // 37
   ],{
     '0,1,5,6,23':'Llengües del nostre entorn, origen i prejudicis que les envolten.',
-    '7,8,9,10,14,25,31,32':'Tipus de textos, intenció del missatge i diferències entre parlar i escriure.',
+    '7,8,9,10,14,25,31,32':['Tipus de textos, intenció del missatge i diferències entre parlar i escriure.','Com canvia una notícia quan l’expliquem de viva veu?'],
     '3,12,13,15,16,17,18,26,32':'De la conversa al text escrit amb connectors, ortografia i puntuació.',
     '21,22,23,25,26':'Tria de llibres, gustos personals i recomanacions de lectura.',
     '5,27,28,29,30':'Gèneres literaris, interpretació i comparació d’obres.',
     '32,33,34,36':'Classes de paraules, com es formen i quina funció fan.',
     '0,1,2,3,4,5,6':'Llengües, dialectes, llengües de signes i prejudicis lingüístics.',
-    '7,9,10,15':'Tipus de textos, registres i connectors per ordenar les idees.',
+    '7,9,10,15':['Tipus de textos, registres i connectors per ordenar les idees.','Com ordenem les idees perquè ens entenguin?'],
     '12,13,15,16,17,18,19,27,32':'Cerca de fonts fiables, redacció, ortografia i puntuació.',
     '20,24,27,28,29,30':'Lectura compartida, elements dels gèneres literaris i comparació d’obres.',
-    '5,11,15,16,19,32,34,35,36,37':'Estructura de l’oració, formació de paraules i ús del diccionari.',
+    '5,11,15,16,19,32,34,35,36,37':['Estructura de l’oració, formació de paraules i ús del diccionari.','Com revisem el vocabulari i les frases de la revista escolar?'],
     '7,8,9,10,11,12,13,14,15,16,17,18,19':'Comprensió oral i escrita, cerca de fonts i revisió de textos.',
     '20,21,22,23,24,25,26,27,28,29,30':'Tria, interpretació i recomanació d’obres literàries.',
     '31,32,33,34,35,36,37':'Classes de paraules, funcions dins l’oració i ús dels diccionaris.'
@@ -115,18 +122,18 @@ const FitxaSabersESO=(()=>{
     'formació de paraules',  // 38
     'ús de diccionaris i gramàtiques',  // 39
   ],{
-    '1,2,4,10':'Història de les llengües, trets comuns i prejudicis lingüístics.',
-    '6,7,10,12,20,28,34':'Preparació de textos orals i escrits segons el públic i la intenció.',
+    '1,2,4,10':['Història de les llengües, trets comuns i prejudicis lingüístics.','Com han canviat les llengües que parlem?'],
+    '6,7,10,12,20,28,34':['Preparació de textos orals i escrits segons el públic i la intenció.','Com presentem una mateixa història en un article i en un pòdcast?'],
     '2,14,15,16,17,18,38,39':'Vocabulari, connectors, ortografia i puntuació dels textos.',
     '17,19,20,21,22,23':'Gustos lectors, experiències personals i recomanacions de llibres.',
     '17,26,27,28,29,30,31,32':'Context de les obres, lectura expressiva i creació literària.',
     '14,33,34,35,36,37,38,39':'Estructura de l’oració, connectors i formació de paraules.',
     '0,2,4,5,10,14':'Llengües de l’entorn, drets lingüístics i prejudicis.',
-    '6,7,26,28,34':'Gèneres, registres i diferències entre la llengua oral i l’escrita.',
-    '2,10,14,15,16,18,36,38':'Classes de paraules, connectors i puntuació per organitzar el text.',
+    '6,7,26,28,34':['Gèneres, registres i diferències entre la llengua oral i l’escrita.','Com adaptem un relat escrit per explicar-lo en públic?'],
+    '2,10,14,15,16,18,36,38':['Classes de paraules, connectors i puntuació per organitzar el text.','Com donem coherència a una crònica?'],
     '18,19,20,22,23,33':'Tria de lectures, activitats literàries i recomanacions.',
     '24,26,27,28,29,30,31,32':'Patrimoni literari, context històric i escriptura a partir de models.',
-    '9,34,35,36,37,38,39':'Funcions sintàctiques, formació de paraules i ús dels diccionaris.',
+    '9,34,35,36,37,38,39':['Funcions sintàctiques, formació de paraules i ús dels diccionaris.','Què ens ajuda a corregir una frase ambigua?'],
     '0,1,2,3,4,5,6,7':'Història, varietats i drets de les llengües del nostre entorn.',
     '8,9,10,11,12,13,14,15,16':'Conversa, cerca de fonts i preparació de textos orals i escrits.',
     '17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32':'Tria de lectures, interpretació d’obres i creació literària.',
@@ -161,21 +168,21 @@ const FitxaSabersESO=(()=>{
     'gramàtica i vocabulari',  // 24
     'comparació de llengües',  // 25
   ],{
-    '2,5,6,11,21,22,25':'Expressions quotidianes, vocabulari i recursos per fer-se entendre.',
+    '2,5,6,11,21,22,25':['Expressions quotidianes, vocabulari i recursos per fer-se entendre.','Com ens fem entendre quan ens falten paraules?'],
     '0,1,6':'Tipus de textos i expressions segons la situació i el destinatari.',
-    '2,3,4,5,6,7,8,9,13,21':'Resums, debats i cerca d’informació amb respecte per l’autoria.',
-    '9,10,11,12,13,20':'Construcció de frases, vocabulari, pronunciació i ortografia.',
+    '2,3,4,5,6,7,8,9,13,21':['Resums, debats i cerca d’informació amb respecte per l’autoria.','Com preparem un debat amb fonts fiables?'],
+    '9,10,11,12,13,20':['Construcció de frases, vocabulari, pronunciació i ortografia.','Com expliquem un missatge a qui no l’ha entès?'],
     '1,8,14,16,17,18,19':'Opinions i recomanacions de lectura a partir de vivències personals.',
-    '0,17,21,22,23,24':'Expressió d’opinions, vocabulari i revisió del propi progrés.',
-    '5,6,11,21,22,25':'Vocabulari quotidià i semblances entre llengües per fer-se entendre.',
-    '0,2,3,4,5,6,7,8,9':'Preparació de missatges, cerca de fonts i torns de paraula.',
-    '6,10,11,12,13,20':'Frases d’ús quotidià, pronunciació i mediació entre persones.',
+    '0,17,21,22,23,24':['Expressió d’opinions, vocabulari i revisió del propi progrés.','Com podem expressar millor una opinió?'],
+    '5,6,11,21,22,25':['Vocabulari quotidià i semblances entre llengües per fer-se entendre.','Quines paraules reconeixem en altres llengües?'],
+    '0,2,3,4,5,6,7,8,9':['Preparació de missatges, cerca de fonts i torns de paraula.','Com preparem una conversa a partir de fonts fiables?'],
+    '6,10,11,12,13,20':['Frases d’ús quotidià, pronunciació i mediació entre persones.','Com ajudem algú a entendre unes indicacions?'],
     '1,7,14,16,17,19':'Gustos lectors, autoria i recomanacions de llibres.',
-    '3,6,10,12,20,21,22,23,24,25':'Pronunciació, gramàtica i estratègies per explicar una idea a algú.',
+    '3,6,10,12,20,21,22,23,24,25':['Pronunciació, gramàtica i estratègies per explicar una idea a algú.','Com expliquem una idea de dues maneres?'],
     '0,1,2,3,4,5,6,7,8':'Comprensió de missatges, debats i ús de fonts fiables.',
-    '9,10,11,12,13':'Vocabulari, estructura de les frases, pronunciació i ortografia.',
+    '9,10,11,12,13':['Vocabulari, estructura de les frases, pronunciació i ortografia.','Com fem que una frase soni natural?'],
     '14,15,16,17,18,19':'Tria de lectures, experiències personals i recomanacions.',
-    '20,21,22,23,24,25':'Mediació, comparació de llengües i avaluació del propi progrés.'
+    '20,21,22,23,24,25':['Mediació, comparació de llengües i avaluació del propi progrés.','Quines estratègies ens ajuden a aprendre una altra llengua?']
   });
 
   register('LL.ESTR 3i4',[
@@ -209,21 +216,21 @@ const FitxaSabersESO=(()=>{
     'gramàtica i vocabulari',  // 27
     'comparació de llengües',  // 28
   ],{
-    '0,1,2,3,4,5,8,10,22,23,28':'Intercanvis entre cultures i recursos per facilitar la comunicació.',
+    '0,1,2,3,4,5,8,10,22,23,28':['Intercanvis entre cultures i recursos per facilitar la comunicació.','Com acollim algú que parla una altra llengua?'],
     '4,5,10':'Tipus de textos i expressions segons la situació i el destinatari.',
-    '1,4,5,6,8,9,10,11,12,13,24':'Cerca de fonts, preparació de missatges i torns de paraula.',
-    '5,6,7,10,13,14,15,16':'Vocabulari, estructura de les frases, pronunciació i ortografia.',
+    '1,4,5,6,8,9,10,11,12,13,24':['Cerca de fonts, preparació de missatges i torns de paraula.','Com organitzem un debat amb fonts fiables?'],
+    '5,6,7,10,13,14,15,16':['Vocabulari, estructura de les frases, pronunciació i ortografia.','Com preparem el guió i la locució d’un anunci?'],
     '5,6,10,14,17,19,20,21,22':'Gustos personals, opinions i recomanacions de lectura.',
-    '6,8,23,24,25,27,28':'Mediació, gramàtica i comparació de llengües.',
-    '0,1,2,3,4,10,14,22,23,28':'Costums de diferents cultures i estratègies per entendre’s.',
+    '6,8,23,24,25,27,28':['Mediació, gramàtica i comparació de llengües.','Com expliquem una idea quan ens falta vocabulari?'],
+    '0,1,2,3,4,10,14,22,23,28':['Costums de diferents cultures i estratègies per entendre’s.','Com evitem malentesos en un intercanvi cultural?'],
     '4,5,9,10':'Expressions i eines de comunicació segons la situació.',
     '4,5,6,8,9,10,11,12,15,16,24,26':'Cerca de fonts, vocabulari i revisió dels textos propis.',
-    '0,1,4,7,8,9,10,14,15,16,20,27,28':'Pronunciació, vocabulari i escriptura en intercanvis entre cultures.',
-    '4,8,23,24,25,27,28':'Maneres d’explicar una idea amb el vocabulari de diferents llengües.',
-    '0,1,2,3,4,5':'Costums, intercanvis culturals i formes de comunicació.',
-    '6,7,8,9,10,11,12':'Pronunciació, creació de textos i cerca de fonts fiables.',
-    '7,13,14,15,16,17,18,19,20,21,22':'Vocabulari, lectura i recomanació de llibres.',
-    '23,24,25,26,27,28':'Mediació, comparació de llengües i avaluació del propi progrés.'
+    '0,1,4,7,8,9,10,14,15,16,20,27,28':['Pronunciació, vocabulari i escriptura en intercanvis entre cultures.','Com presentem el nostre dia a dia a un grup d’un altre país?'],
+    '4,8,23,24,25,27,28':['Maneres d’explicar una idea amb el vocabulari de diferents llengües.','Com fem de pont entre dues llengües?'],
+    '0,1,2,3,4,5':['Costums, intercanvis culturals i formes de comunicació.','Com canvien les salutacions segons la cultura?'],
+    '6,7,8,9,10,11,12':['Pronunciació, creació de textos i cerca de fonts fiables.','Com preparem una presentació a partir de fonts fiables?'],
+    '7,13,14,15,16,17,18,19,20,21,22':['Vocabulari, lectura i recomanació de llibres.','Com recomanem una lectura a la classe?'],
+    '23,24,25,26,27,28':['Mediació, comparació de llengües i avaluació del propi progrés.','Com sabem si hem millorat a l’hora de fer-nos entendre?']
   });
 
   register('2a LL.ESTR',[
@@ -258,32 +265,32 @@ const FitxaSabersESO=(()=>{
     'gramàtica i vocabulari',  // 28
     'comparació de llengües',  // 29
   ],{
-    '0,1,2,3,6,10,25,29':'Costums i expressions per comunicar-se amb persones d’altres cultures.',
+    '0,1,2,3,6,10,25,29':['Costums i expressions per comunicar-se amb persones d’altres cultures.','Com ens presentem en una trobada internacional?'],
     '4,5,10':'Tipus de textos i expressions segons la situació i el destinatari.',
-    '6,7,9,10,11,12,13,15,17,25':'Cerca de fonts, vocabulari, torns de paraula i ortografia.',
-    '1,13,14,15,16,17,24':'Intercanvis, pronunciació i frases per facilitar la conversa.',
+    '6,7,9,10,11,12,13,15,17,25':['Cerca de fonts, vocabulari, torns de paraula i ortografia.','Com preparem una entrevista a partir de fonts fiables?'],
+    '1,13,14,15,16,17,24':['Intercanvis, pronunciació i frases per facilitar la conversa.','Com ajudem algú a participar en una conversa?'],
     '5,12,18,20,21,22,23':'Gustos personals, opinions i recomanacions de lectura.',
-    '4,21,25,26,27,28':'Vocabulari i gramàtica per expressar opinions i revisar el propi progrés.',
-    '0,1,2,3,9,10,29':'Expressions quotidianes, diversitat cultural i comparació de llengües.',
-    '4,6,7,9,10,11,12,13,24':'Cerca de fonts, torns de paraula i mediació en situacions quotidianes.',
-    '2,10,14,15,16,17,24':'Costums, vocabulari i pronunciació en situacions quotidianes.',
+    '4,21,25,26,27,28':['Vocabulari i gramàtica per expressar opinions i revisar el propi progrés.','Com expressem una opinió amb més precisió?'],
+    '0,1,2,3,9,10,29':['Expressions quotidianes, diversitat cultural i comparació de llengües.','Com saludem i demanem ajuda en altres llengües?'],
+    '4,6,7,9,10,11,12,13,24':['Cerca de fonts, torns de paraula i mediació en situacions quotidianes.','Com expliquem una notícia a qui no l’ha entesa?'],
+    '2,10,14,15,16,17,24':['Costums, vocabulari i pronunciació en situacions quotidianes.','Com expliquem els nostres costums a algú de fora?'],
     '5,8,11,18,20,21,23':'Ritme, lectura i recomanació de llibres.',
-    '7,10,14,16,24,25,26,27,28,29':'Pronunciació, gramàtica i estratègies per fer-se entendre.',
-    '0,1,2,3,4,5,7,8,9,10,16,29':'Ritme i pronunciació en intercanvis entre cultures.',
+    '7,10,14,16,24,25,26,27,28,29':['Pronunciació, gramàtica i estratègies per fer-se entendre.','Com podem dir el mateix d’una altra manera?'],
+    '0,1,2,3,4,5,7,8,9,10,16,29':['Ritme i pronunciació en intercanvis entre cultures.','Quin paper tenen el ritme i la pronunciació en una conversa?'],
     '4,5,10,28':'Tipus de textos, expressions i gramàtica segons la situació.',
-    '1,2,4,5,6,7,8,9,10,11,12,13':'Intercanvis culturals, repetició i torns de paraula.',
-    '5,10,13,14,15,16,17':'Vocabulari, estructura de les frases, pronunciació i ortografia.',
+    '1,2,4,5,6,7,8,9,10,11,12,13':['Intercanvis culturals, repetició i torns de paraula.','Com preparem una conversa amb una altra escola?'],
+    '5,10,13,14,15,16,17':['Vocabulari, estructura de les frases, pronunciació i ortografia.','Com passem del diàleg escrit a la conversa?'],
     '5,10,14,18,20,21,22,23':'Expressions per compartir lectures i recomanar llibres.',
-    '4,7,13,20,25,26,28,29':'Comparació de llengües i recursos per mantenir una conversa.',
-    '0,1,2,3,4,8,9,14,16,29':'Costums, pronunciació i ritme en diferents llengües.',
+    '4,7,13,20,25,26,28,29':['Comparació de llengües i recursos per mantenir una conversa.','Com mantenim una conversa quan ens falta vocabulari?'],
+    '0,1,2,3,4,8,9,14,16,29':['Costums, pronunciació i ritme en diferents llengües.','Com canvia el ritme d’una frase entre llengües?'],
     '4,5,9,10':'Expressions i eines de comunicació segons la situació.',
-    '0,1,4,5,6,7,9,10,11,12,17,27,29':'Intercanvis culturals, cerca de fonts i revisió de l’ortografia.',
-    '0,1,4,7,10,14,15,16,17,29':'Vocabulari, pronunciació i escriptura en intercanvis entre cultures.',
-    '4,7,10,12,24,26,28,29':'Cerca d’informació i recursos per explicar una idea en altres llengües.',
-    '0,1,2,3,4,5':'Costums, intercanvis culturals i formes de comunicació.',
-    '6,7,8,9,10,11,12':'Creació de missatges, ritme i ús de fonts fiables.',
-    '13,14,15,16,17,18,19,20,21,22,23':'Vocabulari, lectura i recomanació de llibres.',
-    '24,25,26,27,28,29':'Mediació, comparació de llengües i avaluació del propi progrés.'
+    '0,1,4,5,6,7,9,10,11,12,17,27,29':['Intercanvis culturals, cerca de fonts i revisió de l’ortografia.','Com revisem un missatge per a un intercanvi escolar?'],
+    '0,1,4,7,10,14,15,16,17,29':['Vocabulari, pronunciació i escriptura en intercanvis entre cultures.','Com ens presentem per escrit i de viva veu?'],
+    '4,7,10,12,24,26,28,29':['Cerca d’informació i recursos per explicar una idea en altres llengües.','Com expliquem en una altra llengua allò que hem investigat?'],
+    '0,1,2,3,4,5':['Costums, intercanvis culturals i formes de comunicació.','Com ens comuniquem en cultures diferents?'],
+    '6,7,8,9,10,11,12':['Creació de missatges, ritme i ús de fonts fiables.','Com preparem un missatge oral amb fonts fiables?'],
+    '13,14,15,16,17,18,19,20,21,22,23':['Vocabulari, lectura i recomanació de llibres.','Com recomanem un llibre en una altra llengua?'],
+    '24,25,26,27,28,29':['Mediació, comparació de llengües i avaluació del propi progrés.','Com ens ajuda el que ja sabem d’altres llengües?']
   });
 
   register('BIO I GEO 1r-3r',[
@@ -336,16 +343,16 @@ const FitxaSabersESO=(()=>{
     '21,22,23,24,25':'Funcions de l’aire i l’aigua, canvi climàtic i protecció dels ecosistemes.',
     '13,14,15,16,17':'Tipus de cèl·lules, material genètic i observació al microscopi.',
     '8,9,10,12,18':'Capes de la Terra, minerals i classificació de les roques de l’entorn.',
-    '0,1,2,3,4,6,7,22,24':'Recerca sobre l’atmosfera, l’aigua i les causes del canvi climàtic.',
+    '0,1,2,3,4,6,7,22,24':['Recerca sobre l’atmosfera, l’aigua i les causes del canvi climàtic.','Com investiguem els efectes del canvi climàtic sobre l’aigua?'],
     '18':'Característiques dels éssers vius i classificació de les espècies.',
     '20,21,22,23,24,25':'Relacions dins dels ecosistemes, canvi climàtic i hàbits sostenibles.',
-    '7,20,22,26,30,31,35,36,38,39,41':'Necessitats del cos, salut sexual, infeccions i defenses de l’organisme.',
+    '7,20,22,26,30,31,35,36,38,39,41':['Necessitats del cos, salut sexual, infeccions i defenses de l’organisme.','Com es defensa el cos davant les infeccions?'],
     '13,14,15,16':'Tipus de cèl·lules i funció del material genètic.',
-    '9,21,25':'Classificació de les roques, conservació de la natura i hàbits sostenibles.',
-    '0,1,2,3,4,5,6,7,8,9,10,11,12':'Recerca científica, estructura de la Terra i identificació de roques i minerals.',
+    '9,21,25':['Classificació de les roques, conservació de la natura i hàbits sostenibles.','Com podem aprofitar les roques sense malmetre el paisatge?'],
+    '0,1,2,3,4,5,6,7,8,9,10,11,12':['Recerca científica, estructura de la Terra i identificació de roques i minerals.','Què ens diu una mostra de roca sobre la Terra?'],
     '13,14,15,16,17,18,19':'Observació de cèl·lules i classificació dels éssers vius.',
     '20,21,22,23,24,25,26,27,28':'Ecosistemes, canvi climàtic i funcionament del cos humà.',
-    '29,30,31,32,33,34,35,36,37,38,39,40,41':'Alimentació, sexualitat, hàbits saludables i prevenció de malalties.'
+    '29,30,31,32,33,34,35,36,37,38,39,40,41':['Alimentació, sexualitat, hàbits saludables i prevenció de malalties.','Quines decisions quotidianes protegeixen la nostra salut?']
   });
 
   register('BIO I GEO 4t',[
@@ -378,10 +385,10 @@ const FitxaSabersESO=(()=>{
     '5,6,7,8,9':'Models científics, recollida de dades i interpretació de resultats.',
     '11,12,15':'Estructura de l’ADN, trets hereditaris i evolució de les espècies.',
     '10':'Divisió cel·lular i diferències entre mitosi i meiosi.',
-    '18,19,20,21':'Dinàmica de la Terra, riscos naturals i origen de l’univers i de la vida.',
+    '18,19,20,21':['Dinàmica de la Terra, riscos naturals i origen de l’univers i de la vida.','Com ha canviat la Terra des dels seus orígens?'],
     '0,1,2,3,4,5,6,7,8,9':'Hipòtesis, control de variables, experiments i anàlisi de dades.',
     '11,12,13,14,15,16,17':'ADN, mutacions, herència genètica i evolució de les espècies.',
-    '18,19,20,21,22':'Dinàmica terrestre, origen de l’univers i recerca de vida fora de la Terra.'
+    '18,19,20,21,22':['Dinàmica terrestre, origen de l’univers i recerca de vida fora de la Terra.','Quines condicions fan possible la vida en un planeta?']
   });
 
   register('Geog. i Hist. 1i2',[
@@ -460,21 +467,21 @@ const FitxaSabersESO=(()=>{
     'ciutadania europea i global',  // 72
   ],{
     '0,1,2,3,4,5,6,7,8,15,27,35,40,44,53,58,60,63,65,66,69,72':'Mapes, clima, recursos naturals i accions locals per protegir la biodiversitat.',
-    '1,3,4,5,11,12,13,14,15,16,17,18,20,22,24,25,33,40,48,55,63,64,68':'Prevenció de riscos, cerca de dades i distribució de la població.',
+    '1,3,4,5,11,12,13,14,15,16,17,18,20,22,24,25,33,40,48,55,63,64,68':['Prevenció de riscos, cerca de dades i distribució de la població.','Com localitzem la població més exposada als riscos naturals?'],
     '0,4,12,13,22,24,25,26,27,28,29,30,31,48,52,55,57':'Fonts històriques i línies del temps des dels primers humans fins a les primeres civilitzacions.',
     '1,4,6,10,12,16,25,28,29,31,32,33,36,37,40,41,42,43,44,46,50,52,53,57,65,70,71':'Primeres ciutats, rutes comercials, desigualtat i patrimoni de les civilitzacions antigues.',
     '2,13,17,19,20,22,24,41,57,58,60,65,68':'Drets i deures, desigualtat i respecte a les diferències.',
-    '1,4,10,11,19,23,24,31,34,37,44,48,52,55,57,62,65,67,68,70,71,72':'Formes de govern, diversitat cultural i participació democràtica.',
+    '1,4,10,11,19,23,24,31,34,37,44,48,52,55,57,62,65,67,68,70,71,72':['Formes de govern, diversitat cultural i participació democràtica.','Com prenem decisions en una societat diversa?'],
     '0,1,5,13,15,17,32,43,44,56,63,64':'Població, desigualtat i accions locals davant dels reptes globals.',
-    '0,4,6,7,8,9,11,13,14,15,16,19,20,23,24,27,30,33,42,44,55,60,62,63,66':'Cerca de dades, població, recursos i canvis en el camp i la ciutat.',
+    '0,4,6,7,8,9,11,13,14,15,16,19,20,23,24,27,30,33,42,44,55,60,62,63,66':['Cerca de dades, població, recursos i canvis en el camp i la ciutat.','Com ha canviat la població del camp i de la ciutat?'],
     '12,13,14,25,26,27,28,31,33,35,41,42,56,57,58,62,63,68,70,71':'Fonts, línies del temps i canvis en les formes de govern i de vida.',
-    '6,14,33,37,38,39,40,41,42,43,44,45,51,53,56,57,60,66,68,69,71,72':'Patrimoni, religió, poder i conflictes al camp i a la ciutat.',
-    '2,4,6,10,15,16,19,32,33,40,41,44,45,47,48,49,51,54,55,56,57,58,59,62,69,70,71':'Rutes comercials, lluites pel poder i diferents visions del món.',
+    '6,14,33,37,38,39,40,41,42,43,44,45,51,53,56,57,60,66,68,69,71,72':['Patrimoni, religió, poder i conflictes al camp i a la ciutat.','Quines empremtes del poder i la religió trobem al nostre entorn?'],
+    '2,4,6,10,15,16,19,32,33,40,41,44,45,47,48,49,51,54,55,56,57,58,59,62,69,70,71':['Rutes comercials, lluites pel poder i diferents visions del món.','Com van transformar el món les grans rutes comercials?'],
     '7,19,20,22,23,33,39,44,45,52,57,59,61,62,63,64,66,69,70,71':'Drets dels infants, igualtat i resolució dialogada dels conflictes.',
     '0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16':'Mapes, clima, recursos naturals i distribució de la població.',
-    '17,18,19,20,21,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43':'Fonts històriques, primeres civilitzacions i desigualtats socials.',
-    '44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59':'Conflictes, grans viatges, intercanvis culturals i drets humans.',
-    '22,23,60,61,62,63,64,65,66,67,68,69,70,71,72':'Igualtat de gènere, participació democràtica i cura de l’entorn.'
+    '17,18,19,20,21,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43':['Fonts històriques, primeres civilitzacions i desigualtats socials.','Què ens expliquen les fonts sobre les desigualtats de les primeres ciutats?'],
+    '44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59':['Conflictes, grans viatges, intercanvis culturals i drets humans.','Què va canviar amb els grans viatges i per a qui?'],
+    '22,23,60,61,62,63,64,65,66,67,68,69,70,71,72':['Igualtat de gènere, participació democràtica i cura de l’entorn.','Com fem que tothom pugui participar en les decisions del centre?']
   });
 
   register('Geog. i Hist. 3i4',[
@@ -575,21 +582,21 @@ const FitxaSabersESO=(()=>{
     'hàbits de salut física i mental',  // 94
   ],{
     '0,2,3,5,6,8,12,13,18,24,27,29,31,32,40,51,53,56,64,69,85,87':'Mapes i fonts per entendre les desigualtats globals i els canvis al territori.',
-    '3,15,16,18,19,20,21,22,24,26,28,37,39,40,42,44,53,58,71,72,82,85,87,90':'Creixement econòmic, canvi climàtic i moviments contra les desigualtats.',
+    '3,15,16,18,19,20,21,22,24,26,28,37,39,40,42,44,53,58,71,72,82,85,87,90':['Creixement econòmic, canvi climàtic i moviments contra les desigualtats.','Qui pateix més els efectes del canvi climàtic?'],
     '0,1,2,3,5,8,10,20,21,24,28,30,31,32,33,34,35,36,37,42,43,44,45,46,51,54,58,63,64,70,71,72,75,87':'Contrast de fonts, canvis en la població i transformacions del paisatge.',
-    '2,6,9,22,24,27,31,36,39,41,42,44,48,49,51,52,55,56,57,58,59,60,61,64,79,82':'Causes dels conflictes, lluites socials, mediació i cultura de pau.',
-    '8,9,12,18,32,41,49,50,55,56,58,61,62,63,64,65,66,67,68,69,71,72,85,87,91,93,94':'Avenços científics, dret a la salut i reptes de la Unió Europea.',
+    '2,6,9,22,24,27,31,36,39,41,42,44,48,49,51,52,55,56,57,58,59,60,61,64,79,82':['Causes dels conflictes, lluites socials, mediació i cultura de pau.','Quines vies tenim per resoldre els conflictes sense violència?'],
+    '8,9,12,18,32,41,49,50,55,56,58,61,62,63,64,65,66,67,68,69,71,72,85,87,91,93,94':['Avenços científics, dret a la salut i reptes de la Unió Europea.','Com protegeix la Unió Europea el dret a la salut?'],
     '13,27,45,46,51,58,63,64,68,72,73,74,75,76,77,78,79,80,82,83,84,85,86,87,88,89,90,92,93,94':'Drets humans, igualtat de gènere i convivència entre cultures.',
     '0,2,5,6,7,8,9,11,12,14,15,17,24,25,27,33,39,42,46,48,49,51,52,53,58,60,63,64,65,73,74,76,79,81,83,84,85,87,90,92':'Dades i mapes per investigar les desigualtats i els reptes de sostenibilitat.',
-    '1,17,18,20,21,22,24,27,29,32,36,42,44,45,46,47,48,49,52,58,66,67,75,76,83,87,92':'Desigualtats, emergència climàtica i solucions pacífiques als conflictes.',
+    '1,17,18,20,21,22,24,27,29,32,36,42,44,45,46,47,48,49,52,58,66,67,75,76,83,87,92':['Desigualtats, emergència climàtica i solucions pacífiques als conflictes.','Com podem reduir les desigualtats davant l’emergència climàtica?'],
     '1,2,5,8,9,17,21,24,25,28,29,32,33,36,37,38,39,41,44,49,64,72,76,85':'Contrast de fonts, revolucions, lluites socials i reptes de la democràcia.',
-    '2,5,12,18,21,31,32,35,36,39,40,41,47,48,49,50,52,53,54,56,58,62,64,71,72,73':'Conflictes contemporanis, genocidis, memòria històrica i cultura de pau.',
-    '9,12,17,26,27,33,40,46,47,53,55,57,58,60,62,63,65,70,71,72,73,76,77,79,80,82,84,85,90':'Aportacions de les dones, avenços científics i lluita per la igualtat.',
-    '1,2,12,17,18,20,23,33,37,41,42,46,51,58,60,65,73,74,78,82,83,84,85,87,90,91,93,94':'Participació ciutadana, drets humans i conservació del patrimoni.',
+    '2,5,12,18,21,31,32,35,36,39,40,41,47,48,49,50,52,53,54,56,58,62,64,71,72,73':['Conflictes contemporanis, genocidis, memòria històrica i cultura de pau.','Què ens ensenya la memòria dels conflictes contemporanis?'],
+    '9,12,17,26,27,33,40,46,47,53,55,57,58,60,62,63,65,70,71,72,73,76,77,79,80,82,84,85,90':['Aportacions de les dones, avenços científics i lluita per la igualtat.','Quines aportacions de les dones han quedat fora dels llibres d’història?'],
+    '1,2,12,17,18,20,23,33,37,41,42,46,51,58,60,65,73,74,78,82,83,84,85,87,90,91,93,94':['Participació ciutadana, drets humans i conservació del patrimoni.','Com podem defensar el patrimoni del nostre barri?'],
     '0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23':'Mapes, informació digital i reptes econòmics i ambientals del món actual.',
-    '24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58':'Desigualtats, transformacions socials i lluites per la igualtat.',
-    '59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80':'Patrimoni, ciència, Unió Europea, memòria històrica i drets humans.',
-    '81,82,83,84,85,86,87,88,89,90,91,92,93,94':'Protecció de l’entorn, participació ciutadana i convivència a les xarxes.'
+    '24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58':['Desigualtats, transformacions socials i lluites per la igualtat.','Com han canviat les lluites per la igualtat?'],
+    '59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80':['Patrimoni, ciència, Unió Europea, memòria històrica i drets humans.','Com preservem la memòria històrica a Europa?'],
+    '81,82,83,84,85,86,87,88,89,90,91,92,93,94':['Protecció de l’entorn, participació ciutadana i convivència a les xarxes.','Com organitzem una campanya digital per protegir el nostre entorn?']
   });
 
   register('ECON.BÀSI',[
@@ -622,13 +629,13 @@ const FitxaSabersESO=(()=>{
     'conseqüències del frau fiscal',  // 26
   ],{
     '0,1,2,3,4':'Recursos limitats, drets econòmics i alternatives com les cooperatives.',
-    '5,6,7,8':'Cerca d’informació i acords per prendre decisions econòmiques.',
-    '9,10,11,12':'Necessitats, desitjos, influència de la publicitat i comerç just.',
-    '13,14,15':'Verificació de notícies, participació ciutadana i transparència.',
+    '5,6,7,8':['Cerca d’informació i acords per prendre decisions econòmiques.','Com decidim en grup on invertir els recursos disponibles?'],
+    '9,10,11,12':['Necessitats, desitjos, influència de la publicitat i comerç just.','Com distingim una necessitat d’un desig creat per la publicitat?'],
+    '13,14,15':['Verificació de notícies, participació ciutadana i transparència.','Com comprovem les dades d’un pressupost públic?'],
     '16,17,18,19,20,21,22':'Pressupost personal, préstecs, interessos, estalvi i assegurances.',
     '23,24,25,26':'Bancs, finances ètiques, impostos i conseqüències del frau fiscal.',
     '0,1,2,3,4,5,6,7,8':'Recursos limitats, economia solidària i decisions per millorar l’entorn.',
-    '9,10,11,12,13,14,15':'Publicitat, consum responsable i detecció d’informació enganyosa.'
+    '9,10,11,12,13,14,15':['Publicitat, consum responsable i detecció d’informació enganyosa.','Com sabem si un anunci explica tota la veritat?']
   });
 
   register('Tecno i Digital 1r-3r',[
@@ -676,7 +683,7 @@ const FitxaSabersESO=(()=>{
     '14,15,16,17,19':'Programació de robots, transmissió de dades i correcció d’errors.',
     '18,19,20,21,22,23':'Connexió de dispositius, edició de continguts i protecció dels arxius.',
     '0,1,2,3,4,5,6,7,8':'Disseny i construcció de prototips amb materials, estructures, mecanismes i circuits.',
-    '9,10,11,12,13,14,15,16,17':'Dibuix tècnic amb CAD, algorismes i programació de robots.'
+    '9,10,11,12,13,14,15,16,17':['Dibuix tècnic amb CAD, algorismes i programació de robots.','Com dibuixem i programem un prototip robòtic?']
   });
 
   register('Digital 4t',[
@@ -711,14 +718,14 @@ const FitxaSabersESO=(()=>{
     'impacte social de la tecnologia',  // 28
     'aprenentatge en xarxa',  // 29
   ],{
-    '0,1,2,3,4,5,6':'Configuració d’ordinadors, xarxes domèstiques i estalvi d’energia.',
+    '0,1,2,3,4,5,6':['Configuració d’ordinadors, xarxes domèstiques i estalvi d’energia.','Com connectem els equips de casa i reduïm el consum?'],
     '7,8,9,10':'Cerca de fonts fiables, edició de documents i treball compartit en línia.',
-    '9,10,11,12,13':'Cerca avançada, creació d’aplicacions i publicació responsable de continguts.',
-    '14,15,16,17,18':'Creació de webs i vídeos, intel·ligència artificial i periodisme digital.',
+    '9,10,11,12,13':['Cerca avançada, creació d’aplicacions i publicació responsable de continguts.','Com creem una aplicació i la compartim amb responsabilitat?'],
+    '14,15,16,17,18':['Creació de webs i vídeos, intel·ligència artificial i periodisme digital.','Com publiquem un reportatge audiovisual al web?'],
     '19,20,21':'Protecció dels dispositius, privacitat i hàbits saludables davant les pantalles.',
-    '22,23,24,25,26,27,28,29':'Convivència a la xarxa, detecció de notícies falses i compres segures.',
-    '0,1,2,3,4,5,6,7,8,9,10':'Configuració de dispositius i xarxes per crear i compartir documents.',
-    '9,10,11,12,13,14,15,16,17,18':'Treball en línia, creació d’aplicacions i publicació de webs i vídeos.'
+    '22,23,24,25,26,27,28,29':['Convivència a la xarxa, detecció de notícies falses i compres segures.','Com detectem un engany abans de comprar en línia?'],
+    '0,1,2,3,4,5,6,7,8,9,10':['Configuració de dispositius i xarxes per crear i compartir documents.','Com preparem una xarxa per treballar en equip?'],
+    '9,10,11,12,13,14,15,16,17,18':['Treball en línia, creació d’aplicacions i publicació de webs i vídeos.','Com creem i publiquem un projecte digital en equip?']
   });
 
   register('Tecno 4t',[
@@ -749,14 +756,14 @@ const FitxaSabersESO=(()=>{
     'mobilitat sostenible',  // 24
     'aprenentatge en comunitat',  // 25
   ],{
-    '0,1,2,3':'Necessitats del centre, treball en equip i idees per resoldre problemes.',
-    '4,5,6':'Tria de materials segons l’ús i el cicle de vida del producte.',
-    '7,8,9,10,11':'Disseny amb ordinador, fabricació manual, impressió 3D i presentació del projecte.',
-    '12,13,14,15':'Circuits electrònics, pneumàtica i funcionament dels mecanismes.',
-    '16,17,18,19,20':'Programació, simulació i control de robots i dispositius a distància.',
-    '21,22,23,24,25':'Disseny sostenible, estalvi d’energia i mobilitat.',
-    '0,1,2,3,4,5,6':'Disseny en equip i tria de materials segons el cicle de vida del producte.',
-    '12,13,14,15,16,17,18,19,20':'Circuits electrònics i pneumàtics, simulació i control programat de robots.'
+    '0,1,2,3':['Necessitats del centre, treball en equip i idees per resoldre problemes.','Com dissenyem en equip una millora per al centre?'],
+    '4,5,6':['Tria de materials segons l’ús i el cicle de vida del producte.','Quin material convé a cada producte?'],
+    '7,8,9,10,11':['Disseny amb ordinador, fabricació manual, impressió 3D i presentació del projecte.','Com passem del disseny a una peça impresa en 3D?'],
+    '12,13,14,15':['Circuits electrònics, pneumàtica i funcionament dels mecanismes.','Com podem moure un mecanisme amb aire comprimit?'],
+    '16,17,18,19,20':['Programació, simulació i control de robots i dispositius a distància.','Com controlem un robot a distància?'],
+    '21,22,23,24,25':['Disseny sostenible, estalvi d’energia i mobilitat.','Com podem reduir el consum d’energia en els desplaçaments?'],
+    '0,1,2,3,4,5,6':['Disseny en equip i tria de materials segons el cicle de vida del producte.','Com triem materials per fer durar més un producte?'],
+    '12,13,14,15,16,17,18,19,20':['Circuits electrònics i pneumàtics, simulació i control programat de robots.','Com programem un robot amb circuits i mecanismes?']
   });
 
   register('Robòtica i programació',[
@@ -774,12 +781,12 @@ const FitxaSabersESO=(()=>{
     'fabricació manual i digital',  // 11
     'impacte dels avenços tecnològics',  // 12
   ],{
-    '0,1':'Disseny d’una solució i organització de les tasques del projecte.',
+    '0,1':['Disseny d’una solució i organització de les tasques del projecte.','Com organitzem un projecte de robòtica?'],
     '2,3':'Divisió de problemes complexos en passos senzills.',
-    '4':'Diagrames de flux per mostrar els passos i les decisions d’un programa.',
-    '5,6':'Llenguatges de programació i ús de funcions.',
+    '4':['Diagrames de flux per mostrar els passos i les decisions d’un programa.','Com expliquem les decisions d’un programa amb un diagrama de flux?'],
+    '5,6':['Llenguatges de programació i ús de funcions.','Com reutilitzem instruccions amb funcions?'],
     '7,8,9':'Disseny d’estructures, mecanismes i programació del control.',
-    '10,11,12':'Muntatge de mecanismes, fabricació digital i impacte de la tecnologia.',
+    '10,11,12':['Muntatge de mecanismes, fabricació digital i impacte de la tecnologia.','Com fabriquem i muntem les peces d’un robot?'],
     '2,3,4,5,6':'Divisió de problemes en passos, diagrames de flux i funcions de programació.'
   });
 
@@ -829,14 +836,14 @@ const FitxaSabersESO=(()=>{
     'igualtat de gènere en l’esport',  // 42
     'impacte social de l’esport',  // 43
   ],{
-    '0,1,2,3,4,5,6,7':'Identitat, responsabilitat personal i dilemes ètics a les xarxes socials.',
-    '8,9,10,11,12,13,14,15,16,17,18,19,20':'Diàleg, formes de govern, drets humans i participació ciutadana.',
-    '21,22,23,24,25,26,27,28,29,30':'Emergència climàtica, economia circular i consum sostenible.',
-    '31,32,33,34,35':'Gestió de les emocions, relacions sanes i resolució de conflictes.',
-    '36,37,38,39,40':'Cooperació, comunicació i gestió de les emocions en el joc.',
-    '41,42,43':'Estereotips, igualtat de gènere i influència social de l’esport.',
-    '21,22,23,24,25,26,27,28,29,30,31,32,33,34,35':'Cura de la natura, hàbits sostenibles i relacions basades en el respecte.',
-    '36,37,38,39,40,41,42,43':'Valors de l’esport, convivència i igualtat de gènere.'
+    '0,1,2,3,4,5,6,7':['Identitat, responsabilitat personal i dilemes ètics a les xarxes socials.','Què compartim a les xarxes i amb quina responsabilitat?'],
+    '8,9,10,11,12,13,14,15,16,17,18,19,20':['Diàleg, formes de govern, drets humans i participació ciutadana.','Com garantim els drets de tothom quan prenem decisions?'],
+    '21,22,23,24,25,26,27,28,29,30':['Emergència climàtica, economia circular i consum sostenible.','Com reduïm els residus que genera el centre?'],
+    '31,32,33,34,35':['Gestió de les emocions, relacions sanes i resolució de conflictes.','Com resolem un conflicte sense fer-nos mal?'],
+    '36,37,38,39,40':['Cooperació, comunicació i gestió de les emocions en el joc.','Com ens respectem quan juguem en equip?'],
+    '41,42,43':['Estereotips, igualtat de gènere i influència social de l’esport.','Com combatem els estereotips de gènere en l’esport?'],
+    '21,22,23,24,25,26,27,28,29,30,31,32,33,34,35':['Cura de la natura, hàbits sostenibles i relacions basades en el respecte.','Com podem cuidar les persones i l’entorn?'],
+    '36,37,38,39,40,41,42,43':['Valors de l’esport, convivència i igualtat de gènere.','Com fem que tothom se senti inclòs en el joc?']
   });
 
   register('EF 1ri2n',[
@@ -892,15 +899,15 @@ const FitxaSabersESO=(()=>{
     '3,6,7,9,10,11,12':'Alimentació, higiene, equipament esportiu i primers auxilis.',
     '13,15,16,17,18,19,20,21,22,24,25':'Tècnica, tàctica i cooperació en situacions d’atac i defensa.',
     '26,27,28,29,30,31,32':'Jocs i danses del món, expressió corporal i creació de coreografies.',
-    '33,34,35,36,37,38,39':'Construcció de material i pràctica segura d’activitat física a l’aire lliure.',
+    '33,34,35,36,37,38,39':['Construcció de material i pràctica segura d’activitat física a l’aire lliure.','Com preparem una sortida segura i respectuosa amb la natura?'],
     '40,41,42,43,44,45,46':'Regulació de les emocions, joc net i prevenció de la discriminació.',
     '0,2':'Planificació de l’activitat física i millora de la forma física.',
-    '4,5,8,11,12':'Salut alimentària, postura corporal, benestar i primers auxilis.',
+    '4,5,8,11,12':['Salut alimentària, postura corporal, benestar i primers auxilis.','Com cuidem el cos abans, durant i després de fer exercici?'],
     '14,16,17,18,19,20,21,22,23,24,25':'Control corporal, estratègies de joc i resolució de reptes en equip.',
     '0,1,2,3,4,5,6,7,8,9':'Planificació de l’exercici, alimentació i postura corporal.',
-    '10,11,12,13,14,15,16,17,18,19,20':'Prevenció de riscos, primers auxilis i tècniques de joc.',
-    '21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37':'Cooperació en reptes, danses i activitats a la natura.',
-    '38,39,40,41,42,43,44,45,46':'Activitat física a l’entorn, gestió de les emocions i joc net.'
+    '10,11,12,13,14,15,16,17,18,19,20':['Prevenció de riscos, primers auxilis i tècniques de joc.','Com actuem davant d’una lesió durant un partit?'],
+    '21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37':['Cooperació en reptes, danses i activitats a la natura.','Com organitzem una jornada de jocs i danses a l’aire lliure?'],
+    '38,39,40,41,42,43,44,45,46':['Activitat física a l’entorn, gestió de les emocions i joc net.','Com compartim els espais esportius del barri?']
   });
 
   register('EF 3ri4t',[
@@ -958,16 +965,16 @@ const FitxaSabersESO=(()=>{
     '0,1':'Disseny d’un entrenament i regulació de l’esforç.',
     '2,5,6,8,10,11':'Alimentació, prevenció de lesions i primers auxilis.',
     '12,14,15,16,17,18,19,20,21,22,23,24,25,26,27':'Tècniques de joc, estratègies d’equip i organització de competicions.',
-    '28,29,30,31,32':'Expressió corporal, ritme, dramatització i tècniques de circ.',
-    '33,34,35,36,37,38,39,40,41':'Organització de sortides, cura del material i seguretat a l’aire lliure.',
+    '28,29,30,31,32':['Expressió corporal, ritme, dramatització i tècniques de circ.','Com expliquem una història amb el cos i el ritme?'],
+    '33,34,35,36,37,38,39,40,41':['Organització de sortides, cura del material i seguretat a l’aire lliure.','Com planifiquem una sortida segura a l’aire lliure?'],
     '42,43,44,45,46,47,48,49':'Gestió de les emocions, comunicació i igualtat en l’esport.',
     '3,4,7,9,10,11':'Postura corporal, prevenció de lesions i reanimació en cas d’accident.',
     '13,14,16,17,18,19,21,22,23,24,25,26,27':'Control corporal, tàctiques de joc i organització de competicions.',
-    '35,42,43,44,45,46,47,48,49':'Cura del material, cooperació i igualtat de gènere en l’esport.',
+    '35,42,43,44,45,46,47,48,49':['Cura del material, cooperació i igualtat de gènere en l’esport.','Com repartim material i responsabilitats de manera equitativa?'],
     '0,1,2,3,4,5,6,7':'Planificació de l’entrenament, alimentació i hàbits saludables.',
-    '8,9,10,11,12,13,14,15,16,17,18,19,20,21':'Prevenció de lesions, primers auxilis i tècniques esportives.',
-    '22,23,24,25,26,27,28,29,30,31,32':'Reptes en equip, expressió corporal i creació d’espectacles.',
-    '33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49':'Activitats a l’aire lliure, seguretat i convivència en l’esport.'
+    '8,9,10,11,12,13,14,15,16,17,18,19,20,21':['Prevenció de lesions, primers auxilis i tècniques esportives.','Com prevenim lesions i actuem en cas d’accident?'],
+    '22,23,24,25,26,27,28,29,30,31,32':['Reptes en equip, expressió corporal i creació d’espectacles.','Com creem un espectacle de moviment en equip?'],
+    '33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49':['Activitats a l’aire lliure, seguretat i convivència en l’esport.','Com practiquem esport a la natura sense deixar rastre?']
   });
 
   register('PLÀSTICA i ART 1r-3r',[
@@ -987,11 +994,11 @@ const FitxaSabersESO=(()=>{
     '0,1':'Elements del llenguatge visual i tècniques per crear imatges.',
     '2,3':'Percepció visual i composició d’imatges.',
     '4,5':'Procés creatiu i comunicació d’idees amb imatges.',
-    '6,7':'Fases d’un projecte i dibuix de formes geomètriques.',
+    '6,7':['Fases d’un projecte i dibuix de formes geomètriques.','Com construïm una imatge a partir de formes geomètriques?'],
     '8,9':'Estil, context i valor patrimonial de les obres d’art.',
-    '10,11':'Lectura crítica d’imatges als mitjans i respecte pels drets d’autor.',
-    '4,5,6,7':'Procés creatiu, dibuix geomètric i comunicació visual.',
-    '8,9,10,11':'Art, patrimoni, lectura crítica d’imatges i drets d’autor.'
+    '10,11':['Lectura crítica d’imatges als mitjans i respecte pels drets d’autor.','Com publiquem imatges respectant els drets d’autor?'],
+    '4,5,6,7':['Procés creatiu, dibuix geomètric i comunicació visual.','Com convertim un esbós geomètric en un cartell?'],
+    '8,9,10,11':['Art, patrimoni, lectura crítica d’imatges i drets d’autor.','Com mostrem el patrimoni del barri respectant l’autoria de les imatges?']
   });
 
   register('Exp.ART 4t',[
@@ -1011,11 +1018,11 @@ const FitxaSabersESO=(()=>{
     '0,1':'Experimentació amb els recursos del llenguatge visual i audiovisual.',
     '2,3':'Possibilitats expressives de les tècniques manuals i digitals.',
     '4,5':'Procés creatiu en projectes artístics i publicitaris.',
-    '6,7':'Formes en dues i tres dimensions i ús sostenible dels materials.',
-    '8,9':'Patrimoni cultural i recursos per captar l’atenció del públic.',
-    '10,11':'Publicitat subliminal i respecte pels drets d’autor.',
+    '6,7':['Formes en dues i tres dimensions i ús sostenible dels materials.','Com creem una peça en volum amb materials reutilitzats?'],
+    '8,9':['Patrimoni cultural i recursos per captar l’atenció del públic.','Com capta una obra d’art l’atenció del públic?'],
+    '10,11':['Publicitat subliminal i respecte pels drets d’autor.','Quins missatges amaga un anunci?'],
     '4,5,6,7':'Creació de projectes, representació de formes i sostenibilitat.',
-    '8,9,10,11':'Patrimoni, persuasió publicitària i propietat intel·lectual.'
+    '8,9,10,11':['Patrimoni, persuasió publicitària i propietat intel·lectual.','Com ens intenta convèncer una imatge publicitària?']
   });
 
   register('ARTS DANSA 4t',[
@@ -1034,14 +1041,14 @@ const FitxaSabersESO=(()=>{
     'creació d’espectacles',  // 12
     'participació en escena',  // 13
   ],{
-    '0,1':'Característiques dels espectacles de dansa i teatre.',
-    '2,3':'Artistes, companyies i espectacles de l’entorn.',
-    '4,5,6':'Història de la dansa, gravació i difusió de vídeos.',
-    '7,8':'Danses urbanes i canvis en els gustos del públic.',
-    '9,10,11':'Tècniques d’interpretació i improvisació individual i en grup.',
-    '12,13':'Creació i representació d’espectacles de moviment.',
-    '0,1,2,3':'Teatre i dansa a través dels artistes, les companyies i les seves obres.',
-    '9,10,11,12,13':'Interpretació, improvisació i creació d’un espectacle.'
+    '0,1':['Característiques dels espectacles de dansa i teatre.','Com reconeixem els llenguatges de la dansa i del teatre?'],
+    '2,3':['Artistes, companyies i espectacles de l’entorn.','Quines companyies actuen a prop nostre?'],
+    '4,5,6':['Història de la dansa, gravació i difusió de vídeos.','Com expliquem la història d’una dansa en vídeo?'],
+    '7,8':['Danses urbanes i canvis en els gustos del públic.','Com han canviat les danses urbanes i els gustos del públic?'],
+    '9,10,11':['Tècniques d’interpretació i improvisació individual i en grup.','Com improvisem una escena amb el cos?'],
+    '12,13':['Creació i representació d’espectacles de moviment.','Com portem una creació col·lectiva a escena?'],
+    '0,1,2,3':['Teatre i dansa a través dels artistes, les companyies i les seves obres.','Com preparem una guia d’espectacles de teatre i dansa?'],
+    '9,10,11,12,13':['Interpretació, improvisació i creació d’un espectacle.','Com passem de la improvisació a un espectacle?']
   });
 
   register('Emprenedoria 1r-3r',[
@@ -1065,13 +1072,13 @@ const FitxaSabersESO=(()=>{
     'propietat intel·lectual',  // 17
   ],{
     '0,1,2':'Habilitats per emprendre, dones emprenedores i idees creatives.',
-    '3,4,5':'Motivació, lideratge i comunicació per arribar a acords.',
-    '6,7':'Funcionament dels mercats i petjada ecològica.',
-    '8,9':'Cerca d’informació sobre comerç just i consum ètic.',
-    '10,11,12,13':'Reptes empresarials, organització de recursos i finançament col·lectiu.',
+    '3,4,5':['Motivació, lideratge i comunicació per arribar a acords.','Com arribem a acords dins de l’equip?'],
+    '6,7':['Funcionament dels mercats i petjada ecològica.','Quina petjada deixa allò que comprem?'],
+    '8,9':['Cerca d’informació sobre comerç just i consum ètic.','Com comprovem si un producte és de comerç just?'],
+    '10,11,12,13':['Reptes empresarials, organització de recursos i finançament col·lectiu.','Com aconseguim recursos per tirar endavant la nostra idea?'],
     '14,15,16,17':'Pressupost, planificació i presentació d’un prototip amb autoria pròpia.',
     '0,1,2,3,4,5':'Creativitat, lideratge i comunicació en un equip emprenedor.',
-    '6,7,8,9':'Mercats, petjada ecològica i consum responsable.'
+    '6,7,8,9':['Mercats, petjada ecològica i consum responsable.','Què cal saber per comprar de manera responsable?']
   });
 
   register('Emprenedoria 4t',[
@@ -1102,13 +1109,13 @@ const FitxaSabersESO=(()=>{
     'propietat intel·lectual',  // 24
   ],{
     '0,1,2,3':'Perfil emprenedor, creativitat i gestió de la incertesa.',
-    '4,5,6':'Motivació, lideratge i comunicació per arribar a acords.',
-    '7,8,9,10':'Recursos limitats, mercats, petjada ecològica i comerç just.',
-    '11,12,13':'Sectors productius i cerca de necessitats de l’entorn.',
-    '14,15,16,17,18':'Organització dels equips, recursos i finançament de l’empresa.',
-    '19,20,21,22,23,24':'Estudi de la competència, proves del prototip i presentació del projecte.',
+    '4,5,6':['Motivació, lideratge i comunicació per arribar a acords.','Com podem liderar un equip sense imposar les decisions?'],
+    '7,8,9,10':['Recursos limitats, mercats, petjada ecològica i comerç just.','Quin impacte tenen les nostres decisions de compra?'],
+    '11,12,13':['Sectors productius i cerca de necessitats de l’entorn.','Quines necessitats del barri podrien donar lloc a una empresa?'],
+    '14,15,16,17,18':['Organització dels equips, recursos i finançament de l’empresa.','Com organitzem i financem una empresa?'],
+    '19,20,21,22,23,24':['Estudi de la competència, proves del prototip i presentació del projecte.','Com comprovem si el prototip supera les alternatives?'],
     '0,1,2,3,4,5,6':'Creativitat, presa de decisions, lideratge i comunicació en equip.',
-    '7,8,9,10,11,12,13':'Mercats, consum responsable i oportunitats per emprendre a l’entorn.'
+    '7,8,9,10,11,12,13':['Mercats, consum responsable i oportunitats per emprendre a l’entorn.','Quines oportunitats ofereix el consum responsable al nostre barri?']
   });
 
   register('Filosofia 4t',[
@@ -1137,12 +1144,12 @@ const FitxaSabersESO=(()=>{
     'diàleg filosòfic',  // 22
   ],{
     '0,1,2,3,4':'Naturalesa humana, emocions, consciència i identitat personal.',
-    '5,6,7,8':'Del mite al pensament filosòfic i a les grans preguntes d’avui.',
-    '9,10,11':'Mètode científic i redacció de textos filosòfics.',
-    '12,13,14,15,16,17':'Teories del coneixement, lectura crítica i construcció d’arguments.',
-    '18,19,20':'Pensament propi, convivència en democràcia i responsabilitat ecològica.',
-    '21,22':'Debat i diàleg sobre dilemes ètics actuals.',
-    '5,6,7,8,9,10,11,12,13,14,15,16,17':'Preguntes filosòfiques, coneixement científic i arguments raonats.'
+    '5,6,7,8':['Del mite al pensament filosòfic i a les grans preguntes d’avui.','Què diferencia una explicació mítica d’una pregunta filosòfica?'],
+    '9,10,11':['Mètode científic i redacció de textos filosòfics.','Com justifiquem el que afirmem saber?'],
+    '12,13,14,15,16,17':['Teories del coneixement, lectura crítica i construcció d’arguments.','Com distingim una opinió d’un argument sòlid?'],
+    '18,19,20':['Pensament propi, convivència en democràcia i responsabilitat ecològica.','Quina responsabilitat tenim envers les generacions futures?'],
+    '21,22':['Debat i diàleg sobre dilemes ètics actuals.','Com dialoguem quan no compartim els mateixos valors?'],
+    '5,6,7,8,9,10,11,12,13,14,15,16,17':['Preguntes filosòfiques, coneixement científic i arguments raonats.','Què podem demostrar i què hem d’argumentar?']
   });
 
   register('CLÀSSIQUES',[
@@ -1169,14 +1176,14 @@ const FitxaSabersESO=(()=>{
     'mitologia en l’art',  // 20
     'costums d’origen clàssic',  // 21
   ],{
-    '0,1,2,3':'Grècia i Roma, mites de l’origen del món i primeres explicacions científiques.',
-    '4,5,6,7':'Déus, ciutats, art i vida quotidiana a Grècia i Roma.',
-    '8,9,10,11':'Orígens, alfabets i trets comuns del grec i el llatí.',
-    '12,13,14,15':'Fonts escrites, arrels gregues, llatinismes i gèneres literaris.',
-    '16,17,18':'Intercanvis culturals i herència grecoromana al llarg de la història.',
-    '19,20,21':'Mites, art i costums de l’antiguitat que perduren avui.',
-    '8,9,10,11,12,13,14,15':'Alfabets, arrels de les paraules i literatura grega i llatina.',
-    '16,17,18,19,20,21':'Herència grecoromana en l’art, els mites i els costums actuals.'
+    '0,1,2,3':['Grècia i Roma, mites de l’origen del món i primeres explicacions científiques.','Com explicaven el món els grecs i els romans?'],
+    '4,5,6,7':['Déus, ciutats, art i vida quotidiana a Grècia i Roma.','Com era un dia en una ciutat de l’antiguitat?'],
+    '8,9,10,11':['Orígens, alfabets i trets comuns del grec i el llatí.','Què tenen en comú els alfabets grec i llatí?'],
+    '12,13,14,15':['Fonts escrites, arrels gregues, llatinismes i gèneres literaris.','Quines arrels clàssiques trobem als textos que llegim?'],
+    '16,17,18':['Intercanvis culturals i herència grecoromana al llarg de la història.','Com van viatjar les idees pel Mediterrani antic?'],
+    '19,20,21':['Mites, art i costums de l’antiguitat que perduren avui.','Quins mites i costums antics perviuen avui?'],
+    '8,9,10,11,12,13,14,15':['Alfabets, arrels de les paraules i literatura grega i llatina.','Quines paraules ens han arribat del grec i del llatí?'],
+    '16,17,18,19,20,21':['Herència grecoromana en l’art, els mites i els costums actuals.','On reconeixem l’herència de Grècia i Roma?']
   });
 
   register('Física 1r-3r',[
@@ -1216,7 +1223,7 @@ const FitxaSabersESO=(()=>{
     'conservació de la massa',  // 33
     'factors que modifiquen les reaccions',  // 34
   ],{
-    '0,1,2,3,4,5,11,15,17,26':'Disseny d’experiments, unitats de mesura i gràfiques de temperatura.',
+    '0,1,2,3,4,5,11,15,17,26':['Disseny d’experiments, unitats de mesura i gràfiques de temperatura.','Com mesurem els canvis de temperatura en un experiment?'],
     '1,6,7,8,11,17,21,24,28,33':'Propietats dels materials, mescles i moviment de les partícules.',
     '12,17,18,21,24,25,26':'Descripció del moviment i efectes de les forces en situacions quotidianes.',
     '1,18,24,25,26,28,30,32':'Experiments amb forces, moviment i deformació de materials elàstics.',
@@ -1227,11 +1234,11 @@ const FitxaSabersESO=(()=>{
     '8,10,12,13':'Àtoms, substàncies, mescles i fórmules dels compostos químics.',
     '1,7,17,18,24,25,26,27':'Mesura del moviment, efectes de les forces i lleis de Newton.',
     '16,20,22,23,33':'Transferència de calor, llum, so i producció d’electricitat.',
-    '1,3,26,31,33,34':'Reaccions químiques, conservació de la massa i factors que afecten les reaccions.',
-    '0,1,2,3,4,5':'Mètode científic, treball de laboratori i comunicació de resultats.',
-    '6,7,8,9,10,11,12,13':'Mescles, estructura atòmica, taula periòdica i fórmules químiques.',
-    '14,15,16,17,18,19,20,21,22,23':'Formes d’energia, transferència de calor i circuits elèctrics.',
-    '24,25,26,27,28,29,30,31,32,33,34':'Moviment, forces, canvis físics i reaccions químiques.'
+    '1,3,26,31,33,34':['Reaccions químiques, conservació de la massa i factors que afecten les reaccions.','Què canvia i què es conserva en una reacció química?'],
+    '0,1,2,3,4,5':['Mètode científic, treball de laboratori i comunicació de resultats.','Com fem que un experiment es pugui repetir?'],
+    '6,7,8,9,10,11,12,13':['Mescles, estructura atòmica, taula periòdica i fórmules químiques.','Com expliquem les propietats de la matèria a partir dels àtoms?'],
+    '14,15,16,17,18,19,20,21,22,23':['Formes d’energia, transferència de calor i circuits elèctrics.','Com es transfereix l’energia en un circuit?'],
+    '24,25,26,27,28,29,30,31,32,33,34':['Moviment, forces, canvis físics i reaccions químiques.','Com distingim els canvis en el moviment dels canvis en la matèria?']
   });
 
   register('Física 4t',[
@@ -1260,16 +1267,16 @@ const FitxaSabersESO=(()=>{
     'tipus de reaccions',  // 22
     'energia i velocitat de les reaccions',  // 23
   ],{
-    '0,1,2,3,4,15,16':'Experiments, mesures i gràfiques per descriure el moviment.',
+    '0,1,2,3,4,15,16':['Experiments, mesures i gràfiques per descriure el moviment.','Com representem el moviment d’un objecte del pati?'],
     '3,5,6,7,8,9,10,11,12,14':'Propietats de les substàncies, models atòmics i formulació química.',
     '5,9,12,14,16,17,18,19,20':'Gràfiques del moviment, representació de forces i pressió en fluids.',
-    '0,14,16,19,20':'Experiments sobre el moviment, les forces i la pressió en fluids.',
+    '0,14,16,19,20':['Experiments sobre el moviment, les forces i la pressió en fluids.','Com actuen les forces dins d’un fluid?'],
     '0,6,9,13,14,15':'Formes d’energia, transferències i estimació del consum energètic.',
-    '6,13,14,21,22,23':'Equacions químiques, tipus de reaccions, energia i velocitat de reacció.',
-    '0,1,2,3,4':'Disseny d’experiments, ús del laboratori i presentació dels resultats.',
-    '5,6,7,8,9,10,11,12':'Dissolucions, models atòmics, taula periòdica i càlculs amb mols.',
-    '13,14,15,16,17,18,19,20':'Energia, moviment, forces i pressió en fluids.',
-    '21,22,23':'Equacions químiques, tipus de reaccions i factors que en modifiquen la velocitat.'
+    '6,13,14,21,22,23':['Equacions químiques, tipus de reaccions, energia i velocitat de reacció.','Com canvien l’energia i la velocitat d’una reacció química?'],
+    '0,1,2,3,4':['Disseny d’experiments, ús del laboratori i presentació dels resultats.','Com presentem els resultats d’un experiment?'],
+    '5,6,7,8,9,10,11,12':['Dissolucions, models atòmics, taula periòdica i càlculs amb mols.','Com calculem la quantitat de substància d’una dissolució?'],
+    '13,14,15,16,17,18,19,20':['Energia, moviment, forces i pressió en fluids.','Com es relacionen les forces, el moviment i l’energia?'],
+    '21,22,23':['Equacions químiques, tipus de reaccions i factors que en modifiquen la velocitat.','Com podem accelerar una reacció química?']
   });
 
   // Música de 1r a 3r i de 4t comparteixen els mateixos enunciats.
@@ -1303,16 +1310,16 @@ const FitxaSabersESO=(()=>{
     '0,1':'Escolta atenta i descripció de les obres musicals.',
     '2,3':'Qualitats del so, veus i instruments de diferents cultures.',
     '4,5,6':'Textures, formes, gèneres i artistes musicals.',
-    '7,8,9':'Agrupacions musicals, músiques populars i drets d’autor.',
+    '7,8,9':['Agrupacions musicals, músiques populars i drets d’autor.','Com difonem la música popular respectant l’autoria?'],
     '10,11,12,13':'Lectura de partitures, acords i tècniques d’interpretació.',
-    '14,15,16,17':'Improvisació i composició amb la veu, el cos i eines digitals.',
+    '14,15,16,17':['Improvisació i composició amb la veu, el cos i eines digitals.','Com composem una peça a partir d’una improvisació?'],
     '4,5,6,7,8,9':'Formes musicals, artistes, tradicions i drets d’autor.',
     '0,5,8,9':'Escolta de gèneres i agrupacions de diferents cultures musicals.',
-    '5,6':'Gèneres musicals i artistes que els interpreten.',
-    '2,13,14':'Interpretació i improvisació amb la veu i els instruments.',
-    '1,13,17':'Escolta i interpretació en projectes que combinen música i altres arts.',
+    '5,6':['Gèneres musicals i artistes que els interpreten.','Com reconeixem el gènere musical d’un artista?'],
+    '2,13,14':['Interpretació i improvisació amb la veu i els instruments.','Com improvisem amb la veu i els instruments?'],
+    '1,13,17':['Escolta i interpretació en projectes que combinen música i altres arts.','Com combinem música i altres arts en una actuació?'],
     '1,2,5,8':'Veus, instruments i agrupacions de diferents gèneres musicals.',
-    '1,4':'Escolta atenta de les textures i les formes musicals.'
+    '1,4':['Escolta atenta de les textures i les formes musicals.','Com reconeixem les capes i les parts d’una peça musical?']
   });
 
   register('Orientació prof 4t',[
@@ -1350,14 +1357,14 @@ const FitxaSabersESO=(()=>{
     'pla de cerca de feina',  // 31
     'accés al mercat laboral',  // 32
   ],{
-    '0,1,2,3,4,5,6':'Funcionament del cervell, emocions i canvis de l’adolescència.',
-    '7,8,9,10,11':'Identitat dins del grup, estereotips i diversitat cultural.',
-    '12,13,14,15,16,17':'Convivència, responsabilitats i estratègies per aprendre en societat.',
-    '18,19,20,21':'Autoconeixement, creativitat i comunicació personal i digital.',
-    '22,23,24,25':'Opcions formatives, sortides professionals i treball per compte propi.',
-    '26,27,28,29,30,31,32':'Qualitats personals, objectius de formació i cerca de feina.',
-    '7,8,9,10,11,12,13,14,15,16,17':'Identitat, diversitat cultural i inclusió en els grups.',
-    '18,19,20,21,22,23,24,25':'Habilitats personals, opcions de formació i oportunitats laborals.'
+    '0,1,2,3,4,5,6':['Funcionament del cervell, emocions i canvis de l’adolescència.','Com canvien el cervell i les emocions durant l’adolescència?'],
+    '7,8,9,10,11':['Identitat dins del grup, estereotips i diversitat cultural.','Com influeix el grup en la nostra identitat?'],
+    '12,13,14,15,16,17':['Convivència, responsabilitats i estratègies per aprendre en societat.','Com aprenem a conviure amb els altres?'],
+    '18,19,20,21':['Autoconeixement, creativitat i comunicació personal i digital.','Què comuniquem sobre nosaltres dins i fora de les xarxes?'],
+    '22,23,24,25':['Opcions formatives, sortides professionals i treball per compte propi.','Quins camins podem seguir després de l’ESO?'],
+    '26,27,28,29,30,31,32':['Qualitats personals, objectius de formació i cerca de feina.','Com preparem un pla per trobar la primera feina?'],
+    '7,8,9,10,11,12,13,14,15,16,17':['Identitat, diversitat cultural i inclusió en els grups.','Com construïm un grup que respecti les diferències?'],
+    '18,19,20,21,22,23,24,25':['Habilitats personals, opcions de formació i oportunitats laborals.','Quines opcions de futur encaixen amb les nostres habilitats?']
   });
 
   register('Llatí 4t',[
@@ -1401,14 +1408,14 @@ const FitxaSabersESO=(()=>{
     'drets d’autor',  // 37
     'avaluació pròpia i entre iguals',  // 38
   ],{
-    '0,1,2,3,4,5,6,7,8':'Societat romana, textos clàssics i herència del llatí en el món actual.',
-    '9,10,11,12,13,14':'Arrels llatines, formació de paraules i canvis de pronunciació.',
-    '15,16,17,18,19':'Expressions llatines, paraules derivades i parentiu entre llengües.',
-    '20,21,22,23,24':'Lectura crítica, transmissió i influència dels textos llatins.',
-    '25,26,27,28,29,30,31':'Pronunciació, casos, construcció de frases i traducció del llatí.',
-    '32,33,34,35,36,37,38':'Restes romanes, conservació del patrimoni i respecte pels drets d’autor.',
-    '9,10,11,12,13,14,15,16,17,18,19':'Arrels llatines, evolució de les paraules i expressions d’ús actual.',
-    '20,21,22,23,24,25,26,27,28,29,30,31':'Lectura, comentari i traducció de textos llatins.'
+    '0,1,2,3,4,5,6,7,8':['Societat romana, textos clàssics i herència del llatí en el món actual.','Què queda de la societat romana al nostre entorn?'],
+    '9,10,11,12,13,14':['Arrels llatines, formació de paraules i canvis de pronunciació.','Com han canviat les paraules des del llatí?'],
+    '15,16,17,18,19':['Expressions llatines, paraules derivades i parentiu entre llengües.','Quines expressions llatines fem servir cada dia?'],
+    '20,21,22,23,24':['Lectura crítica, transmissió i influència dels textos llatins.','Com ens han arribat els textos llatins?'],
+    '25,26,27,28,29,30,31':['Pronunciació, casos, construcció de frases i traducció del llatí.','Com desxifrem el sentit d’una frase en llatí?'],
+    '32,33,34,35,36,37,38':['Restes romanes, conservació del patrimoni i respecte pels drets d’autor.','Com expliquem i conservem les restes romanes del nostre entorn?'],
+    '9,10,11,12,13,14,15,16,17,18,19':['Arrels llatines, evolució de les paraules i expressions d’ús actual.','On descobrim les arrels llatines de les nostres paraules?'],
+    '20,21,22,23,24,25,26,27,28,29,30,31':['Lectura, comentari i traducció de textos llatins.','Com traduïm i interpretem un text llatí?']
   });
 
   register('Matemàtiques 1r-3r',[
@@ -1506,12 +1513,12 @@ const FitxaSabersESO=(()=>{
     '1,7,15,28,34,50,56,57,58,59,60,63,64,65,66,71,72,73':'Preguntes d’una enquesta, representació de dades i interpretació dels resultats.',
     '0,1,2,6,8,9,11,12,15,26,65':'Estimacions, càlcul mental i proporcionalitat per comparar quantitats.',
     '20,21,24,25,26,27,28,29,30,33,69':'Precisió de les mesures, semblança de figures i teoremes de Tales i Pitàgores.',
-    '15,27,34,39,45,48,49,51':'Construccions geomètriques, proporcions i relacions entre variables.',
+    '15,27,34,39,45,48,49,51':['Construccions geomètriques, proporcions i relacions entre variables.','Com representem les proporcions d’una construcció?'],
     '9,11,15,27,30,34,41,42,43,46,47,48,49,50,51,52,53,56,75':'Successió de Fibonacci, proporció àuria i fórmules per descriure patrons.',
     '0,1,7,9,24,34,40,56,57,58,59,61,62,63,64,65,66,68,72':'Organització de dades, gràfics i mesures de centralització i dispersió.',
     '0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28':'Operacions amb nombres, percentatges, proporcionalitat i decisions de consum.',
-    '29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45':'Precisió de les mesures, transformacions geomètriques i patrons.',
-    '46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62':'Equacions, funcions, algorismes i representació de dades.',
+    '29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45':['Precisió de les mesures, transformacions geomètriques i patrons.','Quins patrons descobrim quan transformem figures?'],
+    '46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62':['Equacions, funcions, algorismes i representació de dades.','Com podem representar dades amb equacions i gràfics?'],
     '63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79':'Estudis estadístics, probabilitat i presa de decisions en equip.'
   });
 
@@ -1572,13 +1579,13 @@ const FitxaSabersESO=(()=>{
     '0,1,2,3,6,7,8,9,10,11,12,22,33':'Estimacions, nombres reals i càlcul de variacions percentuals.',
     '4,7,14,15,16,18,20,23,29,31,32,44,45':'Raons trigonomètriques, figures geomètriques i equacions de la recta.',
     '5,9,14,20,23,24,27,29,30,31,34,35,40':'Patrons, relacions entre variables i representació de funcions.',
-    '9,14,16,18,20,24,28,31,32,45,47':'Geometria analítica, trigonometria i models per descriure canvis.',
+    '9,14,16,18,20,24,28,31,32,45,47':['Geometria analítica, trigonometria i models per descriure canvis.','Com representem els canvis de dues magnituds amb rectes i triangles?'],
     '0,6,30,32,36,37,38,39,40,41,42,43,44,45':'Disseny d’estudis, gràfics i relacions entre dues variables.',
     '0,1,14,24,46,47,48,49,50,51':'Estimacions, models matemàtics i treball cooperatiu.',
     '0,1,2,3,4,5,6,7,8,9,10,11,12':'Nombres reals, patrons numèrics i augments o descomptes percentuals.',
-    '13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29':'Trigonometria, coordenades, rectes i transformacions geomètriques.',
-    '30,31,32,33,34,35,36,37,38,39,40,41,42,43':'Funcions, programació i anàlisi de dades estadístiques.',
-    '44,45,46,47,48,49,50,51':'Experiments aleatoris, probabilitat i decisions en equip.'
+    '13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29':['Trigonometria, coordenades, rectes i transformacions geomètriques.','Com situem i transformem figures en un plànol?'],
+    '30,31,32,33,34,35,36,37,38,39,40,41,42,43':['Funcions, programació i anàlisi de dades estadístiques.','Com programem una representació gràfica de dades?'],
+    '44,45,46,47,48,49,50,51':['Experiments aleatoris, probabilitat i decisions en equip.','Com prenem decisions quan intervé l’atzar?']
   });
 
   register('RELIGIÓ CATÒLICA 1r–2n ESO',[
@@ -1604,10 +1611,10 @@ const FitxaSabersESO=(()=>{
     'projectes socials de l’Església',  // 19
   ],{
     '0,1,2':'Relacions personals i vocació en els relats bíblics.',
-    '3,4,5':'Escolta, empatia i pregària en la tradició religiosa.',
-    '6,7,8,9':'Aliança a la Bíblia, vida de Jesús i valors del Regne de Déu.',
+    '3,4,5':['Escolta, empatia i pregària en la tradició religiosa.','Com ens ajuden l’escolta i la contemplació a entendre els altres?'],
+    '6,7,8,9':['Aliança a la Bíblia, vida de Jesús i valors del Regne de Déu.','Què proposa Jesús quan parla del Regne de Déu?'],
     '10,11,12,13':'Maria, el Credo i els símbols cristians en l’art i les celebracions.',
-    '14,15,16':'Jesús, la societat del seu temps i el bé comú en les comunitats cristianes.',
+    '14,15,16':['Jesús, la societat del seu temps i el bé comú en les comunitats cristianes.','Com entenen el bé comú les comunitats cristianes?'],
     '17,18,19':'Diversitat religiosa i projectes de l’Església davant de l’exclusió.',
     '0,1,2,3,4,5':'Relacions personals, vocació, escolta i espiritualitat.',
     '14,15,16,17,18,19':'Bé comú, diversitat religiosa i compromís social de les comunitats cristianes.'
@@ -1637,18 +1644,35 @@ const FitxaSabersESO=(()=>{
     'esperança cristiana i santedat',  // 20
   ],{
     '0,1,2,3':'Dignitat humana i sentit de la vida a la llum de l’Evangeli.',
-    '4,5,6':'Diàleg entre fe i raó i compromís personal amb el canvi social.',
-    '7,8,9,10':'La Bíblia, la comunitat cristiana i l’ensenyament social de l’Església.',
-    '11,12,13,14':'Art religiós, vida monàstica i relació entre cristianisme i ciència.',
+    '4,5,6':['Diàleg entre fe i raó i compromís personal amb el canvi social.','Com dialoguen la fe i la raó davant d’un problema social?'],
+    '7,8,9,10':['La Bíblia, la comunitat cristiana i l’ensenyament social de l’Església.','Quin paper té la Bíblia en la vida de les comunitats cristianes?'],
+    '11,12,13,14':['Art religiós, vida monàstica i relació entre cristianisme i ciència.','Com es relacionen l’art, la ciència i la tradició cristiana?'],
     '15,16,17':'Drets humans, sostenibilitat i projectes socials de l’Església.',
-    '18,19,20':'Diàleg entre religions, construcció de la pau i esperança cristiana.',
+    '18,19,20':['Diàleg entre religions, construcció de la pau i esperança cristiana.','Com poden contribuir les religions a la pau?'],
     '0,1,2,3,4,5,6':'Sentit de la vida, dignitat humana, fe i compromís social.',
     '15,16,17,18,19,20':'Drets humans, diàleg entre religions i compromís amb la pau.'
   });
 
-  function editorial(texts){
+  function selection(texts){
     const entries=texts.map(text=>concepts.get(text));
     if(entries.every(Boolean))return summaries.get(key(entries));
+  }
+
+  function editorial(texts){return selection(texts)?.line;}
+  function challenge(texts){return selection(texts)?.title;}
+  function ranked(texts){
+    const entries=texts.map(t=>concepts.get(t));
+    const ids=new Set(entries.map(t=>t?.id));
+    let best=null,similarity=0.49;
+    for(const {scores} of summaries.values()){
+      if(scores.size>2*ids.size||scores.size*2<ids.size)continue;
+      let shared=0;
+      for(const id of ids)if(scores.has(id))shared++;
+      const ratio=shared/(ids.size+scores.size-shared);
+      if(ratio>similarity){similarity=ratio;best=scores;}
+    }
+    const items=texts.map((text,i)=>({text,id:entries[i]?.id??Infinity,score:best?.get(entries[i]?.id)??1}));
+    return items.sort((a,b)=>b.score-a.score||a.id-b.id||a.text.localeCompare(b.text,'ca')).map(t=>t.text);
   }
 
   // Per a una selecció pròpia, inclou primer un concepte distintiu de
@@ -1660,7 +1684,7 @@ const FitxaSabersESO=(()=>{
     const selected=new Set(a.sab);
     const priority=groups.map(group=>group.find(i=>selected.has(i)&&!groups.some(other=>other!==group&&other.includes(i)))
       ??group.find(i=>selected.has(i))).map(i=>catalog.sab[i]).filter(Boolean);
-    const candidates=[...new Set([...priority,...texts])];
+    const candidates=[...new Set([...priority,...ranked(texts)])];
     const picked=[];
     for(const text of candidates){
       const label=concepts.get(text)?.label||fitxaConcepte(text);
@@ -1673,5 +1697,5 @@ const FitxaSabersESO=(()=>{
       ?picked.join(' · '):picked.slice(0,-1).join(', ')+' i '+picked.at(-1);
     return result.charAt(0).toUpperCase()+result.slice(1)+(/[.!?…]$/.test(result)?'':'.');
   }
-  return {summarize,editorial,concept:text=>concepts.get(text)?.label};
+  return {summarize,editorial,challenge,concept:text=>concepts.get(text)?.label};
 })();

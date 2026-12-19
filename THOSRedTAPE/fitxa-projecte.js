@@ -25,6 +25,34 @@ const FitxaProjecte = (() => {
       safeTree(value[key],depth+1);
     }
   }
+  // La versió del contingut és independent de l'esquema JSON v1.
+  const catalogVersion=digest=>'cv1-'+digest.slice(0,12);
+  function catalogNotice(project){
+    return project.curriculum.catalogVersion
+      ? 'Versió del catàleg '+project.curriculum.catalogVersion+'.'
+      : 'Projecte anterior al versionament del catàleg. Es conserven els textos del JSON.';
+  }
+  function curricularIssue(units,competencies,label){
+    const criteria=new Map(competencies.map(c=>[c.id,c.criteris]));
+    if(!units.length)return 'Falta la planificació del pas 4 de la Fitxa.';
+    for(const [i,unit] of units.entries()){
+      const where=label+' '+(i+1)+' · '+unit.titol;
+      if(!unit.saberIds.length)return where+' — Selecciona almenys un saber al pas 4 de la Fitxa.';
+      const ids=unit.competenciaIds.filter(id=>criteria.has(id));
+      if(!ids.length)return where+' — Selecciona almenys una competència al pas 4 de la Fitxa.';
+      if(unit.contingutsSenseCorrespondencia?.length&&!unit.correspondenciaComprovada)
+        return where+' — Revisa els continguts pendents al pas 4 de la Fitxa.';
+      const missing=ids.find(id=>!criteria.get(id)?.length);
+      if(missing)return where+' — Selecciona un criteri de '+missing+' al pas 3 de la Fitxa.';
+      if(unit.saberIds.length===1&&ids.length===1&&criteria.get(ids[0]).length===1)
+        return where+' — Per generar dos objectius, marca un altre criteri de '+ids[0]+' al pas 3 o amplia els sabers o les competències al pas 4.';
+    }
+    return '';
+  }
+  function planIssue(project){
+    const p=project.planificacio;
+    return curricularIssue(p.situacions,project.curriculum.competencies,p.organitzacio==='UD'?'UD':'SA');
+  }
   async function create(editor, previous=null) {
     const e = clone(editor), s=e.state, cat=e.catalog;
     const centerOptative=s.subject==='__optativa_centre__';
@@ -66,7 +94,7 @@ const FitxaProjecte = (() => {
         tipusMateria:centerOptative?'optativa-centre':'curricular',materiaMare:centerOptative?s.motherSubject:'',materiaMareFitxa:centerOptative?s.motherSheet:'',
         grup:undefined,quatrimestre:null,quatrimestreInici:centerOptative?s.quatrimestreStart:'',quatrimestreFi:centerOptative?s.quatrimestreEnd:''},
       curriculum:{...base.curriculum,catalogId:[s.stage,s.year,centerOptative?s.motherSheet+':'+s.motherSubject:s.subject,e.sheet?.normativa||''].join(':'),
-        materiaMare:centerOptative?s.motherSubject:'',materiaMareFitxa:centerOptative?s.motherSheet:'',normativa:e.sheet?.normativa|| (s.stage==='ESO'?'Decret 175/2022':''),font:e.font,catalogHash,competencies,sabers},
+        materiaMare:centerOptative?s.motherSubject:'',materiaMareFitxa:centerOptative?s.motherSheet:'',normativa:e.sheet?.normativa|| (s.stage==='ESO'?'Decret 175/2022':''),font:e.font,catalogHash,catalogVersion:catalogVersion(catalogHash),competencies,sabers},
       planificacio:{...base.planificacio,organitzacio:e.profiles[0]?.[9]?.challenge?'UD':undefined,unitatTemporal:centerOptative?'quatrimestre':'anual',horesSetmanals:number(s.hours),setmanesEstimades:number(s.weeks),horesMarge:number(s.margin),
         periode:centerOptative?{tipus:'quatrimestre',numero:null,duradaLectivaMesos:4,inici:s.quatrimestreStart,fi:s.quatrimestreEnd,grup:undefined}:null,
         situacions:situations,avaluacio:{...base.planificacio?.avaluacio,instruments:e.instruments.map((nom,i)=>({nom,pes:number(s.weights[i])})),
@@ -100,6 +128,7 @@ const FitxaProjecte = (() => {
     assert(cat.sab.every(string)&&cat.ces.every(x=>object(x)&&string(x.id)&&string(x.text)&&string(x.textAlumnat)&&Array.isArray(x.criteria)&&x.criteria.every(string)), 'Textos del catàleg incomplets.');
     assert(unique(cat.ces.map(x=>x.id)), 'Codis de competència duplicats.');
     assert(c.catalogHash===await hash(cat), 'La còpia curricular del fitxer està alterada o incompleta.');
+    assert(c.catalogVersion===undefined||c.catalogVersion===catalogVersion(c.catalogHash),'La versió no correspon al catàleg del projecte.');
     assert(Array.isArray(e.saberIds)&&e.saberIds.length===cat.sab.length,'Falten els identificadors dels sabers.');
     const expected=await Promise.all(cat.sab.map(async text=>'saber-'+await hash(text)));
     assert(expected.every((v,i)=>v===e.saberIds[i]),'Identificadors de sabers incoherents.');
@@ -176,6 +205,6 @@ const FitxaProjecte = (() => {
     }
     return new Blob([...chunks,...central,record(22,[[0,4,0x06054b50],[8,2,files.length],[10,2,files.length],[12,4,central.reduce((sum,b)=>sum+b.length,0)],[16,4,offset]])],{type:'application/zip'});
   }
-  return {create,validate,restore,hash,uuid,zip};
+  return {create,validate,restore,hash,uuid,zip,catalogVersion,catalogNotice,curricularIssue,planIssue};
 })();
 if(typeof module!=='undefined')module.exports=FitxaProjecte;

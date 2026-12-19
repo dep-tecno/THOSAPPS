@@ -1,6 +1,12 @@
 # Projecte local THOSRedTAPE — proposta de format v1
 
-Estat: **exportació/importació de la Fitxa revisades pel professor i web de Programació implementada localment, pendent de revisió visual i docent**. Aquest fitxer defineix la dada compartida entre la Fitxa, la Programació didàctica anual i el Seguiment de les matèries per grup. El generador de Seguiment continua pendent.
+La Fitxa, la Programació i el Seguiment comparteixen el mateix projecte v1. Les dades de cada grup es tracten localment.
+
+## Versions del catàleg
+
+El camp opcional `curriculum.catalogVersion` conté el prefix `cv1-` seguit dels primers 12 caràcters de `catalogHash`. Identifica la còpia curricular del projecte. Es valida el resum SHA-256 complet. Els projectes anteriors es poden recuperar sense aquest camp i el reben en desar la Fitxa de nou, mantenint el catàleg original. La versió de l’esquema continua sent 1.
+
+La validació del fitxer admet esborranys. La descàrrega definitiva i l’entrada a la Programació comproven sabers, competències i criteris de cada SA o UD. El Seguiment avisa si la selecció queda pendent per a la Programació.
 
 ## Documents de referència per als tràmits següents
 
@@ -20,7 +26,7 @@ Els prototips orienten els futurs generadors; els camps del JSON han de seguir l
 
 ## Estructura compartida
 
-Exemple abreujat de les dades comunes i de la futura ampliació de Programació. Els fitxers exportats realment inclouen també el bloc `fitxa` descrit més avall; aquest exemple, per si sol, no és un fitxer importable.
+Exemple abreujat de les dades comunes i de la futura ampliació de Programació. Els fitxers exportats realment inclouen també el bloc `fitxa` descrit més avall; aquest exemple, per si sol, no és un fitxer importable. Per a una optativa pròpia de l'ESO, `identificacio` afegeix `tipusMateria: "optativa-centre"`, `materiaMare`, `materiaMareFitxa`, `quatrimestre: null`, `quatrimestreInici` i `quatrimestreFi`; `planificacio.unitatTemporal` passa a `quatrimestre` i la durada lectiva és de quatre mesos (`periode.duradaLectivaMesos: 4`) i les SA duen `quatrimestre: null` amb dates orientatives generades automàticament; no es desa grup/cohort ni es tria període. En matèries anuals es conserva `trimestre` i la temporalitat és `anual`.
 
 ```json
 {
@@ -44,6 +50,7 @@ Exemple abreujat de les dades comunes i de la futura ampliació de Programació.
     "catalogId": "eso-175-2022:tecnologia-i-digitalitzacio:2",
     "normativa": "Decret 175/2022",
     "font": "URL o referència curricular",
+    "catalogVersion": "cv1-0123456789ab",
     "catalogHash": "sha256-del-registre-curricular",
     "competencies": [
       {
@@ -136,7 +143,7 @@ Quan es completa un Seguiment, una entrada de `seguiments` contindrà el grup, e
 
 ## Validacions mínimes
 
-- Etapa, nivell, matèria i curs acadèmic coherents amb el catàleg i la versió curricular.
+- Etapa, nivell, matèria i curs acadèmic coherents amb el catàleg i la versió curricular. En optatives pròpies, verificar matèria mare i durada fixa de quatre mesos; comprovar que les dates automàtiques de les SA quedin dins la planificació.
 - IDs únics; referències de CE, criteris i sabers existents dins la còpia curricular, incloses les `competenciaIds` i `saberIds` de cada SA.
 - Hores positives i enteres per SA; pesos d'avaluació amb suma 100; dates dins el curs i seqüència coherent.
 - Camps desconeguts preservats quan sigui possible; migracions explícites per a versions futures; errors d'importació amb missatges entenedors.

@@ -46,3 +46,15 @@
   #fitxa .ud-head {display:block}
   #fitxa .ud-head>h2 {display:none}
 }
+
+#fitxa .sa-summary {border-left:3px solid #187568;padding:8px 12px;background:#eef7f4;color:#193631;line-height:1.55}
+#fitxa .sa-summary::before {content:"Resum del Word";display:block;font-size:.83em;font-weight:700;color:#116256;margin-bottom:4px}
+#fitxa .fitxa-preview>div {background:#e8eeed;padding:clamp(8px,2vw,24px)}
+#fitxa .fitxa-paper {background:#fff;margin:auto;padding:clamp(14px,4vw,48px);max-width:760px;color:#182328;box-shadow:0 2px 9px #1936311a;font:15px/1.48 Calibri,Arial,sans-serif;overflow-wrap:anywhere}
+#fitxa .fitxa-paper p {color:inherit;margin:7px 0;font:inherit}
+#fitxa .fitxa-paper .paper-cover {text-align:center;padding:24px 0;border-bottom:1px solid #c5d1d1;font-size:1.2em;font-weight:600}
+#fitxa .fitxa-paper h3 {color:#234962;font-size:1.12em;margin:24px 0 10px}
+#fitxa .paper-scroll {overflow:auto}
+#fitxa .fitxa-paper table {width:100%;border-collapse:collapse;font:inherit;font-size:.92em;min-width:380px}
+#fitxa .fitxa-paper td,#fitxa .fitxa-paper th {padding:6px;border:1px solid #9faab0;text-align:left;vertical-align:top}
+#fitxa .fitxa-paper th {background:#e4e8e7;color:#182328}

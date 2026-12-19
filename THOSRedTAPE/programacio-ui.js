@@ -134,8 +134,10 @@
     if (!file || file.size > 25_000_000) throw Error('Selecciona un JSON de projecte de menys de 25 MB.');
     const parsed = JSON.parse(await file.text());
     await FitxaProjecte.validate(parsed);
+    const issue=FitxaProjecte.planIssue(parsed);
+    if(issue)throw Error(issue+' Obre el JSON a la Fitxa d’inici per completar-lo.');
     project = parsed; initialProgramacio(project); step = 0;
-    $('status').textContent = 'Projecte carregat correctament.'; render();
+    $('status').textContent = 'Projecte carregat correctament. '+FitxaProjecte.catalogNotice(project); render();
   }
   async function exportResult() {
     $('status').textContent = '';

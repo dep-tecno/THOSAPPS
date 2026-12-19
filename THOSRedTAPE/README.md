@@ -2,6 +2,28 @@
 
 La portada és `index.html`; el tràmit Fitxa d'inici és `fitxa-inici.html` i la Programació anual és `programacio.html`. El fitxer `../fitxa-inici.html` només redirigeix a l'entrada de la Fitxa. Els altres `fitxa-*.js` de l'arrel del projecte són prototips històrics i no formen part de la publicació.
 
+## Revisió de la Fitxa i dels tràmits vinculats
+
+Al pas 4, cada targeta mostra el resum que arribarà al Word sota els selectors de sabers i competències. Canviar la selecció actualitza el text. Les propostes d’ESO disposen de títols vinculats a la combinació de sabers. Quan es modifica la tria, es prioritzen els conceptes encara marcats del resum més proper. Els títols desats pel docent es mantenen.
+
+Als passos 4 i 7 el recompte distingeix els sabers triats als continguts, els afegits directament a una SA o UD i els que queden disponibles al catàleg. Cada enunciat es compta una vegada. Per exemple, amb tota la proposta de 1r de Tecnologia i Digitalització s’assignen els 20 sabers triats i en queden 7 disponibles al bloc pluriennal.
+
+- Cada SA o UD necessita sabers i competències actives amb criteris. Si només hi ha un saber, una competència i un criteri, l’assistent indica com ampliar la tria perquè la Programació pugui generar dos objectius. «Desa projecte» continua permetent desar un esborrany.
+- Al pas 7, «Vista prèvia del Word» s’obre a demanda. Representa la portada, els apartats i les taules del mateix XML que s’inclou al DOCX. La paginació, les capçaleres, els peus i l’índex automàtic depenen del processador de textos.
+- El JSON conserva el format v1. Els tres tràmits reconeixen la versió de la còpia curricular i avisen quan un projecte és anterior a aquest canvi. La Fitxa compara el catàleg instal·lat amb la còpia del projecte i conserva la còpia en recuperar-lo.
+
+### Contrast d’Educació en Valors Cívics i Ètics de 4t
+
+S’han contrastat els 44 sabers amb la secció de Valors del [currículum d’ESO de XTEC](https://xtec.gencat.cat/ca/curriculum/eso/curriculum-175-2022/). Els vuit enunciats finals sobre gestió emocional, convivència i igualtat en l’activitat física també apareixen a la [pàgina 11 del document de la matèria](https://xtec.gencat.cat/web/.content/curriculum/eso/curriculum-175-2022/Educacio-en-Valors-Civics-i-Etics.pdf#page=11). Es conserven tot i la coincidència amb Educació Física. Els reptes de Valors els contextualitzen en el respecte i la prevenció de la discriminació.
+
+### Comprovacions abans de publicar
+
+L’[informe intern de cobertura](tests/COBERTURA.md) es genera amb dades de prova locals. Inclou el pla anual i el quadrimestral per a cada combinació de matèria i nivell d’ESO, i les variants de Batxillerat per curs acadèmic. Les correspondències pendents es compten i la confirmació se simula només durant la prova.
+
+Des de l’arrel del repositori, amb Node.js 22 o superior, `node THOSRedTAPE/tests/verificar.cjs` comprova la Fitxa, la versió i recuperació del JSON, els objectius i nivells de la Programació i la temporització del Seguiment. No requereix xarxa, navegador ni dades d’alumnat. Si canvien les propostes, `node THOSRedTAPE/tests/verificar.cjs --informe` regenera l’informe perquè es pugui revisar el canvi.
+
+Per publicar una revisió exclusiva de THOSRedTAPE, `node THOSRedTAPE/tests/publicar.cjs --publica` torna a executar les proves abans d’enviar el commit de main a origin. Sense l’opció `--publica` només verifica la revisió. Un `git push` directe no executa aquest control.
+
 ## Dades i funcionament
 
 - `fitxa-cataleg-eso.js` conté els sabers i les competències del buidatge curricular. `fitxa-orientacions-eso.js` conté les propostes per cursos extretes dels nou PDF locals. Les orientacions no substitueixen el currículum oficial.
