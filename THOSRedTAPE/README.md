@@ -16,6 +16,14 @@ La portada és `index.html`; el tràmit Fitxa d'inici és `fitxa-inici.html` i l
 
 Tot el procés d'ús funciona localment al navegador, sense backend ni IA.
 
+## Unitats de 1r de Batxillerat
+
+La Fitxa nova ofereix 248 unitats didàctiques per a les 42 matèries de primer. Al pas 4 es poden seleccionar totes les UD d’una matèria o triar-ne una part. Les hores es distribueixen en nombres enters segons el pes de cada unitat. En canviar la selecció o el temps disponible, es conserven les durades manuals i les hores de les unitats fusionades.
+
+Cada UD inclou una proposta de SA editable, desmarcada d’entrada. La Programació desenvolupa totes les unitats i només imprimeix els reptes que s’han seleccionat. El punt 3 de la Fitxa conserva el títol oficial i presenta un resum per a l’alumnat. Si es modifiquen els sabers, el resum es calcula a partir de la selecció. El Seguiment recupera l’ordre, les hores, els identificadors i les referències curriculars del JSON.
+
+Les propostes de `fitxa-unitats-batx1.js` i `fitxa-unitats-tei.js` són decisions didàctiques editables. Els enunciats curriculars provenen dels catàlegs locals de Batxillerat i Religió. Si se’n modifica l’ordre, cal revisar els índexs de sabers de les unitats. Els projectes anteriors es recuperen amb la planificació desada. Per veure les propostes noves, inicia una Fitxa nova.
+
 ## Religió catòlica a la Programació
 
 La Programació admet el JSON de Religió catòlica de 1r–4t d’ESO i 1r–2n de Batxillerat, també quan és la matèria mare d’una optativa d’ESO. Reutilitza les competències, els criteris i els sabers del catàleg `fitxa-cataleg-religio.js`, amb la font BOE conservada al projecte i a la bibliografia del Word. Els tres registres curriculars aporten nou perfils de contingut a `programacio-peces.js`.

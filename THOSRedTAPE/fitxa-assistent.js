@@ -108,7 +108,7 @@ function curriculumWarning(){
     return 'El buidatge de '+s.subject+' està incomplet: hi falta la competència 2 i els criteris 2.1–2.4.';
   return '';
 }
-const usesUnits=()=>s.stage==='BATX'&&s.year==='1r'&&s.subject==='TECNOLOGIA I ENGINYERIA I'&&!!profiles[0]?.[9]?.challenge;
+const usesUnits=()=>s.stage==='BATX'&&s.year==='1r'&&!!profiles[0]?.[9]?.challenge;
 const saLabel=()=>usesUnits()?'UD':'SA';
 function changeSubject(name, sourceSheet=null) {
   const sheet=sourceSheet||sheetsForCourse().find(entry=>entry.names.includes(name));
@@ -122,9 +122,9 @@ function changeSubject(name, sourceSheet=null) {
   curriculumActiu=isTech?curriculum:isHistory?historia:sheet;
   topicAliases=isTech?techAliases:isHistory?historyAliases:[];
   profiles=isCenterOptative()?(curriculumActiu.profiles||[]):orientationProfiles(name,s.year)??(isTech?techProfiles:curriculumActiu.profiles);
-  if(s.stage==='BATX'&&s.year==='1r'&&name==='TECNOLOGIA I ENGINYERIA I'){
-    profiles=unitatsTEI;
-    if(!selectedTopics.size&&!s.sa.length&&s.margin===3)s.margin=6;
+  if(s.stage==='BATX'&&s.year==='1r'){
+    profiles=perfilsBatx1(name)??profiles;
+    if(name==='TECNOLOGIA I ENGINYERIA I'&&!selectedTopics.size&&!s.sa.length&&s.margin===3)s.margin=6;
   }
   font=isTech?techFont:isHistory?historia.font:sheet.font|| (s.stage==='BATX'
     ?'https://xtec.gencat.cat/ca/curriculum/batxillerat/curriculum-171-2022/'
@@ -279,14 +279,32 @@ root.addEventListener('change', event => {
   if(event.target.dataset.customTopic!==undefined) draw();
 });
 
+// Només es redistribueixen les durades automàtiques. Les hores manuals,
+// les fusions i els projectes antics conserven el valor que tenien.
+function allocateUnitHours(kept,additions){
+  const budget=total()-s.margin;
+  const changed=additions.length||kept.length!==s.sa.length||kept.some(a=>a.autoHours&&a.hoursBudget!==budget);
+  if(!changed)return new Map();
+  const flexible=kept.filter(a=>a.autoHours&&a.sab.length&&a.topic!==undefined);
+  const reserved=kept.reduce((sum,a)=>sum+(flexible.includes(a)?0:Number(a.hours)),0);
+  const targets=flexible.map(a=>a.topic).concat(additions.filter(id=>selectedSabersForTopic(id).length));
+  const available=Math.max(0,Math.floor(budget-reserved));
+  const hours=targets.length?unitHours(targets,profiles,available):[];
+  const byTopic=new Map(targets.map((id,i)=>[id,hours[i]]));
+  for(const a of flexible){
+    a.hours=byTopic.get(a.topic);
+    a.hoursBudget=budget;
+  }
+  return byTopic;
+}
 function proposeSituations() {
   if(s.stage==='ESO'&&profiles.some(p=>p[3]&&p[4]))return proposeOrientationSituations();
   const ids = [...selectedTopics].sort((a,b)=>a-b);
   const kept = s.sa.filter(a=>a.topic===undefined || (selectedTopics.has(a.topic) &&
     (!customTopics.has(a.topic) || a.sourceTitle===customTopics.get(a.topic).trim())));
   const additions = ids.filter(id=>!kept.some(a=>a.topic===id||a.sourceTopics?.includes(id)));
+  const allocation=usesUnits()?allocateUnitHours(kept,additions):null;
   const available = Math.max(0,total()-s.margin-kept.reduce((sum,a)=>sum+Number(a.hours),0));
-  const allocation=usesUnits()?unitHours(additions,profiles,Math.floor(available)):null;
   additions.forEach((id,index)=>{
     const unit=usesUnits()?profiles[id]?.[9]:null;
     const ce=unit?.ce.filter(code=>curriculumActiu.ces.some((c,j)=>c.id===code&&s.ce[j]));
@@ -296,9 +314,10 @@ function proposeSituations() {
     const wholeHours = Math.floor(available);
     const share = Math.floor(wholeHours / additions.length)
       + (index < wholeHours % additions.length ? 1 : 0);
-    const suggested = allocation ? allocation[index] : sourceTitle ? Math.min(share, 2 + 2 * sab.length) : share;
+    const suggested = allocation ? allocation.get(id) : sourceTitle ? Math.min(share, 2 + 2 * sab.length) : share;
     kept.push({id:crypto.randomUUID(),proposals:unit?[{text:unit.challenge,selected:false}]:undefined,competenciaIds:ce?.length?ce:suggestCompetencies(title,sab),topic:id,title,sourceTitle,
       contentTexts:unit?.contents|| (profiles[id]?.[3]?[profiles[id][0]]:sourceTitle?[sourceTitle]:[]),
+      ...(allocation?{autoHours:!!sab.length,hoursBudget:total()-s.margin}:{}),
       hours:sab.length?suggested:'',manual:!sab.length,trim:1,date:'',sab:[...sab]});
   });
   s.sa=kept;
@@ -366,6 +385,7 @@ function topics(){
     const label=usesUnits()?(index+1)+'. '+profile[0]:profile[0];
     const active=selectedTopics.has(index);
     return '<div class="topic-card">'+check('data-topic="'+index+'"',active,label)
+      +(usesUnits()&&profile[9]?.summary?'<small>'+esc(profile[9].summary)+'</small>':'')
       +(profile[5]?'<small class="essential-tag">Essencial</small>':'')
       +(profile[6]?'<small class="source-page">p. '+profile[6]+'</small>':'')
       +(profile[8]==='aproximada'?'<small class="source-page">Saber proposat per aproximació</small>':'')
@@ -482,7 +502,7 @@ function mergeSituations(){
   const summary=titles.slice(0,2).map(t=>t.replace(/^(?:Explorem|Investiguem|Dissenyem|Construïm|Programem|Preparem|Publiquem):?\s*/i,'').replace(/[.!?]+$/,''));
   const proposed='Projecte integrat: '+summary.join(' · ')+(titles.length>2?' i altres continguts':'');
   const contentTexts=[...new Set(parts.flatMap(a=>a.contentTexts?.length?a.contentTexts:[a.sourceTitle||profiles[a.topic]?.[0]||a.title]))];
-  const merged={...first,id:crypto.randomUUID(),title:proposed.slice(0,180),topic:undefined,orientationGroup:undefined,
+  const merged={...first,autoHours:undefined,hoursBudget:undefined,id:crypto.randomUUID(),title:proposed.slice(0,180),topic:undefined,orientationGroup:undefined,
     sourceTopics:[...new Set(parts.flatMap(a=>a.sourceTopics??(a.topic===undefined?[]:[a.topic])))],
     proposals:usesUnits()?parts.flatMap(proposalsFor):undefined,challenge:undefined,
     sourceTitle:contentTexts.join('\n'),contentTexts,
@@ -554,7 +574,7 @@ function sequence(){
   calculateSequence();
   if(isCenterOptative())return '<p>La proposta cobreix quatre mesos lectius. Les dates d’inici de les '+saLabel()+' són propostes automàtiques; ajusta-les si el calendari del centre ho demana.</p><article class="term-summary"><h2>Planificació de 4 mesos</h2><p>'+planned()+' h planificades · '+(total()-s.margin)+' h disponibles</p></article>'+s.sa.map((a,i)=>'<article><h2>'+saLabel()+' '+(i+1)+' · '+esc(a.title)+'</h2><p>'+esc(a.hours)+' h · data proposada: '+esc(a.date)+'</p><div class="grid">'+saField(i,'date','Data d’inici','date')+'</div>'+(a.fixedDate?'<button data-action="auto-date" data-i="'+i+'">Restablir la proposta</button>':'')+'</article>').join('');
   const totals=[0,0,0];s.sa.forEach(sa=>sa.termHours.forEach((hours,i)=>totals[i]+=hours));
-  return '<p>Proposta orientativa segons les hores planificades. Les '+saLabel()+' poden continuar d’un trimestre al següent. Ajusta les dates al calendari del centre.</p><article class="term-summary"><h2>Hores per trimestre</h2><div class="grid">'+totals.map((hours,i)=>'<p><strong>'+(i+1)+'r trimestre</strong><br>'+hours+' h</p>').join('')+'</div></article>'+s.sa.map((a,i)=>'<article><h2>'+saLabel()+' '+(i+1)+' · '+esc(a.title)+'</h2><p>'+a.termHours.map((hours,term)=>hours?hours+' h al '+['1r','2n','3r'][term]+' trimestre':'').filter(Boolean).join(' · ')+'</p><div class="grid"><label>Trimestre d’inici<select data-sa="'+i+'" data-prop="trim">'+opts([1,2,3],a.trim)+'</select></label>'+saField(i,'date','Data d’inici','date')+'</div>'+(a.fixedDate||a.fixedTerm?'<button data-action="auto-date" data-i="'+i+'">Restablir la proposta</button>':'')+'</article>').join('');
+  return '<p>Proposta orientativa segons les hores planificades. Les '+saLabel()+' poden continuar d’un trimestre al següent. Ajusta les dates al calendari del centre.</p><article class="term-summary"><h2>Hores per trimestre</h2><div class="grid">'+totals.map((hours,i)=>'<p><strong>'+['1r','2n','3r'][i]+' trimestre</strong><br>'+hours+' h</p>').join('')+'</div></article>'+s.sa.map((a,i)=>'<article><h2>'+saLabel()+' '+(i+1)+' · '+esc(a.title)+'</h2><p>'+a.termHours.map((hours,term)=>hours?hours+' h al '+['1r','2n','3r'][term]+' trimestre':'').filter(Boolean).join(' · ')+'</p><div class="grid"><label>Trimestre d’inici<select data-sa="'+i+'" data-prop="trim">'+opts([1,2,3],a.trim)+'</select></label>'+saField(i,'date','Data d’inici','date')+'</div>'+(a.fixedDate||a.fixedTerm?'<button data-action="auto-date" data-i="'+i+'">Restablir la proposta</button>':'')+'</article>').join('');
 }
 const area=(key,label)=>'<label>'+label+'<textarea data-key="'+key+'">'+esc(s[key])+'</textarea></label>';
 function evaluation(){
@@ -611,6 +631,7 @@ function showNext(action){
   }
 }
 function valid(i){
+  if(i===3&&usesUnits()&&(planned()>total()-Number(s.margin)||s.sa.some(a=>a.autoHours&&a.hours===0)))return 'No hi ha prou hores per a totes les unitats. Ajusta la durada, la selecció o el marge.';
   if(i===3&&usesUnits()&&s.sa.some(a=>proposalsFor(a).some(p=>p.selected&&!p.text.trim())))return 'Escriu el text de la SA seleccionada o desmarca-la.';
   if(i===0&&(!s.stage||!s.year||!s.subject||!(Number(s.hours)>0)||!/^\d{4}[–-]\d{4}$/.test(s.academic)||Number(s.academic.slice(-4))!==Number(s.academic.slice(0,4))+1))return 'Selecciona estudis, curs i matèria, indica les hores i comprova el curs acadèmic.';
   if(i===0&&isCenterOptative()&&(s.stage!=='ESO'||!s.optativeName.trim()||!s.motherSubject||!s.motherSheet||loadedSheet?.sheet!==s.motherSheet||!validFourMonthPeriod(s.quatrimestreStart,s.quatrimestreEnd)))return 'Completa el nom de l’optativa i selecciona la matèria mare; la durada de quatre mesos es configura automàticament.';
@@ -691,13 +712,13 @@ if(d.key==='subject'){
 if(d.key==='stage'||d.key==='year'){
   if(d.key==='stage')s.year='';
   if(isCenterOptative())resetOptative();
-  s.subject='';s[d.key]=el.value;draw();return;
+  s.subject='';s[d.key]=el.value;loadedSheet=undefined;draw();return;
 }
 if(d.key==='quatrimestre'){s.quatrimestre='1';setDefaultQuatrimestre();draw();return;}
 s[d.key]=el.value;
 if(d.key==='academic'&&isCenterOptative())setDefaultQuatrimestre();
 if(d.key==='academic'&&s.stage==='BATX'&&s.year==='2n'&&s.subject&&/^\d{4}[–-]\d{4}$/.test(s.academic)){changeSubject(s.subject);draw();}
-}if(d.sa!==undefined){s.sa[d.sa][d.prop]=el.value;if(step===4&&(d.prop==='date'||d.prop==='trim')){if(d.prop==='date')s.sa[d.sa].fixedDate=true;else s.sa[d.sa].fixedTerm=true;refreshSequenceInputs();const card=el.closest('article');if(!card.querySelector('[data-action]'))card.insertAdjacentHTML('beforeend','<button data-action="auto-date" data-i="'+Number(d.sa)+'">Restablir la proposta</button>');}if(d.prop==='title')el.closest('details').querySelector('summary').textContent=''+saLabel()+' '+(+d.sa+1)+' · '+el.value;}if(d.weight!==undefined){
+}if(d.sa!==undefined){s.sa[d.sa][d.prop]=el.value;if(d.prop==='hours'&&usesUnits())s.sa[d.sa].autoHours=false;if(step===4&&(d.prop==='date'||d.prop==='trim')){if(d.prop==='date')s.sa[d.sa].fixedDate=true;else s.sa[d.sa].fixedTerm=true;refreshSequenceInputs();const card=el.closest('article');if(!card.querySelector('[data-action]'))card.insertAdjacentHTML('beforeend','<button data-action="auto-date" data-i="'+Number(d.sa)+'">Restablir la proposta</button>');}if(d.prop==='title')el.closest('details').querySelector('summary').textContent=''+saLabel()+' '+(+d.sa+1)+' · '+el.value;}if(d.weight!==undefined){
   s.weights[d.weight]=el.value;
   evaluationPreset='custom';
   root.querySelectorAll('[data-preset]').forEach(card=>card.setAttribute('aria-pressed',String(card.dataset.preset==='custom')));

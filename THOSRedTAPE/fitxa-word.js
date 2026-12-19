@@ -40,6 +40,10 @@ function fitxaConcepte(text){
 function fitxaResum(a,catalog,subject){
   const texts=[...new Set(a.sab.map(i=>catalog.sab[i]).filter(Boolean))];
   if(!texts.length)return 'Sabers pendents de concretar.';
+  // El resum viatja al JSON amb la proposta. Si canvien els sabers,
+  // el text es torna a obtenir a partir de la selecció real.
+  const profile=profiles[a.topic];
+  if(profile?.[9]?.summary&&profile[2].length===a.sab.length&&profile[2].every(i=>a.sab.includes(i)))return profile[9].summary;
   const tei=subject==='TECNOLOGIA I ENGINYERIA I'&&typeof catalegBATX!=='undefined'
     &&catalegBATX.find(x=>x.names.includes(subject));
   const ids=tei?texts.map(t=>tei.sab.indexOf(t)):[];

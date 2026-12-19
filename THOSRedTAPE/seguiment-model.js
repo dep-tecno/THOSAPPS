@@ -166,7 +166,9 @@ const SeguimentModel = (() => {
       resultsReviewed:false,
       folderUrl:'',
       timing:situations.map((item, index) => ({
-        id:'unit-' + index,
+        id:item.id || 'unit-' + index,
+        saberIds:[...(item.saberIds || [])],
+        competenciaIds:[...(item.competenciaIds || [])],
         title:String(item.titol || ''),
         planned:item.horesPrevistes,
         actual:'',
