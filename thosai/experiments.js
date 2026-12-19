@@ -35,7 +35,7 @@ const Experiments=(()=>{
   const training='El corrent elèctric circula per un conductor.\nEl corrent elèctric circula per un circuit tancat.\nEl corrent elèctric circula per una resistència.\nEl corrent elèctric circula per un fil de coure.\nUn conductor permet el pas del corrent elèctric.\nUna resistència limita el pas del corrent elèctric.';
   const prompt='El corrent elèctric circula per';
   const baseRows=()=>[[5,32],[10,25],[15,19],[20,14]];
-  const walls=[3,5,6,8,16,17,18];
+  const walls=QGame.walls;
   function shape(c,orange,offset=0){
     const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
     const g=canvas.getContext('2d');g.fillStyle='#f0f3f6';g.fillRect(0,0,64,64);
@@ -254,19 +254,10 @@ const Experiments=(()=>{
     s.rows.forEach(([x,y])=>Charts.circle(g,X(x),Y(y),5,'#4da6ff','white'));
   }
   function fresh(){return {q:Array.from({length:25},()=>[0,0,0,0]),pos:0,episodes:0,turn:0,score:0,log:[],message:'El robot comença a la cantonada superior esquerra.',path:[]}}
-  const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
-  function dest(pos,a){
-    const x=pos%5+dirs[a][0],y=Math.floor(pos/5)+dirs[a][1],p=5*y+x;
-    return x<0||x>4||y<0||y>4||s.walls.includes(p)?pos:p;
-  }
   function move(){
     s.path=[];
     if(s.pos===24||s.turn>=100){s.pos=0;s.score=0;s.turn=0}
-    const q=s.q[s.pos],best=Math.max(...q);
-    const choices=q.map((v,i)=>v===best?i:-1).filter(i=>i>=0);
-    const a=Math.random()<s.explore/100?Math.floor(Math.random()*4):choices[Math.floor(Math.random()*choices.length)];
-    const p=dest(s.pos,a),score=p===24?s.goal:p===s.pos?s.hit:s.cost;
-    q[a]+=.35*(score+(p===24?0:.93*Math.max(...s.q[p]))-q[a]);
+    const {to:p,reward:score}=QGame.transition(s);
     s.message=(p===24?'Meta!':p===s.pos?'Ha xocat.':'Ha avançat.')+' '+(score>0?'+':'')+score+' punts';
     s.turn++;s.score+=score;s.pos=p;
     if(p===24||s.turn===100){
@@ -278,7 +269,7 @@ const Experiments=(()=>{
     pause();let p=0;
     const path=[0];
     while(p!==24&&path.length<=25){
-      const a=ML.winner(s.q[p]);p=dest(p,a);
+      const a=ML.winner(s.q[p]);p=QGame.dest(p,a,s.walls);
       if(path.includes(p))break;
       path.push(p);
     }

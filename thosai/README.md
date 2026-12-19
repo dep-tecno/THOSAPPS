@@ -2,7 +2,7 @@
 
 [Obre el laboratori](https://tecno-apps.cat/thosai/) · [Tecno-Apps](https://tecno-apps.cat/)
 
-Sis laboratoris en català per experimentar amb l’aprenentatge automàtic sense programar. Els quatre primers s’obren en mode **Aprèn**. El mode **Experimenta** dels quatre primers laboratoris i el mode **Bàsic** dels altres dos ofereixen en conjunt 26 passos amb preguntes i respostes raonades. El mode **Avançat** permet modificar més paràmetres.
+Sis laboratoris en català per experimentar amb l’aprenentatge automàtic sense programar. Els cinc primers s’obren en mode **Aprèn**. El mode **Experimenta** dels cinc primers laboratoris i el mode **Bàsic** del sisè ofereixen en conjunt 26 passos amb preguntes i respostes raonades. El mode **Avançat** permet modificar més paràmetres.
 
 ## Aprèn · Poma o pera?
 
@@ -50,9 +50,23 @@ Tria **Predicció i regressió** o afegeix `#regressio` a l’adreça. Si divend
 4. **Comprovar**. Desplega **Per què?** per seguir el càlcul. Compara les prediccions amb una mesura reservada i prova què passa si fa molta més calor que durant l’entrenament.
 5. **Confiar-hi?** Canvia una lectura del sensor i compara tres models amb dades noves. Al repte final, escull un dels sis contextos, interpreta les dades, tria un model i escriu quan et refiaries de les seves prediccions.
 
+## Aprèn · Pot aprendre tot sol?
+
+Tria **Aprenentatge per reforç** o afegeix `#reforc` a l’adreça. Els 21 passos plantegen una pregunta. Si premiem un robot amb punts, aprendrà a arribar a la bandera?
+
+1. **Tu jugues**. Mou el robot amb les fletxes o els botons. Compara el recorregut amb el mapa visible i amb boira. Intenta millorar el rècord personal.
+2. **El robot**. Identifica l’agent, l’entorn, l’estat, l’acció i la recompensa. Observa com el robot explora i investiga què passa quan xoca.
+3. **La memòria**. Consulta els quatre valors de cada casella. Reprodueix els càlculs del primer xoc i del primer premi. En aquesta demostració guiem el robot pel mateix camí 14 vegades per veure com el premi influeix en les decisions anteriors.
+4. **Entrenem**. Comença amb un robot nou. Observa els punts per intent, compara tres graus d’exploració i posa a prova la ruta sense modificar la memòria.
+5. **Els reptes**. Canvia els premis, bloqueja un camí après i crea un laberint amb les teves regles. El repte permet explicar tant una arribada com un intent fallit.
+
+Obre **Què està pensant el robot?** per veure els valors que tenia abans de decidir, el motiu de la tria i la conseqüència. El robot treballa amb una taula Q. Actualitza un 35 % de la diferència entre el valor actual i la recompensa més el 93 % del millor valor futur. A la meta el valor futur és zero.
+
+Cada intent dura com a màxim 100 moviments. En entrenament, si hi ha empat entre les millors opcions, el robot en tria una a l’atzar. En una prova sense exploració, els empats es resolen sempre en l’ordre dreta, avall, esquerra i amunt. Si una posició es repeteix, el simulador completa el bucle fins al límit sense animar cada repetició. La cursa utilitza una seqüència pseudoaleatòria reproduïble que canvia en cada ronda.
+
 ## Quadern de pràctiques
 
-Obre **Quadern** o afegeix `#quadern` a l’adreça. Escriu un nom o àlies i, opcionalment, el grup. Hi ha 40 pràctiques en total. Els quatre primers laboratoris comencen amb una targeta **Aprèn** i tots sis tenen sis experiments independents. Pots obrir un quadern anterior de 36 o 39 pràctiques i conservar els resultats i les notes.
+Obre **Quadern** o afegeix `#quadern` a l’adreça. Escriu un nom o àlies i, opcionalment, el grup. Hi ha 41 pràctiques en total. Els cinc primers laboratoris comencen amb una targeta **Aprèn** i tots sis tenen sis experiments independents. Pots obrir un quadern anterior de 36, 39 o 40 pràctiques i conservar els resultats i les notes.
 
 Prem **Aprèn** per seguir el recorregut guiat del laboratori. La targeta mostra quants passos has completat. Si has saltat un bloc, prem **Comprova** per trobar el primer pas pendent. Quan hagis completat tots els passos, el quadern marcarà la pràctica com a superada. El progrés del quadern és independent del que fas fora del quadern.
 

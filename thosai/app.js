@@ -43,7 +43,7 @@ const key=(text,color)=>`<span class="key"><i class="line" style="--c:${color}">
 const tip=(heading,body)=>`<div class="card tip stack tight">${title('bulb',heading)}<p>${body}</p></div>`;
 let timer,toastTimer,lab=0,advanced=false,s,mode='probe',selected=null,edges=[],undo=[],lesson=0;
 const sessions=[];
-const guides=[FruitLesson,NeuralLesson,VisionLesson,RegressionLesson];
+const guides=[FruitLesson,NeuralLesson,VisionLesson,RegressionLesson,ReinforcementLesson];
 const learnMode=guides.map(()=>true);
 const learning=()=>lab<guides.length&&learnMode[lab];
 function toast(message){
@@ -232,7 +232,8 @@ function render(){
   $('fruitLesson').classList.toggle('neural',learning()&&lab>=1);
   $('fruitLesson').classList.toggle('vision',learning()&&lab===2);
   $('fruitLesson').classList.toggle('regression',learning()&&lab===3);
-  $('fruitLesson').setAttribute('aria-label',['Poma o pera?','Dins la xarxa neuronal','Com veu una màquina?','Podem predir el futur?'][lab]||'Aprèn');
+  $('fruitLesson').classList.toggle('reinforcement',learning()&&lab===4);
+  $('fruitLesson').setAttribute('aria-label',['Poma o pera?','Dins la xarxa neuronal','Com veu una màquina?','Podem predir el futur?','Pot aprendre tot sol?'][lab]||'Aprèn');
   for(const id of ['left','center','right'])$(id).hidden=learning();
   for(const guide of guides)guide.stop();
   if(learning()){
@@ -343,7 +344,7 @@ function save(){
   const data=learning()?{format:'THOSAI',version:1,lab,apren:guides[lab].save()}:{format:'THOSAI',version:1,lab,advanced,lesson,s};
   const link=document.createElement('a');
   link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
-  link.download=learning()?['THOSAI-Poma-o-pera.json','THOSAI-Neurones.json','THOSAI-Imatges.json','THOSAI-Regressio.json'][lab]:'THOSAI-'+(lab+1)+'.json';link.click();
+  link.download=learning()?['THOSAI-Poma-o-pera.json','THOSAI-Neurones.json','THOSAI-Imatges.json','THOSAI-Regressio.json','THOSAI-Reforc.json'][lab]:'THOSAI-'+(lab+1)+'.json';link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),3000);
   toast('S’ha preparat una còpia del laboratori actual.');
 }
@@ -399,6 +400,6 @@ for(const id of ['learn','advanced','basic'])on(id,()=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('plot')?.classList.contains('full'))$('full').click()});
 const startLab=document.body.dataset.start||location.hash.slice(1);
-activate(Math.max(0,['','neurones','imatges','regressio'].indexOf(startLab)));
+activate(Math.max(0,['','neurones','imatges','regressio','reforc'].indexOf(startLab)));
 Notebook.init();
 if(document.body.dataset.start==='quadern'||location.hash==='#quadern')$('notebook').click();
