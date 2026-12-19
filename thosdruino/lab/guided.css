@@ -232,6 +232,11 @@ body[data-notebook].circuit-large #lab[open] {visibility:hidden}
 #lab #free-controls button {margin:5px 5px 0 0;padding:5px 9px;font-size:12px;touch-action:none;user-select:none}
 #lab #free-controls button[aria-pressed=true] {background:#79edcc;color:#102537}
 #components .ir-active [data-comm-light] {fill:#81ffce;filter:drop-shadow(0 0 4px #81ffce)}
+#free-controls .logic-bits:not(:empty) {margin-top:5px;gap:4px}
+#free-controls .logic-bits span {padding:4px 6px;border-radius:4px;background:#0b1c2a;color:#c0d0e2;font:12px monospace}
+#free-controls .logic-bits span.on {background:#80ebce;color:#092534}
+#components.simulating [data-lamp]:is(line,circle):not(.lit) {filter:brightness(.16)}
+#components.simulating [data-lamp].lit:is(line,circle) {filter:brightness(1.6) drop-shadow(0 0 1.8px #f62c42)}
 #free-controls .bt-log {font:13px/1.35 monospace;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;min-height:44px;max-height:86px;padding:6px;margin:6px 0;background:#091724;color:#8ef7cd;border-radius:4px}
 #free-controls .bt-log:empty::before {content:'Esperant dades de l’Uno…';color:#99b4cf}
 #lab #free-controls .bt-send input {padding:6px 8px;background:#0b1c2a;border:1px solid #54738e;border-radius:4px;color:#ebf6ff}

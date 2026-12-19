@@ -8,9 +8,9 @@ import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=uno-20261216-9';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-51';
-import {freeControls} from './free-controls.js?v=uno-20261216-51';
-import {uno,lamps,freeCircuit} from './circuit.js?v=uno-20261216-51';
+import {notebook} from './book.js?v=uno-20261216-52';
+import {freeControls} from './free-controls.js?v=uno-20261216-52';
+import {uno,lamps,freeCircuit} from './circuit.js?v=uno-20261216-52';
 import {decodeHex,upload} from './uno.js?v=uno-20261216-10';
 
 const $=id=>document.getElementById(id);
@@ -576,13 +576,15 @@ function paint() {
   $('boards').classList.toggle('d13-high',ledOn);
   const onboardOnly=!guided() && !state.components.length;
   const active=[];
-  for(const {element,bit,color,label} of paths) {
+  for(const path of paths) {
+    const {element,bit,color,label}=path;
+    const lit=path.chip?path.active:!!(mask&bit);
     element.style.setProperty('--glow',color);
-    element.classList.toggle('lit',!!(mask&bit));
-    if(mask&bit) active.push(label);
+    element.classList.toggle('lit',lit);
+    if(lit) active.push(label);
   }
   seen|=mask;
-  const observed=paths.filter(p=>seen&p.bit);
+  const observed=paths.filter(p=>p.chip?p.observed:seen&p.bit);
   const success=challenge()?'✓ Repte superat':'✓ Part superada';
   let msg=(passed?success+' · ':'')+(!paths.length?'Revisa el cablejat, la polaritat i GND.':
     !observed.length?'Cap LED encès encara. Comprova els pins.':
@@ -701,7 +703,7 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-51',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-52',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
         if(free)freePanel=freeControls(free,emulator);
         else releaseInputs=robot?null:bindInputs(inputs,emulator,task?.sorter);
@@ -873,7 +875,7 @@ function simulate(mode) {
         };
         if(free){
           const lights=[...new Set([
-            ...paths.map(p=>Math.log2(p.bit)),
+            ...paths.filter(p=>p.bit).map(p=>Math.log2(p.bit)),
             ...free.devices.flatMap(d=>['ky009','ky011','ky016','ky027'].includes(d.type)?Object.values(d.pins):[]),
             ...(free.relayMask?[3,5,6,9,10,11]:[])
           ])];

@@ -97,19 +97,19 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
   const active=new Map();
   const controls=[];
   const contrastLevels=new Map();
-  const numbers=new Set([...devices.flatMap(d=>Object.values(d.pins)),...paths.map(p=>Math.log2(p.bit))]);
+  const numbers=new Set([...devices.flatMap(d=>Object.values(d.pins)),...paths.filter(p=>p.bit).map(p=>Math.log2(p.bit))]);
   if(devices.some(d=>d.type==='hc05'&&d.hardware))issues.push('L’HC-05 i el monitor sèrie comparteixen D0 i D1. Tots dos reben el text de Serial.');
   else if(numbers.has(0)||numbers.has(1))issues.push('D0 i D1 també s’utilitzen per al port sèrie. Evita combinar-los amb Serial.');
   for(const text of issues)element(panel,'p',text);
   const bulbs=paths.map(p=>p.channel==='A'?p.label:p.channel+' '+p.label);
-  if(bulbs.length&&!relayMask)element(panel,'small','LED · '+bulbs.join(' · '));
+  if(bulbs.length&&!relayMask)element(panel,'small','LED · '+(bulbs.length>4?bulbs.length+' connexions':bulbs.join(' · ')));
   devices.forEach((device,index)=>{
     const {id,type,pins}=device;
     const spec=sensors[type];
     const hand=type==='ky023'||type==='ky040';
     const display=type==='lcd'||type==='oled';
     const communication=['ky005','ky022','mpu6050','hc05'].includes(type);
-    const label=(spec||hand||display||communication?COMPS[type].label:names[type])+(device.channel?' · '+device.channel:'');
+    const label=(spec||hand||display||communication||device.logic?COMPS[type].label:names[type])+(device.channel?' · '+device.channel:'');
     const part=()=>document.getElementById('comp-'+id);
     const send=value=>worker.postMessage({control:{index,value}});
     const row=element(panel,'div');
@@ -120,10 +120,12 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
     const tags=type==='ky027'?{digital:'S ',lamp:'L '}:type!=='motor'?roles:device.channel==='A'?
       {enable:'ENA ',a:'IN1 ',b:'IN2 '}:{enable:'ENB ',a:'IN3 ',b:'IN4 '};
     const lines=Object.entries(pins).map(([key,n])=>{
-      if(display||type==='mpu6050'||type==='hc05')return key+'→'+pinName(n);
+      if(type==='mcp4921')return ({CLK:'SCK',DIN:'SDI'}[key]||key)+'→'+pinName(n);
+      if(device.logic||display||type==='mpu6050'||type==='hc05')return key+'→'+pinName(n);
       const named=hand||Object.keys(pins).length>1||['R','G','B'].includes(key);
       return (named?tags[key]||'':'')+pinName(n);
     });
+    if(device.logicButton)lines.push(device.logicButton.key);
     element(head,'small',lines.join(' · '));
     const status=element(head,'output');
     const control={id,type,part,send,status};
@@ -179,7 +181,33 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
       on(btn,'keyup',()=>release(btn));
       on(btn,'blur',()=>release(btn));
     }
-    if(type==='mpu6050'){
+    if(device.logic){
+      const {gate,gates,outputs,timing}=device.logic;
+      const bits=element(row,'div');
+      bits.className='logic-bits';
+      const text=v=>v==null?'–':v?'1':'0';
+      const cells=(gate?gates:outputs.filter(k=>k!=='VOUT'&&k!=='DOUT')).map(()=>element(bits,'span'));
+      control.draw=({out,rows,count,shift,stored,enabled,unstable,conversion})=>{
+        let info='';
+        if(unstable)info='Senyal inestable. Revisa la realimentació.';
+        else if(gate)info='Entrades → sortida';
+        else if(timing)info=enabled?(1/(timing.high+timing.low)).toFixed(2)+' Hz':'Aturat · RST baix';
+        else if(type==='cd4017')info='Pas '+count;
+        else if(type==='cd4511')info='BCD · '+stored;
+        else if(type==='74hc148')info=stored<0?'Cap entrada activa':'Prioritat I'+stored;
+        else if(conversion){
+          const {error,volts,channel,code,shutdown}=conversion;
+          info=error||(shutdown?'Desactivat':(type==='mcp3008'?'CH'+channel+' · ':'')+code+' · '+volts.toFixed(3)+' V');
+        }else info='Registre · '+shift.toString(2).padStart(8,'0');
+        setText(status,info);
+        cells.forEach((cell,i)=>{
+          const name=gate?gates[i].out:outputs[i];
+          const line=gate?name.slice(0,-1)+' · '+rows[i].slice(0,-1).map(text).join(' ')+' → ':name+' ';
+          setText(cell,line+text(out[name]));
+          cell.classList.toggle('on',!unstable&&!!out[name]);
+        });
+      };
+    }else if(type==='mpu6050'){
       const inputs=[];
       for(const [key,text,min,max,unit,value] of [
         ['roll','Inclinació X',-180,180,'°',0],['pitch','Inclinació Y',-90,90,'°',0],
@@ -463,6 +491,13 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
         if(control.type==='buzzer'&&values[i])pitch=values[i];
       });
       for(const path of paths){
+        if(path.chip){
+          const {index,key}=path.chip;
+          const state=values[index];
+          path.active=!state.unstable&&blocked[index]==null&&!!state.out[key];
+          path.observed ||= path.active;
+          continue;
+        }
         const duty=brightness[Math.log2(path.bit)];
         if(duty==null){path.element.style.removeProperty('filter');continue}
         mask=duty>.002?mask|path.bit:mask&~path.bit;

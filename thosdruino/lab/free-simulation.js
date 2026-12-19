@@ -1,3 +1,4 @@
+import {attachLogic} from './logic.js?v=uno-52';
 import {infrared,bluetooth} from './communications.js?v=uno-20261216-51';
 import {attachI2C,attachLCD} from './displays.js?v=uno-20261216-51';
 import {sensors,attachSensor} from './sensors.js?v=uno-20261216-47';
@@ -182,7 +183,9 @@ function attachDevice(cpu,adc,ports,device){
 export function attachFree(cpu,adc,ports,{devices,lights},serial){
   const ir=infrared(cpu,ports);
   const i2c=attachI2C(cpu,devices);
+  const logic=attachLogic(cpu,adc,ports,devices);
   const parts=devices.map(d=>{
+    if(logic.has(d))return logic.get(d);
     if(d.type==='ky005'||d.type==='ky022')return ir(d);
     if(d.type==='hc05')return bluetooth(cpu,ports,d,serial);
     if(d.type==='lcd')return attachLCD(cpu,ports,PinState,d);
@@ -191,7 +194,7 @@ export function attachFree(cpu,adc,ports,{devices,lights},serial){
     return attachDevice(cpu,adc,ports,d);
   });
   // These lines are driven by sensors. DHT11 and 1-Wire DATA are bidirectional.
-  const inputs=devices.map(({pins})=>[pins.analog,pins.digital,pins.echo,pins.x,pins.y,pins.sw,pins.clk,pins.dt,pins.TX]
+  const inputs=devices.map(({pins,driven})=>(driven?driven.map(key=>pins[key]):[pins.analog,pins.digital,pins.echo,pins.x,pins.y,pins.sw,pins.clk,pins.dt,pins.TX])
     .filter(n=>n!=null).map(n=>ports[n]));
   const pwm=lights.filter(n=>[3,5,6,9,10,11].includes(n)).map(n=>[n,measurePWM(cpu,ports[n])]);
   return {

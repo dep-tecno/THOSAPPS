@@ -20,6 +20,21 @@ A LABS I, cada variant del polsador compta com una part. A LABS II, la targeta �
 - [Funcionament dels reptes](#reptes-finals) i [índex dels 70 reptes](#índex-dels-70-reptes)
 - [Revisió local](#revisió-local) i [proves reproduïbles](#proves-reproduïbles)
 
+### LABS V · Circuits integrats · Planificació
+
+Nova família prevista per al quadern. Les targetes següents són una proposta de treball i encara no compten per al progrés de l’alumnat. Cada part tindrà el muntatge preparat i un exemple perquè l’alumne el piqui amb explicacions `//` línia a línia. Cada targeta acabarà amb dos reptes de codi des de zero, tres pistes per repte i solucions a part per al professorat.
+
+| Targeta prevista | Recorregut guiat | Dos reptes possibles |
+| --- | --- | --- |
+| 01 · Les portes lògiques | AND, OR i NOT amb polsadors i taules de veritat. Combinar dues portes. | Doble autorització · Avís de porta oberta |
+| 02 · Lògica combinacional | NAND, NOR i XOR. Predir la sortida abans de simular. | Inversor amb NAND · Comparador d’un bit |
+| 03 · Dibuixem xifres | 5161AS, segments A–G, punt decimal i patrons binaris. | Dau electrònic · Compte enrere |
+| 04 · Codifiquem i descodifiquem | 74HC148, prioritat i senyals actius baixos. CD4511, codi BCD i memòria. | Indicador de prioritat · Dígit congelat |
+| 05 · Més pins amb menys cables | 74HC595 i 74HC165. Desplaçament de bits, ordre i registre de sortida. | Llum viatgera · Copiar vuit entrades a vuit LEDs |
+| 06 · El rellotge del circuit | NE555 astable. Mesurar polsos, variar R i C i fer avançar el CD4017. | Seqüència amb pausa · Comptador amb reinici |
+| 07 · De volts a bits i de bits a volts | MCP3008, MCP4921, potenciòmetre, SPI i lectura de retorn amb A0. | Escala de quatre tensions · Regulador invertit |
+
+
 ### Revisió local
 
 | Comprovació | Resultat i abast |
@@ -27,7 +42,7 @@ A LABS I, cada variant del polsador compta com una part. A LABS II, la targeta �
 | Muntatges | 285 activitats obertes. Extrems de cable vàlids, components de la pràctica reconeguts i cap conflicte d’alimentació detectat pel model. |
 | Exemples | 215 programes compilats amb AVR-GCC al Worker. S’ha llegit el HEX de cadascun. Aquesta comprovació no executa totes les seqüències interactives guiades. |
 | Reptes | 70 de 70 superats a l’Uno virtual amb almenys una solució per repte. S’ha comprovat el registre de cada resultat al quadern de prova. |
-| Catàleg | 77 definicions de components i 10 de plaques dibuixades. Inclou variants i referències antigues que es mantenen per poder recuperar muntatges. |
+| Catàleg | 91 definicions de components i 10 de plaques dibuixades. Inclou variants i referències antigues que es mantenen per poder recuperar muntatges. |
 | Desament i USB | Recuperació de codi i circuit en JSON, migració del quadern, monitor sèrie, càrrega a port simulat i errors de connexió o verificació. |
 
 Per comprovar els reptes s’han utilitzat quaderns de prova amb els requisits previs superats. Cada solució s’ha compilat i executat a Chrome amb AVR8js, accionant els controls de la pràctica. Les proves han contrastat els identificadors desats amb els 70 reptes del catàleg. Les solucions de prova es mantenen fora de l’aplicació. Que una solució sigui acceptada demostra que el repte es pot completar, però no garanteix que el corrector reconegui totes les alternatives.
@@ -368,6 +383,31 @@ void loop() {                            // Escoltem les dues bandes
 ```
 
 Al terminal del component apareix **Hola!**. Escriviu **ABC** i premeu **Envia**. El monitor sèrie rep les tres lletres. Envieu text des del monitor i apareixerà al terminal del component. Feu servir caràcters ASCII a 9600 bauds, 8N1. El terminal envia el text sense afegir salts de línia. Si feu servir D0 i D1 amb `Serial`, aquests pins comparteixen la UART del monitor. El model simula l’intercanvi de dades amb un interlocutor ja connectat. No fa aparellament, ordres AT ni comunicació per ràdio.
+
+### Circuits integrats en mode lliure · Fase 7
+
+Trieu **Circuits integrats** a la paleta. En seleccionar un CI, **Propietats** mostra les potes numerades mirant el xip des de dalt, amb l’osca a dalt. El número correspon al terminal físic encara que es giri el xip. En mode cable, passeu per damunt d’una pota per consultar-ne la funció. Les peces **DIP** genèriques continuen servint per dibuixar. El visualitzador és a **LEDs**.
+
+En aquests models l’alimentació és de 5 V amb GND comú. La barra `/` marca una entrada o una sortida activa a nivell baix. Per als polsadors d’entrada d’un CI feu servir una resistència de polarització, per exemple 10 kΩ a GND i polsador a 5 V. El model permet unir sortides amb entrades d’altres CI, llegir-les des de l’Uno i alimentar LEDs amb resistència en sèrie. No deixeu entrades CMOS a l’aire al muntatge físic. La lupa del simulador ignora les portes completament desconnectades. Reviseu el full del model concret abans de cablejar-lo.
+
+| Encapsulat i full de dades | Simulació i connexions |
+| --- | --- |
+| [74HC08 AND](https://www.ti.com/lit/ds/symlink/sn74hc08.pdf), [74HC32 OR](https://www.ti.com/lit/ds/symlink/sn74hc32.pdf), [74HC00 NAND](https://www.ti.com/lit/ds/symlink/sn74hc00.pdf), [74HC86 XOR](https://www.ti.com/lit/ds/symlink/sn74hc86.pdf) | Quatre portes independents. VCC 14, GND 7. A i B de la primera porta són 1 i 2. Y és 3. |
+| [74HC02 NOR](https://www.ti.com/lit/ds/symlink/sn74hc02.pdf) i [74HC04 NOT](https://www.ti.com/lit/ds/symlink/sn74hc04.pdf) | Quatre NOR amb primera sortida a 1 i entrades a 2 i 3. Sis inversors amb primera entrada a 1 i sortida a 2. El panell mostra els nivells de cada porta connectada. |
+| [74HC148](https://www.ti.com/lit/ds/symlink/sn74hc148.pdf) | Codificador de prioritat de vuit entrades actives a LOW. Amb /EI baix prioritza I7 sobre I0. Sortides binàries invertides, /GS i /EO. |
+| [CD4511](https://www.ti.com/lit/ds/symlink/cd4511b.pdf) | Descodificador BCD per a càtode comú. /LT i /BI a 5 V, LE a GND per seguir les entrades. LE alt reté el dígit. De 10 a 15 s’apaga. |
+| [5161AS](https://www.mantech.co.za/Datasheets/Products/5161AS-200910A.pdf) | Càtodes comuns 3 i 8. A, B, C, D, E, F, G i DP corresponen a 7, 6, 4, 2, 1, 9, 10 i 5. Una resistència per segment. La llum depèn del cablejat i de la sortida que condueix cada segment. |
+| [74HC595](https://www.ti.com/lit/ds/symlink/sn74hc595.pdf) | Entrada SER, desplaçament al flanc ascendent de SRCLK i còpia a les sortides al flanc ascendent de RCLK. /SRCLR esborra el registre de desplaçament. /OE alt desconnecta les sortides paral·leles. QH′ permet encadenar registres. |
+| [74HC165](https://www.ti.com/lit/ds/symlink/sn74hc165.pdf) | /PL baix carrega A–H. Amb /PL alt i INH baix llegiu QH abans de cada flanc ascendent de CLK. Inclou SER i la sortida complementària. |
+| [NE555](https://www.ti.com/lit/ds/symlink/ne555.pdf) | Mode astable. RA entre VCC i DIS, RB entre DIS i la unió TR–THR, condensador d’aquest punt a GND, RST a 5 V o a una sortida. Durades ideals en segons amb Ω i F. HIGH ≈ 0,693 × (RA + RB) × C i LOW ≈ 0,693 × RB × C. Mínim de 10 µs per nivell. |
+| [CD4017](https://www.ti.com/lit/ds/symlink/cd4017b.pdf) | Amb RESET i INH a GND, cada pujada del rellotge activa la següent sortida de Q0 a Q9. RESET alt torna a Q0. CO alt de Q0 a Q4. |
+| [MCP3008](https://ww1.microchip.com/downloads/en/DeviceDoc/21295d.pdf) | A/D de 10 bits. CH0–CH7 en mode individual amb potenciòmetre, alimentació o sortida del D/A. AGND i DGND a GND, VREF i VDD a 5 V. |
+| [MCP4921](https://ww1.microchip.com/downloads/en/DeviceDoc/22248a.pdf) | D/A de 12 bits. VREF i VDD a 5 V, VSS a GND, /LDAC a GND per actualitzar en tancar la trama. Guany ×1 o ×2 amb saturació ideal a 5 V. Connecteu VOUT a A0–A5 per llegir-lo. |
+
+Per a SPI feu servir **mode 0**, D13 com a rellotge, D11 per enviar dades i D12 per rebre-les, amb un /CS independent per xip. També es poden generar els flancs per programari amb GPIO. El perifèric [SPI](lab/spi.js) prové d’AVR8js 0.21.1 i conserva la [llicència MIT](lab/avr8js.LICENSE). Les proves de [mode lliure](tests/free.cjs) compilen amb l’AVR-GCC local, simulen el programa i comproven els resultats.
+
+**Límits.** Lògica ideal, sense corrents, toleràncies, temps de propagació ni model analògic general. El NE555 comença amb la durada periòdica ideal. Les lectures dels convertidors no modelitzen soroll ni impedàncies. La simulació de SPI per maquinari aplica els vuit flancs en bloc i respecta el temps global de transferència del byte. Els exemples són per provar en local abans de la validació amb el material de l’aula.
+
 
 ### Prova sense components externs
 
