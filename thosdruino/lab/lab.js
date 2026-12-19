@@ -7,8 +7,8 @@ import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=uno-20261216-9';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-35';
-import {uno,lamps} from './circuit.js?v=uno-20261216-35';
+import {notebook} from './book.js?v=uno-20261216-36';
+import {uno,lamps} from './circuit.js?v=uno-20261216-36';
 import {decodeHex,upload} from './uno.js?v=uno-20261216-10';
 
 const $=id=>document.getElementById(id);
@@ -16,6 +16,7 @@ const dialog=$('lab'), editor=$('sketch'), stage=$('stage');
 music.forEach((lesson,i)=>stage.add(new Option('2.'+(i+1)+' · '+lesson.name)));
 switches.forEach(lesson=>stage.add(new Option(lesson.name)));
 serialLessons.forEach((lesson,i)=>stage.add(new Option('1.'+(i+1)+' · '+lesson.name)));
+import {museumParts,museumFinals,museumCode,checkMuseum,museumDisplay} from './museum.js?v=uno-20261216-36';
 import {homeParts,homeFinals,homeCode,checkHome,homeDisplay} from './home.js?v=uno-20261216-35';
 import {houseParts,houseFinals,houseCode,checkHouse,houseDisplay,houseScenes} from './greenhouse.js?v=uno-20261216-35';
 import {liftParts,liftFinals,liftCode,checkLift,liftDisplay} from './lift.js?v=uno-20261216-35';
@@ -39,7 +40,7 @@ import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js
 import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-35';
 import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-35';
 import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-35";
-import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-35';
+import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-36';
 challenges.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i%2)+' · '+task.name)));
 motion.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i)+' · '+task.name)));
@@ -88,6 +89,8 @@ houseParts.forEach((task,i)=>stage.add(new Option('1.'+(i+1)+' · '+task.name)))
 houseFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 homeParts.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 homeFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
+museumParts.forEach((task,i)=>stage.add(new Option('3.'+(i+1)+' · '+task.name)));
+museumFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 const challenge=()=>guided()?challengeAt(stage.selectedIndex):undefined;
 const serialPart=()=>sensor()??challenge()?.serial??(guided() && serialLessons[stage.selectedIndex-firstSerial]);
 const musical=()=>guided() && familyOf(stage.selectedIndex)===1;
@@ -102,6 +105,7 @@ const parts=[
 const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:3,G:4,P:6,V:7};
 function starter(explain=false) {
   if(challenge())return "";
+  if(sensor()?.museum)return museumCode(sensor(),explain);
   if(sensor()?.home)return homeCode(sensor(),explain);
   if(sensor()?.house)return houseCode(sensor(),explain);
   if(sensor()?.lift)return liftCode(sensor(),explain);
@@ -171,7 +175,8 @@ function reference() {
   }
   const current=sensor();
   const prior=current?.n>0&&(current.house?houseCode(houseParts[current.n-1],false):
-    current.home?homeCode(homeParts[current.n-1],false):null);
+    current.home?homeCode(homeParts[current.n-1],false):
+    current.museum?museumCode(museumParts[current.n-1],false):null);
   const previous=prior?new Set(prior.split('\n').map(line=>line.trimEnd())):null;
   $('house-new').hidden=!previous;
   for(const line of starter(true).trimEnd().split('\n')) {
@@ -330,6 +335,8 @@ function stop() {
   $('sorter-scene').hidden=true;
   $('reflex-scene').hidden=true;
   $('lift-scene').hidden=true;
+  $('museum-scene').hidden=true;
+  $('museum-scenes').replaceChildren();
   $('home-scene').hidden=true;
   $('home-scenes').replaceChildren();
   $('house-scene').hidden=true;
@@ -396,7 +403,8 @@ const actuatorCards={
   23:['El mesurador de reflexos','reflexos'],24:['El pont llevadís','pont']
 };
 const projectCards={
-  25:['L’hivernacle intel·ligent','hivernacle'],26:['La casa domòtica','casa-domotica']
+  25:['L’hivernacle intel·ligent','hivernacle'],26:['La casa domòtica','casa-domotica'],
+  27:['L’alarma del museu','alarma-museu']
 };
 function loadPart(code) {
   monitor.reset();
@@ -546,7 +554,7 @@ function paint() {
     const status='D3 · '+(runMode==='paused'?'En pausa':describe(pitch));
     msg=paths.length?msg+' · '+status:(passed?success+' · ':'')+status;
   } else if(!paths.length && !$('sound').hidden)msg='Revisa el brunzidor passiu. Connecta + a D3 i − a GND.';
-  if(guideInput && !passed)msg=guideInput+(buzzers.length?(serialPart()?.lift?'':' · '+describe(pitch)):active.length?' · Encès '+active.join(', '):'');
+  if(guideInput && !passed)msg=guideInput+(buzzers.length?(serialPart()?.lift||serialPart()?.museum?'':' · '+describe(pitch)):active.length?' · Encès '+active.join(', '):'');
   const task=serialPart();
   if(task && passed)msg=success;
   if(onboardOnly)msg='LED integrat L (D13) · '+(ledOn?'Encès':'Apagat');
@@ -623,7 +631,8 @@ function simulate(mode) {
         const displayLift=task?.lift?liftDisplay(task):null;
         const house=task?.house?houseDisplay(task):null;
         const home=task?.home?homeDisplay(task):null;
-        const grade=task?.home?checkHome(task):task?.house?checkHouse(task,house):task?.lift?checkLift(task):task?.reflex?checkReflex(task):task?.sorter?checkSorter(task):task?.irrigation?checkIrrigation(task):task?.box?checkBox(task):task?.arm?checkArm(task):task?.scan?checkScan(task):task?.door?checkDoor(task):task?.awning?checkAwning(task):task?.parking?checkParking(task):task?.motor?checkMotor(task):task?.servo?checkServo(task):task?.environment?checkEnvironment(task):task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
+        const museum=task?.museum?museumDisplay():null;
+        const grade=task?.museum?checkMuseum(task):task?.home?checkHome(task):task?.house?checkHouse(task,house):task?.lift?checkLift(task):task?.reflex?checkReflex(task):task?.sorter?checkSorter(task):task?.irrigation?checkIrrigation(task):task?.box?checkBox(task):task?.arm?checkArm(task):task?.scan?checkScan(task):task?.door?checkDoor(task):task?.awning?checkAwning(task):task?.parking?checkParking(task):task?.motor?checkMotor(task):task?.servo?checkServo(task):task?.environment?checkEnvironment(task):task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
         const ready=lesson && inputs.length===(lesson.n===2?2:1) &&
           inputs.every(({bit,up},i)=>bit===i && up===lesson.up) &&
           (lesson.n===3?buzzers.length:paths.length===3);
@@ -694,6 +703,7 @@ function simulate(mode) {
           displayLift?.outputs(servo,value,hz);
           house?.outputs(servo,value);
           home?.outputs(servo,value,duty,held);
+          museum?.outputs(value,hz);
           displayBox?.(servo,value,tx);
           displayArm?.(servo,tx);
           scan?.render(servo,reading);
@@ -744,7 +754,7 @@ function simulate(mode) {
                 task?.house?climate.length===1&&probes.some(p=>p.type==='yl-69')&&
                 servos.length===1&&servos[0].signal==='D9'&&
                 ['R','Y','G'].every(c=>paths.some(p=>p.channel===c&&p.label==='D'+pins[c])):
-                task?.lift?sonars.length===1&&(!task.button||inputs.some(p=>p.bit===4&&p.up))&&
+                (task?.lift||task?.museum)?sonars.length===1&&(!task.button||inputs.some(p=>p.bit===4&&p.up))&&
                 (!task.servo||servos.length===1&&servos[0].signal==='D10')&&(!task.buzz||buzzers.length===1)&&
                 [['R',4],['Y',32],['G',16]].every(([channel,bit])=>paths.some(p=>p.channel===channel&&p.bit===bit)):
                 task?.reflex?inputs.some(p=>p.bit===0&&p.up&&!p.balance)&&
@@ -868,7 +878,7 @@ function simulate(mode) {
         if(sonars.length===1&&!task?.scan){
           const range=$('distance'),box=$('cm'),toggle=$('remove-object');
           const parking=task?.parking;
-          $('distance-panel').querySelector('label').textContent=task?.lift?'Vaixell':parking?'Cotxe':'Obstacle';
+          $('distance-panel').querySelector('label').textContent=museum?'Visitant':task?.lift?'Vaixell':parking?'Cotxe':'Obstacle';
           if(parking){
             $('parking-scene').hidden=false;
             $('parking-gate').setAttribute('visibility',task.servo?'visible':'hidden');
@@ -880,9 +890,10 @@ function simulate(mode) {
           const sync=()=>{
             box.value=range.value;
             range.style.setProperty('--extent',((Number(range.value)-2)*100/398)+'%');
-            range.setAttribute('aria-valuetext',range.disabled?(task?.lift?'Sense eco':'Sense obstacle'):range.value+' cm');
+            range.setAttribute('aria-valuetext',range.disabled?(task?.lift||museum?'Sense eco':'Sense obstacle'):range.value+' cm');
             displayLift?.boat(range.disabled?null:Number(range.value));
-            toggle.textContent=task?.lift?(range.disabled?'Recupera l’eco':'Treu l’eco'):parking?(range.disabled?'Posa el cotxe':'Retira el cotxe'):
+            museum?.visitor(range.disabled?null:Number(range.value));
+            toggle.textContent=task?.lift||museum?(range.disabled?'Recupera l’eco':'Treu l’eco'):parking?(range.disabled?'Posa el cotxe':'Retira el cotxe'):
               (range.disabled?'Posa l’obstacle':'Retira l’obstacle');
             if(parking){
               const car=$('parking-car');
@@ -897,7 +908,7 @@ function simulate(mode) {
             sync();
           };
           // Typing 50 must not briefly send 5 and register an extra arrival.
-          if(parking||task?.lift){
+          if(parking||task?.lift||museum){
             box.title='Escriu els centímetres i prem Retorn';
             box.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();box.blur()}};
             box.onchange=commit;

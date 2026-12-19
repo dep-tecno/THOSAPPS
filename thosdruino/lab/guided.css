@@ -274,11 +274,11 @@ body #lab.code-large[open] #code-panel {width:100%}
 #scan-controls label {display:grid;gap:2px;color:#d0e7f7}
 #lab #scan-controls input {width:53px;padding:4px 2px 4px 5px;font-size:14px;background:#081729;color:#ffca70;border:1px solid #48657d;border-radius:5px}
 #scan-reading {display:block;font-weight:600;color:#80ebd7;margin-top:3px}
-:is(#house-scene,#home-scene)[hidden] {display:none}
-:is(#house-scene,#home-scene) svg {display:block;width:100%;height:clamp(74px,13vh,114px)}
-:is(#house-scenes,#home-scenes) {display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-#lab :is(#house-scenes,#home-scenes) button {padding:4px 6px;font-size:12px;flex:auto;background:#15476c;white-space:nowrap}
-#lab :is(#house-scenes,#home-scenes) button[aria-pressed=true] {background:#74efbd;color:#102537}
+:is(#house-scene,#home-scene,#museum-scene)[hidden] {display:none}
+:is(#house-scene,#home-scene,#museum-scene) svg {display:block;width:100%;height:clamp(74px,13vh,114px)}
+:is(#house-scenes,#home-scenes,#museum-scenes) {display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+#lab :is(#house-scenes,#home-scenes,#museum-scenes) button {padding:4px 6px;font-size:12px;flex:auto;background:#15476c;white-space:nowrap}
+#lab :is(#house-scenes,#home-scenes,#museum-scenes) button[aria-pressed=true] {background:#74efbd;color:#102537}
 #lab #house-scenes button:nth-child(6) {border-color:#ef9c67;color:#ffdaa9}
 #lab #house-scenes button:nth-child(6)[aria-pressed=true] {background:#733226}
 #sample mark,#house-new {background:#143f44;color:#a6f6e1;box-shadow:inset 2px 0 #53daba}

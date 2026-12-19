@@ -1,5 +1,5 @@
 // Group the existing teaching materials by what students do with the circuit.
-import {familyOf,partsOf,challengeAt,unlocked} from './challenges.js?v=uno-20261216-35';
+import {familyOf,partsOf,challengeAt,unlocked} from './challenges.js?v=uno-20261216-36';
 const families=[
   [
     ['El semàfor','Del LED vermell al semàfor doble',['traffic-light','traffic-light']],
@@ -35,7 +35,8 @@ const families=[
   ],
   [
     ['L’hivernacle intel·ligent','Controla la ventilació i avisa quan cal regar. Posa el projecte a prova amb cinc escenaris i una avaria.',['dht11','yl-69','traffic-light','servo']],
-    ['La casa domòtica','Automatitza el llum del passadís i la persiana. Prova què passa quan surts de casa.',['ldr','pir','button','traffic-light','servo']]
+    ['La casa domòtica','Automatitza el llum del passadís i la persiana. Prova què passa quan surts de casa.',['ldr','pir','button','traffic-light','servo']],
+    ['L’alarma del museu','Protegeix una peça del museu. Detecta qui s’hi acosta massa i recorda l’avís fins que el vigilant el resolgui.',['hc-sr04','traffic-light','buzzer','button']]
   ]
 ];
 
@@ -63,7 +64,7 @@ export function catalog() {
   let family=0, progress=[], expanded=-1;
   const tabs=[$('labs-one'),$('labs-two'),$('labs-three'),$('labs-four')];
   // Pending cards do not occupy a group in the saved notebook.
-  const groups=[[0,1,2],[3,4,5,6,7,8,9,10,11,12,null],[13,14,15,16,17,18,19,20,21,22,23,24],[25,26]];
+  const groups=[[0,1,2],[3,4,5,6,7,8,9,10,11,12,null],[13,14,15,16,17,18,19,20,21,22,23,24],[25,26,27]];
   function render() {
     tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===family)));
     $('cards').replaceChildren();
@@ -95,7 +96,7 @@ export function catalog() {
       status.textContent=ready ? (done.length-finals)+' / '+partsOf(group).length+' parts · '+finals+' / 2 reptes' : 'Pròximament';
       card.append(image,title,detail,status);
       if(ready) {
-        card.id=['traffic-card','music-card','button-card','serial-card','motion-card','analog-card','weather-card','distance-card','garden-card','mic-card','balance-card','ir-card','env-card','servo-card','motor-card','parking-card','awning-card','door-card','scan-card','arm-card','box-card','irrigation-card','sorter-card','reflex-card','lift-card','house-card','home-card'][group];
+        card.id=['traffic-card','music-card','button-card','serial-card','motion-card','analog-card','weather-card','distance-card','garden-card','mic-card','balance-card','ir-card','env-card','servo-card','motor-card','parking-card','awning-card','door-card','scan-card','arm-card','box-card','irrigation-card','sorter-card','reflex-card','lift-card','house-card','home-card','museum-card'][group];
         card.setAttribute('aria-controls','parts-panel');
         card.setAttribute('aria-expanded',String(expanded===i));
         card.onclick=()=>{

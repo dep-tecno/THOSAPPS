@@ -363,8 +363,8 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
     }else if(sensor.led){
       mount('traffic-light',[21,22,23,24]);
       link('D2','U22_4','#ef4444');
-      if(sensor.reflex||sensor.lift){
-        if(sensor.yellow)link(sensor.lift?'~D5':'~D3','U23_4','#eab308');
+      if(sensor.reflex||sensor.lift||sensor.museum){
+        if(sensor.yellow)link(sensor.lift||sensor.museum?'~D5':'~D3','U23_4','#eab308');
         link('D4','U24_4','#21a962');
       }
     }
@@ -437,7 +437,8 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
     const unoPin=pin=>({kind:'board',id:board.id,pin});
     const link=(from,to,color,points=[])=>state.wires.push({id:state.wireId++,from,to,color,points});
     const ground=hole(lesson.n===3?'U16_2':'U21_2');
-    const columns=lesson.n===2?[2,11]:sensor?.home?[1]:sensor?.lift?[5]:sensor?.box?[sensor.led?8:11]:sensor?.arm?[11]:[2];
+    const guardButton=sensor?.lift||sensor?.museum;
+    const columns=lesson.n===2?[2,11]:sensor?.home?[1]:guardButton?[5]:sensor?.box?[sensor.led?8:11]:sensor?.arm?[11]:[2];
     for(const [bit,c] of columns.entries()){
       const upper=(col,row)=>'U'+col+'_'+row;
       const lower=(col,row)=>'L'+col+'_'+row;
@@ -448,11 +449,11 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       };
       mount('button',90,[upper(c+1,4),upper(c,4),lower(c+1,0),lower(c,0)]);
       const x=34+c*8-12;
-      link(unoPin(sensor?.lift?'D12':bit?'~D9':'D8'),hole(upper(c,2)),bit?'#9333ea':'#0284c7',
+      link(unoPin(guardButton?'D12':bit?'~D9':'D8'),hole(upper(c,2)),bit?'#9333ea':'#0284c7',
         [{x,y:bit?213:221},{x,y:104}]);
       if(lesson.up){
         const target=!bit && lesson.n===2?lower(11,3):lesson.n===3?'U16_3':
-          sensor?.home?upper(12,1):sensor?.lift?upper(9,3):sensor?.motor?upper(12,2):sensor?.door||sensor?.sorter||sensor?.reflex&&sensor.servo?upper(17,1):sensor?.arm?upper(17,3):upper(21,sensor?.awning||sensor?.box?1:2);
+          sensor?.home?upper(12,1):guardButton?upper(9,3):sensor?.motor?upper(12,2):sensor?.door||sensor?.sorter||sensor?.reflex&&sensor.servo?upper(17,1):sensor?.arm?upper(17,3):upper(21,sensor?.awning||sensor?.box?1:2);
         link(hole(lower(c,4)),hole(target),'#111827',sensor?.box?[{x:202,y:186},{x:202,y:96}]:[]);
       }
       else {

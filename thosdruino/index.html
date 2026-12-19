@@ -130,7 +130,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-35">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-36">
 </head>
 <body>
 
@@ -3513,7 +3513,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
     </form>
     <div id="active" hidden>
       <strong id="identity"></strong>
-      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="167" aria-label="Parts superades"></progress>
+      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="173" aria-label="Parts superades"></progress>
       <button id="resume">Última activitat superada →</button>
     </div>
     <div id="families" hidden>
@@ -3626,6 +3626,55 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
             <text id="sorter-state" x="331" y="61" fill="#74efbd"></text>
           </g>
         </svg>
+      </div>
+      <div id="museum-scene" hidden>
+        <svg viewBox="0 0 460 114" role="img" aria-label="Sala del museu amb una àmfora, un visitant i els avisos del programa">
+          <defs>
+            <linearGradient id="museum-wall" x2="0" y2="1"><stop stop-color="#173149"/><stop offset="1" stop-color="#436476"/></linearGradient>
+            <linearGradient id="museum-cone" x2="0" y2="1"><stop stop-color="#ffebb2" stop-opacity=".5"/><stop offset="1" stop-color="#ffe4a0" stop-opacity="0"/></linearGradient>
+          </defs>
+          <rect width="460" height="114" rx="9" fill="#10273a"/>
+          <rect width="294" height="114" rx="9" fill="url(#museum-wall)"/>
+          <path d="M0 85H294V105Q294 114 285 114H9Q0 114 0 105Z" fill="#243a4b"/>
+          <path d="M0 85H294M6 105H288" stroke="#68818d"/>
+          <path d="M40 6H59L108 92H0V84Z" fill="url(#museum-cone)"/>
+          <rect x="36" width="27" height="6" rx="2" fill="#e1c290"/>
+          <g stroke="#c39b60" stroke-width="3">
+            <rect x="128" y="16" width="34" height="38" fill="#143c46"/>
+            <rect x="202" y="16" width="52" height="38" fill="#203653"/>
+          </g>
+          <circle cx="145" cy="33" r="10" fill="#c67458"/>
+          <path d="M205 50L221 30L232 43L241 34L251 50Z" fill="#87bcb0"/>
+          <circle cx="239" cy="26" r="5" fill="#f3cf86"/>
+          <rect x="26" y="22" width="47" height="48" rx="3" fill="#b9ecf4" fill-opacity=".09" stroke="#bbe2eb"/>
+          <path d="M31 40L42 28M31 48L37 41" stroke="white" opacity=".6" stroke-width="2"/>
+          <path d="M45 42C29 32 34 52 41 52M54 42C70 32 65 52 58 52" stroke="#ffbf71" stroke-width="3" fill="none"/>
+          <path d="M42 31H57V35H54V40Q70 46 53 63L56 68H43L46 63Q29 46 45 40V35H42Z" fill="#e59252"/>
+          <path d="M38 47H61M39 54H60M44 34H55" stroke="#623f31" stroke-width="3"/>
+          <path d="M21 70H78V76H73V99H26V76H21Z" fill="#e1d8c8"/>
+          <path d="M26 76H73" stroke="#9d9487" stroke-width="3"/>
+          <rect x="39" y="82" width="21" height="9" fill="#82643f" rx="1"/>
+          <circle id="museum-beacon" cx="81" cy="74" r="6" stroke="#11283a" stroke-width="2"/>
+          <path id="museum-waves" d="M82 42Q90 50 82 58M88 37Q100 50 88 63" fill="none" stroke="#fdd484" stroke-width="3"/>
+          <path d="M83 101H115" stroke="#ff776e" stroke-width="4"/>
+          <path d="M115 101H163" stroke="#ffdc73" stroke-width="4"/>
+          <path d="M163 101H286" stroke="#65efbc" stroke-width="4"/>
+          <g id="museum-visitor">
+            <ellipse cy="97" rx="16" ry="3" fill="#142937"/>
+            <path d="M-5 68L-9 94H-14M4 68L9 94H4" fill="none" stroke="#101c33" stroke-width="7" stroke-linejoin="round"/>
+            <path d="M-10 48Q0 40 10 48L12 72H-11Z" fill="#4fc1d8"/>
+            <circle cy="35" r="10" fill="#fcc49b"/>
+            <path d="M-12 33Q-9 20 4 25Q15 28 9 43L3 41L1 32Z" fill="#24213b"/>
+            <path d="M4 51L-4 60L-16 51" stroke="#98e4ee" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <rect x="-20" y="42" width="7" height="13" rx="2" fill="#102239" stroke="#a8d1df"/>
+          </g>
+          <g fill="#e0eef4" font-size="17" font-weight="600">
+            <text id="museum-range" x="314" y="33"></text>
+            <text id="museum-state" x="314" y="62"></text>
+            <text id="museum-sound" x="314" y="91"></text>
+          </g>
+        </svg>
+        <div id="museum-scenes" role="group" aria-label="Distància del visitant a la vitrina"></div>
       </div>
       <div id="home-scene" hidden>
         <svg viewBox="0 0 460 114" role="img" aria-label="Passadís amb llum i persiana de la casa domòtica">
@@ -3993,13 +4042,13 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=uno-20261216-35" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-35" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=uno-20261216-36" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-35"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-36"></script>
 
 </body>
 </html>
