@@ -31,7 +31,7 @@ void loop() {             // Repeteix la seqüència
 
 ## A l’aula
 
-1. A **Quadern**, creeu un quadern amb nom o àlies i grup opcional, o obriu un fitxer .thosdruino. A LABS I podeu triar **El semàfor** (5 parts), **Sons i melodies** (6 parts) o **El polsador** (6 reptes amb 2 variants cadascun). A LABS II hi ha deu targetes de sis parts, des del monitor sèrie fins a la detecció ambiental. LABS III inclou **El servomotor**, **El motor de corrent continu**, **L’aparcament automàtic**, **El tendal automàtic**, **La porta temporitzada**, **L’escàner d’ultrasons**, **El braç amb memòria**, **La caixa amb combinació**, **El reg automàtic**, **El classificador de peces**, **El mesurador de reflexos** i **El pont llevadís**, amb sis parts per targeta. LABS IV inclou els projectes guiats **L’hivernacle intel·ligent**, **La casa domòtica**, **L’alarma del museu** i **L’estació meteorològica**. Els quaderns de 4, 5, 11 o 23 parts conserven el seu progrés en obrir-los. Només compten per al progrés les parts disponibles.
+1. A **Quadern**, creeu un quadern amb nom o àlies i grup opcional, o obriu un fitxer .thosdruino. A LABS I podeu triar **El semàfor** (5 parts), **Sons i melodies** (6 parts) o **El polsador** (6 reptes amb 2 variants cadascun). A LABS II hi ha deu targetes de sis parts, des del monitor sèrie fins a la detecció ambiental. LABS III inclou **El servomotor**, **El motor de corrent continu**, **L’aparcament automàtic**, **El tendal automàtic**, **La porta temporitzada**, **L’escàner d’ultrasons**, **El braç amb memòria**, **La caixa amb combinació**, **El reg automàtic**, **El classificador de peces**, **El mesurador de reflexos** i **El pont llevadís**, amb sis parts per targeta. LABS IV inclou els projectes guiats **L’hivernacle intel·ligent**, **La casa domòtica**, **L’alarma del museu**, **L’estació meteorològica**, **El robot seguidor de línia** i **El robot esquivaobstacles**. Els quaderns de 4, 5, 11 o 23 parts conserven el seu progrés en obrir-los. Només compten per al progrés les parts disponibles.
 2. El quadern mostra el circuit de cada activitat preparat i bloquejat. Arrossegueu per desplaçar el circuit, useu la roda, dos dits o els botons + i − per canviar el zoom i premeu **Enquadra** per centrar-lo. **Amplia** dona tota la pantalla al circuit. Torneu amb **Torna al codi** o Esc. Amb el focus al circuit, també funcionen les fletxes, +, − i 0. El mòdul de semàfor del laboratori incorpora limitació de corrent i té massa comuna. Reproduïu físicament les connexions GND, R a D2, Y a D3 i G a D4. Al mode lliure es poden continuar dibuixant circuits i fent servir un LED discret amb resistència.
 3. Escriviu el codi a **CODI**. Cada línia de l’exemple inclou una explicació amb `//`. Els comentaris són opcionals. En mode guiat s’impedeixen la còpia directa de l’exemple i l’enganxat a l’editor. El quadern admet el desament de codi incomplet. **Simula** inicia o reprèn l’execució. Mentre el programa funciona, el mateix botó es converteix en **Pausa**. **Pas** atura l’Uno abans de la línia marcada i avança fins a la següent. També podeu fer pausa, continuar, reiniciar i aturar. L’últim botó de la barra amplia el codi. Torneu a prémer-lo o feu servir Esc per recuperar la vista anterior. El botó ⓘ obre els detalls de la compilació, el circuit i l’USB. La primera part fa parpellejar el LED vermell, la segona alterna el vermell i el verd, la tercera encén i apaga alhora els tres LED, la quarta regula el semàfor i la cinquena coordina cotxes i vianants. Les parts 1 i 3 accepten parpelleigs amb fases de 100 a 3.000 ms. La 2 demana alternança cada segon i la 4 demana vermell, verd i groc durant 3, 3 i 1 segons, amb un marge del 10 %. Es comprova un cicle complet al mòdul connectat als pins indicats. Un cop superada la part, es mostra una prova extra opcional sense puntuació. És un registre de pràctica editable, sense autenticació.
 4. Si el programa s’ha simulat, **Arduino** obre el selector. Trieu només l’Uno R3 del laboratori. La càrrega substitueix el programa anterior de la placa. Cap comprovació de programari certifica el muntatge físic. Una edició invalida el binari. Si falta Web Serial podeu descarregar el HEX.
@@ -100,7 +100,7 @@ El controlador de compilació incorpora una opció de depuració per al quadern.
 
 Web Serial usa STK500v1 a 115200 baud, comprova la signatura ATmega328P, escriu pàgines de 128 bytes, rellegeix i compara abans de sortir del bootloader. La signatura identifica el xip. Cal seleccionar la placa correcta.
 
-Amb Chrome i playwright-core disponibles, feu `npm pack --ignore-scripts @silinx/avr-gcc@0.1.0` en una carpeta temporal i definiu AVR_TGZ amb la ruta absoluta del .tgz. Executeu `node thosdruino/tests/lab.cjs`, `node thosdruino/tests/music.cjs`, `node thosdruino/tests/buttons.cjs`, `node thosdruino/tests/serial.cjs`, `node thosdruino/tests/labs-two.cjs`, `node thosdruino/tests/environment.cjs`, `node thosdruino/tests/servo.cjs`, `node thosdruino/tests/motor.cjs`, `node thosdruino/tests/parking.cjs`, `node thosdruino/tests/awning.cjs`, `node thosdruino/tests/door.cjs`, `node thosdruino/tests/scan.cjs`, `node thosdruino/tests/arm.cjs`, `node thosdruino/tests/box.cjs`, `node thosdruino/tests/irrigation.cjs`, `node thosdruino/tests/sorter.cjs`, `node thosdruino/tests/reflex.cjs`, `node thosdruino/tests/lift.cjs`, `node thosdruino/tests/greenhouse.cjs`, `node thosdruino/tests/home.cjs`, `node thosdruino/tests/museum.cjs`, `node thosdruino/tests/station.cjs`, `node thosdruino/tests/ldr.cjs` i `node thosdruino/tests/builtin.cjs` des de l’arrel. Les peticions de prova es resolen des de fitxers locals. Executeu també `node thosdruino/tests/uno-sync.cjs` per comprovar la sincronització amb resposta tardana, la pèrdua de la primera petició, la signatura incorrecta i el silenci del port. La prova física de comunicació amb un Uno amb CH340 a Windows va obtenir la signatura 1E 95 0F a 115200 bauds i la primera resposta uns 445 ms després del reinici per DTR. Aquesta prova no va escriure la memòria de programa. El docent ha confirmat la càrrega USB del programa de dues pampallugues a l’Uno original i a l’AZ-Delivery amb CH340. La prova del simulador comprova els intervals de 200, 200, 200 i 1500 ms. No s’han mesurat instrumentalment els temps de les plaques físiques.
+Amb Chrome i playwright-core disponibles, feu `npm pack --ignore-scripts @silinx/avr-gcc@0.1.0` en una carpeta temporal i definiu AVR_TGZ amb la ruta absoluta del .tgz. Executeu `node thosdruino/tests/lab.cjs`, `node thosdruino/tests/music.cjs`, `node thosdruino/tests/buttons.cjs`, `node thosdruino/tests/serial.cjs`, `node thosdruino/tests/labs-two.cjs`, `node thosdruino/tests/environment.cjs`, `node thosdruino/tests/servo.cjs`, `node thosdruino/tests/motor.cjs`, `node thosdruino/tests/parking.cjs`, `node thosdruino/tests/awning.cjs`, `node thosdruino/tests/door.cjs`, `node thosdruino/tests/scan.cjs`, `node thosdruino/tests/arm.cjs`, `node thosdruino/tests/box.cjs`, `node thosdruino/tests/irrigation.cjs`, `node thosdruino/tests/sorter.cjs`, `node thosdruino/tests/reflex.cjs`, `node thosdruino/tests/lift.cjs`, `node thosdruino/tests/greenhouse.cjs`, `node thosdruino/tests/home.cjs`, `node thosdruino/tests/museum.cjs`, `node thosdruino/tests/station.cjs`, `node thosdruino/tests/robots.cjs`, `node thosdruino/tests/robots.cjs --sonar`, `node thosdruino/tests/ldr.cjs` i `node thosdruino/tests/builtin.cjs` des de l’arrel. Les peticions de prova es resolen des de fitxers locals. Executeu també `node thosdruino/tests/uno-sync.cjs` per comprovar la sincronització amb resposta tardana, la pèrdua de la primera petició, la signatura incorrecta i el silenci del port. La prova física de comunicació amb un Uno amb CH340 a Windows va obtenir la signatura 1E 95 0F a 115200 bauds i la primera resposta uns 445 ms després del reinici per DTR. Aquesta prova no va escriure la memòria de programa. El docent ha confirmat la càrrega USB del programa de dues pampallugues a l’Uno original i a l’AZ-Delivery amb CH340. La prova del simulador comprova els intervals de 200, 200, 200 i 1500 ms. No s’han mesurat instrumentalment els temps de les plaques físiques.
 
 ## Dependències locals i redistribució
 
@@ -114,7 +114,7 @@ Referències de disseny consultades · [Arduino Web](https://github.com/Shubin12
 
 Cada targeta activa acaba amb dos reptes. Per obrir-los cal superar totes les parts de la targeta, incloses les dues variants de cada activitat del polsador. Es poden resoldre en qualsevol ordre. El circuit està muntat i l’editor comença totalment buit. Cal escriure també `setup()` i `loop()`. No hi ha exemple per copiar. La simulació comprova el comportament del programa i admet solucions diferents.
 
-El quadern compta per separat les 179 parts guiades i els 58 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
+El quadern compta per separat les 191 parts guiades i els 62 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
 
 ## LABS II · Polsació i moviment
 
@@ -393,3 +393,45 @@ Cada dos segons, el programa envia una línia al monitor a 9600 bauds. La gràfi
 Els reptes **L’amplitud tèrmica** i **Quants ruixats han caigut?** comencen amb l’editor buit. El segon compta l’inici de cada episodi i exigeix que la placa baixi del 30 % abans de comptar-ne un de nou. En obrir un quadern de 229 activitats es conserven els programes i el progrés en passar a 237.
 
 A l’aula, mesureu els valors reals de la placa seca i mullada abans d’adaptar `map()`. El percentatge és orientatiu. No és una mesura de precipitació en mil·límetres. Compareu els càlculs del monitor amb les lectures del DHT11.
+
+## LABS IV · 05 i 06 · Robòtica mòbil
+
+Les dues targetes comparteixen un xassís virtual de tracció diferencial. Cada targeta té sis parts amb exemples comentats i dos reptes amb l’editor buit. L’alumnat escriu el programa, prem **Simula** i observa el recorregut sota l’editor. **Amplia** mostra la pista a mida gran i **Redueix** torna a la vista conjunta. La pausa conserva la posició. En reiniciar, es recupera la sortida. El monitor funciona a 9600 bauds.
+
+| Element virtual | Connexions |
+| --- | --- |
+| Motor A, roda esquerra vista des del robot | OUT1 i OUT2 del L298N. ENA a D3, IN1 a D6 i IN2 a D7 |
+| Motor B, roda dreta | OUT3 i OUT4. ENB a D11, IN3 a D4 i IN4 a D5 |
+| L298N de dos canals | VS a la font externa virtual, 5 V de lògica i GND comú. ENA, ENB i 5V-EN sense ponts |
+| Projecte 05 · KY-033 | Senyal a D9, 5 V i GND. HIGH sobre negre |
+| Projecte 06 · HC-SR04 | TRIG a D8, ECHO a D9, 5 V i GND |
+
+El simulador integra els impulsos PWM i el sentit de cada motor en el temps de l’Uno emulat. La velocitat de les dues rodes determina l’avanç i el gir. El model fa servir 12 cm entre rodes, un sensor a 7 cm del centre i una velocitat màxima ideal de 40 cm/s. El recinte fa 150 × 76 cm. La pista i els obstacles es dibuixen amb la mateixa geometria que s’utilitza per obtenir el senyal del sensor. La línia blava marca el camí recorregut i el punt verd assenyala la destinació.
+
+### Projecte 05 · El robot seguidor de línia
+
+1. Feu avançar les dues rodes a PWM 150 durant un segon i freneu.
+2. Atureu el robot a la primera franja negra.
+3. Detecteu els canvis de blanc a negre per comptar tres franges.
+4. Amb un sol lector, alterneu correccions a l’esquerra i a la dreta per resseguir la vora superior d’una cinta recta.
+5. Ajusteu la diferència de velocitats per superar els revolts.
+6. Detecteu una meta ampla amb 250 ms seguits sobre negre.
+
+Els reptes **La segona estació** i **A l’altra banda** demanen canviar la parada i seguir la vora oposada de la cinta. Si perdeu la vora, mireu el rastre i ajusteu la correcció abans de reiniciar.
+
+### Projecte 06 · El robot esquivaobstacles
+
+1. Atureu-vos amb uns 25 cm lliures davant del sensor.
+2. Reduïu la velocitat abans de frenar a 15 cm.
+3. Si comenceu massa a prop, retrocediu fins a deixar entre 18 i 22 cm.
+4. Gireu uns 90° amb una roda endavant i l’altra enrere.
+5. Continueu després del gir i freneu davant de la segona paret.
+6. Encadeneu un gir a la dreta i un a l’esquerra per vorejar el mur i arribar a la meta.
+
+A **Tornem al magatzem** i **Ruta en mirall** canvien la sortida i els girs. L’eco correspon a la distància frontal a la paret més propera en el moment de l’impuls TRIG. El robot té un contorn circular de col·lisió. Si xoca, cal corregir el programa i reiniciar.
+
+### Prova física pendent
+
+El xassís i el controlador són una proposta virtual. Abans d’usar una maqueta, verifiqueu amb el docent el controlador disponible, l’alimentació adequada als motors, les connexions, la polaritat de les rodes i el senyal del sensor. Eviteu alimentar els motors des de l’Uno. El model ideal no inclou lliscament, inèrcia, caigudes de tensió ni dispersió dels ultrasons. Cal calibrar el temps dels girs, les velocitats i els llindars sobre la pista real. Les proves virtuals no validen el maquinari físic.
+
+Els quaderns anteriors de 237 activitats conserven els programes i el progrés en passar a 253.

@@ -43,11 +43,23 @@ export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],
     .map(c=>pin(c,'5V')).filter(n=>!terminals.has(n)));
   const bridges=state.components.filter(c=>c.type==='l298n'&&external.has(pin(c,'VS'))&&single(pin(c,'GND'))==='GND'&&
     single(pin(c,'5V'))==='5V'&&single(pin(c,'ENA'))==='D3'&&single(pin(c,'IN1'))==='D6'&&single(pin(c,'IN2'))==='D7');
+  const dual=state.components.filter(c=>c.type==='l298n2'&&external.has(pin(c,'VS'))&&
+    single(pin(c,'GND'))==='GND'&&single(pin(c,'5V'))==='5V');
   const result=[];
   for(const c of state.components) {
     if(c.type==='motor'){
       const plus=pin(c,'+'),minus=pin(c,'-');
       if(plus===minus||[plus,minus].some(n=>terminals.has(n)||external.has(n)))continue;
+      for(const driver of dual){
+        const outputs=['OUT1','OUT2','OUT3','OUT4'].map(id=>pin(driver,id));
+        if(new Set(outputs).size!==4)continue;
+        for(const [side,enable,in1,in2,offset,pwm,a,b] of [
+          ['left','ENA','IN1','IN2',0,'D3','D6','D7'],['right','ENB','IN3','IN4',2,'D11','D4','D5']]){
+          if(single(pin(driver,enable))!==pwm||single(pin(driver,in1))!==a||single(pin(driver,in2))!==b)continue;
+          if(plus===outputs[offset]&&minus===outputs[offset+1])motors.push({id:c.id,side,polarity:1});
+          if(minus===outputs[offset]&&plus===outputs[offset+1])motors.push({id:c.id,side,polarity:-1});
+        }
+      }
       for(const driver of bridges){
         const a=pin(driver,'OUT1'),b=pin(driver,'OUT2');
         if(plus===a&&minus===b)motors.push({id:c.id,polarity:1});
@@ -139,7 +151,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       Object.assign(part,componentPose(part,componentDef(part)));
       state.components.push(part);
     };
-    link('GND',sensor.motor?'U12_4':'U21_4','#111827');
+    link('GND',sensor.robot?'U9_4':sensor.motor?'U12_4':'U21_4','#111827');
     const hole=pin=>({kind:'board',id:proto.id,pin});
     const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from:hole(from),to:hole(to),color,points:[]});
     function wireGarden(){
@@ -213,7 +225,49 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       link('~D9','U7_4','#9333ea',[{x:90,y:201}]);
       bridge('U9_2',sensor.servo?'U17_1':'U21_2','#111827');
     }
-    if(sensor.motor){
+    if(sensor.robot){
+      proto.y=157;
+      board.y=347;
+      const add=(type,x,y)=>{
+        const id=state.compId++;
+        state.components.push({id,type,x,y});
+        return pin=>({kind:'comp',id,pin});
+      };
+      const wire=(from,to,color,points=[])=>state.wires.push({id:state.wireId++,from,to,color,points});
+      const driver=add('l298n2',78,19),left=add('motor',0,18),right=add('motor',224,18);
+      const supply=add('supply5',229,108);
+      wire(driver('OUT1'),left('+'),'#ef4444',[{x:76,y:40},{x:76,y:5},{x:24,y:5}]);
+      wire(driver('OUT2'),left('-'),'#334155',[{x:73,y:59},{x:73,y:12},{x:56,y:12}]);
+      wire(driver('OUT3'),right('+'),'#ef4444',[{x:229,y:40},{x:229,y:12},{x:248,y:12}]);
+      wire(driver('OUT4'),right('-'),'#334155',[{x:226,y:59},{x:226,y:5},{x:280,y:5}]);
+      for(const [pin,col,color,uno] of [
+        ['VS',7,'#ef4444'],['GND',9,'#111827'],['5V',11,'#dc648f'],
+        ['ENA',13,'#ea8c20','~D3'],['IN1',15,'#0284c7','~D6'],['IN2',17,'#9357c4','D7'],
+        ['IN3',19,'#0891b2','D4'],['IN4',21,'#be65b5','~D5'],['ENB',23,'#dca528','~D11']]){
+        const bend=sensor.robot==='sonar'&&col<=9?[{x:col===7?112:117,y:106},{x:col===7?112:117,y:175}]:[];
+        wire(driver(pin),hole('U'+col+'_0'),color,bend);
+        if(uno)link(uno,'U'+col+'_4',color);
+      }
+      wire(supply('GND'),hole('U26_0'),'#111827');
+      wire(supply('5V'),hole('U29_0'),'#ef4444');
+      bridge('U7_1','U29_1','#ef4444');
+      bridge('U9_3','U26_3','#111827');
+      link('5V','U11_4','#dc648f',[{x:66,y:572},{x:-6,y:572},{x:-6,y:290},{x:122,y:290}]);
+      if(sensor.robot==='line'){
+        mount('line-ir',[1,2,3]);
+        bridge('U2_2','U11_2','#dc648f');
+        bridge('U3_3','U9_2','#111827');
+        link('~D9','U1_4','#9357c4',[{x:42,y:316}]);
+      }else{
+        const sonar=add('hc-sr04',1,108);
+        for(const [pin,col,color] of [['V',0,'#dc648f'],['T',2,'#0284c7'],['E',4,'#9357c4'],['G',6,'#111827']])
+          wire(sonar(pin),hole('U'+col+'_0'),color);
+        bridge('U0_2','U11_2','#dc648f');
+        bridge('U6_3','U9_2','#111827');
+        link('D8','U2_4','#0284c7',[{x:50,y:326}]);
+        link('~D9','U4_4','#9357c4',[{x:66,y:311}]);
+      }
+    }else if(sensor.motor){
       proto.y=94;
       board.y=285;
       const add=(type,x,y)=>{
@@ -472,7 +526,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
     }
   }
   const {width,height}=document.getElementById('canvas').getBoundingClientRect();
-  const scale=Math.max(.1,Math.min(width/340,(height-75)/(sensor?.motor?530:490)));
+  const scale=Math.max(.1,Math.min(width/340,(height-75)/(sensor?.robot?590:sensor?.motor?530:490)));
   state.view={x:(width-300*scale)/2,y:10,s:scale};
   setMode(wired?'move':'wire');
   updateView();

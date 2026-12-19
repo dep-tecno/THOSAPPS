@@ -2,6 +2,7 @@ import {soilModel} from './valve.js?v=uno-20261216-35';
 import {gardenValues} from './garden.js?v=uno-20261216-35';
 import {microphone} from './mic-signal.js?v=uno-20261216-35';
 import {attachSonar} from './distance.js?v=uno-20261216-35';
+import {attachRover} from './rover-model.js?v=uno-20261216-38';
 import {attachDHT} from './dht.js?v=uno-20261216-35';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
@@ -137,7 +138,8 @@ onmessage=({data})=>{
     const sector=servo?.target==null?-1:[45,90,135].findIndex(a=>Math.abs(a-servo.angle)<=5);
     return {bearing:sector<0?0:45*(sector+1),cm:scan.distances[sector]||null,revision:scan.revision};
   };
-  const sonar=data.sonar?attachSonar(cpu,high,PinState,scan?probe:null):null;
+  let rover;
+  const sonar=data.sonar?attachSonar(cpu,high,PinState,data.rover?()=>({cm:rover.cm}):scan?probe:null):null;
   const dht=data.dht?attachDHT(cpu,high,PinState):null;
   const inputs=data.inputs||[];
   let motionUntil=0,hits=0,tilted=false,impact=false;
@@ -162,6 +164,10 @@ onmessage=({data})=>{
     }
   }
   if(inputs.length){high.addListener(refresh);refresh()}
+  if(data.rover)rover=attachRover(cpu,low,high,PinState,data.rover,black=>{
+    held=black?2:0;
+    refresh();
+  });
   const trace=lines?.some(Boolean);
   if(!trace)mode='run';
   let last=-1, line=0, shown=-1, skip=false, timer, start=performance.now();
@@ -191,13 +197,13 @@ onmessage=({data})=>{
       }
     }
     const baud=uart.rxEnable || uart.txEnable ? uart.baudRate : 0;
-    if(force || tx.length || received.length || baud!==lastBaud || ((inputs.length||mic||env||servo) && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
+    if(force || tx.length || received.length || baud!==lastBaud || ((inputs.length||mic||env||servo||rover) && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
       sentHz=hz;
       last=mask;
       shown=line;
       lastInput=cpu.cycles;
       lastBaud=baud;
-      postMessage({motor,servo,env,hits,mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid:valid&&(env?.flame==null||high.pinState(0)===PinState.Input),levels:cpu.data[portBConfig.PIN]&0x13,mask,line,cycles:cpu.cycles,mode,trace,hz});
+      postMessage({rover,motor,servo,env,hits,mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid:valid&&(env?.flame==null||high.pinState(0)===PinState.Input),levels:cpu.data[portBConfig.PIN]&0x13,mask,line,cycles:cpu.cycles,mode,trace,hz});
     }
   }
   function resume() {

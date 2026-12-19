@@ -80,6 +80,9 @@ import {museumParts,museumFinals} from './museum.js?v=uno-20261216-36';
 export const firstMuseum=firstHome+homeParts.length+homeFinals.length;
 import {stationParts,stationFinals} from './station.js?v=uno-20261216-37';
 export const firstStation=firstMuseum+museumParts.length+museumFinals.length;
+import {lineParts,lineFinals,sonarParts,sonarFinals} from './robots.js?v=uno-20261216-38';
+export const firstLineBot=firstStation+stationParts.length+stationFinals.length;
+export const firstSonarBot=firstLineBot+lineParts.length+lineFinals.length;
 const cards=[
   {start:firstMotion,parts:motion,tasks:finals},
   {start:firstAnalog,parts:analog,tasks:lightFinals},
@@ -105,7 +108,9 @@ const cards=[
   {start:firstHouse,parts:houseParts,tasks:houseFinals},
   {start:firstHome,parts:homeParts,tasks:homeFinals},
   {start:firstMuseum,parts:museumParts,tasks:museumFinals},
-  {start:firstStation,parts:stationParts,tasks:stationFinals}
+  {start:firstStation,parts:stationParts,tasks:stationFinals},
+  {start:firstLineBot,parts:lineParts,tasks:lineFinals},
+  {start:firstSonarBot,parts:sonarParts,tasks:sonarFinals}
 ];
 const cardAt=i=>cards.findLast(card=>i>=card.start);
 export const guidedCount=cards.reduce((total,card)=>total+card.parts.length,firstChallenge);
