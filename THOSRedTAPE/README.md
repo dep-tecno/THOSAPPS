@@ -7,7 +7,7 @@ La portada és `index.html`; el tràmit Fitxa d'inici és `fitxa-inici.html` i l
 - `fitxa-cataleg-eso.js` conté els sabers i les competències del buidatge curricular. `fitxa-orientacions-eso.js` conté les propostes per cursos extretes dels nou PDF locals. Les orientacions no substitueixen el currículum oficial.
 - `fitxa-cataleg-religio.js` incorpora Religió catòlica a ESO i Batxillerat amb les competències, els criteris i els sabers dels annexos III i IV de la Resolució BOE-A-2022-10452, traduïts al català. Les propostes de continguts s’agrupen pels blocs curriculars oficials; no hi ha orientacions específiques per curs en PDF per a aquesta matèria.
 - El manifest `orientacionsESOManifest` inclou la versió de l'estructura, el SHA-256 de cada PDF, i els recomptes de continguts, essencials i subtemes per curs. Les matèries i cursos sense PDF específic conserven el catàleg general; Música de 3r n'és un exemple.
-- La Fitxa mostra primer les propostes del curs, agrupades per blocs i subtemes. Seleccionar una proposta crea una SA amb tots els continguts triats; els detalls permeten desmarcar-ne. Es poden consultar altres cursos i afegir continguts propis.
+- La Fitxa mostra primer els continguts del curs, agrupats per blocs i subtemes. Es poden consultar altres cursos i afegir continguts propis.
 - Les correspondències de Tecnologia i Digitalització estan curades. Per a les altres matèries es calcula una coincidència textual determinista, amb puntuació i estat `textual`, `aproximada` o `sense-coincidencia`. Si no hi ha coincidència suficient, no es marca cap saber automàtic i el professor ha de revisar la SA abans de continuar. Aquestes correspondències encara no equivalen a una revisió didàctica de cada matèria.
 - El pas 4 permet fusionar SA sense perdre els continguts d'origen, les competències, els sabers ni les hores. El projecte JSON conserva aquestes dades i la Fitxa es pot recuperar més tard.
 - Al pas 4, les SA es poden reordenar arrossegant el botó ⠿ de cada targeta amb ratolí o pantalla tàctil. També es poden moure amb les fletxes del teclat des del mateix botó o amb «Pujar» i «Baixar». Es conserven les seleccions de fusió i els desplegables oberts; l’ordre es desa al JSON i es reutilitza al Word i en la seqüenciació. Les dates fixades manualment continuen requerint la revisió del pas 5.
@@ -15,6 +15,20 @@ La portada és `index.html`; el tràmit Fitxa d'inici és `fitxa-inici.html` i l
 - La Programació anual importa el mateix JSON i hi reutilitza la matèria mare, les competències, els sabers, la durada de quatre mesos i les SA amb les seves dates. En una optativa, el Word indica la durada i manté les dates de cada SA sense distribuir-les en trimestres.
 
 Tot el procés d'ús funciona localment al navegador, sense backend ni IA.
+
+## Proposta inicial de SA a l’ESO
+
+En una Fitxa nova, al pas 4, el docent tria continguts o selecciona els del curs amb un botó. Pot concretar els sabers abans de demanar la proposta. L’ESO treballa directament amb SA i conserva un sol conjunt de targetes.
+
+| Tipus de matèria | Proposta inicial | Distribució |
+| --- | ---: | --- |
+| Anual | 6 SA | 2 al primer trimestre, 2 al segon i 2 al tercer |
+| Optativa de centre quadrimestral | 4 SA | Una seqüència de quatre mesos, sense trimestres |
+
+- `fitxa-sa-eso.js` parteix dels subtemes seleccionats, agrupa continguts afins i desglossa els blocs més amplis. Amb una tria molt curta, un mateix saber pot aparèixer en diversos reptes. Les propostes són editables i mantenen els avisos de correspondències pendents.
+- Les hores es reparteixen en nombres enters després de restar el marge. Amb 63 h anuals, cada trimestre comença amb una SA d’11 h i una de 10 h. Amb 33 h quadrimestrals, el repartiment inicial és de 9, 8, 8 i 8 h.
+- El docent pot editar, reordenar, afegir, eliminar o fusionar SA. Les fusions sumen les hores i conserven els continguts, sabers i competències. Tornar al pas 4 o recuperar el JSON manté la planificació. Si el docent ha editat les SA i canvia la selecció inicial, l’assistent demana confirmació abans de substituir-les.
+- Els JSON antics amb SA ja creades conserven el seu pla. Per obtenir la nova proposta inicial es pot començar una Fitxa nova. Batxillerat manté les UD i les SA opcionals.
 
 ## Unitats de 1r de Batxillerat
 

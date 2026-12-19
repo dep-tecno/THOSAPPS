@@ -39,7 +39,7 @@ const FitxaProjecte = (() => {
     const selectedCE=cat.ces.filter((c,i)=>s.ce[i]).map(c=>c.id);
     const situations=s.sa.map(a=>({
       ...oldSA.get(a.id), id:a.id, titol:a.title, repteIntegrat:(a.proposals?a.proposals.filter(p=>p.selected&&p.text.trim()).map(p=>p.text.trim()).join('\n'):a.challenge)||undefined,
-      origen:a.orientationGroup?'proposta-orientacions':a.sourceTopics?.length?'fusionada':a.topic===undefined||e.customTopics.some(([id])=>id===a.topic)?'contingut-propi':'proposta-catalog',
+      origen:a.esoOrigin||(a.orientationGroup?'proposta-orientacions':a.sourceTopics?.length?'fusionada':a.topic===undefined||e.customTopics.some(([id])=>id===a.topic)?'contingut-propi':'proposta-catalog'),
       contingutOrigen:a.sourceTitle || e.profiles[a.topic]?.[0] || a.title,
       contingutsOrigen:a.contentTexts?.length?[...a.contentTexts]:[a.sourceTitle || e.profiles[a.topic]?.[0] || a.title],
       contingutsSenseCorrespondencia:[...(a.unmatchedTexts||[])],correspondenciaComprovada:!!a.unmatchedResolved,

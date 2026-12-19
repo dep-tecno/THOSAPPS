@@ -11,6 +11,7 @@ function reorderSituations(order, focusIndex) {
     expanded.set(previous[Number(row.dataset.saOrder)], [...row.querySelectorAll('details')].map(d=>d.open));
   });
   s.sa=order.map(i=>previous[i]);
+  if(s.esoPlan)s.esoPlan.edited=true;
   calculateSequence();
   selectedMergeSA.clear();
   s.sa.forEach((sa,i)=>{if(selected.has(sa))selectedMergeSA.add(i);});
