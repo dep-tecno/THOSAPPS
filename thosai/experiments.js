@@ -92,11 +92,10 @@ const Experiments=(()=>{
   function step(){
     if(lab===4)move();
     if(lab===5){
-      const {choices}=probabilities();
+      const {choices}=probabilities(s);
       if(!choices.length||s.text.length>1900){pause();toast('Revisa els exemples o reinicia el text.');return}
-      let pick=Math.random(),word=choices.at(-1)[0];
-      for(const [w,p] of choices){pick-=p;if(pick<=0){word=w;break}}
-      s.text+=(s.text&&!/^[.,?!:;]$/.test(word)?' ':'')+word;
+      const word=TextModel.sample(choices);
+      s.text=TextModel.append(s.text,word);
       if(/^[.!?]$/.test(word))pause();
     }
     refresh();
@@ -311,22 +310,7 @@ const Experiments=(()=>{
     }
     Charts.chart($('scores'),[s.log.map(r=>r.score)],s.log.map((r,i)=>s.episodes-s.log.length+i+1));
   }
-  const tokens=text=>text.toLocaleLowerCase('ca').match(/[\p{L}\p{M}\d’'·-]+|[^\s]/gu)||[];
-  function probabilities(){
-    const corpus=tokens(s.training),current=tokens(s.text);
-    for(let n=Math.min(s.context,current.length);n>=0;n--){
-      const end=n?current.slice(-n):[],counts=new Map();
-      for(let i=n;i<corpus.length;i++){
-        if(end.every((word,k)=>corpus[i-n+k]===word))counts.set(corpus[i],(counts.get(corpus[i])||0)+1);
-      }
-      if(counts.size){
-        const weights=[...counts].map(([word,c])=>[word,c**(1/s.temp),c]);
-        const total=weights.reduce((sum,v)=>sum+v[1],0);
-        return {end,choices:weights.map(([word,w,c])=>[word,w/total,c]).sort((a,b)=>b[1]-a[1])};
-      }
-    }
-    return {end:[],choices:[]};
-  }
+  const {tokens,probabilities}=TextModel;
   function language(){
     left(panel('data','Frases per aprendre',select('corpus','Exemple',{normal:'Circuits',error:'Frases amb un error',custom:'Text propi'},s.training===training?'normal':s.training.includes('aïllant ideal')?'error':'custom')+`<textarea aria-label="Frases per aprendre" rows="13" maxlength="8000" id="training">${esc(s.training)}</textarea><p class="small">Escriu frases amb inicis semblants i finals diferents. El model les torna a comptar a cada canvi.</p>`));
     center(panel('book','Construeix una frase',input('prompt','Inici de la frase',s.prompt)+'<h3>Text generat</h3><p id="generated"></p><hr><h3>Peces del text (tokens)</h3><div id="tokens" class="tokens"></div><p id="context" class="small"></p>')+tip('Pensa-hi','Que una continuació sigui freqüent vol dir que és certa? Afegeix una frase inventada diverses vegades i mira què passa.'));
@@ -339,7 +323,7 @@ const Experiments=(()=>{
     slide('temp',v=>{s.temp=v;refresh()});slide('contextSize',v=>{s.context=v;refresh()});
   }
   function languageResults(){
-    const {end,choices}=probabilities();
+    const {end,choices}=probabilities(s);
     $('generated').textContent=s.text;
     $('tokens').innerHTML=tokens(s.text).map(t=>'<span>'+esc(t)+'</span>').join('');
     $('context').textContent=end.length?'Per triar la peça següent ha trobat exemples que contenen «'+end.join(' ')+'».':'Sense coincidències de context. Es compten totes les peces.';

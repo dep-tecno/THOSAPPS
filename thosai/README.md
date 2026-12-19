@@ -2,7 +2,7 @@
 
 [Obre el laboratori](https://tecno-apps.cat/thosai/) · [Tecno-Apps](https://tecno-apps.cat/)
 
-Sis laboratoris en català per experimentar amb l’aprenentatge automàtic sense programar. Els cinc primers s’obren en mode **Aprèn**. El mode **Experimenta** dels cinc primers laboratoris i el mode **Bàsic** del sisè ofereixen en conjunt 26 passos amb preguntes i respostes raonades. El mode **Avançat** permet modificar més paràmetres.
+Sis laboratoris en català per experimentar amb l’aprenentatge automàtic sense programar. Tots sis s’obren en mode **Aprèn**. El mode **Experimenta** ofereix en conjunt 26 passos amb preguntes i respostes raonades. El mode **Avançat** permet modificar més paràmetres.
 
 ## Aprèn · Poma o pera?
 
@@ -64,9 +64,17 @@ Obre **Què està pensant el robot?** per veure els valors que tenia abans de de
 
 Cada intent dura com a màxim 100 moviments. En entrenament, si hi ha empat entre les millors opcions, el robot en tria una a l’atzar. En una prova sense exploració, els empats es resolen sempre en l’ordre dreta, avall, esquerra i amunt. Si una posició es repeteix, el simulador completa el bucle fins al límit sense animar cada repetició. La cursa utilitza una seqüència pseudoaleatòria reproduïble que canvia en cada ronda.
 
+## IA generativa
+
+Selecciona **IA generativa** o afegeix `#generativa`. Els 21 passos parteixen d’una frase quotidiana. L’alumnat compta continuacions, explora una ruleta, investiga cada token generat, prova el context i la temperatura, revisa sis casos i crea un petit model. El taller demana dos intents, una revisió de les dades i una reflexió.
+
+Aprèn i Experimenta comparteixen el model local de recompte. El taller de prompts i el Transformer són exemples il·lustratius preparats. No es fan consultes a cap servei d’IA.
+
 ## Quadern de pràctiques
 
-Obre **Quadern** o afegeix `#quadern` a l’adreça. Escriu un nom o àlies i, opcionalment, el grup. Hi ha 41 pràctiques en total. Els cinc primers laboratoris comencen amb una targeta **Aprèn** i tots sis tenen sis experiments independents. Pots obrir un quadern anterior de 36, 39 o 40 pràctiques i conservar els resultats i les notes.
+Quan se superen els sis recorreguts Aprèn dins del quadern, s’obre un final especial amb sis insígnies i quatre preguntes. Les respostes es desen i s’imprimeixen amb el quadern. El botó **Final especial** permet tornar-hi.
+
+Obre **Quadern** o afegeix `#quadern` a l’adreça. Escriu un nom o àlies i, opcionalment, el grup. Hi ha 42 pràctiques en total. Els sis laboratoris comencen amb una targeta **Aprèn** i tots sis tenen sis experiments independents. Pots obrir un quadern anterior de 36, 39, 40 o 41 pràctiques i conservar els resultats i les notes.
 
 Prem **Aprèn** per seguir el recorregut guiat del laboratori. La targeta mostra quants passos has completat. Si has saltat un bloc, prem **Comprova** per trobar el primer pas pendent. Quan hagis completat tots els passos, el quadern marcarà la pràctica com a superada. El progrés del quadern és independent del que fas fora del quadern.
 
