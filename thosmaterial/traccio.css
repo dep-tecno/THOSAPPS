@@ -23,18 +23,7 @@ button.primary:hover:enabled,button[aria-pressed=true]:hover {background:#00869b
 :focus-visible {outline:3px solid #ffc05c;outline-offset:3px}
 select,.field {background:var(--ink);font-variant-numeric:tabular-nums}
 .sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.app-header,.brand,.test-nav,.test-nav>* {display:flex;align-items:center}
-.app-header {background:#102c3e;border-bottom:2px solid #205267;padding:9px 20px;gap:16px;justify-content:center}
-.brand,.header-balance {flex:1}
-.brand {gap:10px}
-.brand img {width:40px;height:40px}
-h1 {font-size:21px;letter-spacing:.5px}
-h1 span,.eyebrow,.metric,#selectedMaterial,.metrics strong,.info h2 {color:var(--cyan)}
-.test-nav {gap:7px;justify-content:center;flex-wrap:wrap}
-.test-nav>* {gap:7px;justify-content:center;border-radius:9px;padding:8px 12px;font-size:13px;font-weight:650}
-.test-link {background:#244756;color:#d6e7eb;border:1px solid #416270}
-.test-nav svg {width:18px;height:18px}
-.test-active {pointer-events:none}
+.eyebrow,.metric,#selectedMaterial,.metrics strong,.info h2 {color:var(--cyan)}
 main {max-width:1780px;margin:auto;display:grid;grid-template-columns:252px minmax(0,1fr);gap:12px;padding:12px;align-items:start}
 .workspace,.pair,.metrics {display:grid;gap:12px;min-width:0}
 .pair {grid-template-columns:minmax(274px,.93fr) minmax(495px,1.7fr)}
@@ -81,7 +70,8 @@ input[type=range] {display:block;width:100%;margin:0;cursor:pointer;height:22px}
 #legend {display:flex;align-items:center;justify-content:center;gap:6px 12px;flex-wrap:wrap;font-size:11px;padding:0 6px 6px;font-weight:550}
 #legend span {display:flex;align-items:center;gap:4px}
 #legend span:before {content:'';width:9px;height:9px;background:var(--color);border-radius:2px}
-#legend .active {font-weight:800;color:#082839}
+#legend .active {color:#082839;text-decoration:underline;text-underline-offset:2px}
+#coords {min-width:230px;justify-content:flex-end}
 #plot,#comparePlot {display:block;width:100%;overflow:visible;user-select:none;touch-action:pan-y;cursor:crosshair;font-variant-numeric:tabular-nums}
 #compareSwitch[hidden] {display:none}
 #saveTrial {padding:5px 10px;font-size:12px;border-color:#5099a9;color:#abf2f7;background:#144b5a}
@@ -148,17 +138,12 @@ input[type=range] {display:block;width:100%;margin:0;cursor:pointer;height:22px}
 code {font-size:13px;padding:3px 7px;border-radius:5px;background:#23495a;color:#ecf9ff}
 footer {padding:8px 0 20px;text-align:center;color:#94b8c7;font-size:12px}
 footer a {color:var(--cyan)}
-@media(max-width:1300px){.header-balance{display:none}}
 @media(max-width:1090px){
-  .app-header{flex-wrap:wrap;gap:7px}.brand{justify-content:center;flex:1 0 100%}
   main{grid-template-columns:236px minmax(0,1fr)}.pair{grid-template-columns:1fr}
   .specimen{order:2}#specimen3d{min-height:260px}
   .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:12px}
 }
 @media(max-width:760px){
-  .app-header{padding:8px}.brand img{width:32px;height:32px}h1{font-size:18px}
-  .test-nav{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:5px}
-  .test-nav>*{font-size:12px;padding:7px 2px;gap:4px}.test-nav svg{width:15px}
   main{grid-template-columns:1fr;padding:8px}main,.workspace,.pair,.metrics{gap:8px}
   .card{padding:10px}.metrics .card{padding:10px}.heading h2{font-size:16px}
   .switch button{padding:5px 7px}.nav,#points{gap:4px}.nav>button{width:32px;padding:0}

@@ -60,6 +60,21 @@
      cases:[['wood',120,20,'A'],['wood',120,20,'B'],['wood',120,20,84],['wood',120,20,'C']],
      question:'En quin tram augmenta més la tensió per cada mil·límetre addicional d’escurçament?',
      choices:['Entre A i B, quan les fibres s’aixafen.','Entre B i el 84 %, quan les fibres es compacten.','Als dos trams per igual.'],correct:1},
+    {id:'compressio-marques',lab:'compressio',title:'Què ens diuen les marques?',compressionData:true,
+     view3d:'contour',
+     cases:[['steel',120,20,'O'],['steel',120,20,50],['steel',120,20,'Fi']],
+     question:'Què ha passat entre la primera i l’última lectura?',
+     choices:['Les marques se separen i la proveta s’aprima.','Les marques s’acosten i el centre s’eixampla sense desviar-se de l’eix.','La barra es corba lateralment sense escurçar-se.'],correct:1},
+    {id:'compressio-eix',lab:'compressio',title:'Del llindar al col·lapse',compressionData:true,
+     view3d:'axis',
+     cases:[['steel',800,10,'A'],['steel',800,10,25],['steel',800,10,'B']],
+     question:'Com evoluciona la barra després del llindar A en aquesta simulació?',
+     choices:['La desviació lateral creix mentre la força disminueix.','La desviació lateral màxima coincideix amb la força màxima a A.','La barra es trenca en dues parts tan bon punt arriba a A.'],correct:0},
+    {id:'compressio-dany',lab:'compressio',title:'Els mateixos mil·límetres, el mateix dany?',compressionData:true,
+     view3d:'damage',
+     cases:[['steel',120,20,60],['brick',120,20,60]],
+     question:'Què podem concloure a partir de la mateixa reducció de longitud?',
+     choices:['Les dues provetes transmeten la mateixa força.','Les dues provetes estan fracturades.','L’acer s’ha deformat plàsticament i el maó ja s’ha fracturat.'],correct:2},
     {id:'flexio-suports',lab:'flexio',title:'La distància entre suports',
      cases:[['steel',120,10,20],['steel',240,10,20]],
      question:'Quina biga té més rigidesa a flexió, mesurada com a F/δ?',
@@ -79,7 +94,7 @@
   ];
   const byId = id => experiments.find(e=>e.id===id);
   const labels = {steel:'Acer baix en carboni',steelhigh:'Acer alt en carboni',aluminum:'Alumini',pvc:'PVC',
-    concrete:'Formigó',wood:'Fusta paral·lela a la fibra'};
+    concrete:'Formigó',brick:'Maó ceràmic',wood:'Fusta paral·lela a la fibra'};
   const percent=n=>String(n).replace('.',',');
   const launch = document.createElement('button');
   launch.id='open-book';
@@ -351,6 +366,7 @@
     $('qb-setup').onclick=()=>{
       if(!sameSample || $('material').value!==task[0] || +$('length').value!==task[1] ||
         +$(tensile?'diameter':'size').value!==task[2]) setup(task);
+      if(exp.view3d) compressionLab.prepareView(exp.view3d);
       if(exp.compare) {
         trialMode('stress');
         if(i) $('bothTrials').click();
@@ -390,7 +406,7 @@
         else if(cycleAction) feedback.textContent='Cal completar la '+(phase==='unloaded'?'descàrrega des de ':'recàrrega fins a ')+target+'. Prem el botó del pas 1 i després «'+cycleAction+'».';
         else if(strainTarget) feedback.textContent='Introdueix '+percent(target)+' al camp «Deformació» i prem Retorn. Registra la lectura abans de descarregar.';
         else if(progressTarget) feedback.textContent='Introdueix '+target+' al camp «Progrés» i prem Retorn.';
-        else feedback.textContent=tensile || compressive?'Prem la lletra '+target+' sota la gràfica abans de registrar la mesura.':'Ajusta la intensitat al '+target+' %. Pots afinar-la amb les fletxes del teclat.';
+        else feedback.textContent=tensile || compressive?'Prem «'+target+'» sota la gràfica abans de registrar la mesura.':'Ajusta la intensitat al '+target+' %. Pots afinar-la amb les fletxes del teclat.';
         return;
       }
       if(exp.compare && i && (!comparison.visible() || $('mode').value!==exp.compare)) {

@@ -5,8 +5,8 @@
 .compression-lab .twocol .panel {display:flex;flex-direction:column;margin:0}
 .compression-lab .twocol h2 {margin:0;line-height:1.3}
 .compression-lab :is(.selected-material,#chartExplanation) {margin:9px 0 12px;font-size:13px;font-weight:600;color:#6ce4f1}
-.compression-lab :is(button,input,select) {font:inherit;min-width:0}
-.compression-lab :is(select,button) {font-size:13px;font-weight:600;padding:8px 10px}
+.compression-lab main :where(button,input,select) {font:inherit;min-width:0}
+.compression-lab main :where(select,button) {font-size:13px;font-weight:600;padding:8px 10px}
 .compression-lab :focus-visible {outline:3px solid #ffc05c;outline-offset:3px}
 .compression-lab button:hover {filter:brightness(1.16)}
 .compression-lab .cp-title {font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:#69deea;margin:0 0 10px}
@@ -32,16 +32,31 @@
 .cp-heading div {display:flex;background:#102b3d;padding:3px;border-radius:8px}
 .cp-heading button {padding:5px 10px;font-size:12px;border-color:transparent;background:transparent;color:#bad7e5}
 .compression-lab :is(.graph,.scene) {height:auto;flex:1}
-.compression-lab .scene {min-height:315px;display:grid;place-items:center}
+.compression-lab .scene {min-height:315px;display:grid;place-items:center;border:1px solid #33586a;background:radial-gradient(ellipse at 48% 47%,#245065,#102d40 74%)}
+.compression-lab .scene:before {content:"";position:absolute;inset:0;background-image:linear-gradient(#aedaf009 1px,transparent 1px),linear-gradient(90deg,#aedaf009 1px,transparent 1px);background-size:22px 22px;background-position:center}
+.cp-3d-tag {border:1px solid #397282;border-radius:6px;color:#62dce9;font-size:11px;padding:3px 6px;float:right}
+.cp-views,.cp-layers {display:flex;gap:4px;flex-wrap:wrap}
+.cp-views {background:#102b3d;padding:3px;border-radius:9px;margin-bottom:9px}
+.cp-layers {margin-top:10px}
+.compression-lab .cp-views button,.compression-lab .cp-layers button {font-size:12px;padding:5px 4px;flex:1;background:transparent;color:#bad7e5}
+.compression-lab .cp-layers button {border:1px solid #44697b;background:#214555}
+.cp-views button[aria-pressed=true] {background:#007a91;color:white}
+.cp-layers button[aria-pressed=true] {border-color:#4997a7;background:#155464;color:#b1f5ff}
+#cpForces[aria-pressed=true] {color:#ffd489;border-color:#a78c57;background:#354348}
+.compression-lab button:disabled {opacity:.55;cursor:default}
 #cpWaiting {padding:15px;text-align:center;color:#bdd7e5}
-.compression-lab .scene:has(canvas) #cpWaiting {display:none}
 .compression-lab .scene canvas {position:absolute;inset:0}
 .compression-lab .graph {display:flex;align-items:center}
 .compression-lab .graph>svg#chart {height:auto;user-select:none;touch-action:pan-y;cursor:crosshair}
 #chart [data-index] {cursor:pointer}
 #cpLegend {display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;min-height:18px;margin-top:8px;font-size:12px;color:#b6d1de}
 #cpLegend span:before {content:'';display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--phase);margin-right:5px}
-#cpLegend .cp-now {color:white;font-weight:650}
+#cpLegend .cp-now {color:white;text-decoration:underline;text-underline-offset:2px}
+#cpLegend .cp-future {visibility:hidden}
+.compression-lab #chartExplanation {display:grid;line-height:1.55;font-variant-numeric:tabular-nums}
+.compression-lab #chartExplanation span {min-height:1.55em}
+.compression-lab #cpStatus {min-height:4.35em}
+.compression-lab .actions button {padding-inline:4px;white-space:nowrap}
 #cpPoints {margin-top:8px}
 #cpPoints button {flex:1;padding:6px 4px;font-size:14px}
 .compression-lab .twocol .cp-foot {text-align:center}
@@ -58,9 +73,6 @@
 @media(max-width:750px) {
   .compression-lab main {grid-template-columns:minmax(0,1fr);padding:8px;gap:8px}
   .compression-lab :is(aside,.panel,.metric) {padding:10px}
-  .compression-lab :is(.test-nav) {display:grid;width:100%;grid-template-columns:repeat(3,1fr)}
-  .compression-lab .test-nav a.test-link {padding:7px 2px;gap:3px}
-  .compression-lab .test-nav a.test-link svg {width:15px}
   .compression-lab #cpDimensions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
   #cpDimensions .cp-field {grid-row:1;flex-wrap:wrap;margin:0}
   .compression-lab .scene {min-height:260px}

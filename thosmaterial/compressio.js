@@ -66,7 +66,7 @@ function compressionModel(material,m,L,d) {
     wood:'Aquí comença l’aixafament. Fixa’t en com canvia el pendent de la corba entre A i B.',
     axial:'La proveta és al límit elàstic. Si superes aquest punt, una part de l’escurçament serà permanent.'
   };
-  const ymax=1.15*Math.max(...marks.map(({p})=>Math.max(stressAt(p),stressAt(p,true))));
+  const maxStress=Math.max(...marks.map(({p})=>Math.max(stressAt(p),stressAt(p,true))));
   const reading=p=>{
     const stress=stressAt(p), strain=maxStrain*p;
     const index=marks.findIndex(mark=>mark.p===p);
@@ -76,7 +76,7 @@ function compressionModel(material,m,L,d) {
     return {stress,force:stress*area/1000,strain,shortening:L*strain,index,phase,detail};
   };
   return {material,m,L,d,mode,area,I,threshold,failure,buckles,wood,brittle,criticalStress,criticalForce,
-    maxStrain,stressAt,marks,phases,reading,ymax};
+    maxStrain,stressAt,marks,phases,reading,maxStress,ymax:1.15*maxStress};
 }
 
 function compressionScale(marks,linear) {
@@ -98,6 +98,7 @@ function initCompression(models) {
   const force=v=>fmt(v,v<10?3:2)+' kN';
   const stress=v=>fmt(v,v<1?3:2)+' MPa';
   let model,scale,clock,p=0,linear=false,playing=false,frame=0,last=null;
+  let machine=null,pendingView=null;
   document.body.classList.add('compression-lab');
   document.title='THOSMATERIAL · Compressió';
   const aside=document.querySelector('main > aside');
@@ -118,15 +119,27 @@ function initCompression(models) {
     <p class="note" id="cpStatus" role="status"></p>`;
   material.setAttribute('aria-label','Material seleccionat');
   $('cpMaterial').append(material);
-  $('sceneTitle').textContent='Proveta de compressió';
+  $('sceneTitle').textContent='Premsa de compressió';
+  $('sceneTitle').insertAdjacentHTML('beforeend','<span class="cp-3d-tag">3D</span>');
+  $('selectedMaterial').insertAdjacentHTML('afterend',`
+    <div class="cp-views" role="group" aria-label="Vista de la premsa">
+      <button id="cpWhole" aria-pressed="true" disabled>General</button>
+      <button id="cpFront" aria-pressed="false" disabled>Frontal</button>
+      <button id="cpDetail" aria-pressed="false" disabled>Detall</button>
+    </div>`);
   $('scene3d').innerHTML='<span id="cpWaiting">Carregant la vista 3D…</span>';
-  setTimeout(()=>{
-    if(!window.updateThosOther3D) $('cpWaiting').textContent='La vista 3D encara no està disponible. Pots continuar amb la gràfica i les lectures.';
-  },8000);
-  $('scene3d').insertAdjacentHTML('afterend','<p class="cp-foot">Arrossega per girar · Roda per apropar<br>Deformació i curvatura exagerades per facilitar-ne la lectura.</p>');
+  $('scene3d').insertAdjacentHTML('afterend',`
+    <div class="cp-layers" role="group" aria-label="Referències de la proveta">
+      <button id="cpBands" aria-pressed="true" title="Marques transversals" disabled>Marques</button>
+      <button id="cpOutline" aria-pressed="false" title="Contorn de la proveta inicial" disabled>Contorn</button>
+      <button id="cpAxis" aria-pressed="false" title="Eix longitudinal inicial" disabled>Eix</button>
+      <button id="cpForces" aria-pressed="true" title="Força relativa al màxim de la corba" disabled>Forces</button>
+    </div>
+    <p class="cp-foot">Arrossega per girar · Roda per apropar<br>Deformació exagerada · Fletxes relatives al màxim de cada assaig.</p>`);
   $('chartTitle').outerHTML=`<div class="cp-heading"><h2 id="chartTitle">Tensió – deformació</h2>
     <div role="group" aria-label="Escala horitzontal"><button id="cpTeaching">Didàctica</button><button id="cpReal">Real</button></div></div>`;
   $('chartExplanation').removeAttribute('aria-live');
+  $('chartExplanation').innerHTML='<span id="cpPhase"></span><span id="cpCoords"></span>';
   document.querySelector('.chart-legend').outerHTML=`
     <div id="cpLegend"></div>
     <div id="cpPoints" role="group" aria-label="Punts de la corba"></div>
@@ -274,12 +287,13 @@ function initCompression(models) {
     $('metric4').textContent=r.phase;
     $('description').textContent=p===0?'Què creus que passarà quan les plaques s’acostin? Compara la longitud inicial amb el diàmetre.':r.detail;
     $('cpThreshold').hidden=model.threshold>1 || p<model.threshold;
-    $('chartExplanation').textContent=r.phase+' · ε = '+$('metric3').textContent+' · σ = '+$('cpStress').textContent;
+    $('cpPhase').textContent=r.phase;
+    $('cpCoords').textContent='ε = '+$('metric3').textContent+' · σ = '+$('cpStress').textContent;
     $('cpDot').setAttribute('cx',cx);
     $('cpDot').setAttribute('cy',cy);
     $('cpLines').setAttribute('d',`M${left} ${cy} H${cx} V${bottom}`);
     [...$('cpLegend').children].forEach((item,i)=>{
-      item.hidden=p===0 || p<model.marks[i].p;
+      item.classList.toggle('cp-future',p===0 || p<model.marks[i].p);
       item.classList.toggle('cp-now',p>=model.marks[i].p && (p<model.marks[i+1].p || model.marks[i+1].p===1));
     });
     [...$('cpPoints').children].forEach((b,i)=>b.setAttribute('aria-pressed',r.index===i));
@@ -287,9 +301,7 @@ function initCompression(models) {
     const status=playing?'Assaig en curs.':p===0?'El progrés indica el recorregut de les plaques. El 100 % correspon a ε = 1,20 %.':
       r.index>=0?model.marks[r.index].key+' · '+model.marks[r.index].name:r.phase;
     if($('cpStatus').textContent!==status) $('cpStatus').textContent=status;
-    window.compressionState={test:'compressio',progress:p,size:model.d,length:model.L,material:model.material,
-      compressionMode:model.mode,thresholdP:model.threshold,failureP:model.failure};
-    window.updateThosOther3D?.(window.compressionState);
+    machine?.update(model,p,r);
   }
   function stop() {cancelAnimationFrame(frame);playing=false;last=null;}
   function pause() {if(playing){stop();render();}}
@@ -321,7 +333,25 @@ function initCompression(models) {
     if(point.x>=left&&point.x<=right&&point.y>=top&&point.y<=bottom) seek(scale.inverse((point.x-left)/(right-left)));
   };
   configure();
+  const delayed=setTimeout(()=>{
+    $('cpWaiting').textContent='La vista 3D triga a carregar. Pots continuar amb la gràfica i les lectures.';
+  },8000);
+  import('./compressio3d.js?v=1').then(({createCompressionMachine})=>{
+    const press=createCompressionMachine($('scene3d'));
+    press.update(model,p,model.reading(p));
+    if(pendingView) press.prepareView(pendingView);
+    machine=press;
+    $('cpWaiting').hidden=true;
+  }).catch(()=>{
+    $('scene3d').querySelector('canvas')?.remove();
+    document.querySelectorAll('.cp-views button,.cp-layers button').forEach(button=>button.disabled=true);
+    $('cpWaiting').textContent='La vista 3D no està disponible. Pots continuar amb la gràfica i les lectures.';
+  }).finally(()=>clearTimeout(delayed));
   return {
+    prepareView(name) {
+      if(machine) machine.prepareView(name);
+      else pendingView=name;
+    },
     matches(target) {
       if(typeof target==='number') return Math.abs(p*100-target)<1e-7;
       return model.marks.some(mark=>mark.key===target && p===mark.p);

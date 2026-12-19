@@ -272,6 +272,71 @@ const materialLessons = {
     challenge:'El 84 % de progrés vol dir que la proveta ha perdut un 84 % de la longitud?',
     solution:'El recorregut complet representa una deformació de l’1,20 %. Al 84 % de progrés tenim 0,84 × 1,20 % = 1,008 %. Amb 120 mm de longitud, l’escurçament és d’uns 1,21 mm.'
   },
+  'compressio-marques': {
+    ask:'Com pots detectar que una proveta s’escurça sense mesurar-la amb un regle?',
+    context:'A la premsa, el plat inferior queda fix i el superior baixa. Imagina que has pintat sis anells sobre una proveta curta d’acer. Segueix els mateixos dos anells mentre augmenta la compressió.',
+    idea:'Les marques es mouen amb el material. El contorn discontinu conserva la silueta inicial. Les marques permeten observar canvis longitudinals i el contorn permet veure si canvia l’amplada. Per mesurar, fes servir les lectures de la màquina.',
+    formula:'L actual = L₀ − ΔL     ·     ΔL = L₀ · ε (%) / 100',
+    fixed:'Acer baix en carboni, longitud inicial de 120 mm i diàmetre de 20 mm. Mantén la vista frontal.',
+    change:'De la posició inicial O al 50 % del recorregut i després al final de l’assaig.',
+    predict:'Dibuixa com creus que canviaran la distància entre dos anells i l’amplada de la zona central.',
+    look:[
+      'El pas 1 activa «Frontal», «Marques» i «Contorn». Localitza el plat inferior, el superior i els dos anells més propers al centre. Quin escurçament hi ha al punt O?',
+      'Observa la distància entre els anells. Compara la posició del plat superior amb la part alta del contorn inicial. Quants mil·límetres s’ha escurçat la proveta?',
+      'Activa i desactiva «Contorn». Compara els dos costats de la proveta. Si actives «Eix», pots distingir un eixamplament simètric d’una desviació lateral.'
+    ],
+    compare:'Resta l’escurçament de cada fila dels 120 mm inicials. Compara les tres longituds obtingudes amb el que has vist a les marques. El botó «Fi» indica el final del recorregut programat.',
+    tips:['Compara ΔL a O i a Fi. Si el plat superior baixa, les distàncies verticals augmenten o disminueixen?',null,
+      'Observa si el centre sobresurt pels dos costats del contorn o si tota la barra es desvia cap al mateix costat.'],
+    why:'Les marques s’acosten perquè la barra s’escurça. La proveta curta s’eixampla pel centre i conserva l’eix recte. En aquesta simulació el canvi de forma es veu amplificat.',
+    work:'A mig recorregut, ΔL = 0,72 mm i la longitud és 119,28 mm. A Fi, ΔL = 1,44 mm i la longitud és 118,56 mm. L’escurçament final representa l’1,20 % de la longitud inicial.',
+    reflect:'Explica quina informació t’aporten les marques i quina t’aporta el contorn. Inclou una lectura en mil·límetres.',
+    challenge:'Si la proveta fes 200 mm i arribés a la mateixa deformació de l’1,20 %, quant s’escurçaria?',
+    solution:'ΔL = 200 × 0,012 = 2,40 mm. La longitud final seria de 197,60 mm.'
+  },
+  'compressio-eix': {
+    ask:'Quan es corba més la barra, la premsa també fa més força?',
+    context:'Un puntal llarg comença a desviar-se de la vertical. Vols distingir el moment en què arriba a la força crítica del moment en què ja està molt corbat.',
+    idea:'La línia discontínua marca l’eix recte inicial. Observa quant se n’allunya el centre. Les dues fletxes apunten cap a la proveta i la longitud de les tiges representa la força relativa al màxim de l’assaig. La curvatura està exagerada.',
+    formula:'F = σ · A₀     ·     Fracció de força que es conserva = F / Fcr',
+    fixed:'El mateix puntal d’acer de 800 mm de longitud i Ø 10 mm, amb extrems articulats en el model d’Euler.',
+    change:'Observem A, el 25 % del recorregut i B. A cada parada compara la força amb la desviació lateral.',
+    predict:'En quin moment esperes veure les fletxes més llargues? Coincidirà amb la desviació lateral més gran?',
+    look:[
+      'El pas 1 activa «Frontal», «Eix» i «Forces». Mira si el centre encara coincideix amb l’eix quan s’assoleix Fcr. Guarda aquesta força per calcular la fracció que queda a B.',
+      'Segueix l’anell més proper al centre i compara’l amb la línia inicial. Gira la vista i torna a «Frontal». Ara compara les fletxes amb les del punt A.',
+      'Mira la corba descendent i la lectura de força. Prem «Detall» per observar si la barra s’ha partit o continua sencera. La desviació del dibuix és qualitativa.'
+    ],
+    compare:'Ordena les tres lectures de força de més gran a més petita. Compara aquest ordre amb la desviació lateral observada. Divideix la força de B per la d’A.',
+    tips:[null,'Mira la forma de la barra just a A. Després salta a B i compara la longitud de les fletxes.',
+      'A indica el llindar d’estabilitat. Busca una separació física entre dues peces a la vista «Detall».'],
+    why:'Al punt A s’assoleix la força crítica. Després, el centre s’allunya de l’eix inicial i la força transmesa baixa en la branca descendent del model. El col·lapse per vinclament pot produir-se sense que la barra es parteixi.',
+    work:'Al punt A es llegeixen aproximadament 1,567 kN i al punt B uns 0,125 kN. El quocient 0,125 / 1,567 ≈ 0,08 indica que queda prop del 8 % de la força crítica. Aquest percentatge és propi de la corba didàctica.',
+    reflect:'Explica per què una barra molt corbada pot transmetre menys força que quan era recta. Cita dues lectures.',
+    challenge:'Des de quina direcció podries confondre una barra vinclada amb una barra recta?',
+    solution:'Si mires en la direcció de la desviació, la curvatura queda amagada per la projecció. Gira la barra un quart de volta i torna a comparar-la amb l’eix.'
+  },
+  'compressio-dany': {
+    ask:'Dues provetes que s’escurcen igual pateixen el mateix tipus de dany?',
+    context:'La premsa atura el plat superior a la mateixa posició en dos assaigs. Les provetes tenen les mateixes dimensions inicials, però una és d’acer i l’altra, de maó ceràmic. Observa què ha passat al centre de cadascuna.',
+    idea:'L’escurçament descriu un canvi de longitud. Per reconèixer el dany, combina la forma de la proveta amb la força que encara transmet i amb el tram de la corba on es troba el cursor.',
+    formula:'ε (%) = 100 · ΔL / L₀     ·     σ = F / A₀',
+    fixed:'Longitud inicial de 120 mm, diàmetre de 20 mm i progrés del 60 % en els dos assaigs.',
+    change:'Material de la proveta. Compara acer baix en carboni i maó ceràmic.',
+    predict:'Si els plats acaben a la mateixa distància, creus que el dinamòmetre marcarà el mateix? En quina proveta esperes veure fissures?',
+    look:[
+      'El pas 1 activa «Detall». Gira la proveta d’acer i observa la continuïtat de la superfície. Comprova la fase i llegeix la força en kN.',
+      'Observa les fissures i la separació de les parts del maó. Torna a «General» per situar-les entre els plats. Compara les forces amb els valors numèrics perquè cada assaig té la seva pròpia escala.'
+    ],
+    compare:'Busca dues columnes amb valors iguals i dues amb valors diferents. Relaciona el nom de cada fase amb un detall visual de la proveta corresponent.',
+    tips:['Compara les lectures de força en kN. La posició del plat indica l’escurçament, però la força també depèn del material.',
+      'A la vista de detall, quina de les dues provetes manté la superfície contínua malgrat haver canviat de forma?',null],
+    why:'En aquest model, l’acer ha superat el límit elàstic i es deforma sense separar-se. El maó ja ha superat la resistència màxima i s’ha fracturat. La petita força residual és una aproximació didàctica.',
+    work:'Al 60 % del recorregut, ε = 0,60 × 1,20 % = 0,72 %. Totes dues provetes s’escurcen 120 × 0,0072 = 0,864 mm. L’acer encara transmet uns 106 kN i el maó, uns 0,165 kN.',
+    reflect:'Descriu un detall de cada superfície i relaciona’l amb les dues forces registrades.',
+    challenge:'Si només et donessin l’escurçament i les dimensions inicials, podries identificar quina proveta és la de maó?',
+    solution:'Les dues tenen la mateixa geometria inicial i la mateixa deformació. Una fotografia de les fissures o la lectura de força permetrien distingir-les en aquests assaigs.'
+  },
   'flexio-suports': {
     ask:'Què li passa a un prestatge quan allunyem els suports?',
     context:'Vols col·locar llibres al centre d’un prestatge sense que es corbi gaire. Pots apropar o allunyar els dos suports.',
