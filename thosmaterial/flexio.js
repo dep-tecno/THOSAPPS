@@ -290,7 +290,7 @@ function initFlexion(models) {
     if(phase==null || phase==='loading') return !cycle && Math.abs(p-q)<1e-8;
     return cycle?.phase===phase && Math.abs(cycle.start-q)<1e-8;
   }
-  return {comparison,matches,cycleMoving,prepareView,selectPoint:t=>seek(model.target(t)),
+  return {comparison,matches,cycleMoving,prepareView,selectPoint:t=>seek(model.target(t)),snapshot:get,
     prepareBeam(id,L,b,h) {
       material.value=id;
       $('length').value=L;$('width').value=b;$('size').value=h;

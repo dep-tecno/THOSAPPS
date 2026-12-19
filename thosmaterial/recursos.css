@@ -1,0 +1,83 @@
+/* Recursos contextuals. Els controls de capçalera i del laboratori no es desplacen en obrir-los. */
+body main button.lr-link {
+  display:inline-flex;align-items:center;justify-content:center;max-width:100%;
+  border:1px solid #416577;color:#a6edf6;background:#163e51;border-radius:7px;
+  padding:5px 9px;font:650 12px/1.4 Inter,system-ui,sans-serif;cursor:pointer;white-space:normal
+}
+body main button.lr-more {display:flex;width:100%;margin:5px 0 12px}
+body main #materialReference:has(+.lr-more),body main #properties:has(+.lr-more) {margin-bottom:5px;padding-bottom:7px}
+body main button.lr-formula {display:inline;margin:2px 0;padding:3px 7px;font:600 13px/1.55 ui-monospace,Consolas,monospace;
+  color:#b6f1f8;background:#20485d;border:1px solid #487282;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:4px}
+body main button.lr-quick {margin:9px 0 2px;color:#ddd6ff;background:#353a60;border-color:#706da0}
+body main button.lr-link:hover {background:#23576c;border-color:#7edce9;color:white}
+#labResource {
+  color-scheme:dark;box-sizing:border-box;width:min(710px,95vw);max-width:95vw;max-height:92dvh;
+  background:#132f42;color:#e8f4fa;border:1px solid #416a7e;border-radius:16px;padding:0;
+  box-shadow:0 20px 70px #00131e99;overscroll-behavior:contain;
+  font:14px/1.5 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums
+}
+#labResource::backdrop {background:#00131ed4}
+#labResource .lr-head {background:#0d293a;position:sticky;top:0;z-index:1;display:flex;gap:12px;align-items:center;
+  justify-content:space-between;border-top:3px solid #69dbce;border-bottom:1px solid #395e70;padding:12px 21px}
+#labResource h2,#labResource h3,#labResource h4 {margin:0;color:white;line-height:1.25}
+#labResource h2 {font-size:21px}
+#labResource h3 {font-size:23px;margin-top:3px}
+#labResource h4 {font-size:16px;margin:17px 0 9px}
+#labResource small,#labResource .lr-note {display:block;font-size:12px;color:#bdd7df}
+#labResource .lr-head small,#labResource .lr-intro small {font-weight:650;letter-spacing:.35px;color:#8ce4df}
+#labResource p {margin:7px 0 11px}
+#lrBody {padding:17px 21px 20px;overflow-wrap:anywhere}
+#labResource :is(button,input,select) {border:1px solid #52778a;background:#0e293a;color:white;
+  border-radius:8px;min-width:0;font:inherit;padding:8px 10px;box-sizing:border-box}
+#labResource :is(input,select) {width:100%;min-height:40px}
+#labResource select {cursor:pointer}
+#labResource select:disabled {opacity:1;color:#c3dce6;cursor:default}
+#labResource label {display:block;font-weight:650;font-size:13px;margin:0 0 5px;color:#d9ecf4}
+#labResource button {background:#22495e;cursor:pointer;font-size:13px;font-weight:650;min-height:36px}
+#labResource button:is([aria-pressed=true],[type=submit]) {background:#00758b;border-color:#4bcadb;color:white}
+#labResource button:hover:enabled {filter:brightness(1.2)}
+#labResource button:disabled {opacity:.55;cursor:default}
+#labResource #lrClose {padding:0;min-width:36px;font-size:23px;line-height:1}
+#labResource :focus-visible,body main button.lr-link:focus-visible {outline:3px solid #ffc35c;outline-offset:3px}
+#labResource .lr-intro {display:grid;grid-template-columns:125px minmax(0,1fr);align-items:center;gap:16px;
+  padding:13px;margin:15px 0;border-radius:10px;background:linear-gradient(112deg,#183f50,#0c2838);border:1px solid #36596b}
+#labResource .lr-intro p {margin:5px 0 0}
+#labResource .lr-intro svg {display:block;width:100%;height:auto;background:transparent}
+#labResource dl {display:grid;align-items:baseline;gap:6px 16px;margin:10px 0}
+#labResource .lr-facts {grid-template-columns:145px 1fr}
+#labResource .lr-props {grid-template-columns:1fr minmax(0,auto)}
+#labResource dt {font-size:13px;color:#a8d7e5;font-weight:600}
+#labResource dd {margin:0;text-align:left;font-weight:400}
+#labResource .lr-props dd {font-weight:650;color:#ffda90;text-align:right}
+#labResource details {padding:10px 14px;border:1px solid #355a6e;border-radius:9px;margin:7px 0;background:#102b3c}
+#labResource summary {color:#8ceaf2;cursor:pointer;font-weight:650}
+#labResource details p {color:#b6cfdb;font-size:13px;margin:7px 0 2px}
+#labResource a {color:#8ee4ed;text-decoration:underline;font-size:13px}
+.lr-selection {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lr-selection>div {min-width:0}
+#lrEquation {color:#abf2e9;background:#0c293a;border:1px solid #376474;border-radius:10px;
+  margin:14px 0 9px;padding:13px 10px;text-align:center;font:650 clamp(15px,2.4vw,21px)/1.4 ui-monospace,Consolas,monospace}
+#lrHelp {color:#cde2ed}
+#labResource .lr-tools {display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+#labResource .lr-input {display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,175px) 118px;align-items:center;gap:9px;margin:8px 0}
+#labResource .lr-input input {text-align:right;color:#9be7ef}
+#labResource .lr-input label {margin:0}
+#labResource .lr-go {border-top:1px solid #395e70;margin:14px 0;padding-top:12px}
+#labResource .lr-go button {min-width:118px;margin-right:auto}
+#lrAnswer:not(:empty) {padding:12px 15px;border-radius:9px;margin:0 0 10px}
+#lrAnswer strong {display:block;font-size:20px}
+#lrAnswer ol {padding-left:20px;font-size:13px;margin:5px 0 0}
+.lr-ok {background:#103f41;color:#cef9ed}
+.lr-warning {background:#4b3828;color:#ffe4ad}
+@media(max-width:580px) {
+  #labResource .lr-head,#lrBody {padding:12px}
+  #labResource .lr-intro {grid-template-columns:78px minmax(0,1fr);gap:10px;padding:9px}
+  #labResource .lr-facts,.lr-selection {grid-template-columns:1fr}
+  #labResource .lr-facts {gap:3px}
+  #labResource .lr-facts dd {margin-bottom:7px}
+  #labResource h2,#labResource h3 {font-size:18px}
+  #labResource .lr-input {grid-template-columns:minmax(0,1fr) 108px;gap:4px 8px}
+  #labResource .lr-input label {grid-column:1/-1}
+  #labResource .lr-go button {min-width:0}
+  #labResource :is(input,select) {font-size:16px;padding:7px}
+}

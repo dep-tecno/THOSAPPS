@@ -1,11 +1,12 @@
 'use strict';
-// Valors de referència: taula de la pàgina 10 de TEC_1BAT_U6_presentacio.pdf.
+// Valors de referència: taula «Característiques mecàniques d’alguns materials» (pàgina 3) de TEC_1BAT_U6_presentacio.pdf.
 // E en GPa, límit elàstic i resistència en MPa, allargament en %. Els punts
 // intermedis de les corbes són reconstruccions DIDÀCTIQUES, no dades experimentals.
-const materialTable=[["steel","Acers","Acer baix en carboni",207,295,395,37],["steelmedium","Acers","Acer mitjà en carboni",207,350,520,30],["steelhigh","Acers","Acer alt en carboni",207,380,615,25],["lightalloy","Metalls i aliatges","Aliatge lleuger",72,97,186,18],["aluminum","Metalls i aliatges","Alumini",69,85,100,25],["bronze","Metalls i aliatges","Bronze",110,152,380,70],["copper","Metalls i aliatges","Coure",110,69,220,45],["iron","Metalls i aliatges","Ferro",207,130,260,45],["castiron","Metalls i aliatges","Fosa esferoidal",165,275,415,18],["brass","Metalls i aliatges","Llautó",110,75,303,68],["nickel","Metalls i aliatges","Níquel",207,138,483,40],["silver","Metalls i aliatges","Plata",76,55,125,48],["titanium","Metalls i aliatges","Titani",107,240,330,30],["nylon","Polímers","Niló",2.7,null,85,100],["polyethylene","Polímers","Polietilè",1.08,null,26,150],["polypropylene","Polímers","Polipropilè",1.35,null,36,150],["pvc","Polímers","PVC",3.3,null,47,60],["rubber","Elastòmers","Cautxú",0.69,null,28,650]];
+const materialTable=[["steel","Acers","Acer baix en carboni",207,295,395,37],["steelmedium","Acers","Acer mitjà en carboni",207,350,520,30],["steelhigh","Acers","Acer alt en carboni",207,380,615,25],["lightalloy","Metalls i aliatges","Aliatge lleuger",72,97,186,18],["aluminum","Metalls i aliatges","Alumini",69,85,100,25],["bronze","Metalls i aliatges","Bronze",110,152,380,70],["copper","Metalls i aliatges","Coure",110,69,220,45],["iron","Metalls i aliatges","Ferro",207,130,260,45],["castiron","Metalls i aliatges","Fosa esferoidal",165,275,415,18],["brass","Metalls i aliatges","Llautó",110,75,303,68],["nickel","Metalls i aliatges","Níquel",207,138,483,40],["silver","Metalls i aliatges","Plata",76,55,125,48],["titanium","Metalls i aliatges","Titani",107,240,330,30],["nylon","Polímers","Niló",2.7,null,85,100],["polyethylene","Polímers","Polietilè",1.08,null,26,150],["polypropylene","Polímers","Polipropilè",1.35,null,36,150],["pvc","Polímers","PVC",3.3,null,47,60],["rubber","Elastòmers","Cautxú",null,null,28,650]];
 const materials={};
 for(const [id,family,name,Eg,yieldMPa,ultimate,elong] of materialTable){
- const E=Eg*1000,end=elong/100;
+ // El cautxú es representa amb una corba no lineal sense un E únic.
+ const E=Eg==null?null:Eg*1000,end=elong/100;
  let points,zones;
  if(id==='rubber'){
   points=[[0,0],[end*.12,ultimate*.08],[end*.45,ultimate*.37],[end*.75,ultimate*.72],[end,ultimate]];

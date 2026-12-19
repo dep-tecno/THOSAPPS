@@ -528,6 +528,7 @@ function initCompression(models) {
       else pendingView=name;
     },
     matches,cycleMoving,comparison,
+    snapshot:()=>({model,r:model.reading(p,cycle),p,cycle}),
     selectPoint(target) {seek(targetPosition(target));},
     prepareCycle(target,reload) {
       if(matches(target,reload?'unloaded':'loading')) {pause();return;}

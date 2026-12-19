@@ -87,7 +87,7 @@ function setMaterial() {
   m = materials[$('material').value];
   $('selectedMaterial').textContent = m.name;
   $('properties').innerHTML = [
-    ['Mòdul de Young',fmt(m.Eg,Number.isInteger(m.Eg)?0:2)+' GPa'],
+    ['Mòdul de Young',m.Eg==null?'No lineal':fmt(m.Eg,Number.isInteger(m.Eg)?0:2)+' GPa'],
     ['Límit elàstic',m.yieldMPa ? m.yieldMPa+' MPa' : 'Sense dada'],
     ['Resistència',m.ultimate+' MPa'],
     ['Allargament',m.elong+' %']

@@ -266,5 +266,5 @@ function initImpact() {
     return [m.name,m.empty?'':c.temp+' °C',m.empty?'':'b = '+fmt(c.width,1)+' mm, a = '+fmt(c.notch,1)+' mm',
       c.mass+' kg, '+fmt(c.length,2)+' m, '+c.alpha+'°','Pèrdues '+c.loss+' %',point].filter(Boolean).join(' · ');
   }
-  return {comparison,prepareTask,prepareView,configured,issue,capture,config,cycleMoving:()=>false,selectPoint:t=>seek(model.target(t))};
+  return {comparison,prepareTask,prepareView,configured,issue,capture,config,cycleMoving:()=>false,selectPoint:t=>seek(model.target(t)),snapshot:get};
 }

@@ -24,7 +24,7 @@ function hardnessModel(models,id,method,D=5,load=10) {
   const rock=method==='rb'||method==='rc',rb=method==='rb';
   const g=9.80665,ref=sample[method],base=rb?130:100;
   const kg=hb?load*D*D:hv?load:rb?100:150;
-  const Fmax=probe?models[id].hard*15:kg*g,F0=rock?10*g:0;
+  const Fmax=probe?models[id].probeForce:kg*g,F0=rock?10*g:0;
   const local=v=>String(v).replace('.',',');
   const scale=hb?'HBW '+local(D)+'/'+local(kg):hv?'HV '+kg:rb?'HRBW':rock?'HRC':'Qualitatiu';
   const h0=rock?.020:0;

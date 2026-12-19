@@ -317,7 +317,7 @@ function initTorsion(models) {
     if(phase==null || phase==='loading') return !cycle && Math.abs(p-q)<1e-8;
     return cycle?.phase===phase && Math.abs(cycle.start-q)<1e-8;
   }
-  return {comparison,matches,cycleMoving,prepareView,selectPoint:t=>seek(model.target(t)),
+  return {comparison,matches,cycleMoving,prepareView,selectPoint:t=>seek(model.target(t)),snapshot:get,
     prepareShaft(id,L,D,d) {
       material.value=id;
       $('length').value=L;$('size').value=D;$('bore').max=D-2;$('bore').value=d;

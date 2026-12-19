@@ -296,7 +296,7 @@ function initHardness(models) {
     if(kind==='cycle') cols.push($('hdReading').textContent,showResult(m,r));
     return [...cols,r.phase].join(' · ');
   }
-  return {comparison,prepareTask,prepareView,configured,issue,capture,cycleMoving:()=>false,
+  return {comparison,prepareTask,prepareView,configured,issue,capture,cycleMoving:()=>false,snapshot:get,
     config(task) {
       const m=buildTask(task),point=typeof task[3]==='number'?task[3]+' %':'Punt '+task[3];
       return m.sample.name+' · '+m.scale+' · '+point;
