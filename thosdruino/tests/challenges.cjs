@@ -71,8 +71,8 @@ const assert=require('node:assert/strict');
    }
    await click('book-back');
  }
- assert.equal(await p.textContent('#total'),'29 de 197 parts superades');
- assert.equal(await p.textContent('#total-challenges'),'0 de 64 reptes superats');
+ assert.equal(await p.textContent('#total'),'29 de 203 parts superades');
+ assert.equal(await p.textContent('#total-challenges'),'0 de 66 reptes superats');
  assert.deepEqual(errors,[]);
  console.log('Challenge locks, migration, blank editors, independent drafts and negative simulation OK');
  }catch(e){

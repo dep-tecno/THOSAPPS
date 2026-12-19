@@ -5,7 +5,11 @@ export function arena(kind,n){
   const line=kind==='line',mirror=n>=6?-1:1;
   const walls=[],bars=[];
   let x=14,y=38;
-  if(kind==='delivery'){
+  if(kind==='escort'){
+    x=32;
+    const gap=[44,44,10,44,20,20,30,44][n];
+    walls.push([x+nose+gap,28,18,20]);
+  }else if(kind==='delivery'){
     for(const start of [42,90,124])bars.push([start,8]);
     if([2,4,5,6,7].includes(n))walls.push([78,28,9,20]);
   }else if(line){
@@ -42,7 +46,21 @@ export function chassis(kind,n){
   const world=arena(kind,n);
   const state={x:world.x,y:world.y,heading:0,left:0,right:0,turnA:0,turnB:0,
     box:kind==='delivery'&&world.walls.length>0,black:false,cm:0,collision:false,lost:false,crossings:0};
+  // The cart is a moving wall in the sonar and collision model. Its clock
+  // advances with the AVR, so pausing and stepping also stop the cart.
+  if(kind==='escort')state.cart={x:world.walls[0][0],leg:0,elapsed:0,moving:false,lost:false};
+  function advanceCart(cart,dt){
+    const speed=n===0?-16:cart.leg===1?14:-10;
+    const span=n===0?2:cart.leg===1?2.5:2;
+    const step=Math.min(span-cart.elapsed,dt);
+    cart.elapsed+=step;
+    cart.x+=speed*step;
+    world.walls[0][0]=cart.x;
+    cart.moving=cart.elapsed<span;
+    cart.lost=n===5&&cart.leg===1&&cart.elapsed>=.8&&cart.elapsed<1.6;
+  }
   function move(left,right,dt){
+    if(state.cart?.moving&&!state.collision)advanceCart(state.cart,dt);
     if(kind==='delivery'&&!state.box)world.walls.length=0;
     state.left=left;
     state.right=right;
@@ -95,10 +113,10 @@ export function attachRover(cpu,low,high,PinState,config,signal){
     move(sumA/span,sumB/span,span/16000000);
     last=cpu.cycles;
     sumA=sumB=0;
-    if(kind!=='sonar'&&before!==state.black)signal(state.black);
+    if((kind==='line'||kind==='delivery')&&before!==state.black)signal(state.black);
     cpu.addClockEvent(step,2*510*64);
   }
-  if(kind!=='sonar')signal(state.black);
+  if(kind==='line'||kind==='delivery')signal(state.black);
   cpu.addClockEvent(step,2*510*64);
   return state;
 }

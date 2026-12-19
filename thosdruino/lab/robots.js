@@ -1,5 +1,6 @@
-import {deliveryGlobals,deliveryLoop} from './delivery.js?v=uno-20261216-39';
-import {arena,width,height} from './rover-model.js?v=uno-20261216-39';
+import {escortGlobals,escortLoop,drawCart,drawLane} from './escort.js?v=uno-20261216-40';
+import {deliveryGlobals,deliveryLoop} from './delivery.js?v=uno-20261216-40';
+import {arena,width,height} from './rover-model.js?v=uno-20261216-40';
 
 const line=[
   ['Dues rodes i un xassís','Fes avançar les dues rodes a PWM 150 durant un segon i atura-les dins la zona verda. El motor A és l’esquerre, vist des del robot.','Canvia només la velocitat de la roda dreta. Cap a quin costat es desvia?'],
@@ -52,7 +53,8 @@ export function robotCode({robot,n},explain){
   }else{
     add('const int trig = 8;','Envia l’impuls');
     add('const int eco = 9;','Rep el retorn');
-    if(delivery)deliveryGlobals(add,n);
+    if(robot==='escort')escortGlobals(add,n);
+    else if(delivery)deliveryGlobals(add,n);
     else if(n>=3)add('int girs = 0;','Recorda els girs acabats');
   }
   add('void rodes(int e, int d) {','Velocitats esquerra i dreta de -255 a 255');
@@ -91,7 +93,8 @@ export function robotCode({robot,n},explain){
     add('}','Fi de la mesura');
   }
   add('void loop() {','Actualitza les decisions');
-  if(delivery)deliveryLoop(add,n);
+  if(robot==='escort')escortLoop(add,n);
+  else if(delivery)deliveryLoop(add,n);
   else if(track){
     add('  bool negre = digitalRead(lector) == HIGH;','Som sobre la cinta?');
     if(n===2){
@@ -221,6 +224,11 @@ export function robotDisplay({robot:kind,n},motors){
   const scene=get('scene'),canvas=get('map'),expand=get('expand');
   const ctx=canvas.getContext('2d');
   const wheels=['left','right'].map(side=>motors.find(m=>m.side===side));
+  const cart=get('cart'),escort=kind==='escort';
+  cart.hidden=!escort||![0,4,5,6].includes(n);
+  cart.disabled=true;
+  cart.textContent=n===0?'Apropa el carro':'Allunya el carro';
+  scene.classList.toggle('escort',escort);
   const remove=get('box'),hasBox=delivery&&world.walls.length>0;
   remove.hidden=!hasBox;
   remove.disabled=true;
@@ -267,7 +275,8 @@ export function robotDisplay({robot:kind,n},motors){
     ctx.font='bold 3.2px system-ui';
     ctx.fillStyle='#175b45';
     ctx.fillText('SORTIDA',5,23);
-  }else drawCourse();
+  }else if(escort)drawLane(ctx);
+  else drawCourse();
   function drawCourse(){
     const [a,b]=lineGoal(n),[gx,gy]=target(n);
     const goal=line?[(a+b)/2,38]:[gx,gy];
@@ -296,10 +305,16 @@ export function robotDisplay({robot:kind,n},motors){
     config:{kind,n,polarities:wheels.map(m=>m?.polarity??0)},
     connected:motors.length===2&&wheels.every(Boolean),
     hasBox,
+    allowCart(leg){
+      if(cart.disabled){
+        cart.textContent=leg||n===0?'Apropa el carro':'Allunya el carro';
+        cart.disabled=false;
+      }
+    },
     allowRemoval(){remove.disabled=false},
     draw(r){
       const {x,y,heading,left,right}=r;
-      const key=[x,y,heading,left,right,r.collision,r.turnA,r.turnB,r.cm,r.box].join('/');
+      const key=[x,y,heading,left,right,r.collision,r.turnA,r.turnB,r.cm,r.box,r.cart?.x,r.cart?.lost,r.cart?.moving].join('/');
       if(last===key)return;
       last=key;
       wheels.forEach((motor,i)=>{
@@ -319,10 +334,15 @@ export function robotDisplay({robot:kind,n},motors){
           rect(a+1.5,b+3,4,2.4,'#fff6d8');
         }
       }
+      if(escort){
+        if(r.cart.moving||r.collision)cart.disabled=true;
+        if(!r.cart.moving&&r.cart.leg===(n===0?1:2))cart.hidden=true;
+        drawCart(ctx,r,n);
+      }
       path(trail,'#118caa',.85);
       ctx.save();
       ctx.translate(x,y);ctx.rotate(heading);
-      if(!line){
+      if(!line&&!r.cart?.lost){
         ctx.setLineDash([1.5,1]);
         path([[7,0],[7+r.cm,0]],'#dc5132',.7);
         ctx.setLineDash([]);
@@ -351,7 +371,7 @@ export function robotDisplay({robot:kind,n},motors){
       }
       ctx.restore();
       get('wheels').textContent='PWM · E '+Math.round(left*255)+'   D '+Math.round(right*255);
-      get('eye').textContent=r.collision?'Xoc':delivery?r.cm+' cm · '+(r.black?'Negre':'Blanc'):line?(r.black?'D9 · Negre':'D9 · Blanc'):r.cm+' cm';
+      get('eye').textContent=r.collision?'Xoc':r.cart?.lost?'Sense eco':delivery?r.cm+' cm · '+(r.black?'Negre':'Blanc'):line?(r.black?'D9 · Negre':'D9 · Blanc'):r.cm+' cm';
     }
   };
 }

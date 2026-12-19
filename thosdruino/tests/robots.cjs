@@ -32,8 +32,8 @@ const assert=require('node:assert/strict');
  old.parts.length=237;
  old.passed=[0,229,230,231,232,233,234,235];
  await p.setInputFiles('#book-file',{name:'anterior.thosdruino',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});
- await p.waitForFunction(()=>document.querySelector('#total').textContent==='7 de 197 parts superades');
- assert.equal(await p.textContent('#total-challenges'),'1 de 64 reptes superats');
+ await p.waitForFunction(()=>document.querySelector('#total').textContent==='7 de 203 parts superades');
+ assert.equal(await p.textContent('#total-challenges'),'1 de 66 reptes superats');
  await click('labs-four');
  if(process.env.GUIDE_SCREEN)await p.screenshot({path:'../.proves-uno/robots-catalog.png'});
  await click('linebot-card');
@@ -86,7 +86,7 @@ const assert=require('node:assert/strict');
    if(i===first){
      await start(sonar?sample.replace('cm <= 25','cm <= 1'):sample.replace('delay(1000)','delay(300)'));
      await status(sonar?'Xoc':'Revisa on frena');
-     assert.equal(await p.textContent('#total'),'7 de 197 parts superades');
+     assert.equal(await p.textContent('#total'),'7 de 203 parts superades');
      await click('stop');
    }
    if(i===first+4&&!sonar){
@@ -131,10 +131,10 @@ const assert=require('node:assert/strict');
  await click('next-part');
  assert.equal(await p.inputValue('#sketch'),'');
  assert.equal(await p.textContent('#sample'),'');
- assert.equal(await p.textContent('#total'),'13 de 197 parts superades');
+ assert.equal(await p.textContent('#total'),'13 de 203 parts superades');
  assert.equal(await p.isVisible('#rover-scene'),false);
  const saved=await p.evaluate(()=>JSON.parse(sessionStorage.getItem('THOSDRUINO-QUADERN')));
- assert.equal(saved.parts.length,261);
+ assert.equal(saved.parts.length,269);
  assert.ok(saved.parts[first+5].code.includes('rodes('));
  assert.ok(saved.passed.includes(235)&&saved.passed.includes(first+5));
  await click('from-code');
