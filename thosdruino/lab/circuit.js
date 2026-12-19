@@ -165,7 +165,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       const bridge=(from,to,color)=>state.wires.push({id:state.wireId++,from,to,color,points:[]});
       if(sensor.ldr){
         const id=state.compId++;
-        state.components.push({id,type:'ldr',x:54,y:15});
+        state.components.push({id,type:'ldr',x:sensor.home?19:54,y:15});
         bridge({kind:'comp',id,pin:'1'},hole('U4_0'),'#ef4444');
         bridge({kind:'comp',id,pin:'2'},hole('U7_0'),'#14b8a6');
         mount('resistor',[7,12]);
@@ -187,7 +187,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         // GND shares column 12 with the grounded end of the LDR divider.
         link('A1','U14_4','#a876ff',[{x:180,y:471},{x:298,y:471},{x:298,y:195},{x:146,y:195}]);
       }
-      if(sensor.led){mount('traffic-light',[21,22,23,24]);link('~D3','U23_4','#eab308')}
+      if(sensor.led&&!sensor.home){mount('traffic-light',[21,22,23,24]);link('~D3','U23_4','#eab308')}
     }
     if(sensor.irrigation||sensor.house)wireGarden();
     if(sensor.sorter){
@@ -239,7 +239,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         link('A0','U7_4','#14b8a6',[{x:166,y:520},{x:308,y:520},{x:308,y:246},{x:90,y:246}]);
       }
     }else if(sensor.servo){
-      if(sensor.awning)wireAnalog();
+      if(sensor.awning||sensor.home)wireAnalog();
       const connect=(type,x,y,pins)=>{
         const id=state.compId++;
         state.components.push({id,type,x,y});
@@ -247,13 +247,13 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
           state.wires.push({id:state.wireId++,from:{kind:'comp',id,pin},to:hole('U'+col+'_0'),color,points:[]});
         }
       };
-      const wide=sensor.house||sensor.awning||sensor.irrigation&&sensor.rain;
+      const wide=sensor.home||sensor.house||sensor.awning||sensor.irrigation&&sensor.rain;
       connect('servo',wide?167:146,0,[['G',17,'#754432'],['S',20,'#ea8c20'],['V',23,'#ef4444']]);
       connect('supply5',wide?260:241,22,[['GND',26,'#111827'],['5V',29,'#ef4444']]);
       bridge('U23_1','U29_1','#ef4444');
       bridge('U17_2','U21_2','#111827');
       bridge('U21_3','U26_3','#111827');
-      const useD10=sensor.sonar||sensor.door||sensor.sorter;
+      const useD10=sensor.home||sensor.sonar||sensor.door||sensor.sorter;
       link(useD10?'~D10':'~D9','U20_4','#ea8c20',[{x:useD10?106:120,y:225},{x:194,y:225}]);
       if(sensor.pot){
         mount('pot',[4,5,6]);
@@ -263,9 +263,9 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         link('A0','U5_4','#14b8a6',[{x:166,y:480},{x:306,y:480},{x:306,y:212},{x:74,y:212}]);
       }
       if(sensor.led){
-        const col=sensor.house?13:sensor.reflex?8:sensor.parking||sensor.door||sensor.box||sensor.lift?11:10;
+        const col=sensor.house||sensor.home?13:sensor.reflex?8:sensor.parking||sensor.door||sensor.box||sensor.lift?11:10;
         mount('traffic-light',[col,col+1,col+2,col+3]);
-        bridge('U'+col+'_3','U17_3','#111827');
+        bridge('U'+col+'_3',sensor.home?'U17_1':'U17_3','#111827');
         link('D2','U'+(col+1)+'_4','#ef4444');
         if(sensor.parking||sensor.yellow)link(sensor.lift?'~D5':'~D3','U'+(col+2)+'_4','#eab308');
         link('D4','U'+(col+3)+'_4','#21a962');
@@ -380,7 +380,16 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       link('~D3','U13_4','#ea8c20');
       state.wires.push({id:state.wireId++,from:{kind:'board',id:proto.id,pin:'U16_3'},to:{kind:'board',id:proto.id,pin:'U21_3'},points:[],color:'#111827'});
     }
-    if(sensor.pir){
+    if(sensor.home){
+      // The sensor and LDR share the Uno's supply. The servo has its own 5 V.
+      const id=state.compId++;
+      state.components.push({id,type:'pir',x:76,y:2});
+      for(const [pin,col,color] of [['V',8,'#e85648'],['O',10,'#0284c7'],['G',12,'#111827']]){
+        state.wires.push({id:state.wireId++,from:{kind:'comp',id,pin},to:hole('U'+col+'_0'),color,points:[]});
+      }
+      bridge('U4_1','U8_1','#e85648');
+      link('~D9','U10_4','#0284c7',[{x:114,y:214}]);
+    }else if(sensor.pir){
       const id=state.compId++;
       state.components.push({id,type:'pir',x:38,y:-18});
       for(const [pin,target,color,points] of [['V','5V','#e85648',[{x:-8,y:62},{x:-8,y:470},{x:66,y:470}]],['O','~D9','#0284c7',[{x:88,y:206}]],['G','U21_1','#111827',[{x:105,y:88}]]]){
@@ -428,7 +437,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
     const unoPin=pin=>({kind:'board',id:board.id,pin});
     const link=(from,to,color,points=[])=>state.wires.push({id:state.wireId++,from,to,color,points});
     const ground=hole(lesson.n===3?'U16_2':'U21_2');
-    const columns=lesson.n===2?[2,11]:sensor?.lift?[5]:sensor?.box?[sensor.led?8:11]:sensor?.arm?[11]:[2];
+    const columns=lesson.n===2?[2,11]:sensor?.home?[1]:sensor?.lift?[5]:sensor?.box?[sensor.led?8:11]:sensor?.arm?[11]:[2];
     for(const [bit,c] of columns.entries()){
       const upper=(col,row)=>'U'+col+'_'+row;
       const lower=(col,row)=>'L'+col+'_'+row;
@@ -443,7 +452,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         [{x,y:bit?213:221},{x,y:104}]);
       if(lesson.up){
         const target=!bit && lesson.n===2?lower(11,3):lesson.n===3?'U16_3':
-          sensor?.lift?upper(9,3):sensor?.motor?upper(12,2):sensor?.door||sensor?.sorter||sensor?.reflex&&sensor.servo?upper(17,1):sensor?.arm?upper(17,3):upper(21,sensor?.awning||sensor?.box?1:2);
+          sensor?.home?upper(12,1):sensor?.lift?upper(9,3):sensor?.motor?upper(12,2):sensor?.door||sensor?.sorter||sensor?.reflex&&sensor.servo?upper(17,1):sensor?.arm?upper(17,3):upper(21,sensor?.awning||sensor?.box?1:2);
         link(hole(lower(c,4)),hole(target),'#111827',sensor?.box?[{x:202,y:186},{x:202,y:96}]:[]);
       }
       else {

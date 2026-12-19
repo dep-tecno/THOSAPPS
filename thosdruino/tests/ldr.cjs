@@ -20,15 +20,15 @@ const assert=require('node:assert/strict');
 
  const book=await p.evaluate(()=>JSON.parse(sessionStorage.getItem('THOSDRUINO-QUADERN')));
  book.current=49;
- book.passed=[45,46,47,48,49,50,133,134,135,136,137,138];
+ book.passed=[45,46,47,48,49,50,133,134,135,136,137,138,213,214,215,216,217,218];
  await p.setInputFiles('#book-file',{name:'llum.thosdruino',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(book))});
- await p.waitForFunction(()=>document.querySelector('#total').textContent.startsWith('12 de '));
+ await p.waitForFunction(()=>document.querySelector('#total').textContent.startsWith('18 de '));
  await click('book-back');
  const activities=await p.evaluate(async()=>{
    const {sensorAt}=await import('./lab/challenges.js');
    return Array.from(document.querySelector('#stage').options,(_,i)=>i).filter(i=>sensorAt(i)?.ldr);
  });
- assert.deepEqual(activities,[49,50,52,133,134,135,136,137,138,139,140]);
+ assert.deepEqual(activities,[49,50,52,133,134,135,136,137,138,139,140,213,214,215,216,217,218,219,220]);
  for(const index of activities){
    await p.selectOption('#stage',{index});
    assert.match(await p.textContent('#button-pins'),/LDR \(fotoresistència\)/);

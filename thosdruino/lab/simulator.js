@@ -1,8 +1,8 @@
-import {soilModel} from './valve.js?v=uno-20261216-34';
-import {gardenValues} from './garden.js?v=uno-20261216-34';
-import {microphone} from './mic-signal.js?v=uno-20261216-34';
-import {attachSonar} from './distance.js?v=uno-20261216-34';
-import {attachDHT} from './dht.js?v=uno-20261216-34';
+import {soilModel} from './valve.js?v=uno-20261216-35';
+import {gardenValues} from './garden.js?v=uno-20261216-35';
+import {microphone} from './mic-signal.js?v=uno-20261216-35';
+import {attachSonar} from './distance.js?v=uno-20261216-35';
+import {attachDHT} from './dht.js?v=uno-20261216-35';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
