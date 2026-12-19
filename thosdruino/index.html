@@ -130,7 +130,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-44">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-45">
 </head>
 <body>
 
@@ -2336,6 +2336,7 @@ function buildPalette(){
       {name:'servo',icon:'⚙️',label:'Servo SG90 · 180°'},
       {name:'supply5',icon:'🔌',label:'Font externa de 5 V'},
       {name:'l298n',icon:'⚡',label:'L298N · Canal A'},
+      {name:'l298n2',icon:'⚡',label:'L298N · Canals A i B'},
       {name:'motor',icon:'⚡',label:'Motor DC'},
       {name:'lcd',icon:'📺',label:'LCD 16×2'},
       {name:'ky019',icon:'🔌',label:'KY-019 · Relé'}
@@ -4103,6 +4104,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
       <output id="motor-state" hidden></output>
       <output id="servo-state" hidden></output>
       <div id="analog-panel" hidden><label for="analog-control" id="analog-label"></label><input id="analog-control" type="range" min="0" max="100" step="1" value="0"><output id="analog-value" for="analog-control"></output><span id="analog-led"></span></div>
+      <div id="free-controls" role="group" aria-label="Components del muntatge" hidden></div>
       <div id="press-controls" class="row" hidden></div>
       <div id="sound" hidden><output id="pitch">Silenci</output><span id="volume-controls"><label for="volume">Volum</label> <input id="volume" type="range" min="0" max="100" value="15"></span>
         <small id="audio-warning" hidden>So no disponible. Atura la simulació i torna a prémer Simula.</small></div>
@@ -4120,13 +4122,13 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=uno-20261216-35" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-44" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=uno-20261216-45" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-44"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-45"></script>
 
 </body>
 </html>

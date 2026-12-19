@@ -1,0 +1,198 @@
+// From THOSAPPS, with AVR_TGZ pointing to the local @silinx/avr-gcc archive.
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict');
+(async()=>{
+  const browser=await chromium.launch({channel:'chrome',headless:true});
+  const p=await browser.newPage({viewport:{width:1180,height:710}});
+  const errors=[];
+  p.setDefaultTimeout(16000);
+  p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+  try{
+    await p.route('**/*',route=>{
+      const url=new URL(route.request().url());
+      if(url.hostname==='registry.npmjs.org')return route.fulfill({path:process.env.AVR_TGZ,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/octet-stream'}});
+      if(url.hostname!=='127.0.0.1')return route.abort();
+      return route.fulfill({path:'.'+url.pathname}).catch(()=>route.abort());
+    });
+    await p.goto('http://127.0.0.1:8742/thosdruino/index.html');
+    await p.evaluate(()=>{
+      addBoard('uno');
+      window.Worker=class extends Worker{
+        constructor(url,options){
+          super(url,options);
+          if(!String(url).includes('simulator.js'))return;
+          window.frame=null;
+          window.messages='';
+          this.addEventListener('message',({data})=>{
+            window.frame=data;
+            if(data.tx)window.messages=(window.messages+String.fromCharCode(...data.tx)).slice(-2000);
+          });
+        }
+      };
+    });
+    await p.click('#programa');
+    const run=async (components,source)=>{
+      const wiring=await p.evaluate(async parts=>{
+        const {freeCircuit,uno}=await import('./lab/circuit.js');
+        const board=uno();
+        state.wires=[];
+        state.components=parts.map(([type],i)=>({id:1+i,type,x:60+95*(i%4),y:25+105*Math.floor(i/4)}));
+        const pin=(i,pin)=>{
+          if(!COMPS[parts[i][0]].pins.some(p=>p.id===pin))throw Error(parts[i][0]+'.'+pin);
+          return {kind:'comp',id:i+1,pin};
+        };
+        for(const [i,[,pins]] of parts.entries())for(const [id,target] of Object.entries(pins)){
+          const from=pin(i,id);
+          let to;
+          if(Array.isArray(target))to=pin(...target);
+          else{
+            const pad=BOARDS.uno.pins.find(p=>p.id.replace(/^~/,'')===target);
+            if(!pad)throw Error('Pin '+target);
+            to={kind:'board',id:board.id,pin:pad.id};
+          }
+          state.wires.push({id:state.wires.length+1,from,to,color:'#61caff',points:[]});
+        }
+        renderAll();
+        const {devices,issues,paths}=freeCircuit(board);
+        return {devices,issues,lights:paths.length};
+      },components);
+      if(!source)return wiring;
+      assert.deepEqual(wiring.issues,[]);
+      await p.fill('#sketch',source);
+      await p.click('#simulate');
+      await p.waitForFunction(()=>document.querySelector('#errors').textContent||document.querySelector('#components').classList.contains('simulating'));
+      assert.equal(await p.textContent('#errors'),'');
+      return wiring;
+    };
+    const stop=async()=>{
+      await p.click('#stop');
+      assert(await p.isHidden('#free-controls'));
+    };
+    const row=type=>p.locator('[data-device="'+type+'"]');
+    const slider=(type,value,n=0)=>row(type).locator('input').nth(n).fill(String(value));
+    const output=async text=>{
+      await p.evaluate(()=>{window.messages=''});
+      await p.waitForFunction(t=>messages.includes(t+'\r\n'),text);
+    };
+    const sketch=(body,setup='')=>'void setup(){Serial.begin(9600);'+setup+'}\nvoid loop(){'+body+'delay(20);}';
+    const power={V:'5V',G:'GND'},vcc={VCC:'5V',GND:'GND'},ky={'+':'5V','-':'GND'};
+    const led=[['led',{A:[1,'1'],K:'GND'}],['resistor',{2:'D5'}]];
+    const blink='void setup(){pinMode(5,OUTPUT);digitalWrite(5,HIGH);}\nvoid loop(){}';
+    await run(led,blink);
+    await p.waitForSelector('[data-lamp="A"].lit');
+    await stop();
+    led[1][1][2]='D9';
+    await run(led,blink);
+    assert.equal(await p.locator('[data-lamp].lit').count(),0);
+    await stop();
+    assert.equal((await run([['led',{A:'D5',K:'GND'}]])).lights,0);
+    const pins=['RX0','TX1',...Array.from({length:12},(_,i)=>'D'+(i+2)),...Array.from({length:6},(_,i)=>'A'+i)];
+    const all=await run(pins.map(pin=>['button',{1:pin,3:'GND'}]));
+    assert.deepEqual(all.devices.map(d=>d.pins.digital),pins.map((_,n)=>n));
+    console.log('20 Uno GPIOs and rewired LED OK');
+    const example=require('node:fs').readFileSync(__dirname+'/../README.md','utf8')
+      .split('### Tria dels pins al muntatge lliure')[1].split('```cpp')[1].split('```')[0].trim();
+    await run([['pot',{...power,W:'A2'}],['traffic-light',{GND:'GND',Y:'D6'}]],example);
+    await slider('pot',25);
+    await p.waitForFunction(()=>Math.abs(frame.freeFrame.brightness[6]-.25)<.04);
+    await slider('pot',75);
+    await p.waitForFunction(()=>Math.abs(frame.freeFrame.brightness[6]-.75)<.04);
+    await stop();
+    await run([['button',{1:'D11',3:'5V'}],['resistor',{1:'D11',2:'GND'}]],
+      sketch('Serial.println(digitalRead(11));','pinMode(11,INPUT);'));
+    await output('0');
+    await row('button').locator('button').focus();
+    await p.keyboard.down('Enter');await output('1');await p.keyboard.up('Enter');await output('0');
+    await stop();
+    console.log('README circuit, 25/75% PWM and pull-down button OK');
+    const analog=[['pot',{...power,W:'A2'}],['ldr',{1:'5V',2:'A4'}],['resistor',{1:'A4',2:'GND'}],
+      ['yl-69',{...vcc,AO:'A5'}],['rain',{...vcc,AO:'A3'}],['mq2',{...vcc,AO:'A1'}],
+      ['traffic-light',{GND:'GND',Y:'D6',G:'A0',R:'D12'}]];
+    await run(analog,sketch('Serial.print(analogRead(A2)); Serial.print(","); Serial.print(analogRead(A4)); Serial.print(","); Serial.print(analogRead(A5)); Serial.print(","); Serial.print(analogRead(A3)); Serial.print(","); Serial.println(analogRead(A1)); analogWrite(6,analogRead(A2)/4);','pinMode(A0,OUTPUT);digitalWrite(A0,HIGH);'));
+    await slider('pot',50);await slider('ldr',50);await slider('yl-69',80);await slider('rain',20);await slider('mq2',701);
+    await output('512,512,420,790,701');
+    await p.waitForFunction(()=>Math.abs(frame.freeFrame.brightness[6]-.5)<.05);
+    assert(await p.isVisible('[data-lamp="G"].lit'));
+    assert.equal(await p.locator('[data-lamp="R"].lit').count(),0);
+    if(process.env.GUIDE_SCREEN)await p.screenshot({path:'../.proves-uno/free-controls.png'});
+    await stop();
+    console.log('Analog inputs, PWM and A0 as GPIO OK');
+    const digital=[['button',{1:'D2',3:'GND'}],['ky020',{...ky,S:'D6'}],['ky002',{...ky,S:'A3'}],
+      ['pir',{...power,O:'D4'}],['ky032',{...power,O:'D10'}],['line-ir',{...ky,S:'D5'}],['flame-ir',{...vcc,DO:'D7'}]];
+    await run(digital,sketch('Serial.print(digitalRead(2));Serial.print(digitalRead(6));Serial.print(digitalRead(A3));Serial.print(digitalRead(4));Serial.print(digitalRead(10));Serial.print(digitalRead(5));Serial.println(digitalRead(7));','pinMode(2,INPUT_PULLUP);pinMode(6,INPUT_PULLUP);pinMode(A3,INPUT_PULLUP);'));
+    await output('1110100');
+    await p.evaluate(()=>{
+      const c=state.components[0];
+      c.x=state.boards[0].x+40;
+      c.y=state.boards[0].y+45;
+      renderAll();
+    });
+    const target=await p.locator('#comp-1').boundingBox();
+    await p.mouse.move(target.x+target.width/2,target.y+target.height/2);
+    await p.mouse.down();
+    await output('0110100');
+    await p.mouse.up();
+    await output('1110100');
+    const btn=row('button').locator('button');
+    await btn.focus();await p.keyboard.down('Space');await output('0110100');await p.keyboard.up('Space');
+    for(const type of ['ky020','ky032','line-ir','flame-ir','pir'])await row(type).locator('button').click();
+    await output('1011011');
+    await row('ky002').locator('button').click();
+    await p.waitForFunction(()=>messages.includes('1001011'));
+    await output('1011011');
+    await stop();
+    console.log('Digital inputs across ports B, C and D OK');
+    await run([['dht11',{...power,D:'D7'}],['hc-sr04',{...power,T:'A3',E:'D11'}]],'#include "THOSDHT.h"\nTHOSDHT d(7);\n'+sketch('if(d.llegir()){Serial.print(d.temperatura());Serial.print(",");Serial.println(d.humitat());}digitalWrite(A3,HIGH);delayMicroseconds(12);digitalWrite(A3,LOW);Serial.println(pulseInLong(11,HIGH,30000)/58);delay(1050);','pinMode(A3,OUTPUT);'));
+    await slider('dht11',32);await slider('dht11',64,1);await slider('hc-sr04',35);
+    await output('32,64');
+    await p.waitForFunction(()=>/3[45]\r\n/.test(messages));
+    await row('hc-sr04').locator('button').click();await output('0');
+    await stop();
+    console.log('DHT11 and HC-SR04 on separate ports OK');
+    await run([['mic4',{...vcc,AO:'A5',DO:'D12'}],['buzzer',{'+':'D4','-':'GND'}]],
+      sketch('Serial.print(digitalRead(12));Serial.print(",");Serial.println(analogRead(A5));','tone(4,440);'));
+    await output('0,512');
+    await row('mic4').getByText('Soroll fort').click();
+    await p.waitForFunction(()=>/1,(?!512)\d+/.test(messages)&&Math.abs(frame.freeFrame.values[1]-440)<4);
+    await stop();
+    console.log('KY-037 and tone on D4 OK');
+    const supply=['supply5',{GND:'GND'}];
+    await run([supply,['servo',{G:'GND',V:[0,'5V'],S:'D4'}],['servo',{G:'GND',V:[0,'5V'],S:'A1'}]],
+      '#include <Servo.h>\nServo a,b;\nvoid setup(){a.attach(4);b.attach(A1);a.write(45);b.write(135);}\nvoid loop(){}');
+    await p.waitForFunction(()=>frame.freeFrame.values.every((s,i)=>Math.abs(s.angle-(i?135:45))<2));
+    await stop();
+    console.log('Two simultaneous SG90 OK');
+    const driver={VS:[0,'5V'],GND:'GND','5V':'5V',ENA:'D5',IN1:'D8',IN2:'D7'};
+    const motors=[supply,['l298n2',{...driver,ENB:'D9',IN3:'A1',IN4:'D2'}],['motor',{'+':[1,'OUT1'],'-':[1,'OUT2']}],['motor',{'+':[1,'OUT3'],'-':[1,'OUT4']}]];
+    const drive='void setup(){pinMode(8,OUTPUT);pinMode(7,OUTPUT);pinMode(A1,OUTPUT);pinMode(2,OUTPUT);digitalWrite(8,HIGH);digitalWrite(2,HIGH);analogWrite(5,128);analogWrite(9,220);}\nvoid loop(){}';
+    await run(motors,drive);
+    await p.waitForFunction(()=>Math.abs(frame.freeFrame.values[0].drive-.5)<.03&&frame.freeFrame.values[1].drive<-.8);
+    await stop();
+    await run([supply,['l298n',driver],motors[2]],drive);
+    await p.waitForFunction(()=>Math.abs(frame.freeFrame.values[0].drive-.5)<.03);
+    await stop();
+    console.log('L298N single and dual OK');
+    await run([['pot',{...power,W:'A3'}],['pot',{...power,W:'A5'}]],
+      sketch('Serial.print(analogRead(A3));Serial.print(",");Serial.println(analogRead(A5));'));
+    await row('pot').first().locator('input').fill('100');
+    await row('pot').last().locator('input').fill('25');
+    await output('1023,256');
+    await p.click('#simulate');
+    await p.waitForFunction(()=>frame.mode==='paused');
+    await p.click('#restart');
+    await p.waitForSelector('[data-device="pot"]');
+    await output('0,0');
+    await stop();
+    console.log('Two independent potentiometers, pause and restart OK');
+    const bad=await run([['pot',{...power,W:'A2'}],['rain',{...vcc,AO:'A2'}],['dht11',{V:'5V',D:'D4'}],['servo',{...power,S:'D10'}]]);
+    assert.equal(bad.devices.length,0);
+    assert.equal(bad.issues.length,3);
+    await run([['pir',{...power,O:'D6'}]],sketch('','pinMode(6,OUTPUT);'));
+    await row('pir').getByText('D6 està en mode OUTPUT').waitFor();
+    await stop();
+    assert.deepEqual(errors,[]);
+  }catch(e){
+    console.log(await p.evaluate(()=>[document.getElementById('errors')?.textContent,window.messages?.slice(-100),window.frame?.freeFrame]));
+    throw e;
+  }finally{await browser.close()}
+})();

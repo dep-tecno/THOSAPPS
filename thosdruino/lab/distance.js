@@ -1,9 +1,9 @@
-// HC-SR04 on PB0 (TRIG) and PB1 (ECHO), 16 MHz Uno.
-export function attachSonar(cpu,port,PinState,probe){
+// HC-SR04 with default PB0 (TRIG) and PB1 (ECHO), 16 MHz Uno.
+export function attachSonar(cpu,port,PinState,probe,trig=0,echoPort=port,echo=1){
   let start=null,next=0,distance=80,sample=null;
-  port.setPin(1,false);
+  echoPort.setPin(echo,false);
   port.addListener(()=>{
-    const mode=port.pinState(0);
+    const mode=port.pinState(trig);
     if(mode===PinState.High){start??=cpu.cycles;return}
     if(start===null)return;
     const duration=cpu.cycles-start;
@@ -14,11 +14,11 @@ export function attachSonar(cpu,port,PinState,probe){
     const reading=probe?probe():{cm:distance};
     const {cm}=reading;
     const end=()=>{
-      port.setPin(1,false);
+      echoPort.setPin(echo,false);
       sample={...reading,at:cpu.cycles};
     };
     if(cm===null){end();return}
-    cpu.addClockEvent(()=>port.setPin(1,true),250*16);
+    cpu.addClockEvent(()=>echoPort.setPin(echo,true),250*16);
     cpu.addClockEvent(end,(250+cm*58)*16);
   });
   return {set(value){distance=value},get(){return sample}};

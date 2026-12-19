@@ -1,0 +1,133 @@
+import {AVRIOPort,PinState} from './avr8js.js';
+import {attachMotor,attachServo,attachBuzzer} from './outputs.js?v=uno-20261216-45';
+import {attachSonar} from './distance.js?v=uno-20261216-45';
+import {attachDHT} from './dht.js?v=uno-20261216-45';
+import {microphone} from './mic-signal.js?v=uno-20261216-45';
+import {voltage} from './analog.js?v=uno-20261216-35';
+import {gardenValues} from './garden.js?v=uno-20261216-35';
+
+// ATmega328P registers for port C. The bundled AVR8js build exports B and D only.
+const portCConfig={
+  PIN:0x26, DDR:0x27, PORT:0x28, externalInterrupts:[],
+  pinChange:{PCIE:1,PCICR:0x68,PCIFR:0x3b,PCMSK:0x6c,pinChangeInterrupt:8,mask:0x7f,offset:0}
+};
+export function unoPorts(cpu,low,high){
+  const analog=new AVRIOPort(cpu,portCConfig);
+  return Array.from({length:20},(_,number)=>({
+    number,port:number<8?low:number<14?high:analog,bit:number<14?number%8:number-14
+  }));
+}
+
+// Average fast switching over simulated time. Slow blinks use the instantaneous bit.
+function measurePWM(cpu,{port,bit}){
+  let start=0,last=0,high=false,on=0,edges=0,duty=null;
+  function accrue(){
+    if(high)on+=cpu.cycles-last;
+    last=cpu.cycles;
+  }
+  port.addListener(()=>{
+    const next=port.pinState(bit)===PinState.High;
+    if(next===high)return;
+    accrue();
+    edges++;
+    high=next;
+  });
+  return ()=>{
+    if(cpu.cycles-start>=640000){
+      accrue();
+      duty=edges>=8?on/(cpu.cycles-start):null;
+      start=cpu.cycles;
+      on=edges=0;
+    }
+    return duty;
+  };
+}
+
+function attachDevice(cpu,adc,ports,device){
+  const {type,pins}=device;
+  const digital=ports[pins.digital],channel=pins.analog-14;
+  const drive=value=>digital.port.setPin(digital.bit,value);
+  if(type==='servo'){
+    const {servo,sample}=attachServo(cpu,ports[pins.signal]);
+    return {read(){sample();return servo}};
+  }
+  if(type==='motor'){
+    const {motor,sample}=attachMotor(cpu,[pins.enable,pins.a,pins.b].map(n=>ports[n]),device.polarity);
+    return {read(){sample();return motor}};
+  }
+  if(type==='buzzer')return {read:attachBuzzer(cpu,ports[pins.signal])};
+  if(type==='hc-sr04'){
+    const trig=ports[pins.trig],echo=ports[pins.echo];
+    const sensor=attachSonar(cpu,trig.port,PinState,null,trig.bit,echo.port,echo.bit);
+    return {change:sensor.set};
+  }
+  if(type==='dht11'){
+    const pin=ports[pins.data];
+    return {change:attachDHT(cpu,pin.port,PinState,pin.bit).set};
+  }
+  if(type==='mic4'){
+    const mic=microphone(cpu,adc,digital?.port,{ao:pins.analog!=null,digital:!!digital},channel,digital?.bit);
+    return {change:mic.select,read:mic.sample};
+  }
+  if(pins.analog!=null){
+    const change=position=>{
+      let value;
+      switch(type){
+        case 'pot': value=voltage(false,device.reverse?100-position:position);break;
+        case 'ldr': value=voltage(true,device.reverse?100-position:position);break;
+        case 'yl-69': value=gardenValues(position,0)[0]*5/1024;break;
+        case 'rain': value=gardenValues(0,position)[1]*5/1024;break;
+        case 'mq2': value=position*5/1024;break;
+      }
+      adc.channelValues[channel]=value;
+      const pin=ports[pins.analog];
+      pin.port.setPin(pin.bit,value>=2.5);
+    };
+    change(type==='mq2'?200:0);
+    return {change};
+  }
+  // The actual port and bit are independent of the sensor's polarity.
+  let active=false,until=0,level=false;
+  const up=device.up||type==='ky020'||type==='ky002';
+  function refresh(){
+    const pull=digital.port.pinState(digital.bit)===PinState.InputPullUp;
+    level=up?!active&&pull:type==='ky032'?!active:active;
+    drive(level);
+  }
+  if(up)digital.port.addListener(refresh);
+  refresh();
+  return {
+    change(value){
+      active=value;
+      if(type==='pir'||type==='ky002'){
+        until=cpu.cycles+(type==='pir'?3000:120)*16000;
+        const finish=()=>{
+          if(cpu.cycles<until)return;
+          active=false;
+          refresh();
+        };
+        cpu.addClockEvent(finish,until-cpu.cycles);
+      }
+      refresh();
+    },
+    read(){return {active,level,needsPull:up&&digital.port.pinState(digital.bit)!==PinState.InputPullUp}}
+  };
+}
+
+export function attachFree(cpu,adc,ports,{devices,lights}){
+  const parts=devices.map(d=>attachDevice(cpu,adc,ports,d));
+  // These lines are driven by sensors. DATA on a DHT11 is bidirectional.
+  const inputs=devices.map(({pins})=>[pins.analog,pins.digital,pins.echo]
+    .filter(n=>n!=null).map(n=>ports[n]));
+  const pwm=lights.filter(n=>[3,5,6,9,10,11].includes(n)).map(n=>[n,measurePWM(cpu,ports[n])]);
+  return {
+    change({index,value}){parts[index]?.change?.(value)},
+    sample(){
+      const blocked=inputs.map(group=>group.find(({port,bit})=>{
+        const mode=port.pinState(bit);
+        return mode===PinState.Low||mode===PinState.High;
+      })?.number);
+      return {blocked,values:parts.map(p=>p.read?.()),brightness:Object.fromEntries(pwm.map(([n,read])=>[n,read()]))};
+    }
+  };
+}

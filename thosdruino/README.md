@@ -46,6 +46,38 @@ Els noms impresos al costat dels terminals ajuden a identificar el cablejat. Per
 
 **Codi** obre o tanca el panell integrat sense sortir del llenç. Mentre escriviu, podeu continuar col·locant peces i connectant cables. També podeu enganxar text. Quan el circuit i el codi apareixen de costat, arrossegueu el separador o enfoqueu-lo i premeu les fletxes esquerra i dreta. El navegador recorda l’amplada. Feu doble clic al separador per recuperar l’amplada inicial. Els panells que es pleguen automàticament tornen a obrir-se quan hi ha prou espai. La icona de document nou demana confirmació per buidar el codi i conserva el muntatge. El disquet descarrega `circuit.json` amb les plaques, els components, els cables, els textos i el codi, fins i tot si és incomplet. La carpeta permet recuperar el conjunt. Els fitxers antics sense codi continuen sent vàlids. El muntatge lliure no avalua cap pràctica.
 
+### Tria dels pins al muntatge lliure
+
+A **Codi**, el pin el determina el cable que va fins a l’Uno R3, també si passa per una protoboard. Quan premeu **Simula**, sota l’editor apareixen els controls de les peces connectades amb el nom dels pins detectats. Podeu desplaçar aquesta zona si hi ha molts sensors. Per canviar un pin, moveu el cable i actualitzeu el número al programa. Els muntatges desats es recuperen amb les connexions originals. El quadern conserva les assignacions de cada pràctica.
+
+| Component | Connexions i funcionament del model |
+| --- | --- |
+| LED i semàfor | LED discret amb polaritat correcta i resistència en sèrie. Semàfor de GND comú amb limitació integrada. Cada color segueix la seva sortida. |
+| Polsador | Entre un pin i GND amb `INPUT_PULLUP`, o amb resistència a GND i polsador a 5 V en mode `INPUT`. Premeu el dibuix del polsador o el botó del panell. |
+| PIR, KY-032, KY-033, KY-020, KY-002 i KY-026 | Entrada digital. Feu servir `INPUT_PULLUP` per al KY-020 i el KY-002. En el KY-026 se simula DO. |
+| Potenciòmetre, LDR, YL-69, pluja i MQ-2 | Cursor, divisor amb resistència o sortida AO a A0–A5. Cada peça té el seu control independent. |
+| Micròfon KY-037 | AO analògic, DO digital o tots dos en pins diferents. El senyal és sintètic. |
+| DHT11 | DATA a un pin digital. Indiqueu el mateix pin a `THOSDHT` amb `#include "THOSDHT.h"`. Es poden canviar la temperatura i la humitat i simular una avaria. |
+| HC-SR04 | TRIG i ECHO en dos pins digitals diferents. Ajusteu els centímetres o retireu l’obstacle. |
+| Brunzidor passiu | Connecteu + al pin de `tone()` i − a GND. Es mesura la freqüència del senyal. La reproducció de so és monofònica. |
+| Servo SG90 | Senyal al pin de `attach()`, alimentació de la font externa de 5 V i massa comuna. Cada servo llegeix els seus impulsos. |
+| Motor DC i L298N | A **Actuadors** hi ha les versions d’un canal i de dos. Connecteu el motor a les dues sortides del seu canal. Calen alimentació externa, 5 V de lògica, GND comú i les tres línies de control per canal. El simulador representa el sentit i la potència, sense calcular les revolucions reals. |
+
+Podeu utilitzar D0–D13 i A0–A5 com a pins digitals. Reserveu D0 i D1 si utilitzeu `Serial`. Per regular amb PWM feu servir D3, D5, D6, D9, D10 o D11. Les biblioteques que comparteixen temporitzadors poden interferir entre si. Si dos sensors envien senyals al mateix pin, el panell avisa i desactiva les entrades en conflicte. La resistència i la font externa intervenen en el reconeixement del circuit. El simulador no calcula tensions i corrents arbitraris.
+
+**Prova amb dos pins diferents.** Connecteu el cursor del potenciòmetre a A2, els extrems a 5 V i GND i el groc del semàfor a D6 amb GND comú. Escriviu aquest programa i moveu el control del potenciòmetre.
+
+```cpp
+void setup() {                         // Prepara l’Uno.
+  pinMode(6, OUTPUT);                  // El groc està connectat a D6.
+}                                      // Fi de la configuració.
+void loop() {                          // Repeteix la lectura.
+  int lectura = analogRead(A2);        // Llegeix la roda de 0 a 1023.
+  analogWrite(6, lectura / 4);         // Regula el groc de 0 a 255.
+}                                      // Torna a començar.
+```
+
+
 ### Prova sense components externs
 
 Afegiu només un Arduino Uno R3 al muntatge lliure i obriu **Codi**. El LED groc **L** de la placa virtual i l’indicador de la barra inferior segueixen la sortida D13. Aquest exemple fa dues pampallugues ràpides i una pausa llarga.
@@ -146,6 +178,7 @@ Per compilar els exemples, feu servir el paquet `@silinx/avr-gcc@0.1.0` de la ve
 
 | Ordre | Què comprova |
 | --- | --- |
+| `node thosdruino/tests/free.cjs` | Pins del mode lliure, controls independents, entrades, PWM, dos servos, motors, pausa, reinici i connexions incorrectes. |
 | `node thosdruino/tests/catalog.cjs --compile` | Revisió del catàleg i compilació dels exemples guiats amb lectura del HEX. |
 | `node thosdruino/tests/challenges.cjs` | Bloqueig dels reptes, esborranys, migració i una simulació negativa. |
 | `node thosdruino/tests/lab.cjs` | Circuit, errors de compilació, invalidació del binari, càrrega simulada i desament. |

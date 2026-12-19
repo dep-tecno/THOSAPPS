@@ -43,12 +43,12 @@ public:
 };
 `;
 
-// DHT11 on PB0. Schedule edges in virtual CPU time so pause and step preserve timing.
-export function attachDHT(cpu,port,PinState){
+// DHT11 defaults to PB0. Schedule edges in virtual CPU time so pause and step preserve timing.
+export function attachDHT(cpu,port,PinState,pin=0){
   let low=null, next=0, climate={temp:22,rh:50}, sample=null;
-  port.setPin(0,true);
+  port.setPin(pin,true);
   port.addListener(()=>{
-    const mode=port.pinState(0);
+    const mode=port.pinState(pin);
     if(mode===PinState.Low){low??=cpu.cycles;return}
     if(low===null)return;
     const duration=cpu.cycles-low;
@@ -64,7 +64,7 @@ export function attachDHT(cpu,port,PinState){
     const bytes=[rh,0,temp,0,(rh+temp)&255];
     let time=30;
     function pulse(high,us){
-      cpu.addClockEvent(()=>port.setPin(0,high),time*16);
+      cpu.addClockEvent(()=>port.setPin(pin,high),time*16);
       time+=us;
     }
     pulse(false,80);pulse(true,80);

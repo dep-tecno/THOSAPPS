@@ -1,9 +1,11 @@
+import {unoPorts,attachFree} from './free-simulation.js?v=uno-20261216-45';
+import {attachMotor,attachServo,attachBuzzer} from './outputs.js?v=uno-20261216-45';
 import {soilModel} from './valve.js?v=uno-20261216-35';
 import {gardenValues} from './garden.js?v=uno-20261216-35';
-import {microphone} from './mic-signal.js?v=uno-20261216-35';
-import {attachSonar} from './distance.js?v=uno-20261216-35';
+import {microphone} from './mic-signal.js?v=uno-20261216-45';
+import {attachSonar} from './distance.js?v=uno-20261216-45';
 import {attachRover} from './rover-model.js?v=uno-20261216-42';
-import {attachDHT} from './dht.js?v=uno-20261216-35';
+import {attachDHT} from './dht.js?v=uno-20261216-45';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
@@ -42,70 +44,12 @@ onmessage=({data})=>{
   }
   uart.onRxComplete=()=>{received.push(incoming);feed()};
   const low=new AVRIOPort(cpu,portDConfig), high=new AVRIOPort(cpu,portBConfig);
-  // Integrate the signed bridge output on every port change, including PWM edges.
-  // Measuring only at UI refresh time aliases the waveform on D3.
-  let motor=null,sampleMotor;
-  if(data.motor){
-    // Twenty complete phase-correct Timer2 periods keep a steady PWM percentage.
-    const period=20*510*64;
-    let lastEdge=0,end=period,total=0,direction=0,updated=false;
-    motor={drive:0,turn:0,ready:false};
-    const integrate=()=>{
-      while(cpu.cycles>=end){
-        total+=direction*(end-lastEdge);
-        motor.drive=total/period;
-        // One turn per simulated second at full drive for visibility, not calibrated rpm.
-        motor.turn=(motor.turn+360*total/16000000)%360;
-        total=0;
-        lastEdge=end;
-        end+=period;
-        updated=true;
-      }
-      total+=direction*(cpu.cycles-lastEdge);
-      lastEdge=cpu.cycles;
-    };
-    low.addListener(()=>{
-      integrate();
-      const [enable,a,b]=[3,6,7].map(bit=>low.pinState(bit));
-      motor.ready=[enable,a,b].every(v=>v===PinState.Low||v===PinState.High);
-      direction=motor.ready&&enable===PinState.High?data.motor*(Number(a===PinState.High)-Number(b===PinState.High)):0;
-    });
-    sampleMotor=()=>{
-      integrate();
-      if(!updated)return false;
-      updated=false;
-      return true;
-    };
-  }
-  // D9 is PB1, D10 is PB2 when D9 is needed by ECHO. Decode complete high pulses and validate their repetition period.
-  // Servo.write on Uno maps 0..180 degrees to 544..2400 microseconds.
-  let servo=null,servoSample;
-  if(data.servo){
-    const bit=data.servo==='D10'?2:1,signal=1<<bit;
-    let rise=null,period=0,lastPulse=-Infinity,lastSample=0;
-    servo={target:null,angle:plot?45:90};
-    high.addListener((value,old)=>{
-      if(!((value^old)&signal))return;
-      if(value&signal){
-        period=rise===null?0:(cpu.cycles-rise)/16000;
-        rise=cpu.cycles;
-      }else if(rise!==null && high.pinState(bit)===PinState.Low){
-        const width=(cpu.cycles-rise)/16;
-        if(period>=17&&period<=23&&width>=520&&width<=2420){
-          lastPulse=cpu.cycles;
-          servo.target=Math.max(0,Math.min(180,Math.round((width-544)*180/1856)));
-        }
-      }
-    });
-    servoSample=()=>{
-      if(cpu.cycles-lastPulse>800000)servo.target=null;
-      if(servo.target!==null){
-        const maxStep=(cpu.cycles-lastSample)/32000;
-        servo.angle+=Math.max(-maxStep,Math.min(maxStep,servo.target-servo.angle));
-      }
-      lastSample=cpu.cycles;
-    };
-  }
+  const ports=unoPorts(cpu,low,high);
+  const free=data.free?attachFree(cpu,adc,ports,data.free):null;
+  const {motor=null,sample:sampleMotor}=data.motor?
+    attachMotor(cpu,[3,6,7].map(n=>ports[n]),data.motor):{};
+  const {servo=null,sample:servoSample}=data.servo?
+    attachServo(cpu,ports[Number(data.servo.slice(1))],plot?45:90):{};
   let env=null;
   function setEnvironment(value){
     env=value;
@@ -118,19 +62,8 @@ onmessage=({data})=>{
     accumulate();
     highD3=low.pinState(3)===PinState.High;
   });
-  // A 4 ms UI sample cannot resolve audio. Measure rising edges at CPU speed.
-  const audio=data.buzzer;
-  let previous=-1, period=0, hz=0, sentHz=0;
-  if(audio)low.addListener((value,old)=>{
-    if(!(value&8) || (old&8) || low.pinState(3)!==PinState.High)return;
-    const interval=cpu.cycles-previous;
-    if(previous>=0 && interval>=3200 && interval<=400000 && Math.abs(interval-period)<interval*.025) {
-      const measured=Math.round(16000000/interval);
-      if(Math.abs(measured-hz)>hz*.015)hz=measured;
-    }
-    period=Math.min(interval,400000);
-    previous=cpu.cycles;
-  });
+  const audio=data.buzzer?attachBuzzer(cpu,ports[3]):null;
+  let hz=0,sentHz=0;
   const mic=data.mic?microphone(cpu,adc,high,data.mic):null;
   let scan=data.scan;
   const probe=()=>{
@@ -181,11 +114,11 @@ onmessage=({data})=>{
   let last=-1, line=0, shown=-1, skip=false, timer, start=performance.now();
   function sample(force=false) {
     let mask=0;
-    for(let i=0;i<14;i++) {
-      if((i<8?low:high).pinState(i%8)===PinState.High)mask|=1<<i;
+    for(const {number,port,bit} of ports) {
+      if(port.pinState(bit)===PinState.High)mask|=1<<number;
     }
     if(audio) {
-      if(cpu.cycles-previous>Math.max(160000,period*1.6))hz=0;
+      hz=audio();
       if(!data.showD3)mask&=~8;
     }
     if(data.analog && cpu.cycles-windowStart>=800000){
@@ -205,13 +138,13 @@ onmessage=({data})=>{
       }
     }
     const baud=uart.rxEnable || uart.txEnable ? uart.baudRate : 0;
-    if(force || tx.length || received.length || baud!==lastBaud || ((inputs.length||mic||env||servo||rover) && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
+    if(force || tx.length || received.length || baud!==lastBaud || ((free||inputs.length||mic||env||servo||rover) && cpu.cycles-lastInput>=320000) || mask!==last || line!==shown || hz!==sentHz) {
       sentHz=hz;
       last=mask;
       shown=line;
       lastInput=cpu.cycles;
       lastBaud=baud;
-      postMessage({rover,motor,servo,env,hits,mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid:valid&&(env?.flame==null||high.pinState(0)===PinState.Input),levels:cpu.data[portBConfig.PIN]&0x13,mask,line,cycles:cpu.cycles,mode,trace,hz});
+      postMessage({freeFrame:free?.sample(),rover,motor,servo,env,hits,mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid:valid&&(env?.flame==null||high.pinState(0)===PinState.Input),levels:cpu.data[portBConfig.PIN]&0x13,mask,line,cycles:cpu.cycles,mode,trace,hz});
     }
   }
   function resume() {
@@ -242,6 +175,7 @@ onmessage=({data})=>{
     timer=setTimeout(tick,mode==='step'?0:Math.max(0,cpu.cycles/16000-(performance.now()-start)));
   }
   onmessage=({data})=>{
+    if(data.control){free?.change(data.control);sample(true);return}
     if(data.nextCourse&&rover?.course!=null){
       rover.nextCourse=true;
       return;

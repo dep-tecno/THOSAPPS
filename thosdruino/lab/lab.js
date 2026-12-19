@@ -8,8 +8,9 @@ import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=uno-20261216-9';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-42';
-import {uno,lamps} from './circuit.js?v=uno-20261216-42';
+import {notebook} from './book.js?v=uno-20261216-45';
+import {freeControls} from './free-controls.js?v=uno-20261216-45';
+import {uno,lamps,freeCircuit} from './circuit.js?v=uno-20261216-45';
 import {decodeHex,upload} from './uno.js?v=uno-20261216-10';
 
 const $=id=>document.getElementById(id);
@@ -267,7 +268,7 @@ function storage(fn) {
   try {return fn()} catch { $('storage').textContent='No s’ha pogut accedir al desament local.' }
 }
 const divider=codeDivider(dialog,fitFree,storage);
-let releaseInputs,guideInput="";
+let freePanel,releaseInputs,guideInput="";
 let buzzers=[],pitch=0;
 let artifact, compiler, emulator, timer, busy=false, mask=0, seen=0, paths=[];
 const serial=!!navigator.serial && (document.featurePolicy?.allowsFeature('serial')??true);
@@ -392,6 +393,8 @@ function stop() {
   $('analog-panel').hidden=true;
   $('analog-control').oninput=null;
   for(const path of paths)path.element.style.removeProperty('filter');
+  freePanel?.close();
+  freePanel=null;
   releaseInputs?.();
   releaseInputs=null;
   guideInput="";
@@ -584,7 +587,15 @@ function paint() {
   let msg=(passed?success+' · ':'')+(!paths.length?'Revisa el cablejat, la polaritat i GND.':
     !observed.length?'Cap LED encès encara. Comprova els pins.':
     'Llum observada a '+observed.map(p=>p.label).join(', ')+' · '+(active.length?'Encès '+active.join(', '):'Apagat'));
-  if(buzzers.length) {
+  if(freePanel){
+    if(freePanel.connected&&!paths.length)msg='Components connectats. Consulta els controls del muntatge.';
+    if(buzzers.length){
+      play(runMode==='paused'?0:pitch);
+      $('pitch').textContent=describe(pitch);
+      msg+=' · '+describe(pitch);
+    }
+    if(freePanel.issues.length)msg=freePanel.issues.join(' ');
+  }else if(buzzers.length) {
     const sounding=pitch && runMode!=='paused';
     play(sounding?pitch:0);
     for(const id of buzzers)document.getElementById('comp-'+id)?.classList.toggle('sounding',!!sounding);
@@ -596,16 +607,11 @@ function paint() {
   const task=serialPart();
   if(task && passed)msg=success;
   if(onboardOnly)msg='LED integrat L (D13) · '+(ledOn?'Encès':'Apagat');
-  const environmentActive=!guided()&&!$('env-panel').hidden;
-  if(environmentActive&&!paths.length&&!buzzers.length)msg='Entrades ambientals actives. Consulta el monitor sèrie.';
-  const servoActive=!guided()&&!$('servo-state').hidden;
-  if(servoActive&&!paths.length&&!buzzers.length)msg=$('servo-state').textContent;
-  const motorActive=!guided()&&!$('motor-state').hidden;
-  if(motorActive&&!paths.length&&!buzzers.length)msg=$('motor-state').textContent;
-  const connected=onboardOnly || motorActive || servoActive || environmentActive || paths.length || buzzers.length || (task && !task.led);
-  const brief=onboardOnly?(ledOn?'● L · D13':'○ L · D13'):passed?(challenge()?'✓ Superat':'✓ Superada'):!connected?'! Circuit':runMode==='paused'?'Ⅱ Circuit':'● Circuit';
-  status('virtual',brief,'Circuit virtual · '+msg,(!connected || guideInput && !passed)?msg:'',
-    onboardOnly?(ledOn?'led':''):passed?'ok':connected?'active':'warn');
+  const connected=onboardOnly || freePanel?.connected || paths.length || buzzers.length || (task && !task.led);
+  const warning=!connected||freePanel?.issues.length;
+  const brief=onboardOnly?(ledOn?'● L · D13':'○ L · D13'):passed?(challenge()?'✓ Superat':'✓ Superada'):warning?'! Circuit':runMode==='paused'?'Ⅱ Circuit':'● Circuit';
+  status('virtual',brief,'Circuit virtual · '+msg,(warning || guideInput && !passed)?msg:'',
+    onboardOnly?(ledOn?'led':''):passed?'ok':warning?'warn':'active');
   $('running').querySelector('span').textContent=msg;
 }
 // Selection and dragging can recreate the SVG nodes.
@@ -656,7 +662,9 @@ function simulate(mode) {
         status('build','✓ Compila','Compila · '+image.size+' bytes','','ok');
         buzzers=[];
         const motors=[],servos=[],envParts=[],mics=[],probes=[],sonars=[],climate=[],analogParts=[],inputs=[],lesson=buttonLesson();
-        paths=lamps(board,buzzers,inputs,analogParts,climate,sonars,probes,mics,envParts,servos,motors);
+        const free=guided()?null:freeCircuit(board);
+        paths=free?.paths??lamps(board,buzzers,inputs,analogParts,climate,sonars,probes,mics,envParts,servos,motors);
+        if(free)buzzers=free.devices.filter(d=>d.type==='buzzer').map(d=>d.id);
         const mq=envParts.find(c=>c.type==='mq2'),flame=envParts.find(c=>c.type==='flame-ir');
         inputs.sort((a,b)=>a.bit-b.bit);
         const task=serialPart();
@@ -693,12 +701,13 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-42',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-45',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
-        releaseInputs=robot?null:bindInputs(inputs,emulator,task?.sorter);
+        if(free)freePanel=freeControls(free,emulator);
+        else releaseInputs=robot?null:bindInputs(inputs,emulator,task?.sorter);
         const displayDoor=task?.door?doorDisplay(task):null;
         let lastLevels;
-        emulator.onmessage=({data:{rover,motor,servo,env,hits,mic,garden,reading,position,duty,baud,tx,rx,serialError,held,valid,levels,mask:value,cycles,line,mode:currentMode,trace,error,hz=0}})=>{
+        emulator.onmessage=({data:{freeFrame,rover,motor,servo,env,hits,mic,garden,reading,position,duty,baud,tx,rx,serialError,held,valid,levels,mask:value,cycles,line,mode:currentMode,trace,error,hz=0}})=>{
           if(error)return fail(error);
           if(serialError)return monitor.error(serialError);
           monitor.sample(baud,currentMode,tx);
@@ -796,6 +805,7 @@ function simulate(mode) {
               path.element.style.filter='brightness('+(.44+1.21*duty)+') saturate('+(1+.6*duty)+') drop-shadow(0 0 '+(5*duty)+'px gold)';
           }
           pitch=hz;
+          if(freeFrame)({mask,pitch}=freePanel.draw(freeFrame,paths,mask));
           if(listen && !passed && listen(hz,cycles)) {
             passed=true;
             book.pass();
@@ -861,6 +871,11 @@ function simulate(mode) {
           check(cycles);
           paint();
         };
+        if(free){
+          const lights=[...new Set(paths.map(p=>Math.log2(p.bit)))];
+          emulator.postMessage({free:{devices:free.devices,lights},flash:image.flash,lines:data.lines,mode});
+          return;
+        }
         const sensors=['yl-69','rain'].map(type=>probes.find(p=>p.type===type));
         const settings=positions=>({positions,channels:gardenValues(...positions).map((value,i)=>sensors[i]?value:null)});
         const irrigated=!!task?.feedback&&!!sensors[0]&&servos.length===1&&servos[0].signal==='D9';
@@ -993,9 +1008,8 @@ function simulate(mode) {
           };
           $('temp').oninput();
         }
-        const freeSensor=!task&&(servos.length||motors.length)&&analogParts.length===1;
-        if(task?.awning||task?.analog||task?.pot||freeSensor){
-          const ldr=task?.ldr||freeSensor&&analogParts[0].type==='ldr';
+        if(task?.awning||task?.analog||task?.pot){
+          const ldr=task?.ldr;
           const slider=$('analog-control');
           $('analog-panel').hidden=false;
           $('analog-label').textContent=ldr?'Llum ambiental':'Potenciòmetre';

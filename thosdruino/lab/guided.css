@@ -217,6 +217,20 @@ body[data-notebook].circuit-large #lab[open] {visibility:hidden}
 #volume {width:100px;accent-color:#5cd9bd}
 @media(max-width:850px){#sound-pins{display:none}}
 #button-pins {width:var(--circuit);padding:8px 14px;text-align:center;color:#98dcff;font:600 13px/1.5 system-ui}
+#free-controls:not([hidden]) {
+  display:flex;flex-direction:column;gap:6px;max-height:34dvh;overflow:auto;
+  flex:none;overscroll-behavior:contain;font:13px/1.35 system-ui;color:#e3edf8
+}
+#free-controls > div {background:#162b40;border-radius:7px;padding:7px 9px}
+#free-controls > div > div {display:flex;align-items:center;gap:5px 9px;flex-wrap:wrap}
+#lab #free-controls .free-range {margin-top:5px;color:#bed3e5;font-size:12px}
+#free-controls input {min-width:80px;flex:1;accent-color:#58e7c2}
+#lab #free-controls input[type=number] {flex:none;width:62px;min-width:0;padding:3px 4px;color:#bfefdf;background:#0e1c2a;border:1px solid #54738e;border-radius:4px}
+#lab #free-controls output {margin-left:auto;font-weight:600;color:#80ebce}
+#lab #free-controls small {color:#b4d8ff;font-size:12px}
+#lab #free-controls p {border-left:3px solid #ffc96a;padding-left:8px;color:#ffda8b;font-size:12px}
+#lab #free-controls button {margin:5px 5px 0 0;padding:5px 9px;font-size:12px;touch-action:none;user-select:none}
+#lab #free-controls button[aria-pressed=true] {background:#79edcc;color:#102537}
 #press-controls[hidden] {display:none!important}
 #lab #press-controls button {touch-action:none;user-select:none;background:#15476c;border-color:#4998c9;color:white;font-weight:650}
 #lab #press-controls button[aria-pressed=true] {background:#74efbd;color:#102537}

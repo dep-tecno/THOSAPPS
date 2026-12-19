@@ -1,0 +1,228 @@
+import {describe} from './audio.js?v=uno-20261216-4';
+
+const names={
+  servo:'Servo SG90',motor:'Motor DC',buzzer:'Brunzidor',button:'Polsador',
+  pot:'Potenciòmetre',ldr:'Llum · LDR','yl-69':'Humitat del sòl',rain:'Pluja',
+  mq2:'Gas · MQ-2','flame-ir':'Flama · KY-026',mic4:'So · KY-037',pir:'Moviment · PIR',
+  'hc-sr04':'Distància · HC-SR04',dht11:'DHT11',ky020:'Inclinació',ky002:'Vibració',
+  ky032:'Obstacles','line-ir':'Lector de línia'
+};
+const pinName=n=>n<14?'D'+n:'A'+(n-14);
+const roles={trig:'TRIG ',echo:'ECHO ',analog:'AO ',digital:'DO '};
+function element(parent,tag,text){
+  const node=document.createElement(tag);
+  if(text)node.textContent=text;
+  parent.append(node);
+  return node;
+}
+function setText(node,text){
+  if(node.textContent!==text)node.textContent=text;
+}
+
+// One control per connected component, even if several have the same type.
+export function freeControls({devices,issues,paths},worker){
+  const panel=document.getElementById('free-controls');
+  const controller=new AbortController();
+  const on=(el,event,handler)=>el.addEventListener(event,handler,{signal:controller.signal,capture:true});
+  const active=new Map();
+  const controls=[];
+  const numbers=new Set([...devices.flatMap(d=>Object.values(d.pins)),...paths.map(p=>Math.log2(p.bit))]);
+  if(numbers.has(0)||numbers.has(1))issues.push('D0 i D1 també s’utilitzen per al port sèrie. Evita combinar-los amb Serial.');
+  for(const c of state.components){
+    if(/^(traffic-light|led(-red|-green|-blue)?)$/.test(c.type)&&!paths.some(p=>p.component===c))
+      issues.push(COMPS[c.type].label+' · Revisa la polaritat, el retorn a GND i el pin de sortida.'+
+        (c.type==='traffic-light'?'':' Cal una resistència en sèrie.'));
+  }
+  for(const text of issues)element(panel,'p',text);
+  const bulbs=paths.map(p=>p.channel==='A'?p.label:p.channel+' '+p.label);
+  if(bulbs.length)element(panel,'small','LED · '+bulbs.join(' · '));
+  devices.forEach((device,index)=>{
+    const {id,type,pins}=device;
+    const label=names[type]+(device.channel?' · '+device.channel:'');
+    const part=()=>document.getElementById('comp-'+id);
+    const send=value=>worker.postMessage({control:{index,value}});
+    const row=element(panel,'div');
+    row.dataset.device=type;
+    row.dataset.component=id;
+    const head=element(row,'div');
+    element(head,'strong',label);
+    const tags=type!=='motor'?roles:device.channel==='A'?
+      {enable:'ENA ',a:'IN1 ',b:'IN2 '}:{enable:'ENB ',a:'IN3 ',b:'IN4 '};
+    const lines=Object.entries(pins).map(([key,n])=>
+      (Object.keys(pins).length>1?tags[key]||'':'')+pinName(n));
+    element(head,'small',lines.join(' · '));
+    const status=element(head,'output');
+    const control={id,type,part,send,status};
+    controls.push(control);
+    function button(text,click){
+      const btn=element(row,'button',text);
+      btn.type='button';
+      if(click)btn.onclick=click;
+      return btn;
+    }
+    function range(title,value,min,max,unit,change){
+      const group=element(row,'div',title);
+      group.className='free-range';
+      const input=element(group,'input');
+      input.type='range';
+      input.min=min;
+      input.max=max;
+      input.value=value;
+      input.setAttribute('aria-label',label+' '+lines.join(' ')+' '+title);
+      const precise=type==='mq2'||type==='hc-sr04';
+      const output=element(group,precise?'input':'output');
+      function update(){
+        if(precise)output.value=input.value;
+        else output.textContent=input.value+unit;
+      }
+      if(precise){
+        output.type='number';
+        output.min=min;
+        output.max=max;
+        output.setAttribute('aria-label',label+' '+lines.join(' ')+' · Valor exacte');
+        element(group,'span',unit);
+        output.oninput=()=>{
+          if(!output.value||!output.validity.valid)return;
+          input.value=output.value;
+          change(Number(input.value));
+        };
+        output.onchange=update;
+      }
+      update();
+      input.oninput=()=>{
+        update();
+        change(Number(input.value));
+      };
+      return input;
+    }
+    if(['pot','ldr','rain','yl-69','mq2'].includes(type)){
+      const gas=type==='mq2';
+      range('',gas?200:0,0,gas?1023:100,gas?'':' %',v=>{
+        send(v);
+        part()?.querySelector('[data-dial]')?.setAttribute('transform','rotate('+(v*2.7-135)+' 34 26)');
+        part()?.querySelector('[data-light]')?.setAttribute('opacity',v/100);
+        part()?.querySelectorAll('[data-moisture]').forEach(e=>e.setAttribute('opacity',v/100));
+      });
+      if(type==='pot')part()?.querySelector('[data-dial]')?.setAttribute('transform','rotate(-135 34 26)');
+    }else if(type==='dht11'){
+      const climate={temp:22,rh:50,offline:false};
+      range('Temperatura',22,0,50,' °C',v=>{climate.temp=v;send(climate)});
+      range('Humitat',50,20,90,' %',v=>{climate.rh=v;send(climate)});
+      const toggle=button('Simula avaria',()=>{
+        climate.offline=!climate.offline;
+        toggle.textContent=climate.offline?'Reconnecta el DHT11':'Simula avaria';
+        send(climate);
+      });
+    }else if(type==='hc-sr04'){
+      const input=range('',80,2,400,' cm',send);
+      const toggle=button('Retira l’obstacle',()=>{
+        input.disabled=!input.disabled;
+        row.querySelector('input[type=number]').disabled=input.disabled;
+        toggle.textContent=input.disabled?'Recupera l’obstacle':'Retira l’obstacle';
+        send(input.disabled?null:Number(input.value));
+      });
+    }else if(type==='mic4'){
+      const options=['Silenci','Veu','Soroll fort','Picada'].map((text,i)=>button(text,()=>send(i)));
+      control.draw=({level})=>{
+        options.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(level===i)));
+        part()?.querySelector('[data-mic]')?.setAttribute('fill',level>=2?'#ffeb65':'#512431');
+      };
+    }else if(type==='servo'){
+      control.draw=({target,angle})=>{
+        const deg=Math.round(angle);
+        setText(status,target===null?'Sense impulsos':'Ordre '+target+'° · Braç '+deg+'°');
+        part()?.querySelector('[data-servo-arm]')?.setAttribute('transform','rotate('+(deg-90)+' 45 32)');
+      };
+    }else if(type==='motor'){
+      control.draw=({drive,turn,ready})=>{
+        const power=Math.round(Math.abs(drive)*100);
+        setText(status,!ready?'Revisa OUTPUT':power?(drive>0?'↻ ':'↺ ')+'PWM '+power+' %':'Aturat');
+        part()?.querySelector('[data-dc-rotor]')?.setAttribute('transform','rotate('+turn+' 40 42)');
+      };
+    }else if(type==='buzzer'){
+      control.draw=hz=>{
+        setText(status,describe(hz));
+        part()?.classList.toggle('sounding',!!hz);
+      };
+    }else{
+      const captions={button:'Prem '+lines[0],ky002:'Simula un cop',pir:'Simula moviment',
+        ky020:'Inclina',ky032:'Posa un obstacle','line-ir':'Línia negra','flame-ir':'Simula flama'};
+      const reset={ky020:'Posa dret',ky032:'Retira l’obstacle','line-ir':'Fons blanc','flame-ir':'Retira la flama'};
+      let selected=false;
+      const btn=button(captions[type]);
+      if(type==='button'){
+        on(btn,'pointerdown',e=>press(e,control));
+        on(btn,'keydown',e=>{
+          if(![' ','Enter'].includes(e.key))return;
+          e.preventDefault();
+          if(!e.repeat){active.set(btn,control);send(true)}
+        });
+        on(btn,'keyup',()=>release(btn));
+        on(btn,'blur',()=>release(btn));
+      }else btn.onclick=()=>{selected=reset[type]?!selected:true;send(selected)};
+      control.draw=({active,level,needsPull})=>{
+        setText(status,needsPull?'Cal INPUT_PULLUP':level?'HIGH':'LOW');
+        btn.setAttribute('aria-pressed',String(active));
+        if(reset[type])setText(btn,active?reset[type]:captions[type]);
+        const svg=part();
+        svg?.classList.toggle('pushed',active);
+        svg?.querySelector('[data-ir-led]')?.setAttribute('fill',level?'#4e2431':'#ff4646');
+        svg?.querySelector('[data-flame]')?.setAttribute('fill',active?'#ff7848':'#562433');
+      };
+    }
+  });
+  function press(event,control){
+    if(event.button!==0)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    active.set(event.pointerId,control);
+    control.send(true);
+  }
+  function release(key){
+    const c=active.get(key);
+    if(active.delete(key)&&![...active.values()].includes(c))c.send(false);
+  }
+  function reset(){for(const key of active.keys())release(key)}
+  on(document.getElementById('components'),'pointerdown',e=>{
+    if(state.mode==='wire'&&e.target.closest('.pin-circle'))return;
+    const button=controls.find(c=>c.type==='button'&&c.part()?.contains(e.target));
+    if(button)press(e,button);
+  });
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])on(window,event,e=>release(e.pointerId));
+  on(window,'blur',e=>{if(e.target===window)reset()});
+  on(document,'visibilitychange',()=>{if(document.hidden)reset()});
+  panel.hidden=!panel.childElementCount;
+  panel.scrollTop=0;
+  return {
+    connected:devices.length>0,
+    issues,
+    draw({values,brightness,blocked},paths,mask){
+      let pitch=0;
+      controls.forEach((control,i)=>{
+        control.draw?.(values[i]);
+        if(blocked[i]!=null)setText(control.status,pinName(blocked[i])+' està en mode OUTPUT');
+        else if(!control.draw||control.type==='mic4')setText(control.status,'');
+        if(control.type==='buzzer'&&values[i])pitch=values[i];
+      });
+      for(const path of paths){
+        const duty=brightness[Math.log2(path.bit)];
+        if(duty==null){path.element.style.removeProperty('filter');continue}
+        mask=duty>.002?mask|path.bit:mask&~path.bit;
+        path.element.style.filter='brightness('+(.44+1.21*duty)+') saturate('+(1+.6*duty)+') drop-shadow(0 0 '+(5*duty)+'px '+path.color+')';
+      }
+      return {mask,pitch};
+    },
+    close(){
+      controller.abort();
+      for(const c of controls){
+        c.part()?.classList.remove('pushed','sounding');
+        c.part()?.querySelector('[data-dial]')?.removeAttribute('transform');
+        c.part()?.querySelector('[data-light]')?.setAttribute('opacity',0);
+        c.part()?.querySelector('[data-ir-led]')?.setAttribute('fill','#4e2431');
+      }
+      panel.replaceChildren();
+      panel.hidden=true;
+    }
+  };
+}

@@ -4,7 +4,7 @@ export function uno() {
 }
 
 // Collapse ideal conductors, keeping resistors as distinct edges.
-export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],garden=[],mics=[],envParts=[],servos=[],motors=[]) {
+function network(board) {
   const nets=new Map();
   function root(key) {
     if (!nets.has(key)) return key;
@@ -41,11 +41,177 @@ export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],
   }
   const external=new Set(state.components.filter(c=>c.type==='supply5'&&single(pin(c,'GND'))==='GND')
     .map(c=>pin(c,'5V')).filter(n=>!terminals.has(n)));
+  return {pin,single,terminals,resistors,through,external};
+}
+
+// Arduino numbers A0…A5 as digital pins 14…19 on the Uno.
+export function unoPin(label) {
+  if(/^A[0-5]$/.test(label))return 14+Number(label.slice(1));
+  if(/^D(?:[0-9]|1[0-3])$/.test(label))return Number(label.slice(1));
+  return null;
+}
+
+function lampPaths({pin,single,through}) {
+  const result=[];
+  for(const c of state.components) {
+    const module=c.type==='traffic-light';
+    if(!module && !/^led(-red|-green|-blue)?$/.test(c.type)) continue;
+    const k=pin(c,module?'GND':'K');
+    for(const channel of module?'RYG':'A') {
+      const a=pin(c,channel);
+      if(a===k) continue;
+      const direct=single(k)==='GND';
+      const drive=direct ? (module && single(a) ? a : through(a)) :
+        (!module && single(through(k))==='GND' ? a : null);
+      const label=single(drive);
+      const number=unoPin(label);
+      if(number===null)continue;
+      const bit=1<<number;
+      const element=document.querySelector('#comp-'+c.id+' [data-lamp="'+channel+'"]');
+      const color=({R:'red',Y:'gold',G:'lime'})[channel]||c.ledColor||c.type.split('-')[1]||'red';
+      if(element) result.push({element,bit,color,label,channel,component:c});
+    }
+  }
+  return result;
+}
+
+// Pin numbers come exclusively from the electrical nets, never from the sketch.
+// "sources" drive the Uno. Multiple consumers of one output are allowed.
+function freeDevices({pin,single,terminals,resistors,external},components) {
+  const devices=[],issues=[],sources=new Map();
+  const rail=(c,p)=>single(pin(c,p));
+  const gpio=(c,p)=>unoPin(rail(c,p));
+  const adc=(c,p)=>/^A[0-5]$/.test(rail(c,p))?gpio(c,p):null;
+  const drivers=components.filter(c=>['l298n','l298n2'].includes(c.type) &&
+    external.has(pin(c,'VS')) && rail(c,'GND')==='GND' && rail(c,'5V')==='5V');
+  const label=c=>COMPS[c.type].label;
+  const usedDrivers=new Set();
+  for(const c of components){
+    const {id,type}=c;
+    function add(pins,outputs=[],extra={}){
+      const numbers=Object.values(pins);
+      if(numbers.includes(null)||new Set(numbers).size!==numbers.length)return;
+      const device={id,type,pins,...extra};
+      devices.push(device);
+      for(const key of outputs){
+        const number=pins[key];
+        if(!sources.has(number))sources.set(number,[]);
+        sources.get(number).push(device);
+      }
+    }
+    const powered=(v='V',g='G')=>rail(c,v)==='5V'&&rail(c,g)==='GND';
+    const before=devices.length;
+    let hint='Revisa els pins, els 5 V i GND.';
+    switch(type){
+      case 'motor': {
+        hint='Revisa les sortides del L298N, la font externa i el GND comú.';
+        const plus=pin(c,'+'),minus=pin(c,'-');
+        if(plus===minus||[plus,minus].some(n=>terminals.has(n)||external.has(n)))break;
+        for(const driver of drivers){
+          const outputs=driver.type==='l298n2'?['OUT1','OUT2','OUT3','OUT4']:['OUT1','OUT2'];
+          if(new Set(outputs.map(p=>pin(driver,p))).size!==outputs.length)continue;
+          for(const channel of driver.type==='l298n2'?['A','B']:['A']){
+            const n=channel==='A'?1:3;
+            const a=pin(driver,'OUT'+n),b=pin(driver,'OUT'+(n+1));
+            const polarity=plus===a&&minus===b?1:plus===b&&minus===a?-1:0;
+            if(!polarity)continue;
+            add({enable:gpio(driver,'EN'+channel),a:gpio(driver,'IN'+n),b:gpio(driver,'IN'+(n+1))},[],{channel,polarity});
+            if(devices.length>before)usedDrivers.add(driver.id);
+          }
+        }
+        break;
+      }
+      case 'servo':
+        hint='Connecta S a un pin digital, V a la font externa i G al GND comú.';
+        if(rail(c,'G')==='GND'&&external.has(pin(c,'V')))add({signal:gpio(c,'S')});
+        break;
+      case 'button':
+        hint='Connecta el polsador a GND amb INPUT_PULLUP o a 5 V amb una resistència a GND.';
+        for(const [a,b] of [['1','3'],['3','1']]){
+          const signal=pin(c,a),pulls=resistors.filter(pair=>pair.includes(signal));
+          const up=rail(c,b)==='GND';
+          const down=pulls.length===1&&single(pulls[0].find(x=>x!==signal))==='GND';
+          if((up&&!pulls.length)||(rail(c,b)==='5V'&&down))
+            add({digital:gpio(c,a)},['digital'],{up});
+        }
+        break;
+      case 'buzzer':
+        hint='Connecta + al pin de tone() i − a GND.';
+        if(rail(c,'-')==='GND')add({signal:gpio(c,'+')});
+        break;
+      case 'pot':
+        hint='Connecta el cursor a A0–A5 i els extrems a 5 V i GND.';
+        if(powered()||powered('G','V'))add({analog:adc(c,'W')},['analog'],{reverse:!powered()});
+        break;
+      case 'ldr':
+        hint='Fes un divisor entre 5 V i GND amb una resistència i llegeix la unió a A0–A5.';
+        for(const [a,b] of [['1','2'],['2','1']]){
+          const reverse=rail(c,a)==='GND';
+          if((reverse||rail(c,a)==='5V')&&resistors.some(pair=>pair.includes(pin(c,b))&&
+            pair.some(n=>single(n)===(reverse?'5V':'GND'))))
+            add({analog:adc(c,b)},['analog'],{reverse});
+        }
+        break;
+      case 'ky032': case 'pir':
+        if(powered())add({digital:gpio(c,'O')},['digital']);
+        break;
+      case 'line-ir': case 'ky020': case 'ky002':
+        if(powered('+','-'))add({digital:gpio(c,'S')},['digital']);
+        break;
+      case 'hc-sr04':
+        hint='Connecta TRIG i ECHO a dos pins diferents, V a 5 V i G a GND.';
+        if(powered())add({trig:gpio(c,'T'),echo:gpio(c,'E')},['echo']);
+        break;
+      case 'dht11':
+        if(powered())add({data:gpio(c,'D')},['data']);
+        break;
+      case 'yl-69': case 'rain': case 'mq2':
+        hint='Connecta AO a A0–A5, VCC a 5 V i GND a GND.';
+        if(powered('VCC','GND'))add({analog:adc(c,'AO')},['analog']);
+        break;
+      case 'flame-ir':
+        hint='Connecta DO a un pin digital i revisa els 5 V i GND.';
+        if(powered('VCC','GND'))add({digital:gpio(c,'DO')},['digital']);
+        break;
+      case 'mic4': {
+        hint='Connecta AO a A0–A5 o DO a un pin digital i revisa els 5 V i GND.';
+        if(!powered('VCC','GND'))break;
+        const analog=adc(c,'AO'),digital=gpio(c,'DO'),pins={};
+        if(analog!==null)pins.analog=analog;
+        if(digital!==null)pins.digital=digital;
+        if(Object.keys(pins).length)add(pins,Object.keys(pins));
+        break;
+      }
+      case 'resistor': case 'supply5': case 'l298n': case 'l298n2': continue;
+      default:
+        if(!/^(traffic-light|led(-red|-green|-blue)?)$/.test(type))issues.push(label(c)+' · Només dibuix.');
+        continue;
+    }
+    if(devices.length===before)issues.push(label(c)+' · '+hint);
+  }
+  for(const c of components)if(['l298n','l298n2'].includes(c.type)&&!usedDrivers.has(c.id))
+    issues.push(label(c)+' · Cap canal amb motor, alimentació i tres pins de control vàlids.');
+  const conflicts=new Set();
+  for(const [number,items] of sources)if(items.length>1){
+    issues.push((number<14?'D'+number:'A'+(number-14))+' · Hi ha dues fonts de senyal. Separa els cables.');
+    for(const device of items)conflicts.add(device);
+  }
+  return {devices:devices.filter(d=>!conflicts.has(d)),issues};
+}
+
+export function freeCircuit(board) {
+  const wiring=network(board);
+  return {paths:lampPaths(wiring),...freeDevices(wiring,state.components)};
+}
+
+// The notebook keeps its prescribed pin assignments and grading rules.
+export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],garden=[],mics=[],envParts=[],servos=[],motors=[]) {
+  const wiring=network(board);
+  const {pin,single,terminals,resistors,external}=wiring;
   const bridges=state.components.filter(c=>c.type==='l298n'&&external.has(pin(c,'VS'))&&single(pin(c,'GND'))==='GND'&&
     single(pin(c,'5V'))==='5V'&&single(pin(c,'ENA'))==='D3'&&single(pin(c,'IN1'))==='D6'&&single(pin(c,'IN2'))==='D7');
   const dual=state.components.filter(c=>c.type==='l298n2'&&external.has(pin(c,'VS'))&&
     single(pin(c,'GND'))==='GND'&&single(pin(c,'5V'))==='5V');
-  const result=[];
   for(const c of state.components) {
     if(c.type==='motor'){
       const plus=pin(c,'+'),minus=pin(c,'-');
@@ -114,24 +280,8 @@ export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],
       if(single(pin(c,'+'))==='D3' && single(pin(c,'-'))==='GND')buzzers.push(c.id);
       continue;
     }
-    const module=c.type==='traffic-light';
-    if(!module && !/^led(-red|-green|-blue)?$/.test(c.type)) continue;
-    const k=pin(c,module?'GND':'K');
-    for(const channel of module?'RYG':'A') {
-      const a=pin(c,channel);
-      if(a===k) continue;
-      const direct=single(k)==='GND';
-      const drive=direct ? (module && single(a) ? a : through(a)) :
-        (!module && single(through(k))==='GND' ? a : null);
-      const label=single(drive);
-      if(!/^D\d+$/.test(label)) continue;
-      const bit=1<<Number(label.slice(1));
-      const element=document.querySelector('#comp-'+c.id+' [data-lamp="'+channel+'"]');
-      const color=({R:'red',Y:'gold',G:'lime'})[channel]||c.ledColor||c.type.split('-')[1]||'red';
-      if(element) result.push({element,bit,color,label,channel,component:c});
-    }
   }
-  return result;
+  return lampPaths(wiring);
 }
 
 export function prepare(channels, wired, guided=false, double=false, sound=false, lesson=null,sensor=null) {
