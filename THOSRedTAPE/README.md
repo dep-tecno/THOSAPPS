@@ -30,6 +30,14 @@ En una Fitxa nova, al pas 4, el docent tria continguts o selecciona els del curs
 - El docent pot editar, reordenar, afegir, eliminar o fusionar SA. Les fusions sumen les hores i conserven els continguts, sabers i competències. Tornar al pas 4 o recuperar el JSON manté la planificació. Si el docent ha editat les SA i canvia la selecció inicial, l’assistent demana confirmació abans de substituir-les.
 - Els JSON antics amb SA ja creades conserven el seu pla. Per obtenir la nova proposta inicial es pot començar una Fitxa nova. Batxillerat manté les UD i les SA opcionals.
 
+### Punt 3 de la Fitxa d’ESO · Relació de sabers a cada SA
+
+El Word conserva l’encapçalament de la plantilla i dedica un paràgraf a cada SA. El títol i les hores van en negreta, seguits d’un resum breu per a l’alumnat. Per exemple, a Tecnologia i Digitalització de 1r, quan es treballen els materials i les eines, s’hi llegeix «Propietats dels materials, ús segur de les eines, tècniques de fabricació i impacte ambiental».
+
+- `fitxa-sabers-eso.js` relaciona els enunciats oficials amb conceptes breus i inclou resums redactats per a les seleccions inicials de les matèries anuals i les optatives quadrimestrals. El títol, el número de SA i l’ordre dels sabers no intervenen en la cerca.
+- Si la selecció és diferent, el generador combina fins a quatre conceptes dels sabers marcats. En fusionar SA, `summaryGroups` conserva els grups d’índexs d’origen a l’estat de la Fitxa per donar prioritat a un concepte de cadascuna. Els projectes antics funcionen sense aquest camp. Sense sabers seleccionats s’indica «Sabers pendents de concretar».
+- Els resums només es fan servir a la Fitxa. El JSON conserva els enunciats curriculars complets per a la Programació i el Seguiment.
+
 ## Unitats de 1r de Batxillerat
 
 La Fitxa nova ofereix 248 unitats didàctiques per a les 42 matèries de primer. Al pas 4 es poden seleccionar totes les UD d’una matèria o triar-ne una part. Les hores es distribueixen en nombres enters segons el pes de cada unitat. En canviar la selecció o el temps disponible, es conserven les durades manuals i les hores de les unitats fusionades.

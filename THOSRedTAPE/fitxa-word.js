@@ -40,6 +40,10 @@ function fitxaConcepte(text){
 function fitxaResum(a,catalog,subject){
   const texts=[...new Set(a.sab.map(i=>catalog.sab[i]).filter(Boolean))];
   if(!texts.length)return 'Sabers pendents de concretar.';
+  if(s.stage==='ESO'){
+    const summary=FitxaSabersESO.summarize(a,catalog,texts);
+    if(summary)return summary;
+  }
   // El resum viatja al JSON amb la proposta. Si canvien els sabers,
   // el text es torna a obtenir a partir de la selecció real.
   const profile=profiles[a.topic];

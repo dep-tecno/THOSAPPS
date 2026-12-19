@@ -548,6 +548,7 @@ function mergeSituations(){
   const contentTexts=[...new Set(parts.flatMap(a=>a.contentTexts?.length?a.contentTexts:[a.sourceTitle||profiles[a.topic]?.[0]||a.title]))];
   const merged={...first,esoOrigin:undefined,autoHours:undefined,hoursBudget:undefined,id:crypto.randomUUID(),title:proposed.slice(0,180),topic:undefined,orientationGroup:undefined,
     sourceTopics:[...new Set(parts.flatMap(a=>a.sourceTopics??(a.topic===undefined?[]:[a.topic])))],
+    ...(s.stage==='ESO'?{summaryGroups:parts.flatMap(a=>Array.isArray(a.summaryGroups)?a.summaryGroups:[a.sab])}:{}),
     proposals:usesUnits()?parts.flatMap(proposalsFor):undefined,challenge:undefined,
     sourceTitle:contentTexts.join('\n'),contentTexts,
     unmatchedTexts:[...new Set(parts.flatMap(a=>a.unmatchedTexts||[]))],
