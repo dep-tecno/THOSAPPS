@@ -362,16 +362,19 @@ body:has(#rover-scene.large) :is(#guide-nav,#pan-surface) {visibility:hidden}
 #lab #rover-scene.large {position:fixed;inset:12% 6% auto;z-index:30;border:2px solid #6be4bf;box-shadow:0 0 0 100vmax #031325bd}
 #rover-scene.large #rover-map {height:min(68vh,44vw)}
 
-#lab :is(#rover-box,#rover-cart) {background:#fac678;color:#32210b;padding:4px 6px;font-size:12px}
-#lab :is(#rover-box,#rover-cart)[hidden] {display:none}
-#rover-scene:is(.delivery,.escort)>div {flex-wrap:wrap;font-size:12px}
+#lab :is(#rover-box,#rover-cart,#rover-course) {background:#fac678;color:#32210b;padding:4px 6px;font-size:12px}
+#lab :is(#rover-box,#rover-cart,#rover-course)[hidden] {display:none}
+#rover-scene:is(.delivery,.escort,.explorer)>div {flex-wrap:wrap;font-size:12px}
 @media(min-width:681px){
-  #book #cards:has(> #route-card:last-child) .card-art {height:57px}
+  #book #cards:has(> #explorer-card:last-child) {grid-template-columns:repeat(12,minmax(0,1fr))}
+  #book #cards:has(> #explorer-card:last-child) button {grid-column:span 4}
+  #book #cards:has(> #explorer-card:last-child) button:nth-child(-n+4) {grid-column:span 3}
+  #book #cards:has(> #explorer-card:last-child) .card-art {height:57px}
 }
 @media(min-width:681px) and (max-height:820px){
-  #book #cards:has(> #route-card:last-child) {gap:8px}
-  #book #cards:has(> #route-card:last-child) button {padding:6px 9px;row-gap:3px;line-height:1.2}
-  #book #cards:has(> #route-card:last-child) strong {line-height:1.1;font-size:15px}
-  #book #cards:has(> #route-card:last-child) small {padding-top:1px}
-  #book #cards:has(> #route-card:last-child) .card-art {height:39px;padding:2px}
+  #book #cards:has(> #explorer-card:last-child) {gap:8px}
+  #book #cards:has(> #explorer-card:last-child) button {padding:6px 9px;row-gap:3px;line-height:1.2}
+  #book #cards:has(> #explorer-card:last-child) strong {line-height:1.1;font-size:15px}
+  #book #cards:has(> #explorer-card:last-child) small {padding-top:1px}
+  #book #cards:has(> #explorer-card:last-child) .card-art {height:34px;padding:2px}
 }

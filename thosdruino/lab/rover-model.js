@@ -1,11 +1,19 @@
 // Centimetres, seconds, clockwise headings in screen coordinates.
 // The drawing, KY-033 and HC-SR04 use the same arena geometry.
 export const width=150,height=76,nose=7;
-export function arena(kind,n){
+// The sign is the open side in screen coordinates. Zero means a dead end.
+export const courses=[[1],[-1],[1],[-1],[1],[-1,1],[0],[1,0,-1]];
+export function arena(kind,n,course=0){
   const line=kind==='line',mirror=n>=6?-1:1;
   const walls=[],bars=[];
   let x=14,y=38;
-  if(kind==='route'){
+  if(kind==='explorer'){
+    x=19;
+    const side=courses[n][course],front=[70,90,60][course];
+    walls.push([front,26,10,24]);
+    if(side>=0)walls.push([front-34,0,29,23]);
+    if(side<=0)walls.push([front-34,53,29,23]);
+  }else if(kind==='route'){
     x=27;
     const blocks=n===7?[[51,38],[51,62],[99,14]]:n===4||n===5?[[75,38]]:[];
     for(const [a,b] of blocks)walls.push([a-10,b-10,20,20]);
@@ -52,6 +60,7 @@ export function chassis(kind,n){
     box:kind==='delivery'&&world.walls.length>0,black:false,cm:0,collision:false,lost:false,crossings:0};
   // The cart is a moving wall in the sonar and collision model. Its clock
   // advances with the AVR, so pausing and stepping also stop the cart.
+  if(kind==='explorer')state.course=0;
   if(kind==='escort')state.cart={x:world.walls[0][0],leg:0,elapsed:0,moving:false,lost:false};
   function advanceCart(cart,dt){
     const speed=n===0?-16:cart.leg===1?14:-10;
@@ -64,6 +73,16 @@ export function chassis(kind,n){
     cart.lost=n===5&&cart.leg===1&&cart.elapsed>=.8&&cart.elapsed<1.6;
   }
   function move(left,right,dt){
+    // Reposition a stopped chassis without resetting the Uno or its RAM.
+    if(state.nextCourse){
+      state.nextCourse=false;
+      if(!state.collision&&!left&&!right&&state.course+1<courses[n].length){
+        Object.assign(world,arena(kind,n,++state.course));
+        state.x=world.x;
+        state.y=world.y;
+        state.heading=0;
+      }
+    }
     if(state.cart?.moving&&!state.collision)advanceCart(state.cart,dt);
     if(kind==='delivery'&&!state.box)world.walls.length=0;
     state.left=left;

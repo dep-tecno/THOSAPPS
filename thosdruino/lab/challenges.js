@@ -80,15 +80,17 @@ import {museumParts,museumFinals} from './museum.js?v=uno-20261216-36';
 export const firstMuseum=firstHome+homeParts.length+homeFinals.length;
 import {stationParts,stationFinals} from './station.js?v=uno-20261216-37';
 export const firstStation=firstMuseum+museumParts.length+museumFinals.length;
-import {lineParts,lineFinals,sonarParts,sonarFinals} from './robots.js?v=uno-20261216-41';
+import {lineParts,lineFinals,sonarParts,sonarFinals} from './robots.js?v=uno-20261216-42';
 export const firstLineBot=firstStation+stationParts.length+stationFinals.length;
 export const firstSonarBot=firstLineBot+lineParts.length+lineFinals.length;
-import {deliveryParts,deliveryFinals} from './delivery.js?v=uno-20261216-41';
-import {escortParts,escortFinals} from './escort.js?v=uno-20261216-41';
+import {deliveryParts,deliveryFinals} from './delivery.js?v=uno-20261216-42';
+import {escortParts,escortFinals} from './escort.js?v=uno-20261216-42';
 export const firstDelivery=firstSonarBot+sonarParts.length+sonarFinals.length;
-import {routeParts,routeFinals} from './route.js?v=uno-20261216-41';
+import {routeParts,routeFinals} from './route.js?v=uno-20261216-42';
 export const firstEscort=firstDelivery+deliveryParts.length+deliveryFinals.length;
+import {explorerParts,explorerFinals} from './explorer.js?v=uno-20261216-42';
 export const firstRoute=firstEscort+escortParts.length+escortFinals.length;
+export const firstExplorer=firstRoute+routeParts.length+routeFinals.length;
 const cards=[
   {start:firstMotion,parts:motion,tasks:finals},
   {start:firstAnalog,parts:analog,tasks:lightFinals},
@@ -119,7 +121,8 @@ const cards=[
   {start:firstSonarBot,parts:sonarParts,tasks:sonarFinals},
   {start:firstDelivery,parts:deliveryParts,tasks:deliveryFinals},
   {start:firstEscort,parts:escortParts,tasks:escortFinals},
-  {start:firstRoute,parts:routeParts,tasks:routeFinals}
+  {start:firstRoute,parts:routeParts,tasks:routeFinals},
+  {start:firstExplorer,parts:explorerParts,tasks:explorerFinals}
 ];
 const cardAt=i=>cards.findLast(card=>i>=card.start);
 export const guidedCount=cards.reduce((total,card)=>total+card.parts.length,firstChallenge);

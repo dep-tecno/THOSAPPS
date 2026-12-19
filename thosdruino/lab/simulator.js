@@ -2,7 +2,7 @@ import {soilModel} from './valve.js?v=uno-20261216-35';
 import {gardenValues} from './garden.js?v=uno-20261216-35';
 import {microphone} from './mic-signal.js?v=uno-20261216-35';
 import {attachSonar} from './distance.js?v=uno-20261216-35';
-import {attachRover} from './rover-model.js?v=uno-20261216-41';
+import {attachRover} from './rover-model.js?v=uno-20261216-42';
 import {attachDHT} from './dht.js?v=uno-20261216-35';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
@@ -139,7 +139,15 @@ onmessage=({data})=>{
     return {bearing:sector<0?0:45*(sector+1),cm:scan.distances[sector]||null,revision:scan.revision};
   };
   let rover;
-  const sonar=data.sonar?attachSonar(cpu,high,PinState,data.rover?()=>({cm:rover.cart?.lost?null:rover.cm}):scan?probe:null):null;
+  function roverProbe(){
+    // The chassis may already be turning by the time the UI receives this echo.
+    if(rover.course!=null){
+      const {x,y,heading,left,right,cm}=rover;
+      return {cm,pose:{x,y,heading,left,right}};
+    }
+    return {cm:rover.cart?.lost?null:rover.cm};
+  }
+  const sonar=data.sonar?attachSonar(cpu,high,PinState,data.rover?roverProbe:scan?probe:null):null;
   const dht=data.dht?attachDHT(cpu,high,PinState):null;
   const inputs=data.inputs||[];
   let motionUntil=0,hits=0,tilted=false,impact=false;
@@ -234,6 +242,10 @@ onmessage=({data})=>{
     timer=setTimeout(tick,mode==='step'?0:Math.max(0,cpu.cycles/16000-(performance.now()-start)));
   }
   onmessage=({data})=>{
+    if(data.nextCourse&&rover?.course!=null){
+      rover.nextCourse=true;
+      return;
+    }
     if(data.moveCart&&rover?.cart){
       const cart=rover.cart;
       if(!cart.moving&&cart.leg<2&&!rover.collision){

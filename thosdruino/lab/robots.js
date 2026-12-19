@@ -1,7 +1,8 @@
-import {routeGlobals,routeLoop,drawGrid} from './route.js?v=uno-20261216-41';
-import {escortGlobals,escortLoop,drawCart,drawLane} from './escort.js?v=uno-20261216-41';
-import {deliveryGlobals,deliveryLoop} from './delivery.js?v=uno-20261216-41';
-import {arena,width,height} from './rover-model.js?v=uno-20261216-41';
+import {explorerFunctions,explorerLoop,drawJunction} from './explorer.js?v=uno-20261216-42';
+import {routeGlobals,routeLoop,drawGrid} from './route.js?v=uno-20261216-42';
+import {escortGlobals,escortLoop,drawCart,drawLane} from './escort.js?v=uno-20261216-42';
+import {deliveryGlobals,deliveryLoop} from './delivery.js?v=uno-20261216-42';
+import {arena,width,height} from './rover-model.js?v=uno-20261216-42';
 
 const line=[
   ['Dues rodes i un xassís','Fes avançar les dues rodes a PWM 150 durant un segon i atura-les dins la zona verda. El motor A és l’esquerre, vist des del robot.','Canvia només la velocitat de la roda dreta. Cap a quin costat es desvia?'],
@@ -58,7 +59,7 @@ export function robotCode({robot,n},explain){
     add('const int eco = 9;','Rep el retorn');
     if(robot==='escort')escortGlobals(add,n);
     else if(delivery)deliveryGlobals(add,n);
-    else if(!grid&&n>=3)add('int girs = 0;','Recorda els girs acabats');
+    else if(robot!=='explorer'&&!grid&&n>=3)add('int girs = 0;','Recorda els girs acabats');
   }
   add('void rodes(int e, int d) {','Velocitats esquerra i dreta de -255 a 255');
   for(const [v,a,b,p,side] of [['e',6,7,3,'esquerra'],['d',4,5,11,'dreta']]){
@@ -95,8 +96,10 @@ export function robotCode({robot,n},explain){
     add('  return (t + 29) / 58;','Arrodoneix els cm o retorna 0 sense eco');
     add('}','Fi de la mesura');
   }
+  if(robot==='explorer')explorerFunctions(add,n);
   add('void loop() {','Actualitza les decisions');
-  if(grid)routeLoop(add,n);
+  if(robot==='explorer')explorerLoop(add,n);
+  else if(grid)routeLoop(add,n);
   else if(robot==='escort')escortLoop(add,n);
   else if(delivery)deliveryLoop(add,n);
   else if(track){
@@ -233,9 +236,14 @@ export function robotDisplay({robot:kind,n},motors){
   cart.disabled=true;
   cart.textContent=n===0?'Apropa el carro':'Allunya el carro';
   scene.classList.toggle('escort',escort);
-  const orders=get('route');
-  orders.hidden=kind!=='route';
+  const orders=get('route'),explorer=kind==='explorer';
+  orders.hidden=kind!=='route'&&!explorer;
   orders.textContent='Envia les ordres pel monitor sèrie';
+  const next=get('course');
+  next.hidden=true;
+  next.disabled=true;
+  scene.classList.toggle('explorer',explorer);
+  let course=0;
   const remove=get('box'),hasBox=delivery&&world.walls.length>0;
   remove.hidden=!hasBox;
   remove.disabled=true;
@@ -282,7 +290,8 @@ export function robotDisplay({robot:kind,n},motors){
     ctx.font='bold 3.2px system-ui';
     ctx.fillStyle='#175b45';
     ctx.fillText('SORTIDA',5,23);
-  }else if(kind==='route')drawGrid(ctx,world,n);
+  }else if(explorer)drawJunction(ctx,world,n,course);
+  else if(kind==='route')drawGrid(ctx,world,n);
   else if(escort)drawLane(ctx);
   else drawCourse();
   function drawCourse(){
@@ -322,6 +331,14 @@ export function robotDisplay({robot:kind,n},motors){
         orders.append(chip);
       });
     },
+    scan(index,count,left,right){
+      const metric=value=>value===null?'—':value+' cm';
+      orders.textContent='Pista '+(index+1)+'/'+count+'  ·  Esquerra '+metric(left)+'  ·  Dreta '+metric(right);
+    },
+    allowNextCourse(){
+      next.hidden=false;
+      next.disabled=false;
+    },
     allowCart(leg){
       if(cart.disabled){
         cart.textContent=leg||n===0?'Apropa el carro':'Allunya el carro';
@@ -331,7 +348,14 @@ export function robotDisplay({robot:kind,n},motors){
     allowRemoval(){remove.disabled=false},
     draw(r){
       const {x,y,heading,left,right}=r;
-      const key=[x,y,heading,left,right,r.collision,r.turnA,r.turnB,r.cm,r.box,r.cart?.x,r.cart?.lost,r.cart?.moving].join('/');
+      if(explorer&&r.course!==course){
+        course=r.course;
+        next.hidden=true;
+        trail.length=0;
+        drawJunction(ctx,arena(kind,n,course),n,course);
+        floor.getContext('2d').drawImage(canvas,0,0);
+      }
+      const key=[x,y,heading,left,right,r.course,r.collision,r.turnA,r.turnB,r.cm,r.box,r.cart?.x,r.cart?.lost,r.cart?.moving].join('/');
       if(last===key)return;
       last=key;
       wheels.forEach((motor,i)=>{
