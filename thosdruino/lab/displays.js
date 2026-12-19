@@ -1,3 +1,4 @@
+import {motionSensor} from './motion-i2c.js?v=uno-20261216-51';
 import {AVRTWI,twiConfig} from './twi.js';
 
 // HD44780 in write mode. Latch RS and the data bus on E's falling edge.
@@ -126,23 +127,28 @@ function oledController(){
 // A missing or miswired screen must NACK rather than hanging Wire.endTransmission().
 export function attachI2C(cpu,devices){
   const twi=new AVRTWI(cpu,twiConfig,16000000);
-  const displays=new Map(devices.filter(d=>d.type==='oled').map(d=>[d.address,oledController()]));
+  const bus=new Map(devices.filter(d=>d.address!=null).map(d=>
+    [d.address,d.type==='mpu6050'?motionSensor():oledController()]));
   let target=null,attempt=null;
   const transfer=fn=>cpu.addClockEvent(fn,Math.round(9*16000000/twi.sclFrequency));
   twi.eventHandler={
     start(){target=null;twi.completeStart()},
     stop(){target=null;twi.completeStop()},
     connectToSlave(address,write){
-      attempt=address;
-      target=write?displays.get(address):null;
-      target?.begin();
+      target=bus.get(address);
+      if(!write&&!target?.readByte)target=null;
+      if(!target||address===0x3c)attempt=address;
+      target?.begin(write);
       transfer(()=>twi.completeConnect(!!target));
     },
     writeByte(value){
       target?.write(value);
       transfer(()=>twi.completeWrite(!!target));
     },
-    readByte(){transfer(()=>twi.completeRead(255))}
+    readByte(){transfer(()=>twi.completeRead(target?.readByte?.()??255))}
   };
-  return address=>({read:()=>({...displays.get(address).read(),attempt})});
+  return address=>{
+    const device=bus.get(address);
+    return {read:()=>({...device.read(),attempt}),change:device.change};
+  };
 }

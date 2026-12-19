@@ -55,6 +55,20 @@ async function libraries(source) {
   const files=[];
   const add=(folder,names)=>names.forEach(name=>files.push([folder,name]));
   if(includes.has('Servo.h'))add('servo-1.3.0',['Servo.h','avr/ServoTimers.h','avr/Servo.cpp']);
+  if(includes.has('SoftwareSerial.h'))
+    add('communications/SoftwareSerial-1.0',['SoftwareSerial.h','SoftwareSerial.cpp']);
+  if(['IRremote.hpp','IRremote.h','TinyIRReceiver.hpp','TinyIRSender.hpp'].some(name=>includes.has(name)))
+    add('communications/IRremote-4.6.1',[
+    'IRFeedbackLED.hpp','IRProtocol.h','IRProtocol.hpp','IRReceive.hpp',
+    'IRSend.hpp','IRVersion.h','IRremote.h','IRremote.hpp',
+    'IRremoteInt.h','LocalDebugLevelEnd.h','LocalDebugLevelStart.h','LongUnion.h',
+    'TinyIR.h','TinyIRReceiver.hpp','TinyIRSender.hpp','digitalWriteFast.h',
+    'ir_BangOlufsen.hpp','ir_BoseWave.hpp','ir_Denon.hpp','ir_DistanceWidthProtocol.hpp',
+    'ir_FAST.hpp','ir_JVC.hpp','ir_Kaseikyo.hpp','ir_LG.hpp',
+    'ir_Lego.hpp','ir_MagiQuest.hpp','ir_NEC.hpp','ir_OpenLASIR.hpp',
+    'ir_Others.hpp','ir_Pronto.hpp','ir_RC5_RC6.hpp','ir_Samsung.hpp',
+    'ir_Sony.hpp','private/IRTimer.hpp'
+    ]);
   if(includes.has('LiquidCrystal.h'))
     add('displays/LiquidCrystal-1.0.7',['LiquidCrystal.h','LiquidCrystal.cpp']);
   if(includes.has('Adafruit_SSD1306.h')||includes.has('Adafruit_GFX.h')){

@@ -136,7 +136,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-50">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-51">
 </head>
 <body>
 
@@ -933,7 +933,7 @@ const COMPS={
     g.appendChild(s('path',{d:'M 13 16 A 11 11 0 0 1 35 16',fill:'none',stroke:'rgba(255,255,255,0.18)','stroke-width':'2.5'}));
     pinStrip(g,this.pins,this.h-11,5,4);
   }},
-  'ky005':{icon:'📡',label:'KY005 IR TX',w:50,h:58,pins:[{id:'S',x:14,y:56},{id:'+',x:25,y:56},{id:'-',x:36,y:56}],render(g){
+  'ky005':{icon:'📡',label:'KY-005 · Emissor IR',w:50,h:58,pins:[{id:'S',x:14,y:56},{id:'+',label:'NC',x:25,y:56},{id:'-',x:36,y:56}],render(g){
     // Leads
     g.appendChild(s('line',{x1:14,y1:46,x2:14,y2:56,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     g.appendChild(s('line',{x1:25,y1:46,x2:25,y2:56,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
@@ -943,11 +943,12 @@ const COMPS={
     // IR LED dome (dark transparent epoxy)
     g.appendChild(s('ellipse',{cx:25,cy:24,rx:15,ry:18,fill:'#1a1000',stroke:'#3a2800','stroke-width':'1.5'}));
     // Inner lens glow (near-IR, barely visible)
-    g.appendChild(s('ellipse',{cx:25,cy:22,rx:7,ry:6,fill:'rgba(90,50,0,0.5)'}));
+    g.appendChild(s('ellipse',{'data-comm-light':'',cx:25,cy:22,rx:7,ry:6,fill:'rgba(90,50,0,0.5)'}));
     // Highlight teardrop
     g.appendChild(s('path',{d:'M 16 12 Q 20 8, 25 10 Q 22 16, 17 18 Z',fill:'rgba(255,255,255,0.2)'}));
     // Label
     g.appendChild(s('text',{x:25,y:34,'text-anchor':'middle','font-size':'5','fill':'#fae3c4'},'IR TX'));
+    pinStrip(g,this.pins,48,4.7);
   }},
   'ky008':{icon:'🔴',label:'KY-008 · Làser',w:48,h:60,pins:[{id:'+',label:'S',x:14,y:58},{id:'-',x:34,y:58}],render(g){
     // PCB
@@ -1032,7 +1033,7 @@ const COMPS={
     g.appendChild(s('line',{x1:58,y1:60,x2:58,y2:64,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     pinStrip(g,this.pins.slice(0,3),58,5);
   }},
-  'ky022':{icon:'📡',label:'KY022 IR RX',w:54,h:62,pins:[{id:'S',x:13,y:60},{id:'+',x:27,y:60},{id:'-',x:41,y:60}],render(g){
+  'ky022':{icon:'📡',label:'KY-022 · Receptor IR',w:54,h:62,pins:[{id:'S',x:13,y:60},{id:'+',x:27,y:60},{id:'-',x:41,y:60}],render(g){
     // Leads
     g.appendChild(s('line',{x1:13,y1:48,x2:13,y2:60,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
     g.appendChild(s('line',{x1:27,y1:48,x2:27,y2:60,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
@@ -1043,10 +1044,11 @@ const COMPS={
     // Dome arc highlight
     g.appendChild(s('path',{d:'M 13 22 A 14 14 0 0 1 41 22',fill:'none',stroke:'rgba(255,255,255,0.14)','stroke-width':'2.5'}));
     // Inner receiver window
-    g.appendChild(s('ellipse',{cx:27,cy:28,rx:9,ry:7,fill:'rgba(30,50,70,0.55)',stroke:'#333','stroke-width':'0.5'}));
+    g.appendChild(s('ellipse',{'data-comm-light':'',cx:27,cy:28,rx:9,ry:7,fill:'rgba(30,50,70,0.55)',stroke:'#333','stroke-width':'0.5'}));
     g.appendChild(s('ellipse',{cx:25,cy:26,rx:3.5,ry:2.5,fill:'rgba(255,255,255,0.1)'}));
     // Label
     g.appendChild(s('text',{x:27,y:44,'text-anchor':'middle','font-size':'4.5','fill':'#888','font-family':'monospace'},'VS1838B'));
+    pinStrip(g,this.pins,53,4.7);
   }},
   'ky023':{icon:'🕹️',label:'KY-023 · Joystick',w:70,h:70,pins:[{id:'X',label:'VRx',x:10,y:68},{id:'Y',label:'VRy',x:25,y:68},{id:'B',label:'SW',x:40,y:68},{id:'+',x:55,y:68},{id:'-',x:70,y:68}],render(g){
     // PCB
@@ -1544,10 +1546,10 @@ const COMPS={
       });
       g.appendChild(s('rect',{x:3,y:9,width:66,height:4,rx:1,fill:'rgba(255,255,255,0.06)'}));
     }},
-  'mpu6050':{icon:'🔄',label:'MPU6050 Accel/Gyro',w:80,h:84,
+  'mpu6050':{icon:'🔄',label:'MPU6050 · Moviment',w:80,h:84,pinHit:4,
     pins:[
       {id:'VCC',x:8,y:84},{id:'GND',x:16,y:84},{id:'SCL',x:24,y:84},{id:'SDA',x:32,y:84},
-      {id:'XDA',x:40,y:84},{id:'XCL',x:48,y:84},{id:'ADO',x:56,y:84},{id:'INT',x:64,y:84}
+      {id:'XDA',x:40,y:84},{id:'XCL',x:48,y:84},{id:'ADO',label:'AD0',x:56,y:84},{id:'INT',x:64,y:84}
     ],
     render(g){
       g.appendChild(s('rect',{x:2,y:8,width:76,height:62,rx:3,fill:'url(#pcb-dark)',stroke:'#1e3a5f','stroke-width':'1.5'}));
@@ -1560,12 +1562,14 @@ const COMPS={
       g.appendChild(s('rect',{x:60,y:38,width:12,height:4,rx:1,fill:'#2a1a1a',stroke:'#1a0a0a','stroke-width':'0.5'}));
       g.appendChild(s('text',{x:40,y:56,'text-anchor':'middle','font-size':'4.5','fill':'#60a5fa','font-family':'monospace'},'Accel + Gyro'));
       g.appendChild(s('text',{x:40,y:63,'text-anchor':'middle','font-size':'3.5','fill':'#4a8fbf','font-family':'monospace'},'I2C  3.3V'));
+      g.appendChild(s('line',{'data-inclination':'',x1:30,x2:50,y1:42,y2:42,stroke:'#6ef5d0','stroke-width':1.4}));
       [8,16,24,32,40,48,56,64].forEach(x=>
         g.appendChild(s('line',{x1:x,y1:70,x2:x,y2:84,stroke:'url(#silver)','stroke-width':'2','stroke-linecap':'round'}))
       );
       g.appendChild(s('rect',{x:3,y:9,width:74,height:4,rx:1,fill:'rgba(255,255,255,0.06)'}));
+      pinStrip(g,this.pins,74,3.8);
     }},
-  'hc05':{icon:'📶',label:'HC-05 Bluetooth',w:64,h:88,
+  'hc05':{icon:'📶',label:'HC-05 · Bluetooth',w:64,h:88,pinHit:4,
     pins:[
       {id:'EN',x:12,y:88},{id:'VCC',x:20,y:88},{id:'GND',x:28,y:88},
       {id:'TX',x:36,y:88},{id:'RX',x:44,y:88},{id:'ST',x:52,y:88}
@@ -1578,14 +1582,14 @@ const COMPS={
       g.appendChild(s('text',{x:32,y:28,'text-anchor':'middle','font-size':'6','fill':'#1a1a1a','font-weight':'bold','font-family':'monospace'},'HC-05'));
       g.appendChild(s('text',{x:32,y:37,'text-anchor':'middle','font-size':'4','fill':'#333','font-family':'monospace'},'Bluetooth'));
       g.appendChild(s('circle',{cx:54,cy:55,r:5,fill:'url(#led-glow-blue)',opacity:'0.5'}));
-      g.appendChild(s('circle',{cx:54,cy:55,r:3,fill:'url(#led-blue)',stroke:'#0d47a1','stroke-width':'0.8'}));
-      g.appendChild(s('text',{x:30,y:58,'text-anchor':'middle','font-size':'4','fill':'rgba(150,200,255,0.7)','font-family':'monospace'},'AT v1.3'));
-      g.appendChild(s('text',{x:30,y:64,'text-anchor':'middle','font-size':'3.5','fill':'rgba(100,160,220,0.6)','font-family':'monospace'},'3.3V/5V compat.'));
-      [{id:'EN',x:12},{id:'VCC',x:20},{id:'GND',x:28},{id:'TX',x:36},{id:'RX',x:44},{id:'ST',x:52}].forEach(p=>{
+      g.appendChild(s('circle',{'data-comm-light':'',cx:54,cy:55,r:3,fill:'url(#led-blue)',stroke:'#0d47a1','stroke-width':'0.8'}));
+      g.appendChild(s('text',{x:30,y:58,'text-anchor':'middle','font-size':'4','fill':'rgba(150,200,255,0.7)','font-family':'monospace'},'UART 9600'));
+      g.appendChild(s('text',{x:30,y:64,'text-anchor':'middle','font-size':'3.5','fill':'rgba(100,160,220,0.6)','font-family':'monospace'},'RX 3.3 V'));
+      this.pins.forEach(p=>{
         g.appendChild(s('line',{x1:p.x,y1:74,x2:p.x,y2:88,stroke:'url(#silver)','stroke-width':'2.5','stroke-linecap':'round'}));
-        g.appendChild(s('text',{x:p.x,y:84,'text-anchor':'middle','font-size':'3','fill':'rgba(100,180,255,0.7)','font-family':'monospace'},p.id));
       });
       g.appendChild(s('rect',{x:3,y:9,width:58,height:4,rx:1,fill:'rgba(255,255,255,0.08)'}));
+      pinStrip(g,this.pins,78,3.8);
     }}
 };
 
@@ -2175,7 +2179,7 @@ function updatePropsPanel(){
   inp.oninput=()=>{c.label=inp.value;renderComponents();};inp.onchange=()=>snapshot();
   makeRow('Etiqueta canvas',inp);
   const VAL_MAP={
-    resistor:{lbl:'Valor',vals:['100Ω','220Ω','330Ω','470Ω','1kΩ','2.2kΩ','4.7kΩ','10kΩ','22kΩ','47kΩ','100kΩ','1MΩ']},
+    resistor:{lbl:'Valor',vals:['100Ω','220Ω','330Ω','470Ω','1kΩ','2kΩ','2.2kΩ','4.7kΩ','10kΩ','22kΩ','47kΩ','100kΩ','1MΩ']},
     pot:{lbl:'Valor',vals:['1kΩ','5kΩ','10kΩ','50kΩ','100kΩ','1MΩ']},
     'cap-elec':{lbl:'Capacitat',vals:['1µF','10µF','22µF','47µF','100µF','220µF','470µF','1000µF']},
     'cap-cer':{lbl:'Capacitat',vals:['10pF','22pF','47pF','100pF','1nF','10nF','100nF','1µF']}
@@ -2365,8 +2369,8 @@ function buildPalette(){
       {name:'yl-69',icon:'🌱',label:'YL-69 Humitat del sòl'},
       {name:'rain',icon:'🌧️',label:'Sensor de pluja'},
       {name:'hc-sr04',icon:'📡',label:'HC-SR04 Ultrasònic'},
-      {name:'ky005',icon:'📡',label:'KY005 IR TX'},
-      {name:'ky022',icon:'📡',label:'KY022 IR RX'},
+      {name:'ky005',icon:'📡',label:COMPS.ky005.label},
+      {name:'ky022',icon:'📡',label:COMPS.ky022.label},
       {name:'ky032',icon:'📡',label:'KY-032 · Obstacles'},
       {name:'line-ir',icon:'➡️',label:'KY-033 · Lector de línia'}
     ]],
@@ -2395,8 +2399,8 @@ function buildPalette(){
     ]],
     ['📡 Comunicació',[
       {name:'oled',icon:'📱',label:'OLED 0.96" SSD1306'},
-      {name:'mpu6050',icon:'🔄',label:'MPU6050 Accel/Gyro'},
-      {name:'hc05',icon:'📶',label:'HC-05 Bluetooth'}
+      {name:'mpu6050',icon:'🔄',label:COMPS.mpu6050.label},
+      {name:'hc05',icon:'📶',label:COMPS.hc05.label}
     ]]
   ];
   categories.forEach(([title,items])=>{
@@ -4193,21 +4197,21 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <strong>Informació del programa</strong>
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
-        <a href="lab/compiler.js?v=uno-20261216-50" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-50" target="_top" id="direct">Obre l’app directament</a>
+        <a href="lab/compiler.js?v=uno-20261216-51" target="_blank" rel="noopener">Font del compilador</a>
+        <a href="./index.html?v=uno-20261216-51" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
 <script type="module">
-import {uno,freeCircuit} from './lab/circuit.js?v=uno-20261216-50';
+import {uno,freeCircuit} from './lab/circuit.js?v=uno-20261216-51';
 inspectUno=()=>{
   const board=uno();
   return board?freeCircuit(board).diagnostics:null;
 };
 </script>
-<script type="module" src="lab/lab.js?v=uno-20261216-50"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-51"></script>
 
 </body>
 </html>

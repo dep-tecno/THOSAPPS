@@ -273,6 +273,102 @@ void loop() {                           // Dibuixem un fotograma
 
 Proveu de treure `oled.display()`. El dibuix es queda al búfer de l’Uno fins que l’envieu. La versió actual emula les escriptures per I²C, la memòria gràfica, l’orientació, la inversió i l’encesa. Admet una OLED per bus. Queden fora d’aquest model l’ús per SPI, el desplaçament automàtic per maquinari i els altres controladors de pantalla.
 
+### Comunicació en mode lliure · Fase 6
+
+Els quatre mòduls funcionen amb l’Uno R3. Els exemples fan servir el monitor sèrie a **9600 bauds**. Obriu el circuit, premeu **Codi → Simula** i després **Monitor sèrie**. Les accions de sota el codi afecten el senyal que llegeix el programa. L’app no connecta el Bluetooth de l’ordinador ni captura infraroigs reals.
+
+#### Infraroigs KY-005 i KY-022
+
+Al [KY-005](https://sensorkit.joy-it.net/en/sensors/ky-005) virtual, connecteu **S a D3 amb una resistència en sèrie**, − a GND i deixeu lliure el terminal central NC. L’exemple utilitza 330 Ω. Al [KY-022](https://sensorkit.joy-it.net/en/sensors/ky-022), connecteu **S a D2**, + a 5 V i − a GND. Seguiu les etiquetes de les vostres peces, ja que hi ha variants de l’emissor amb resistència integrada.
+
+```cpp
+#define DECODE_NEC                      // Seleccionem el protocol NEC
+#include <IRremote.hpp>                 // Biblioteca d’infraroigs
+
+void setup() {                          // Preparem els dos mòduls
+  Serial.begin(9600);                   // Obrim el monitor sèrie
+  IrReceiver.begin(2, DISABLE_LED_FEEDBACK); // Rebem a D2
+  IrSender.begin(3);                    // Emetem a D3
+  delay(20);                            // Deixem un silenci abans de la primera trama
+}                                       // Fi de la preparació
+
+void loop() {                           // Enviem i comprovem una ordre
+  IrSender.sendNEC(0, 0x45, 0);         // Adreça 0, ordre 45 hexadecimal
+  delay(90);                            // Deixem acabar la recepció
+  if (IrReceiver.decode()) {            // Ha arribat una trama?
+    Serial.println(IrReceiver.decodedIRData.command, HEX); // Mostrem l’ordre
+    IrReceiver.resume();                // Preparem la següent recepció
+  }                                     // Fi de la comprovació
+  delay(400);                           // Separem les trames
+}                                       // Repetim
+```
+
+El monitor ha de mostrar **45**. Canvieu `0x45` per `0x47`. Si comenteu la línia `IrSender.sendNEC(...)`, podeu provar els tres botons del comandament virtual del KY-022. La simulació identifica ràfegues d’una portadora pròxima a 38 kHz i posa a LOW la sortida del receptor. Un HIGH continu no genera una trama. Tots els receptors virtuals comparteixen el mateix espai. No es calcula l’abast, l’orientació òptica ni la llum ambiental.
+
+#### MPU6050 per I²C
+
+Connecteu **SDA a A4**, **SCL a A5**, VCC a 3V3 i GND a GND en el muntatge virtual. L’exemple fa servir l’adreça **0x68** amb AD0 lliure o a GND. Amb AD0 a 3V3, canvieu l’adreça a **0x69**. Podeu compartir el bus amb una OLED a 0x3C. El simulador també accepta VCC a 5 V per representar mòduls amb regulador. Comproveu el model i els nivells lògics abans de muntar la peça real.
+
+```cpp
+#include <Wire.h>                        // Bus I²C
+const byte adreca = 0x68;                // Adreça del sensor
+
+void setup() {                           // Despertem el sensor
+  Serial.begin(9600);                    // Obrim el monitor sèrie
+  Wire.begin();                          // Iniciem el bus
+  Wire.beginTransmission(adreca);        // Seleccionem el dispositiu
+  Wire.write(0x6B);                      // Registre de gestió d’energia
+  Wire.write(0);                         // Sortim del repòs
+  Wire.endTransmission();                // Enviem la configuració
+}                                        // Fi de la preparació
+
+void loop() {                            // Llegim les dades
+  Wire.beginTransmission(adreca);        // Seleccionem el sensor
+  Wire.write(0x3B);                      // Primer byte de l’acceleració X
+  Wire.endTransmission(false);           // Mantenim el bus per llegir
+  if (Wire.requestFrom(adreca, byte(14)) == 14) { // Set parelles de bytes
+    for (byte i = 0; i < 7; i++) {       // Acceleració, temperatura i gir
+      byte alt = Wire.read();            // Byte de més pes
+      byte baix = Wire.read();           // Byte de menys pes
+      int16_t valor = word(alt, baix);   // Reconstruïm el valor amb signe
+      if (i > 0) Serial.print(",");       // Separem les columnes
+      Serial.print(valor);               // Escrivim la lectura
+    }                                    // Fi de les set lectures
+    Serial.println();                    // Acabem la fila
+  } else Serial.println("Error I2C");     // Revisem adreça i connexions
+  delay(200);                            // Esperem entre mesures
+}                                        // Repetim
+```
+
+Les set columnes són Ax, Ay, Az, temperatura, Gx, Gy i Gz en unitats del sensor. Amb la configuració inicial, en pla veureu **0,0,16384** a les tres primeres columnes. Poseu la inclinació X a 90° i observeu **0,16384,0**. El model projecta la gravetat i permet variar de manera independent les tres velocitats de gir i la temperatura. Implementa identificació, repòs, escales i lectura consecutiva segons el [mapa de registres de l’MPU6050](https://cdn.sparkfun.com/datasheets/Sensors/Accelerometers/RM-MPU-6000A.pdf). No inclou DMP, FIFO, interrupcions ni el bus auxiliar XDA/XCL.
+
+#### HC-05 amb terminal virtual
+
+El model correspon a una placa adaptadora amb alimentació de 5 V i entrada RX de 3,3 V. En aquest exemple, **TX del mòdul va a D10**. Per al sentit contrari, connecteu **D11 → resistència d’1 kΩ → RX del mòdul** i una segona resistència de **2 kΩ entre RX i GND**. Connecteu VCC a 5 V i GND a GND. Deixeu EN i ST lliures. La lupa comprova el divisor a partir dels valors seleccionats. Consulteu l’[esquema de referència de l’HC-05](https://www.martyncurrey.com/arduino-with-hc-05-bluetooth-module-in-slave-mode/) i verifiqueu la vostra variant abans de cablejar-la.
+
+```cpp
+#include <SoftwareSerial.h>              // Segon port sèrie
+SoftwareSerial radio(10, 11);            // D10 rep i D11 transmet
+
+void setup() {                           // Preparem les connexions
+  Serial.begin(9600);                    // Monitor sèrie de l’Uno
+  radio.begin(9600);                     // Enllaç amb el mòdul
+  radio.println("Hola!");                // Salutació al terminal virtual
+}                                        // Fi de la preparació
+
+void loop() {                            // Escoltem les dues bandes
+  if (radio.available()) {               // Ha arribat algun caràcter?
+    char lletra = radio.read();          // Llegim un byte
+    Serial.write(lletra);                // L’enviem al monitor de l’Uno
+  }                                      // Fi de la recepció
+  if (Serial.available()) {              // El monitor ens ha enviat text?
+    radio.write(Serial.read());          // El passem al terminal virtual
+  }                                      // Fi de la transmissió
+}                                        // Tornem a escoltar
+```
+
+Al terminal del component apareix **Hola!**. Escriviu **ABC** i premeu **Envia**. El monitor sèrie rep les tres lletres. Envieu text des del monitor i apareixerà al terminal del component. Feu servir caràcters ASCII a 9600 bauds, 8N1. El terminal envia el text sense afegir salts de línia. Si feu servir D0 i D1 amb `Serial`, aquests pins comparteixen la UART del monitor. El model simula l’intercanvi de dades amb un interlocutor ja connectat. No fa aparellament, ordres AT ni comunicació per ràdio.
+
 ### Prova sense components externs
 
 Afegiu només un Arduino Uno R3 al muntatge lliure i obriu **Codi**. El LED groc **L** de la placa virtual i l’indicador de la barra inferior segueixen la sortida D13. Aquest exemple fa dues pampallugues ràpides i una pausa llarga.
@@ -405,6 +501,18 @@ S’han comprovat les versions i les sumes SHA-256 dels quatre ZIP amb l’[índ
 | [Adafruit BusIO 1.17.4](https://downloads.arduino.cc/libraries/github.com/adafruit/Adafruit_BusIO-1.17.4.zip) | [Capçaleres necessàries per a GFX](lab/displays/Adafruit_BusIO-1.17.4/README.md) · [MIT](lab/displays/Adafruit_BusIO-1.17.4/LICENSE) | `c7bab1b6c6eee64b50964c8e149b795719a01f1d9dfcdcef170b35daa696349b` |
 
 El perifèric [TWI](lab/twi.js) prové del mateix AVR8js 0.21.1, sota [llicència MIT](lab/avr8js.LICENSE). Els models dels controladors són a [displays.js](lab/displays.js) i la representació del contingut a [display-view.js](lab/display-view.js). Les proves de [mode lliure](tests/free.cjs) compilen els dos exemples anteriors.
+
+### Biblioteques de comunicació
+
+El compilador carrega els fitxers locals de [communications](lab/communications/) segons els `#include`. S’han comprovat les sumes SHA-256 dels paquets originals amb els índexs oficials de [biblioteques](https://downloads.arduino.cc/libraries/library_index.json.gz) i [plaques](https://downloads.arduino.cc/packages/package_index.json.gz) d’Arduino. S’han conservat les capçaleres originals i normalitzat els espais finals i els salts de línia.
+
+| Paquet original | Fitxers i llicències locals | SHA-256 de l’arxiu original |
+| --- | --- | --- |
+| [IRremote 4.6.1](https://downloads.arduino.cc/libraries/github.com/z3t0/IRremote-4.6.1.zip) | [MIT](lab/communications/IRremote-4.6.1/LICENSE). Algunes capçaleres inclouen avisos propis, com [GPL-3.0 o posterior](lab/communications/IRremote-4.6.1/GPL-3.0.txt) i BSD de tres clàusules a `digitalWriteFast.h`. | `b24123f3c90cd8bc3c6e84f0b7d0da4a005c5506c55413d9204d0ff721bb9c6f` |
+| [SoftwareSerial 1.0, d’ArduinoCore-avr 1.8.8](https://downloads.arduino.cc/cores/staging/avr-1.8.8.tar.bz2) | [LGPL-2.1 o posterior](lab/communications/SoftwareSerial-1.0/LGPL-2.1.txt) | `a234c2a43dcd01ce54be665806f183b8e6ec4e966d2e3e0c3358b63023d6390c` |
+
+Les [proves de mode lliure](tests/free.cjs) compilen els tres exemples amb aquestes biblioteques i amb Wire. Els models locals dels mòduls són a [communications.js](lab/communications.js) i [motion-i2c.js](lab/motion-i2c.js).
+
 
 ## Reptes finals
 

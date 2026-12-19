@@ -98,7 +98,8 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
   const controls=[];
   const contrastLevels=new Map();
   const numbers=new Set([...devices.flatMap(d=>Object.values(d.pins)),...paths.map(p=>Math.log2(p.bit))]);
-  if(numbers.has(0)||numbers.has(1))issues.push('D0 i D1 també s’utilitzen per al port sèrie. Evita combinar-los amb Serial.');
+  if(devices.some(d=>d.type==='hc05'&&d.hardware))issues.push('L’HC-05 i el monitor sèrie comparteixen D0 i D1. Tots dos reben el text de Serial.');
+  else if(numbers.has(0)||numbers.has(1))issues.push('D0 i D1 també s’utilitzen per al port sèrie. Evita combinar-los amb Serial.');
   for(const text of issues)element(panel,'p',text);
   const bulbs=paths.map(p=>p.channel==='A'?p.label:p.channel+' '+p.label);
   if(bulbs.length&&!relayMask)element(panel,'small','LED · '+bulbs.join(' · '));
@@ -107,7 +108,8 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
     const spec=sensors[type];
     const hand=type==='ky023'||type==='ky040';
     const display=type==='lcd'||type==='oled';
-    const label=(spec||hand||display?COMPS[type].label:names[type])+(device.channel?' · '+device.channel:'');
+    const communication=['ky005','ky022','mpu6050','hc05'].includes(type);
+    const label=(spec||hand||display||communication?COMPS[type].label:names[type])+(device.channel?' · '+device.channel:'');
     const part=()=>document.getElementById('comp-'+id);
     const send=value=>worker.postMessage({control:{index,value}});
     const row=element(panel,'div');
@@ -118,7 +120,7 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
     const tags=type==='ky027'?{digital:'S ',lamp:'L '}:type!=='motor'?roles:device.channel==='A'?
       {enable:'ENA ',a:'IN1 ',b:'IN2 '}:{enable:'ENB ',a:'IN3 ',b:'IN4 '};
     const lines=Object.entries(pins).map(([key,n])=>{
-      if(display)return key+'→'+pinName(n);
+      if(display||type==='mpu6050'||type==='hc05')return key+'→'+pinName(n);
       const named=hand||Object.keys(pins).length>1||['R','G','B'].includes(key);
       return (named?tags[key]||'':'')+pinName(n);
     });
@@ -177,7 +179,61 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
       on(btn,'keyup',()=>release(btn));
       on(btn,'blur',()=>release(btn));
     }
-    if(display){
+    if(type==='mpu6050'){
+      const inputs=[];
+      for(const [key,text,min,max,unit,value] of [
+        ['roll','Inclinació X',-180,180,'°',0],['pitch','Inclinació Y',-90,90,'°',0],
+        ['gx','Gir X',-250,250,' °/s',0],['gy','Gir Y',-250,250,' °/s',0],
+        ['gz','Gir Z',-250,250,' °/s',0],['temp','Temperatura',0,60,' °C',25]
+      ]){
+        const field=range(text,value,min,max,unit,v=>send({[key]:v}));
+        inputs.push({field,value});
+      }
+      button('Posa a nivell',()=>{
+        for(const {field,value} of inputs){field.value=value;field.oninput()}
+      });
+      control.draw=({sleep,reads,roll})=>{
+        setText(status,'0x'+device.address.toString(16)+' · '+(sleep?'En repòs · Revisa 0x6B':reads?'Lectura activa':'Esperant lectura'));
+        part()?.querySelector('[data-inclination]')?.setAttribute('transform','rotate('+roll+' 40 42)');
+      };
+    }else if(type==='ky005'||type==='ky022'){
+      const receiver=type==='ky022';
+      const remote=receiver?[0x45,0x46,0x47].map(code=>button('NEC 0x'+code.toString(16),()=>send(code))):[];
+      control.draw=({active,bursts,busy,high})=>{
+        for(const btn of remote)btn.disabled=busy;
+        part()?.classList.toggle('ir-active',active);
+        const state=active?(receiver?'Recepció':'Emissió'):high?'Cal una portadora de 38 kHz':'En espera';
+        setText(status,state+' · '+bursts+' ràfegues');
+      };
+    }else if(type==='hc05'){
+      const log=element(row,'pre','');
+      log.className='bt-log';
+      log.setAttribute('aria-label','Missatges de l’Uno al terminal Bluetooth virtual');
+      const group=element(row,'div');
+      group.className='bt-send';
+      const input=element(group,'input');
+      input.placeholder='Missatge a l’Uno';
+      input.setAttribute('aria-label',input.placeholder);
+      input.maxLength=80;
+      function transmit(){
+        if(!input.value)return;
+        send(input.value);
+        input.value='';
+        input.focus();
+      }
+      group.append(button('Envia',transmit),button('Neteja',()=>send(null)));
+      on(input,'keydown',event=>{
+        if(event.key==='Enter'){event.preventDefault();transmit()}
+      });
+      control.draw=({received,error,sending})=>{
+        if(received!==log.textContent){
+          setText(log,received);
+          log.scrollTop=log.scrollHeight;
+        }
+        part()?.classList.toggle('ir-active',sending);
+        setText(status,error||(sending?'Enviant…':'Terminal virtual · 9600'));
+      };
+    }else if(display){
       displayView(row,control,device,()=>contrastLevels.get(device.contrastPot)??1);
     }else if(hand){
       const stick=type==='ky023';
@@ -418,7 +474,8 @@ export function freeControls({devices,issues,paths,relayMask,switchedPaths},work
       controller.abort();
       for(const c of controls){
         c.clear?.();
-        c.part()?.classList.remove('pushed','sounding');
+        c.part()?.classList.remove('pushed','sounding','ir-active');
+        c.part()?.querySelector('[data-inclination]')?.removeAttribute('transform');
         c.part()?.querySelector('[data-stick],[data-encoder]')?.removeAttribute('transform');
         c.part()?.querySelector('[data-mic]')?.setAttribute('fill','#512431');
         c.part()?.querySelector('[data-emitter]')?.removeAttribute('style');

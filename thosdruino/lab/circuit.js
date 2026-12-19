@@ -137,6 +137,50 @@ function freeDevices({pin,single,terminals,resistors,external,through},component
         if(Object.keys(pins).length)add(pins,Object.keys(pins));
       }
     }else switch(type){
+      case 'ky005': {
+        hint='Connecta S a una sortida i − a GND amb una resistència en sèrie. Deixa NC lliure.';
+        if(rail(c,'+')){
+          report(c,'El terminal central és NC. Deixa’l lliure i revisa S i −.');
+          break;
+        }
+        if(rail(c,'-')==='GND')add({signal:lightPin(c,'S')});
+        else if(single(through(pin(c,'-')))==='GND')add({signal:gpio(c,'S')});
+        break;
+      }
+      case 'ky022':
+        hint='Connecta S a una entrada digital, + a 5 V i − a GND.';
+        if(powered('+','-'))add({digital:gpio(c,'S')},['digital']);
+        break;
+      case 'hc05': {
+        if(!powered('VCC','GND'))break;
+        const TX=gpio(c,'TX'),rx=pin(c,'RX');
+        if(TX===null){hint='Connecta TX del mòdul a la recepció de l’Uno.';break}
+        if(terminals.has(rx)){
+          report(c,'No connectis RX directament a una sortida de 5 V. Fes un divisor de tensió per a RX.','err');
+          break;
+        }
+        // RX is the midpoint of the divider. Retain the selected resistor values.
+        const branches=components.filter(r=>r.type==='resistor').flatMap(r=>{
+          const ends=[pin(r,'1'),pin(r,'2')];
+          if(!ends.includes(rx))return [];
+          const str=String(r.value||'4.7kΩ');
+          const ohms=parseFloat(str)*(str.includes('k')?1000:str.includes('M')?1000000:1);
+          return [{terminal:single(ends.find(n=>n!==rx)),ohms}];
+        });
+        const top=branches.find(b=>unoPin(b.terminal)!==null);
+        const bottom=branches.find(b=>b.terminal==='GND');
+        hint='Connecta una resistència d’1 kΩ de la sortida TX de l’Uno a RX del mòdul i una de 2 kΩ de RX a GND.';
+        if(branches.length!==2||!top||!bottom)break;
+        const voltage=5*bottom.ohms/(top.ohms+bottom.ohms);
+        if(!(voltage>=2.9&&voltage<=3.4))break;
+        const RX=unoPin(top.terminal);
+        if((TX<2||RX<2)&&!(TX===0&&RX===1)){
+          hint='Per usar Serial, connecta TX a D0 i RX a D1 amb divisor. Per a SoftwareSerial, tria dos pins diferents de D0 i D1.';
+          break;
+        }
+        add({TX,RX},['TX'],{hardware:TX===0});
+        break;
+      }
       case 'lcd': {
         if(!powered('VDD','VSS'))break;
         const pot=contrasts.get(id);
@@ -162,19 +206,27 @@ function freeDevices({pin,single,terminals,resistors,external,through},component
         add(pins,[],{backlight,contrastPot:pot?.id});
         break;
       }
-      case 'oled': {
+      case 'mpu6050': case 'oled': {
         const v=rail(c,'VCC'),g=rail(c,'GND');
         if(v==='GND'||['5V','3V3'].includes(g)){
           report(c,'Polaritat invertida. Revisa VCC i GND.','err');
           break;
         }
         if(!['5V','3V3'].includes(v)||g!=='GND'){
-          hint='Falta alimentació. Revisa VCC i GND de la pantalla.';
+          hint='Falta alimentació. Revisa VCC i GND del mòdul.';
           break;
         }
         hint='Connecta SDA a A4 i SCL a A5, o fes servir els terminals SDA i SCL de l’Uno.';
-        if(rail(c,'SDA')==='A4'&&rail(c,'SCL')==='A5')
-          add({SDA:18,SCL:19},[],{address:0x3c});
+        if(rail(c,'SDA')!=='A4'||rail(c,'SCL')!=='A5')break;
+        if(type==='oled')add({SDA:18,SCL:19},[],{address:0x3c});
+        else{
+          const select=rail(c,'ADO');
+          if(select&&select!=='GND'&&select!=='3V3'){
+            hint='Deixa AD0 lliure o a GND per a 0x68. Connecta’l a 3V3 per a 0x69.';
+            break;
+          }
+          add({SDA:18,SCL:19},[],{address:select==='3V3'?0x69:0x68});
+        }
         break;
       }
       case 'ky023': case 'ky040': {
@@ -341,16 +393,20 @@ function freeDevices({pin,single,terminals,resistors,external,through},component
       m:(number<14?'D'+number:'A'+(number-14))+' · Hi ha dues fonts de senyal. Separa els cables i tria entrades diferents.'});
     for(const device of items)conflicts.add(device);
   }
-  const screens=devices.filter(d=>d.type==='oled');
-  if(screens.length){
-    const shared=devices.filter(d=>d.type!=='oled'&&Object.values(d.pins).some(n=>n===18||n===19));
-    if(screens.length>1||shared.length){
-      const parts=[...screens,...shared];
-      diagnostics.push({l:'err',components:parts.map(d=>d.id),m:screens.length>1?
-        'Les dues OLED tenen l’adreça 0x3C. Deixa una sola pantalla OLED al bus.':
-        'L’OLED necessita A4 i A5 per a I²C. Mou els altres senyals a pins diferents.'});
-      for(const d of screens)conflicts.add(d);
-    }
+  const bus=devices.filter(d=>d.address!=null);
+  for(const address of new Set(bus.map(d=>d.address))){
+    const same=bus.filter(d=>d.address===address);
+    if(same.length<2)continue;
+    diagnostics.push({l:'err',components:same.map(d=>d.id),
+      m:'Adreça I²C repetida a 0x'+address.toString(16).toUpperCase()+'. '+
+        (address===0x3c?'Deixa una sola OLED al bus.':'Canvia AD0 en un dels MPU6050 per triar una altra adreça.')});
+    for(const device of same)conflicts.add(device);
+  }
+  const shared=devices.filter(d=>d.address==null&&Object.values(d.pins).some(n=>n===18||n===19));
+  if(bus.length&&shared.length){
+    diagnostics.push({l:'err',components:[...bus,...shared].map(d=>d.id),
+      m:'El bus I²C necessita A4 i A5. Mou els altres senyals a pins diferents.'});
+    for(const device of bus)conflicts.add(device);
   }
   return {devices:devices.filter(d=>!conflicts.has(d)),diagnostics};
 }

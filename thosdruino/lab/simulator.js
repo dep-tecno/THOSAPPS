@@ -1,4 +1,4 @@
-import {unoPorts,attachFree} from './free-simulation.js?v=uno-20261216-50';
+import {unoPorts,attachFree} from './free-simulation.js?v=uno-20261216-51';
 import {attachMotor,attachServo,attachBuzzer} from './outputs.js?v=uno-20261216-45';
 import {soilModel} from './valve.js?v=uno-20261216-35';
 import {gardenValues} from './garden.js?v=uno-20261216-35';
@@ -45,7 +45,7 @@ onmessage=({data})=>{
   uart.onRxComplete=()=>{received.push(incoming);feed()};
   const low=new AVRIOPort(cpu,portDConfig), high=new AVRIOPort(cpu,portBConfig);
   const ports=unoPorts(cpu,low,high);
-  const free=data.free?attachFree(cpu,adc,ports,data.free):null;
+  const free=data.free?attachFree(cpu,adc,ports,data.free,{uart,rx,feed}):null;
   const {motor=null,sample:sampleMotor}=data.motor?
     attachMotor(cpu,[3,6,7].map(n=>ports[n]),data.motor):{};
   const {servo=null,sample:servoSample}=data.servo?

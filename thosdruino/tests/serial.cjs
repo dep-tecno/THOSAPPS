@@ -62,12 +62,14 @@ const assert=require('node:assert/strict');
  await p.evaluate(async()=>{const {prepare}=await import('./lab/circuit.js');prepare('R',true)});
  await click('programa');
  assert(!await visible('monitor'));
- const editor=await height('sketch');
  await p.fill('#sketch',code);
  await click('simulate');
  await p.waitForFunction(()=>document.querySelector('#errors').textContent||document.querySelector('#components').classList.contains('simulating'));
  assert.equal(await p.textContent('#errors'),'');
  await p.waitForFunction(()=>document.querySelector('#serial-status').textContent.includes('actiu'));
+ // Compare the same running sketch with its LED pin label already visible.
+ await p.waitForSelector('#free-controls small');
+ const editor=await height('sketch');
  await click('monitor-free');
  await log('Hola classe!');
  assert.equal(await height('sketch'),editor);
