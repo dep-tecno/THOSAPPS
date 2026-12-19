@@ -242,6 +242,19 @@ body #lab.code-large[open] #code-panel {width:100%}
 #lab #weather-panel #temp {accent-color:#ffab69}
 #weather-panel output {min-width:38px;white-space:nowrap;color:white}
 
+#reflex-scene:not([hidden]) {display:flex;align-items:center;justify-content:center;gap:4px;padding:6px;border-radius:8px;background:#10273a}
+#reflex-dial {width:46%;height:clamp(84px,13vh,112px)}
+#reflex-dial[hidden],#reflex-lights[hidden] {display:none}
+.reflex-readout {display:grid;justify-items:center;align-content:center;gap:4px;flex:1;min-width:0}
+#reflex-lights {display:flex;gap:9px;padding:5px 9px;background:#07121d;border-radius:18px}
+#reflex-lights span {width:21px;height:21px;border-radius:50%;background:currentColor;opacity:.19}
+#reflex-lights span.lit {opacity:1;box-shadow:0 0 9px currentColor}
+#reflex-red {color:#ff555e}
+#reflex-yellow {color:#ffcf47}
+#reflex-green {color:#4df398}
+#reflex-time {font:700 clamp(18px,2.1vw,28px)/1.1 monospace;color:#f8fbff;overflow-wrap:anywhere}
+#reflex-caption {color:#85dfd6;font-size:12px;text-align:center}
+#lab #reflex-scene:not([hidden]) ~ #press-controls > button {width:100%;min-height:36px;font-size:15px}
 #sorter-scene:not([hidden]),#irrigation-scene:not([hidden]) {background:#10273a;border-radius:8px;padding:3px}
 #sorter-scene svg,#irrigation-scene svg {display:block;width:100%;height:clamp(78px,13vh,106px)}
 #lab #dry-soil {color:#ffd69a;border-color:#956938;background:#49341f;padding:5px 8px;font-size:12px}

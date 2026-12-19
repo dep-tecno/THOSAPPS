@@ -257,11 +257,11 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         link('A0','U5_4','#14b8a6',[{x:166,y:480},{x:306,y:480},{x:306,y:212},{x:74,y:212}]);
       }
       if(sensor.led){
-        const col=sensor.parking||sensor.door||sensor.box?11:10;
+        const col=sensor.reflex?8:sensor.parking||sensor.door||sensor.box?11:10;
         mount('traffic-light',[col,col+1,col+2,col+3]);
         bridge('U'+col+'_3','U17_3','#111827');
         link('D2','U'+(col+1)+'_4','#ef4444');
-        if(sensor.parking||sensor.yellow)link('~D3','U13_4','#eab308');
+        if(sensor.parking||sensor.yellow)link('~D3','U'+(col+2)+'_4','#eab308');
         link('D4','U'+(col+3)+'_4','#21a962');
       }
     }else if(sensor.environment){
@@ -354,7 +354,14 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
     }else if(sensor.analog||sensor.awning||sensor.box){
       wireAnalog();
-    }else if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
+    }else if(sensor.led){
+      mount('traffic-light',[21,22,23,24]);
+      link('D2','U22_4','#ef4444');
+      if(sensor.reflex){
+        if(sensor.yellow)link('~D3','U23_4','#eab308');
+        link('D4','U24_4','#21a962');
+      }
+    }
     if(sensor.buzz){
       mount('buzzer',[13,16]);
       link('~D3','U13_4','#ea8c20');
@@ -423,7 +430,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         [{x,y:bit?213:221},{x,y:104}]);
       if(lesson.up){
         const target=!bit && lesson.n===2?lower(11,3):lesson.n===3?'U16_3':
-          sensor?.motor?upper(12,2):sensor?.door||sensor?.sorter?upper(17,1):sensor?.arm?upper(17,3):upper(21,sensor?.awning||sensor?.box?1:2);
+          sensor?.motor?upper(12,2):sensor?.door||sensor?.sorter||sensor?.reflex&&sensor.servo?upper(17,1):sensor?.arm?upper(17,3):upper(21,sensor?.awning||sensor?.box?1:2);
         link(hole(lower(c,4)),hole(target),'#111827',sensor?.box?[{x:202,y:186},{x:202,y:96}]:[]);
       }
       else {

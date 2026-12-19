@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {header} from './dht.js?v=uno-20261216-15';
 import { sketchLines } from './lines.js?v=uno-20261216-9';
-import { createAvrGcc } from './gcc/src/index.js?v=uno-20261216-31';
+import { createAvrGcc } from './gcc/src/index.js?v=uno-20261216-32';
 
 // The only third-party request is constant and contains no sketch or student data.
 const url='https://registry.npmjs.org/@silinx/avr-gcc/-/avr-gcc-0.1.0.tgz';

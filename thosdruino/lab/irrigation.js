@@ -1,4 +1,4 @@
-import {opening} from './valve.js?v=uno-20261216-31';
+import {opening} from './valve.js?v=uno-20261216-32';
 
 const lessons=[
   ['Quanta humitat falta?', 'A la simulació, 900 representa terra seca i 300, terra molt humida. A l’aula, mesura aquests valors amb la teva sonda. L’objectiu és un 60 % d’humitat. Calcula quants punts falten per arribar-hi i mostra’ls al monitor. Si ja hi ha prou humitat, mostra 0.', 'Amb el sòl al 75 %, què mostraria el programa si traguessis max()?'],
