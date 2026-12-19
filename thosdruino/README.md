@@ -167,6 +167,8 @@ Referències de disseny consultades · [Arduino Web](https://github.com/Shubin12
 
 ## Reptes finals
 
+Sota l’enunciat de cada repte, **💡 Necessito ajuda** mostra tres pistes d’una en una. La primera orienta el plantejament, la segona suggereix eines d’Arduino i la tercera ajuda a ordenar el programa. Després de la tercera es poden amagar totes. Les pistes es tanquen en canviar d’activitat i consultar-les no altera el codi ni la puntuació. El solucionari docent es conserva fora de l’aplicació.
+
 Cada targeta activa acaba amb dos reptes. Per obrir-los cal superar totes les parts de la targeta, incloses les dues variants de cada activitat del polsador. Es poden resoldre en qualsevol ordre. El circuit està muntat i l’editor comença totalment buit. Cal escriure també `setup()` i `loop()`. No hi ha exemple per copiar. La simulació comprova el comportament del programa i admet solucions diferents.
 
 El quadern compta per separat les 215 parts guiades i els 70 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.

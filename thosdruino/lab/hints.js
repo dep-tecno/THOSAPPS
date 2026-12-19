@@ -1,0 +1,386 @@
+// The numeric keys match the persistent stage indices of saved notebooks.
+export const hints = {
+  29: [
+    "Dibuixa quatre trams. Quin silenci separa els dos flaixos i quin separa les parelles?",
+    "Configura D3 com a OUTPUT. Combina digitalWrite() amb delay() en mil·lisegons.",
+    "A loop(), repeteix dues vegades l’encesa de 250 ms. Després de cada LOW, espera primer 250 ms i la segona vegada 1000 ms."
+  ],
+  30: [
+    "Imagina que passes un testimoni d’un llum al següent. Abans d’encendre’n un, apaga l’anterior.",
+    "Declara D2, D3 i D4 com a sortides. Cada color necessita un HIGH, una espera i un LOW.",
+    "Dins de loop(), fes servir l’ordre D2 → D3 → D4. Després del LOW de D4, deixa una última pausa abans de tornar a D2."
+  ],
+  31: [
+    "Pica el ritme amb les mans. Canvia la durada del so, però la nota es manté.",
+    "Amb tone(3, 440) comença el La. Un delay() sol deixa la nota sonant. Talla-la amb noTone(3).",
+    "Organitza loop() en dos blocs de so i silenci. Al primer, les dues esperes són iguals. Al segon, el silenci dura un segon."
+  ],
+  32: [
+    "Taral·leja les quatre notes seguides. On poses l’únic silenci de la melodia?",
+    "Canvia la freqüència amb una nova crida a tone() sobre D3. Reserva noTone() per al final.",
+    "Alterna tone() i delay() quatre vegades. Duplica la durada de l’última nota i, després de tallar-la, espera 700 ms."
+  ],
+  33: [
+    "Què ha de passar amb el verd cada vegada que el vermell canvia d’estat?",
+    "Llegeix D8 amb digitalRead() en mode INPUT. En aquest muntatge, prémer dona HIGH.",
+    "Desa la lectura en premut. Escriu premut a D2 i el seu contrari, !premut, a D4. Torna a llegir sense pauses llargues."
+  ],
+  34: [
+    "Pensa en dos botons independents. Quan deixes anar tots dos, qui ha de recordar l’estat del llum?",
+    "Configura D8 i D9 amb INPUT_PULLUP. Una pulsació es llegeix com a LOW.",
+    "Fes un if per encendre D2 amb D8 i un altre per apagar-lo amb D9. Si ningú prem cap botó, deixa la sortida com està."
+  ],
+  35: [
+    "Escriu la seqüència en paper. Quina part es pot repetir restant una unitat? Quina és text?",
+    "Obre el port amb Serial.begin(9600). Serial.println() acaba cada línia i delay(1000) separa les sortides.",
+    "Fes un for que baixi de 3 fins a 1. Espera també després de l’1. Escriu «GO» fora del for."
+  ],
+  36: [
+    "Separa la feina en tres passos. Escolta, interpreta l’ordre i confirma el nou estat.",
+    "Activa LF al monitor. Quan Serial.available() indiqui dades, llegeix amb Serial.readStringUntil('\\n').",
+    "Compara el text amb \"llum\" i \"fosc\" en dues branques. A cada branca actualitza D2 i envia la resposta corresponent amb println()."
+  ],
+  43: [
+    "Un moviment pot durar moltes voltes de loop(). En quin instant l’has de comptar?",
+    "Guarda la lectura anterior de D9. Utilitza % per saber si el total és múltiple de cinc.",
+    "Si ara hi ha moviment i abans no, incrementa i imprimeix el total. Dins del mateix bloc, si total % 5 == 0, activa tone() a D3. Actualitza l’anterior fora del bloc."
+  ],
+  44: [
+    "Distingeix entre vigilància activada i alarma sonant. Pots vigilar una sala sense que hi passi ningú.",
+    "A D8 amb INPUT_PULLUP, detecta el pas de HIGH a LOW. Inverteix un booleà amb ! només en aquest canvi.",
+    "Després de gestionar el botó, combina activa && digitalRead(9). Amb el resultat controla D2 i decideix entre tone() i noTone() a D3."
+  ],
+  51: [
+    "Compara els extrems. Una lectura petita ha de produir una sortida gran.",
+    "analogRead(A0) dona de 0 a 1023. analogWrite() a D3 necessita un valor de 0 a 255. Prova map() amb la sortida invertida.",
+    "Calcula el PWM invertit, per exemple restant a 255 la lectura dividida per 4. Envia el mateix PWM a D3 i al monitor."
+  ],
+  52: [
+    "Marca el 512 en una recta. A quina meitat de la recta necessites regular el llum?",
+    "Llegeix A0 una vegada. Reserva la lectura original per a Serial.println() i una altra variable per al PWM.",
+    "Si la lectura arriba a 512, assigna zero al PWM. Altrament transforma el tram 0…512 en 255…0 amb map(). Escriu el PWM a D3."
+  ],
+  59: [
+    "Dibuixa la franja segura i prova els dos límits. Estar just al límit encara és segur.",
+    "Reprèn la lectura del DHT11 a D8. Separa la lectura fallida de la comparació i deixa dos segons entre mostres.",
+    "Amb dades vàlides, comprova temperatura < 18 o temperatura > 28 amb l’operador ||. Escriu el resultat a D2 i només el nombre al monitor."
+  ],
+  60: [
+    "Prova un dia calorós i sec, i un altre de fresc i humit. N’hi ha prou que es compleixi una condició.",
+    "Després de validar el DHT11, combina les dues comparacions amb ||. Recorda incloure els valors límit amb >=.",
+    "Guarda la decisió en un booleà. Utilitza’l tant per a D2 com per triar entre \"VENTILA\" i \"BE\". Si falla el sensor, envia l’avís en lloc del diagnòstic."
+  ],
+  67: [
+    "Dibuixa una porta entre dues marques. Com distingiràs una distància vàlida d’una mesura sense resposta?",
+    "Envia un pols curt a D8. Mesura l’eco de D9 amb pulseInLong() i un límit de temps. Divideix els microsegons per 58 per obtenir centímetres.",
+    "Si el temps val zero, apaga D2 i avisa. Si hi ha eco, mostra els centímetres i combina cm >= 20 amb cm <= 40 mitjançant &&."
+  ],
+  68: [
+    "Ordena les zones des del silenci fins a la nota aguda. Què passa si el sensor no rep cap eco?",
+    "Mesura el pols de D9 després de disparar D8. Usa tone() i noTone() a D3. Un temps zero indica que falta l’eco.",
+    "Tracta primer l’absència d’eco. Amb distància vàlida, comprova primer si supera 50 i després si és com a màxim 20. Quina nota queda per al tram central?"
+  ],
+  75: [
+    "Fes una taula amb quatre combinacions de terra sec o humit i pluja o sol. Només una necessita alerta.",
+    "Desa les comparacions d’A0 i A1 en dos booleans, sec i plou. Amb !sec pots expressar que la terra ja té aigua.",
+    "Combina !sec && plou. Fes servir aquest únic resultat per governar D2 i triar el missatge que envies amb Serial.println()."
+  ],
+  76: [
+    "Què té prioritat quan el sòl és sec però comença a ploure?",
+    "Compara A0 amb 600 i A1 amb 550. Utilitza if, else if i else per escollir un sol cas.",
+    "Comença per plou. Si és fals, comprova sec. En cadascuna de les tres branques actualitza tant D2 com D4 i escriu un sol missatge."
+  ],
+  83: [
+    "Una picada pot durar diverses lectures. Com pots evitar sumar-la dues vegades?",
+    "Detecta l’inici del pols de D8 i guarda el total fora de loop(). El residu de dividir per tres t’indica quan tocar.",
+    "Dins del bloc de picada nova, suma i imprimeix el total. Només quan total % 3 == 0, crida tone(3, 440, 300). Espera que acabi el pols abans de tornar a comptar."
+  ],
+  84: [
+    "Escriu l’estat del LED després de cada picada. Quines picades fan canviar l’estat?",
+    "Guarda un comptador i un booleà. Detecta cada pols de D8 una sola vegada i comprova si el total és parell amb % 2.",
+    "En cada picada nova, suma primer. Si el total és parell, inverteix encès amb !. Actualitza D2 i imprimeix l’estat fins i tot a les picades senars."
+  ],
+  91: [
+    "El cop és breu però el llum ha de conservar l’estat. Quina dada necessites recordar?",
+    "El KY-002 de D9 utilitza INPUT_PULLUP. Detecta el pas a LOW i evita comptar els rebots d’un mateix cop.",
+    "Inicialitza un booleà a false fora de loop(). Per cada cop nou, inverteix-lo, actualitza D2 i escriu ON o OFF una sola vegada."
+  ],
+  92: [
+    "Imagina un precinte. Quina acció el trenca i quina acció el torna a deixar intacte?",
+    "Configura D8 i D9 amb INPUT_PULLUP. D8 a LOW indica inclinació i D9 a LOW indica cop. Guarda l’avís en un booleà.",
+    "Si la caixa és dreta, esborra l’avís. Si està inclinada i reps un cop, activa’l. Si continua inclinada sense cops, no canviïs la memòria."
+  ],
+  99: [
+    "Quedar-se damunt del negre equival a una única volta. Quin canvi de color marca l’arribada?",
+    "El KY-033 a D9 dona HIGH sobre negre. Guarda el color anterior en una variable que sobrevisqui a loop().",
+    "Si ara és negre i abans era blanc, suma i imprimeix. Desa el color actual al final de cada volta de loop(), també quan tornis al blanc."
+  ],
+  100: [
+    "Pensa què ha de fer el robot si veu alhora una línia negra i un obstacle.",
+    "L’obstacle de D8 és actiu a LOW. El negre de D9 dona HIGH. Comprova l’obstacle abans que el color.",
+    "Si hi ha obstacle, activa D2 i el so de D3. Si no, apaga tots dos i fes que D4 segueixi el negre. Cada cas ha de tenir el seu missatge."
+  ],
+  107: [
+    "Prova el valor 550 venint de 300 i després venint de 800. Per què pots obtenir respostes diferents?",
+    "Guarda l’estat fora de loop(). Fes dues comparacions amb analogRead(A0) i conserva l’estat quan cap es compleixi.",
+    "Activa la memòria a partir de 700 i esborra-la fins a 400 inclòs. Evita un else que la canviï a la zona central. Envia el booleà a D2 i al monitor."
+  ],
+  108: [
+    "Cada sensor pot aportar un avís al mateix instant. Quants n’hi ha si tots dos estan actius?",
+    "Cada comparació certa val 1. Suma el resultat d’A0 >= 500 i la lectura digital de D8. Recalcula la suma a cada volta.",
+    "Amb zero, crida noTone(3). Amb algun avís, multiplica el total per 440 per obtenir la freqüència. Compara el total amb 2 per controlar D2."
+  ],
+  115: [
+    "Dibuixa el recorregut d’anada i tornada. Quantes vegades passa pel centre en un cicle?",
+    "Inclou Servo.h, crea el servo i associa’l al pin del muntatge amb attach(). Cada write() necessita una espera.",
+    "Escriu quatre parelles de posició i espera dins de loop(). Als extrems espera el doble que al centre. L’última posició és 90°."
+  ],
+  116: [
+    "Mira els extrems de la roda. A mesura que la lectura augmenta, què li ha de passar a l’angle?",
+    "Amb map() pots posar el límit de sortida gran abans del petit. Llegeix A0 amb analogRead().",
+    "Transforma el tram 0…1023 en 150…30. Passa el mateix angle a write() i a Serial.println(). Comprova la posició central."
+  ],
+  123: [
+    "Separa el sentit de gir de la velocitat. Quina d’aquestes dues decisions es manté tota l’estona?",
+    "Fixa D6 i D7 amb digitalWrite() a setup(). Regula ENA a D3 amb analogWrite(), que admet fins a 255.",
+    "Fes un for que comenci a 85 i avanci de 85 en 85. Espera 600 ms a cada pas. En acabar el for, envia zero i espera un segon."
+  ],
+  124: [
+    "Imagina el polsador com un permís per girar. Què ha d’enviar el programa si deixes anar el botó a màxima potència?",
+    "Amb INPUT_PULLUP, D8 val LOW quan prems. Utilitza map() per passar d’A0 al rang PWM i analogWrite() per a D3.",
+    "Comença cada volta amb PWM zero. Només si prems calcula el PWM de la roda. Després envia el valor a ENA i al monitor."
+  ],
+  131: [
+    "Diferencia una lectura sense eco d’un cotxe molt a prop. Quin dels dos casos permet moure la barrera?",
+    "Guarda l’angle anterior. Mesura amb D8 i D9, mou el servo de D10 i tracta el zero abans de comparar distàncies.",
+    "Si cm és zero, deixa l’angle intacte i posa groc. Amb eco, decideix l’angle amb el llindar de 20 i el color amb els dos llindars. Imprimeix cm."
+  ],
+  132: [
+    "Dibuixa dues posicions, oberta i tancada. A quina fletxa del dibuix has de sumar un pas?",
+    "Conserva l’angle i el total fora de loop(). El llindar per entrar és diferent del de sortir. No confonguis un zero amb una entrada.",
+    "Obre si hi ha eco i cm <= 20. Només si era oberta i cm >= 60, tanca i suma. Tria el color després, amb prioritat per a l’error d’eco."
+  ],
+  139: [
+    "Quina lectura obliga a recollir el tendal encara que faci molt de sol?",
+    "Llegeix A0 i A1 per separat. Comprova la pluja abans de classificar la llum en tres trams.",
+    "Parteix de 45°. Només en sec comprova primer si arribes a 700 i, si no, si arribes a 350. Al final mou el servo i imprimeix l’angle."
+  ],
+  140: [
+    "Separa la memòria del bloqueig de la decisió de desplegar. La pluja pot canviar l’angle sense canviar el mode.",
+    "Detecta una pulsació nova de D8 comparant-la amb l’anterior. Fes servir ! per alternar un booleà bloquejat.",
+    "A cada volta actualitza el bloqueig. Per desplegar exigeix alhora !bloquejat, prou llum i absència de pluja. Si falla alguna condició, recull."
+  ],
+  147: [
+    "Quan ha de començar el compte enrere? Identifica quina entrada ha estat activa en últim lloc.",
+    "Fes servir millis() i una variable unsigned long per recordar l’últim instant actiu. Guarda també la durada que correspon a l’entrada.",
+    "Mentre hi hagi algú, mantén oberta la porta i renova el temps. Quan les dues entrades quedin lliures, compara el temps transcorregut amb la durada desada."
+  ],
+  148: [
+    "Dibuixa tres franges de temps des de l’última detecció. Què passa amb el comptador si arriba algú més?",
+    "Mesura el temps amb millis(). Evita pauses llargues per poder llegir les entrades fins i tot mentre parpelleja el groc.",
+    "Abans de 2000 ms mantén el verd. Fins a 3000 ms, usa (temps - 2000) % 500 per encendre el groc només a la primera meitat de cada període. Després tanca."
+  ],
+  155: [
+    "Pensa en una passada sencera com una fila de tres caselles. Quan has de posar el comptador a zero?",
+    "Recorre els angles amb un for de 45 en 45. Després de write(), espera que el servo arribi i crida la funció de distància.",
+    "Inicialitza el total abans del for. Dins, suma només si cm > 0 && cm <= 30. Escriu el total una vegada en sortir del for."
+  ],
+  156: [
+    "Per guanyar cal superar la millor distància. Què passaria si també acceptessis un empat?",
+    "Desa dues dades, la distància màxima i l’angle on l’has mesurada. Inicia totes dues a zero a cada passada.",
+    "Després de cada mesura actualitza les dues variables només amb >. Al final imprimeix l’angle guanyador. Si és zero mostra 0 però orienta el servo al centre."
+  ],
+  163: [
+    "Imagina una taula amb dues columnes, angle i durada. Com pots recórrer-les sense separar les parelles?",
+    "Crea dos vectors de quatre enters i recorre’ls amb el mateix índex. El primer element ocupa la posició 0.",
+    "En un for amb i de 0 a 3, envia angles[i] al servo i temps[i] a delay(). Comprova que els dos vectors tenen el mateix ordre."
+  ],
+  164: [
+    "Separa la gravació de la reproducció. Quin esdeveniment indica que ja pots començar a reproduir?",
+    "Desa tres angles en un vector. Detecta cada pulsació a D8 i també el moment de deixar-lo anar. Utilitza map() per a la roda.",
+    "Amb tres angles gravats i el botó alliberat, recorre els índexs 2, 1 i 0 amb un int. Espera 800 ms a cada angle i reinicia el comptador."
+  ],
+  171: [
+    "El pas indica quantes xifres consecutives has encertat. Què significa esborrar quan ja ets al pas zero?",
+    "Divideix la lectura d’A0 per 256. Desa la clau en un vector i utilitza el pas per consultar la xifra esperada.",
+    "En una pulsació nova, tracta primer la caixa oberta. Després gestiona el 3 sense baixar de zero. Per a les altres xifres, avança si coincideixen o torna a zero."
+  ],
+  172: [
+    "Pensa en dos modes. Mentre la caixa és oberta, quin fet ha de provocar el tancament?",
+    "Calcula la xifra amb analogRead(A0) / 256. Quan encertis l’última, desa millis() i deixa d’acceptar xifres.",
+    "Al pas 3 comprova si han passat 3000 ms. Quan es compleixin, torna a zero, actualitza pestell i llums i imprimeix el nou pas una sola vegada."
+  ],
+  179: [
+    "Observa el sentit de la sonda. La lectura més alta correspon a la terra més seca o més humida?",
+    "Converteix 900…300 en 0…100 amb map() i limita el resultat amb constrain(). Compara percentatges, no la lectura bruta.",
+    "Tria l’angle amb una cadena if / else if / else. Comprova primer si la humitat és inferior a 40 i després si és inferior a 60. Imprimeix el percentatge cada 100 ms."
+  ],
+  180: [
+    "Una pausa de dos segons amagaria un nou ruixat. Com pots comprovar que fa dos segons seguits que no plou?",
+    "Amb millis() desa l’últim instant amb pluja. Actualitza’l a cada lectura humida d’A1 i continua mesurant A0.",
+    "Comença amb la vàlvula tancada. Obre només si fa almenys 2000 ms que no plou i la humitat és inferior al 60 %. Recalcula la decisió cada 100 ms."
+  ],
+  187: [
+    "Recorda el color que toca, començant pel blanc. Una peça rebutjada ha de fer avançar la sèrie?",
+    "Desa el color esperat en un booleà. Amb cada pulsació nova de D8, compara’l amb la lectura de D9.",
+    "Si coincideixen, envia el braç al costat del color, imprimeix el nom i inverteix el color esperat. Si no, centra el braç i conserva el torn."
+  ],
+  188: [
+    "Imagina dos comptadors independents. Una caixa plena impedeix continuar omplint l’altra?",
+    "En cada pulsació nova, llegeix D9 i consulta només el comptador del color detectat. Combina Serial.print() i println() per compartir línia.",
+    "Si ja hi ha dues peces d’aquell color, centra el servo i escriu PLE. Si hi cap, suma abans d’imprimir els dos totals separats per una coma."
+  ],
+  195: [
+    "En una cursa, el cronòmetre comença amb el senyal verd. Com distingiràs començar la ronda de reaccionar?",
+    "Separa repòs, vermell i verd amb una variable d’estat. Usa millis() per vigilar el botó durant els 1500 ms de vermell.",
+    "Una pulsació en vermell dona FALS i conserva l’angle. En encendre el verd desa l’instant. A la pulsació següent resta’l de millis() i compara el resultat amb 500 inclòs."
+  ],
+  196: [
+    "Quines rondes poden modificar la suma de temps? Una sortida falsa ha de deixar la mitjana intacta.",
+    "Acumula temps i nombre de rondes vàlides fora de loop(). Divideix amb enters i limita la mitjana a 1000 només per calcular l’angle.",
+    "Quan prems en verd, suma el temps i incrementa el recompte. Imprimeix temps, coma i mitjana. Amb map() transforma la mitjana limitada en 30…150°."
+  ],
+  203: [
+    "Durant la sirena el vaixell encara es pot allunyar. Per què convé continuar mesurant mentre sona?",
+    "Detecta la nova pulsació a D12. Recorda l’inici de l’avís amb millis() i controla el brunzidor amb tone() i noTone().",
+    "Mentre l’avís sigui vàlid, tria la nota segons si han passat 1000 ms. Als 2000 ms talla el so i puja. Si perds l’eco, cancel·la l’avís abans de moure el pont."
+  ],
+  204: [
+    "Què completa un pas, aixecar el pont o tornar-lo a abaixar? Dibuixa també l’estat de manteniment.",
+    "Utilitza dos temporitzadors amb millis(), un per a l’avís i un altre per a la distància segura. Anul·la el segon si baixes de 50 cm o perds l’eco.",
+    "Amb el pont alçat i dos segons seguits de marge, abaixa’l i suma una sola vegada. Comprova passos >= 2 abans d’acceptar un permís nou."
+  ],
+  211: [
+    "Separa els indicadors. Quina mesura controla els llums i quina regula la finestra?",
+    "Converteix A0 de 900…300 a 0…100. Amb una lectura vàlida del DHT11, usa una cadena de condicions per al sòl i una altra per a la temperatura.",
+    "Si falla el DHT11, tanca, apaga i envia ERROR. Si funciona, aplica els llindars 30 i 60 al sòl i 24 i 28 a l’aire. Acaba la línia després del tercer valor."
+  ],
+  212: [
+    "Prova 17 °C amb molta humitat. Quina regla té prioritat? I què passa a 26 °C i 70 % si abans era obert?",
+    "Desa l’angle fora de loop(). Per obrir n’hi ha prou amb una de dues condicions (||), però per al tancament normal calen totes dues (&&).",
+    "Tracta primer l’error i el fred. Després prova l’obertura i finalment el tancament normal. Si no entres en cap cas, envia al servo l’angle que ja tenies."
+  ],
+  219: [
+    "Pensa en dues decisions independents. La persiana segueix la llum exterior. Per què el llum del passadís també necessita el PIR?",
+    "Llegeix A0 i D9. Usa analogWrite() a D3 per regular la brillantor. Posa el PWM a zero al començament de cada volta.",
+    "Calcula la persiana amb 512 i 800. Només amb moviment i A0 < 512, tria entre 64 i 255 segons el límit de 200. Actualitza les sortides cada 50 ms."
+  ],
+  220: [
+    "Quina entrada deixa de tenir importància quan marxes? Conserva el mode fins a una nova pulsació.",
+    "Detecta una sola pulsació a D8. Amb millis() pots dividir un cicle de dos segons en dues meitats sense aturar el programa.",
+    "A casa aplica les regles del PIR i la persiana. Fora tanca la persiana. Si és fosc, utilitza millis() % 2000 < 1000 per alternar el groc."
+  ],
+  227: [
+    "El botó silencia l’avís. Ha de canviar també el color que indica la distància?",
+    "Classifica la mesura en quatre casos, inclòs el zero. Desa la freqüència que correspon a cada cas i llegeix D12 amb INPUT_PULLUP.",
+    "Actualitza primer el color i imprimeix els cm. Si D12 és LOW o la freqüència és zero, talla el so. En cas contrari toca la nota de la zona."
+  ],
+  228: [
+    "Distingeix entre entrar en alarma i continuar en alarma. Quan es pot tornar a comptar una incidència?",
+    "Desa un booleà d’alarma, el total i l’estat anterior de D12. Un eco perdut modifica els avisos visibles però conserva la memòria.",
+    "Amb eco, suma només si cm <= 20 i encara no hi ha alarma. Per esborrar-la exigeix una nova pulsació amb cm > 50. Actualitza l’estat del botó també sense eco."
+  ],
+  235: [
+    "Si la primera lectura és 22 °C, quins valors han de tenir el màxim i el mínim perquè l’amplitud sigui zero?",
+    "Inicialitza els dos extrems amb la primera mostra vàlida. Després compara cada temperatura amb els dos rècords amb min() i max().",
+    "Calcula màxima menys mínima després d’actualitzar els extrems. Usa la diferència per al quart camp i els llindars 10 i 15. Si falla el DHT11, salta les actualitzacions."
+  ],
+  236: [
+    "Un ruixat llarg pot ocupar moltes lectures. Què ha de passar perquè la propera lectura alta compti com un ruixat nou?",
+    "Transforma A1 de 950…150 a 0…100. Guarda un booleà de pluja i un total entre lectures. Fes servir llindars diferents per començar i acabar.",
+    "Si no plou i arribes al 50 %, activa i suma. Si baixes del 30 %, desactiva. Amb lectura vàlida tria primer el vermell per pluja i després mira la humitat de l’aire."
+  ],
+  243: [
+    "Quantes vegades pot llegir negre el robot dins d’una mateixa franja? Necessites comptar entrades.",
+    "Llegeix D9 sovint. Conserva el color anterior i detecta el canvi de blanc a negre. Envia el recompte al monitor.",
+    "Incrementa només quan negre && !anterior. Actualitza anterior sempre. Mentre el total sigui inferior a dos, avança. Després envia zero a les dues rodes."
+  ],
+  244: [
+    "Imagina la cinta a l’esquerra. Si el lector veu blanc, cap a quin costat has de recuperar la cinta?",
+    "Intercanvia les velocitats de les rodes respecte de la pràctica de l’altra vora. Desa millis() cada vegada que vegis blanc.",
+    "Si han passat 250 ms des de l’últim blanc, frena. Altrament, sobre blanc fes anar més lenta l’esquerra i sobre negre fes anar més lenta la dreta."
+  ],
+  251: [
+    "Dibuixa tres rectes i dos girs. Quina dada permet distingir la paret final de les altres dues?",
+    "Compta girs. Amb una roda a −150 i l’altra a 150 durant 400 ms pots girar sobre l’eix. Mesura de nou després del gir.",
+    "Sense eco, frena. Si encara queden més de 12 cm, avança. En arribar al mur, gira a l’esquerra només si portes menys de dos girs. Després del segon, atura’t al mur següent."
+  ],
+  252: [
+    "Traça la ruta de dalt a la dreta. Quin dels dos girs canvia respecte del retorn al magatzem?",
+    "Guarda el número de tram. Per invertir el sentit d’un gir, intercanvia els signes de les velocitats esquerra i dreta.",
+    "A cada mur, frena abans de decidir. Al primer gira a l’esquerra i al segon a la dreta. Al tercer mantén les rodes a zero. Si no tens eco, no avancis de tram."
+  ],
+  259: [
+    "Separa comptar una franja de quedar-t’hi a sobre. Què impedirà que la pausa del primer lliurament es repeteixi?",
+    "Detecta el pas de D12 a HIGH i desa l’instant d’arribada amb millis(). Continua mesurant la distància durant la pausa.",
+    "En entrar a la primera franja inicia una única espera de 1000 ms. Frena també sense eco, a 15 cm o menys o en arribar a la tercera. Conserva el total en retirar la caixa."
+  ],
+  260: [
+    "Pensa en dues dades diferents, la destinació demanada i el nombre de parades que ja has travessat.",
+    "Amb Serial.available() i Serial.read() reconeix els caràcters '2' i '3'. Desa la destinació i compta només entrades al negre.",
+    "Si encara no hi ha encàrrec, ja hi has arribat o hi ha perill, frena. Altrament escull el PWM a partir de la destinació. No reiniciïs el recompte quan rebis el 3."
+  ],
+  267: [
+    "Quin signe té l’error si el carro és massa a prop? El robot ha de poder recular a poc a poc.",
+    "Calcula cm menys 30. Usa abs() per detectar el marge d’aturada i constrain() per limitar la potència en tots dos sentits.",
+    "Sense eco, frena i envia 0,0. Dins de ±2 cm posa PWM zero. Fora del marge multiplica l’error per un factor i limita’l entre −90 i 90 abans de moure les dues rodes."
+  ],
+  268: [
+    "L’ordre canvia la distància desitjada, però el càlcul per seguir el carro és el mateix. Com representes que encara no hi ha ordre?",
+    "Llegeix 'A' i 'B' amb Serial.read(). Guarda l’objectiu entre voltes de loop() i inicia’l amb un valor especial com zero.",
+    "Actualitza l’objectiu abans de calcular l’error. Si falta ordre, falta eco o abs(error) <= 2, frena. Fora del marge, el signe de l’error decideix el sentit."
+  ],
+  275: [
+    "Diferencia la llista d’ordres del punt per on l’estàs llegint. Què s’ha de conservar quan arriba R?",
+    "Desa només A, D i E en un vector. Fes que X i R puguin cridar la mateixa funció de recorregut des de l’índex zero.",
+    "Acaba cada moviment amb una aturada i la seva lletra. En acabar X conserva la longitud per a R. Si falla la comprovació abans d’una A, frena, escriu STOP i surt de la funció."
+  ],
+  276: [
+    "Ressegueix cada tram amb el dit i dibuixa una fletxa a l’arribada. La segona ruta comença amb aquella orientació.",
+    "Separa les ordres de moviment de X. Compta els girs dins del límit de sis i reserva una comprovació de distància abans de cada avanç.",
+    "Desa com a màxim sis moviments. Quan rebis X, recorre la llista i deixa el comptador a zero. Envia la segona ruta des del punt 1 sense reiniciar el robot."
+  ],
+  283: [
+    "Dibuixa una brúixola. Després de mirar a l’esquerra i després a la dreta, cap on mira el robot? On queda la base?",
+    "Fes una funció per avançar fins a una distància i una altra per girar 90°. Desa les dues mesures i comprova que hi ha eco abans de comparar.",
+    "Des de la dreta, si tots dos costats mesuren com a màxim 20 cm, gira un quart més a la dreta. Avança fins als 12 cm i deixa el robot aturat."
+  ],
+  284: [
+    "Dibuixa un arbre amb tres camins, retorn, sortida esquerra i sortida dreta. En quin cas cal tornar a la base?",
+    "Executa una missió per cada M. Mesura els dos costats de nou i separa l’eco perdut d’un camí curt. Reutilitza una funció que freni a la distància indicada.",
+    "Primer comprova si tots dos camins estan tancats. Si hi ha sortida, orienta’t cap al costat més llarg, avança fins a 8 cm i desfés el gir lateral per buscar la meta a 12 cm."
+  ]
+};
+
+export function prepareHints(index) {
+  const box = document.getElementById('task-hints');
+  const list = document.getElementById('hint-list');
+  const more = document.getElementById('hint-more');
+  const steps = hints[index];
+  list.replaceChildren();
+  box.hidden = !steps;
+  if (!steps) return;
+  const labels = ['Com plantejar-ho', 'Quines eines pots fer servir', 'Com ordenar el programa'];
+  function reset() {
+    list.replaceChildren();
+    more.textContent = '💡 Necessito ajuda';
+    more.setAttribute('aria-expanded', 'false');
+  }
+  reset();
+  more.onclick = () => {
+    const n = list.children.length;
+    if (n === steps.length) {
+      reset();
+      more.scrollIntoView({block:'nearest'});
+      return;
+    }
+    const card = document.createElement('div');
+    const heading = document.createElement('strong');
+    heading.textContent = 'Pista '+(n+1)+' · '+labels[n];
+    card.append(heading, steps[n]);
+    list.append(card);
+    more.textContent = n+1 === steps.length ? 'Amaga les pistes' : 'Mostra la pista '+(n+2)+' de 3';
+    more.setAttribute('aria-expanded', 'true');
+    more.scrollIntoView({block:'nearest'});
+  };
+}

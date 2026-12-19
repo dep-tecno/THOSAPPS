@@ -1,3 +1,4 @@
+import {prepareHints} from './hints.js?v=uno-20261216-44';
 import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-35';
 import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-35';
 import {bindInputs} from './press.js?v=uno-20261216-35';
@@ -179,6 +180,8 @@ function reference() {
   const task=challenge();
   $('reference').hidden=!!task;
   $('briefing').hidden=!task;
+  prepareHints(task ? stage.selectedIndex : null);
+  $('briefing').scrollTop=0;
   if(task){
     $('requirements').replaceChildren(...task.instructions.map(text=>{
       const li=document.createElement('li');

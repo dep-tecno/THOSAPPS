@@ -130,7 +130,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-42">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-44">
 </head>
 <body>
 
@@ -3587,6 +3587,10 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <h3>★ Repte final</h3>
         <ol id="requirements"></ol>
         <p>Escriu tot el programa, inclosos <b>setup()</b> i <b>loop()</b>. Prem <b>Simula</b> per comprovar el resultat.</p>
+        <div id="task-hints" hidden>
+          <div id="hint-list" aria-live="polite" aria-relevant="additions"></div>
+          <button type="button" id="hint-more" aria-expanded="false" aria-controls="hint-list">💡 Necessito ajuda</button>
+        </div>
       </div>
       <div id="reference" class="guided-only">
         <h3>Exemple <small id="house-new" hidden>Novetats respecte a la part anterior</small></h3><pre id="sample"></pre>
@@ -4116,13 +4120,13 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=uno-20261216-35" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-43" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=uno-20261216-44" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-42"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-44"></script>
 
 </body>
 </html>

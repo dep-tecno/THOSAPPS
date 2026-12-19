@@ -234,6 +234,12 @@ body #lab.code-large[open] #code-panel {width:100%}
 #requirements {padding-left:1.6em;margin:12px 0}
 #requirements li {margin-bottom:10px}
 #briefing p {font-size:13px;color:#bbcadc}
+#task-hints {margin-top:12px}
+#hint-list > div {margin:8px 0;padding:9px 11px;background:#152c40;color:#e3edf8;border-left:3px solid #6bd4cc;border-radius:4px;overflow-wrap:anywhere}
+#hint-list strong {display:block;color:#89e8da;font-size:13px;margin-bottom:4px}
+#lab #hint-more {background:#14394a;border:1px solid #53abae;color:#a6f5ea;font-weight:650;padding:7px 12px;border-radius:7px;cursor:pointer;scroll-margin:5px}
+#lab #hint-more:hover {background:#205366}
+#lab #hint-more:focus-visible {outline:2px solid #ffda8b;outline-offset:2px}
 #book #challenge-note {font-size:13px;margin:6px 0 10px}
 #book #catalog button.final-task:not(.passed) {border-color:#aa8247;color:#ffda8b}
 #book #catalog button.final-task:disabled {opacity:.75}
