@@ -2,6 +2,44 @@
 
 Obriu [l’entrada](../thosdruino.html) o [l’aplicació directa](index.html) en Chrome d’escriptori, per HTTPS o amb un servidor estàtic a localhost. Els mòduls i els Workers necessiten aquest origen. Per provar-ho des de l’arrel del repositori podeu usar `python -m http.server 8742 --bind 127.0.0.1` i obrir http://127.0.0.1:8742/thosdruino.html. No hi ha cap servei de compilació.
 
+## Estat del projecte
+
+El quadern té **35 targetes actives i 285 activitats**. Les pràctiques noves queden en pausa mentre es revisa el material. La simulació i la càrrega USB es fan amb l’**Arduino Uno R3 (ATmega328P)**. Les altres plaques del catàleg es poden utilitzar per dibuixar.
+
+| Família | Targetes actives | Parts guiades | Reptes | Total |
+| --- | ---: | ---: | ---: | ---: |
+| LABS I · Llums, sons i polsadors | 3 | 23 | 6 | 29 |
+| LABS II · Sensors i comunicació | 10 | 60 | 20 | 80 |
+| LABS III · Motors i moviment | 12 | 72 | 24 | 96 |
+| LABS IV · Projectes guiats | 10 | 60 | 20 | 80 |
+| **Total** | **35** | **215** | **70** | **285** |
+
+A LABS I, cada variant del polsador compta com una part. A LABS II, la targeta «Comandament a distància» està pendent i queda fora dels totals.
+
+- [Ús a l’aula](#a-laula) i [monitor sèrie](#monitor-sèrie)
+- [Funcionament dels reptes](#reptes-finals) i [índex dels 70 reptes](#índex-dels-70-reptes)
+- [Revisió local](#revisió-local) i [proves reproduïbles](#proves-reproduïbles)
+
+### Revisió local
+
+| Comprovació | Resultat i abast |
+| --- | --- |
+| Muntatges | 285 activitats obertes. Extrems de cable vàlids, components de la pràctica reconeguts i cap conflicte d’alimentació detectat pel model. |
+| Exemples | 215 programes compilats amb AVR-GCC al Worker. S’ha llegit el HEX de cadascun. Aquesta comprovació no executa totes les seqüències interactives guiades. |
+| Reptes | 70 de 70 superats a l’Uno virtual amb almenys una solució per repte. S’ha comprovat el registre de cada resultat al quadern de prova. |
+| Catàleg | 77 definicions de components i 10 de plaques dibuixades. Inclou variants i referències antigues que es mantenen per poder recuperar muntatges. |
+| Desament i USB | Recuperació de codi i circuit en JSON, migració del quadern, monitor sèrie, càrrega a port simulat i errors de connexió o verificació. |
+
+Per comprovar els reptes s’han utilitzat quaderns de prova amb els requisits previs superats. Cada solució s’ha compilat i executat a Chrome amb AVR8js, accionant els controls de la pràctica. Les proves han contrastat els identificadors desats amb els 70 reptes del catàleg. Les solucions de prova es mantenen fora de l’aplicació. Que una solució sigui acceptada demostra que el repte es pot completar, però no garanteix que el corrector reconegui totes les alternatives.
+
+**Pendent a l’aula.** Comproveu la correspondència entre les etiquetes virtuals i els mòduls disponibles, la polaritat i els llindars dels sensors, l’alimentació dels actuadors i la calibració dels desplaçaments i girs. La revisió actual s’ha fet en local, sense provar una placa física.
+
+### Dibuix i connexions
+
+S’ha corregit el dibuix dels borns del relé KY-019, que podia interrompre el renderitzat. També s’han ajustat els límits dels símbols KY-016, KY-024 i KY-035, la continuïtat visual dels LED amb la base, la polaritat del brunzidor passiu i el contrast de les marques del díode. La fotoresistència i el mòdul KY-027 comparteixen el mateix dibuix de la pista resistiva.
+
+Els noms impresos al costat dels terminals ajuden a identificar el cablejat. Per exemple, l’HC-SR04 mostra VCC, TRIG, ECHO i GND. En passar el cursor per sobre d’un pin es veu l’etiqueta corresponent. S’han comparat les 87 definicions amb la versió anterior. Les dimensions, els identificadors interns i les coordenades dels terminals es mantenen per conservar els muntatges desats.
+
 ## Codi del muntatge lliure
 
 **Components** permet moure les peces i plaques. Només **Cable** permet traçar connexions i seleccionar cables. Canvieu de mode amb W. Feu servir Supr o el menú del botó dret per eliminar el cable seleccionat i Ctrl+Z per desfer.
@@ -31,11 +69,11 @@ void loop() {             // Repeteix la seqüència
 
 ## A l’aula
 
-1. A **Quadern**, creeu un quadern amb nom o àlies i grup opcional, o obriu un fitxer .thosdruino. A LABS I podeu triar **El semàfor** (5 parts), **Sons i melodies** (6 parts) o **El polsador** (6 reptes amb 2 variants cadascun). A LABS II hi ha deu targetes de sis parts, des del monitor sèrie fins a la detecció ambiental. LABS III inclou **El servomotor**, **El motor de corrent continu**, **L’aparcament automàtic**, **El tendal automàtic**, **La porta temporitzada**, **L’escàner d’ultrasons**, **El braç amb memòria**, **La caixa amb combinació**, **El reg automàtic**, **El classificador de peces**, **El mesurador de reflexos** i **El pont llevadís**, amb sis parts per targeta. LABS IV inclou els projectes guiats **L’hivernacle intel·ligent**, **La casa domòtica**, **L’alarma del museu**, **L’estació meteorològica**, **El robot seguidor de línia**, **El robot esquivaobstacles**, **El robot repartidor**, **El robot escorta**, **El robot programable** i **El robot explorador**. Els quaderns de 4, 5, 11 o 23 parts conserven el seu progrés en obrir-los. Només compten per al progrés les parts disponibles.
+1. A **Quadern**, creeu un quadern amb nom o àlies i grup opcional, o obriu un fitxer `.thosdruino`. Trieu la família, la targeta i una part. En obrir un quadern anterior es conserva el progrés compatible i s’incorporen les activitats pendents.
 2. El quadern mostra el circuit de cada activitat preparat i bloquejat. Arrossegueu per desplaçar el circuit, useu la roda, dos dits o els botons + i − per canviar el zoom i premeu **Enquadra** per centrar-lo. **Amplia** dona tota la pantalla al circuit. Torneu amb **Torna al codi** o Esc. Amb el focus al circuit, també funcionen les fletxes, +, − i 0. El mòdul de semàfor del laboratori incorpora limitació de corrent i té massa comuna. Reproduïu físicament les connexions GND, R a D2, Y a D3 i G a D4. Al mode lliure es poden continuar dibuixant circuits i fent servir un LED discret amb resistència.
 3. Escriviu el codi a **CODI**. Cada línia de l’exemple inclou una explicació amb `//`. Els comentaris són opcionals. En mode guiat s’impedeixen la còpia directa de l’exemple i l’enganxat a l’editor. El quadern admet el desament de codi incomplet. **Simula** inicia o reprèn l’execució. Mentre el programa funciona, el mateix botó es converteix en **Pausa**. **Pas** atura l’Uno abans de la línia marcada i avança fins a la següent. També podeu fer pausa, continuar, reiniciar i aturar. L’últim botó de la barra amplia el codi. Torneu a prémer-lo o feu servir Esc per recuperar la vista anterior. El botó ⓘ obre els detalls de la compilació, el circuit i l’USB. La primera part fa parpellejar el LED vermell, la segona alterna el vermell i el verd, la tercera encén i apaga alhora els tres LED, la quarta regula el semàfor i la cinquena coordina cotxes i vianants. Les parts 1 i 3 accepten parpelleigs amb fases de 100 a 3.000 ms. La 2 demana alternança cada segon i la 4 demana vermell, verd i groc durant 3, 3 i 1 segons, amb un marge del 10 %. Es comprova un cicle complet al mòdul connectat als pins indicats. Un cop superada la part, es mostra una prova extra opcional sense puntuació. És un registre de pràctica editable, sense autenticació.
 4. Si el programa s’ha simulat, **Arduino** obre el selector. Trieu només l’Uno R3 del laboratori. La càrrega substitueix el programa anterior de la placa. Cap comprovació de programari certifica el muntatge físic. Una edició invalida el binari. Si falta Web Serial podeu descarregar el HEX.
-5. Cada part nova comença amb les funcions setup() i loop() preparades. El quadern conserva el codi de cada part i comparteix el muntatge guiat entre les quatre primeres parts. A la cinquena s’afegeix el segon mòdul. Els circuits antics es conserven al fitxer del quadern. **Desa el quadern** descarrega totes les parts i el progrés. La còpia automàtica del quadern dura la sessió de la pestanya. Tanqueu el quadern en ordinadors compartits. En mode lliure es mantenen el JSON de circuit, el desament local original i el codi local per part. Els fitxers no desen cap binari ni autorització de port.
+5. Cada part guiada nova comença amb les funcions `setup()` i `loop()` preparades. Els reptes finals comencen en blanc. El quadern conserva el codi de cada part i comparteix el muntatge guiat entre les quatre primeres parts. A la cinquena s’afegeix el segon mòdul. Els circuits antics es conserven al fitxer del quadern. **Desa el quadern** descarrega totes les parts i el progrés. La còpia automàtica del quadern dura la sessió de la pestanya. Tanqueu el quadern en ordinadors compartits. En mode lliure es mantenen el JSON de circuit, el desament local original i el codi local per part. Els fitxers no desen cap binari ni autorització de port.
 
 ## 5 · Semàfor doble (cotxes i vianants)
 
@@ -65,7 +103,7 @@ El simulador mesura els cicles entre polsos del pin D3 de l’Uno virtual i repr
 
 ## El polsador
 
-Cada repte té dues variants. L’objectiu es manté i canvien el muntatge i la lectura de l’entrada. Podeu fer les sis A, les sis B o comparar-les per parelles. Cada variant desa el seu propi codi i compta per separat entre les 23 parts de LABS I.
+Cadascuna de les sis parts guiades té dues variants. L’objectiu es manté i canvien el muntatge i la lectura de l’entrada. Podeu fer les sis A, les sis B o comparar-les per parelles. Cada variant desa el seu propi codi i compta per separat entre les 23 parts de LABS I.
 
 | Variant | Muntatge de cada entrada | Configuració | En repòs | En prémer |
 |---|---|---|---|---|
@@ -100,7 +138,24 @@ El controlador de compilació incorpora una opció de depuració per al quadern.
 
 Web Serial usa STK500v1 a 115200 baud, comprova la signatura ATmega328P, escriu pàgines de 128 bytes, rellegeix i compara abans de sortir del bootloader. La signatura identifica el xip. Cal seleccionar la placa correcta.
 
-Amb Chrome i playwright-core disponibles, feu `npm pack --ignore-scripts @silinx/avr-gcc@0.1.0` en una carpeta temporal i definiu AVR_TGZ amb la ruta absoluta del .tgz. Executeu `node thosdruino/tests/lab.cjs`, `node thosdruino/tests/music.cjs`, `node thosdruino/tests/buttons.cjs`, `node thosdruino/tests/serial.cjs`, `node thosdruino/tests/labs-two.cjs`, `node thosdruino/tests/environment.cjs`, `node thosdruino/tests/servo.cjs`, `node thosdruino/tests/motor.cjs`, `node thosdruino/tests/parking.cjs`, `node thosdruino/tests/awning.cjs`, `node thosdruino/tests/door.cjs`, `node thosdruino/tests/scan.cjs`, `node thosdruino/tests/arm.cjs`, `node thosdruino/tests/box.cjs`, `node thosdruino/tests/irrigation.cjs`, `node thosdruino/tests/sorter.cjs`, `node thosdruino/tests/reflex.cjs`, `node thosdruino/tests/lift.cjs`, `node thosdruino/tests/greenhouse.cjs`, `node thosdruino/tests/home.cjs`, `node thosdruino/tests/museum.cjs`, `node thosdruino/tests/station.cjs`, `node thosdruino/tests/robots.cjs`, `node thosdruino/tests/robots.cjs --sonar`, `node thosdruino/tests/delivery.cjs`, `node thosdruino/tests/escort.cjs`, `node thosdruino/tests/route.cjs`, `node thosdruino/tests/explorer.cjs`, `node thosdruino/tests/ldr.cjs` i `node thosdruino/tests/builtin.cjs` des de l’arrel. Les peticions de prova es resolen des de fitxers locals. Executeu també `node thosdruino/tests/uno-sync.cjs` per comprovar la sincronització amb resposta tardana, la pèrdua de la primera petició, la signatura incorrecta i el silenci del port. La prova física de comunicació amb un Uno amb CH340 a Windows va obtenir la signatura 1E 95 0F a 115200 bauds i la primera resposta uns 445 ms després del reinici per DTR. Aquesta prova no va escriure la memòria de programa. El docent ha confirmat la càrrega USB del programa de dues pampallugues a l’Uno original i a l’AZ-Delivery amb CH340. La prova del simulador comprova els intervals de 200, 200, 200 i 1500 ms. No s’han mesurat instrumentalment els temps de les plaques físiques.
+### Proves reproduïbles
+
+Des de l’arrel del repositori, amb Node.js, Chrome i `playwright-core` disponibles, executeu `node thosdruino/tests/catalog.cjs`. Aquesta prova obre el catàleg, comprova els dibuixos, els pins, les connexions dels muntatges, els requisits de desbloqueig i els editors buits dels reptes. Les peticions de la prova es resolen amb fitxers locals.
+
+Per compilar els exemples, feu servir el paquet `@silinx/avr-gcc@0.1.0` de la versió fixada. Si cal obtenir-lo, executeu `npm pack --ignore-scripts @silinx/avr-gcc@0.1.0` en una carpeta temporal i definiu `AVR_TGZ` amb la ruta absoluta del fitxer `.tgz`. Des de l’arrel del repositori podeu executar aquestes proves.
+
+| Ordre | Què comprova |
+| --- | --- |
+| `node thosdruino/tests/catalog.cjs --compile` | Revisió del catàleg i compilació dels exemples guiats amb lectura del HEX. |
+| `node thosdruino/tests/challenges.cjs` | Bloqueig dels reptes, esborranys, migració i una simulació negativa. |
+| `node thosdruino/tests/lab.cjs` | Circuit, errors de compilació, invalidació del binari, càrrega simulada i desament. |
+| `node thosdruino/tests/serial.cjs` | Monitor sèrie virtual, port USB simulat i absència de Web Serial. |
+| `node thosdruino/tests/uno-sync.cjs` | Sincronització tardana, primera petició perduda, signatura incorrecta i port sense resposta. |
+| `node thosdruino/tests/ldr.cjs` | Dibuix i connexions de la fotoresistència als muntatges que la fan servir. |
+
+A [tests](tests/) també hi ha proves específiques de les targetes. En el cas de `robots.cjs` executeu-lo una vegada sense opcions i una altra amb `--sonar`. La comprovació de les solucions dels 70 reptes s’ha fet per separat amb proves locals externes al repositori.
+
+**Antecedents de la prova física.** La prova física de comunicació amb un Uno amb CH340 a Windows va obtenir la signatura 1E 95 0F a 115200 bauds i la primera resposta uns 445 ms després del reinici per DTR. Aquesta prova no va escriure la memòria de programa. El docent ha confirmat la càrrega USB del programa de dues pampallugues a l’Uno original i a l’AZ-Delivery amb CH340. La prova del simulador comprova els intervals de 200, 200, 200 i 1500 ms. No s’han mesurat instrumentalment els temps de les plaques físiques.
 
 ## Dependències locals i redistribució
 
@@ -495,3 +550,45 @@ El robot decideix per on sortir d’una cruïlla. Porta un únic HC-SR04 frontal
 A **El carreró sense sortida** el robot ha de reconèixer que cap lectura lateral supera els 20 cm i tornar a la base. A **La triple expedició** ha de resoldre tres pistes amb un mateix programa. Els dos reptes comencen amb l’editor buit. En passar de 277 a 285 activitats es conserven els programes i el progrés del quadern.
 
 La prova física resta pendent. Cal ajustar la durada dels girs, els llindars de distància i la geometria de la cruïlla al xassís de l’aula. El model virtual utilitza un raig frontal ideal. Per provar la segona pista en una maqueta cal recol·locar el robot i els murs manualment.
+
+## Índex dels 70 reptes
+
+Els dos reptes de cada fila han superat la prova local de comportament.
+
+| Família | Targeta | Repte 1 | Repte 2 |
+| --- | --- | --- | --- |
+| LABS I · 01 | El semàfor | Avís d’obres | Sortida de cursa |
+| LABS I · 02 | Sons i melodies | El senyal secret | L’escala de baixada |
+| LABS I · 03 | El polsador | Llum de fre | Encén i apaga |
+| LABS II · 01 | Ens comuniquem amb l’Arduino | Compte enrere | Llum a distància |
+| LABS II · 02 | Polsació i moviment | Cada cinc deteccions | Alarma amb interruptor |
+| LABS II · 03 | Llum i regulació | Regulador invers | Fanal de baix consum |
+| LABS II · 04 | Temperatura i humitat | L’hivernacle | Cal ventilar? |
+| LABS II · 05 | Distància | La zona de pas | Dues notes per aparcar |
+| LABS II · 06 | L’hort intel·ligent | Protegim el planter | Semàfor de reg |
+| LABS II · 07 | El món dels sons | La tercera picada | Dues per encendre |
+| LABS II · 08 | Moviment i equilibri | Un llum a cops | Caixa amb memòria |
+| LABS II · 09 | Obstacles i línies | La meta | Ruta amb avís acústic |
+| LABS II · 10 | Detecció ambiental | Un avís amb memòria | Dos tons d’avís |
+| LABS III · 01 | El servomotor | El pèndol amb pausa | El comandament invers |
+| LABS III · 02 | El motor de corrent continu | Arrencada en tres passos | El trepant de banc |
+| LABS III · 03 | L’aparcament automàtic | La zona d’aproximació | Passos complets |
+| LABS III · 04 | El tendal automàtic | Tres posicions | El bloqueig de la terrassa |
+| LABS III · 05 | La porta temporitzada | Dos temps de pas | Avís intermitent |
+| LABS III · 06 | L’escàner d’ultrasons | Comptem obstacles | L’obstacle més llunyà |
+| LABS III · 07 | El braç amb memòria | Una pausa per a cada angle | Desfem el camí |
+| LABS III · 08 | La caixa amb combinació | La tecla d’esborrar | Tancament automàtic |
+| LABS III · 09 | El reg automàtic | Un final suau | Després de la pluja |
+| LABS III · 10 | El classificador de peces | Una de cada color | Dues a cada caixa |
+| LABS III · 11 | El mesurador de reflexos | Mig segon | La mitjana de tres |
+| LABS III · 12 | El pont llevadís | La sirena de dues notes | Port en manteniment |
+| LABS IV · 01 | L’hivernacle intel·ligent | Ventilació en tres posicions | Protegim les plantes del fred |
+| LABS IV · 02 | La casa domòtica | Llum de matinada | Simulem presència |
+| LABS IV · 03 | L’alarma del museu | Una visita accessible | El registre del vigilant |
+| LABS IV · 04 | L’estació meteorològica | L’amplitud tèrmica | Quants ruixats han caigut? |
+| LABS IV · 05 | El robot seguidor de línia | La segona estació | A l’altra banda |
+| LABS IV · 06 | El robot esquivaobstacles | Tornem al magatzem | Ruta en mirall |
+| LABS IV · 07 | El robot repartidor | Descàrrega automàtica | Un paquet fràgil |
+| LABS IV · 08 | El robot escorta | Comboi lent | Canvi de distància |
+| LABS IV · 09 | El robot programable | La patrulla | El laberint |
+| LABS IV · 10 | El robot explorador | El carreró sense sortida | La triple expedició |
