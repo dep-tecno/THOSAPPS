@@ -175,7 +175,7 @@ function initCompression(models) {
     </div>
     <p class="cp-foot">Arrossega per girar · Roda per apropar<br>Deformació exagerada · Fletxes relatives al màxim de cada assaig.</p>`);
   $('chartTitle').outerHTML=`<div class="cp-heading"><h2 id="chartTitle">Tensió – deformació</h2>
-    <div role="group" aria-label="Escala horitzontal"><button id="cpTeaching">Didàctica</button><button id="cpReal">Real</button></div></div>`;
+    <div role="group" aria-label="Escala horitzontal"><button id="cpTeaching">Didàctica</button><button id="cpReal">Lineal</button></div></div>`;
   $('chartExplanation').removeAttribute('aria-live');
   $('chartExplanation').innerHTML='<span id="cpPhase"></span><span id="cpCoords"></span>';
   document.querySelector('.chart-legend').outerHTML=`
@@ -326,7 +326,7 @@ function initCompression(models) {
       button.setAttribute('aria-label',key+' · '+name);
       button.title=key+' · '+name;
       button.onclick=()=>seek(q);
-      $('cpPoints').append(button);
+      button.dataset.position=q;$('cpPoints').append(button);
       points+=`<g data-index="${i}"><title>${name} · ${stress(stressAt(q))} · ${force(stressAt(q)*model.area/1000)}</title>
         ${line(bx,33,cx,cy,'#6c8492','4 4')}<circle cx="${cx}" cy="${cy}" r="5" fill="#26465a" stroke="white" stroke-width="2"/>
         <circle cx="${bx}" cy="20" r="14" fill="white" stroke="#9ebbc9"/>${label(bx,25,key)}</g>`;
@@ -420,6 +420,7 @@ function initCompression(models) {
       item.classList.toggle('cp-future',reached===0 || reached<model.marks[i].p);
       item.classList.toggle('cp-now',!cycle && p>=model.marks[i].p && (p<model.marks[i+1].p || model.marks[i+1].p===1));
     });
+    $('cpPoints').dataset.position=p;
     [...$('cpPoints').children].forEach((b,i)=>b.setAttribute('aria-pressed',r.index===i));
     const limit=model.cycleLimit(p);
     $('cpLimit').hidden=!limit;

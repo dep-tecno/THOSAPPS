@@ -217,7 +217,7 @@ const materialLessons = {
     predict:'Quina barra creus que es vinclarà amb menys força? Abans de calcular-ho, estima quantes vegades menys.',
     look:[
       'A és el límit d’estabilitat, just abans que es vegi el corbament. Localitza Fcr en kN i σcr en MPa. Quina magnitud representa l’eix vertical?',
-      'Alterna «Didàctica» i «Real». El tram estable ocupa poc espai a escala real. Compara les xifres de les dues provetes, perquè cada gràfica ajusta la seva escala vertical.'
+      'Alterna «Didàctica» i «Lineal». El tram estable ocupa poc espai a escala lineal. Compara les xifres de les dues provetes, perquè cada gràfica ajusta la seva escala vertical.'
     ],
     compare:'Divideix la força crítica de la barra curta per la de la llarga. Fes el mateix amb les tensions. Relaciona els quocients amb el quadrat del canvi de longitud.',
     tips:['La longitud està elevada al quadrat al denominador. Quant val (800 / 400)²?',
@@ -260,7 +260,7 @@ const materialLessons = {
     look:[
       'Observa la disposició de les fibres a l’inici de l’aixafament. Llegeix la tensió i l’escurçament.',
       'Compara el canvi de tensió des d’A amb l’augment d’escurçament. A B s’inicia la densificació.',
-      'Compara el tram que acabes de recórrer amb el tram A–B. Canvia a l’escala «Real» per comparar els pendents.',
+      'Compara el tram que acabes de recórrer amb el tram A–B. Canvia a l’escala «Lineal» per comparar els pendents.',
       'A C la lectura correspon al moment posterior a la caiguda de força. Observa el dany de la proveta i la posició del cursor.'
     ],
     compare:'Calcula el canvi de tensió per mm entre les files 1 i 2 i entre les files 2 i 3. Reserva la quarta fila per explicar què succeeix quan col·lapsen les fibres.',
@@ -369,7 +369,7 @@ const materialLessons = {
     change:'El sentit de moviment del plat superior. Primer baixa, després puja i finalment torna a baixar.',
     predict:'Creus que el plat haurà de baixar els mateixos mil·límetres la segona vegada? Justifica la predicció.',
     look:[
-      'Anota mentalment la força i l’escurçament. Canvia a l’escala «Real» per veure el camí del cicle en un eix lineal.',
+      'Anota mentalment la força i l’escurçament. Canvia a l’escala «Lineal» per veure el camí del cicle en un eix lineal.',
       'Quan F = 0, mira on ha quedat el punt respecte de l’origen. Aquesta és la posició de partida del segon descens.',
       'Observa com el punt ressegueix el traç violeta. Deixa que s’aturi automàticament. Si escrius directament 50 al camp de progrés, sortiràs del cicle.'
     ],
@@ -587,7 +587,7 @@ const materialLessons = {
     fixed:'Acer, L = 240 mm, b = h = 10 mm. El cicle parteix de B.',
     change:'Registra B, la posició sense càrrega i la tornada a B.',
     predict:'Quina part de la fletxa inicial haurà de recórrer de nou el punxó?',
-    look:['Anota la força i la fletxa abans de descarregar. Prova l’escala real per observar el pendent de retorn.',
+    look:['Anota la força i la fletxa abans de descarregar. Prova l’escala lineal per observar el pendent de retorn.',
       'Llegeix la fletxa que queda sense càrrega. La línia violeta indica d’on havia sortit el punxó.',
       'Espera la recàrrega completa. Compara la lectura final amb la primera.'],
     compare:'Resta la fletxa de la fila 2 de la de la fila 3. Busca el mateix valor al panell de recuperació.',
@@ -790,7 +790,7 @@ const materialLessons = {
     fixed:'Acer massís, longitud de 400 mm i diàmetre de 20 mm.',
     change:'Registra B, la descàrrega completa i la recàrrega fins a B.',
     predict:'Quina part del primer gir ja té l’eix abans que el motor torni a fer parell?',
-    look:['A T – θ, activa «Real» i llegeix les coordenades de B.',
+    look:['A T – θ, activa «Lineal» i llegeix les coordenades de B.',
       'Comprova la separació entre la marca mòbil i la inicial. Anota l’angle amb què començarà la recàrrega.',
       'Espera fins que s’aturi el moviment. Compara el punt final i el de la primera lectura.'],
     compare:'Resta l’angle de la segona fila del de la tercera. Quina part del panell de recuperació coincideix amb el resultat?',
@@ -1161,7 +1161,7 @@ const materialLessons = {
     why:'El martell surt del contacte amb energia suficient per continuar. La diferència entre les dues lectures correspon als joules absorbits en el cop.',
     work:'294,30 − 198,30 = 96,00 J. El punt C encara té 198,30 J d’energia cinètica.',
     reflect:'Indica on colpeja el martell respecte de la V i justifica el resultat amb la resta.',
-    challenge:'Alterna entre «Didàctica» i «Real». Canvia l’energia que s’ha transferit? Pots mesurar la durada del xoc?',
+    challenge:'Alterna entre «Didàctica» i «Lineal». Canvia l’energia que s’ha transferit? Pots mesurar la durada del xoc?',
     solution:'Els extrems tenen els mateixos valors. Només canvia l’amplada del tram en pantalla. L’eix mostra progrés, de manera que no podem deduir el temps de contacte.'
   },
   'impacte-angle': {

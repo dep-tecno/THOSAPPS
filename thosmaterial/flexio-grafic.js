@@ -14,7 +14,7 @@ function initMechanicalChart({get,pause,seek,render,build,fmt,torsion=false}) {
   const ref=()=>show?(guided?first:saved):null;
   const forceMode=()=>$('mode').value==='force';
   $('chartTitle').outerHTML=`<div class="cp-heading"><h2 id="chartTitle"></h2>
-    <div role="group" aria-label="Escala horitzontal"><button id="cpTeaching">Didàctica</button><button id="cpReal">Real</button></div></div>
+    <div role="group" aria-label="Escala horitzontal"><button id="cpTeaching">Didàctica</button><button id="cpReal">Lineal</button></div></div>
     <div class="cp-compare-tools"><select id="mode" aria-label="Magnituds de la gràfica">
       <option value="force">${torsion?'T – θ':'F – δ'}</option><option value="stress">${torsion?'τ – γ':'σ – ε'}</option></select>
       <button id="cpSave">Fixa la referència</button>
@@ -138,7 +138,7 @@ function initMechanicalChart({get,pause,seek,render,build,fmt,torsion=false}) {
         <circle cx="${bx}" cy="20" r="14" fill="white" stroke="#9ebbc9"/>${text(bx,25,key)}</g>`;
       const btn=document.createElement('button');
       btn.textContent=key;btn.title=key+' · '+name;btn.setAttribute('aria-label',btn.title);
-      btn.onclick=()=>seek(p);$('cpPoints').append(btn);
+      btn.onclick=()=>seek(p);btn.dataset.position=p;$('cpPoints').append(btn);
     });
     chart.innerHTML=grid+paths+points+`<g id="cpPath" pointer-events="none"></g>
       <path id="cpLines" stroke="#a95012" stroke-dasharray="5 4" stroke-width="1.6" fill="none" pointer-events="none"/>
@@ -161,6 +161,7 @@ function initMechanicalChart({get,pause,seek,render,build,fmt,torsion=false}) {
     $('cpCoords').textContent=torsion?(forceMode()?'θ = '+fmt(r.angle,4)+'° · T = '+fmt(r.T,4)+' N·m':
       'γ = '+fmt(r.strain*100,4)+' % · τ = '+fmt(r.stress,2)+' MPa'):forceMode()?'δ = '+fmt(r.delta,5)+' mm · F = '+fmt(r.F,2)+' N':
       'ε = '+fmt(r.strain*100,4)+' % · σ = '+fmt(r.stress,2)+' MPa';
+    $('cpPoints').dataset.position=r.p;
     for(const btn of $('cpPoints').children) btn.setAttribute('aria-pressed',btn.textContent===r.key);
     if(!a) return;
     fill(1,{model:m,r});

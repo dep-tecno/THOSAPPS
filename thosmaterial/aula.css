@@ -1,0 +1,197 @@
+/* Vistes compartides pels sis assaigs. El quadern conserva el seu accent ambre. */
+:root {
+  --lab-border:#385c70;
+  --lab-accent:#7ce6ee;
+  --lab-muted:#bdd4df;
+  --lab-ink:#102c3e;
+  --lab-action:#00778d;
+  --lab-radius:12px;
+}
+body {font:14px/1.45 Inter,system-ui,sans-serif;background:#0d2635;color:#ebf7fb;color-scheme:dark}
+body :is(.lab-modes,#aulaTools,.lab-stage,#aulaReading) [hidden],
+body :is(#aulaTools,#aulaReading)[hidden] {display:none!important}
+.lab-modes {grid-column:3;grid-row:1;justify-self:end;display:flex;align-items:center;gap:8px}
+.lab-modes #open-book {padding:8px 11px;height:38px}
+#aulaToggle,#aulaTools button,#aulaTools select,#aulaQuestion button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;
+  color:#e4f6fb;border:1px solid #477184;border-radius:8px;background:#22495e;
+  font:650 13px/1.2 Inter,system-ui,sans-serif;padding:7px 11px;cursor:pointer;white-space:nowrap;width:auto
+}
+#aulaToggle {background:#123d50;border-color:#488495;color:#a6f2f5}
+@media(min-width:511px) {
+  #aulaToggle {min-width:118px}
+}
+#aulaToggle svg {width:19px;height:19px;flex-shrink:0}
+#aulaToggle[aria-pressed=true],#aulaTools :is([aria-pressed=true],[aria-expanded=true]),#aulaTools #aulaPlay,#aulaQuestion button {
+  background:var(--lab-action);border-color:#57d1e0;color:white
+}
+body :is(.lab-modes,#aulaTools,.lab-stage) :is(button,select):focus-visible {outline:3px solid #ffc35c;outline-offset:2px}
+body :is(.lab-modes,#aulaTools,.lab-stage) button:disabled {opacity:.45;cursor:default}
+body :is(.lab-modes,#aulaTools,.lab-stage) button:enabled:hover {filter:brightness(1.15)}
+body main > aside,body main .workspace :is(.card,.panel,.metric) {
+  min-width:0;border:1px solid var(--lab-border);background:#163547;border-radius:var(--lab-radius);padding:15px
+}
+body main :is(.eyebrow,.cp-title) {color:var(--lab-accent);letter-spacing:1.35px;font-size:12px;font-weight:700}
+body main aside .actions button {min-height:37px;border-radius:8px;font-size:13px;font-weight:650}
+body main #play {background:var(--lab-action);border:1px solid #43b9ca;color:white}
+body main :is(#unload,#cpUnload) {background:#504480;border:1px solid #9c8bcd;color:white}
+body main :is(#saveTrial,#cpSave) {background:#663650;border:1px solid #bc739b;color:#ffe4f1;padding:6px 10px}
+body main .lab-stage :is(.heading,.cp-heading) {min-height:34px}
+body main .lab-stage h2 {font-size:clamp(16px,1.35vw,19px);line-height:1.3}
+body main .lab-stage :is(.badge,.cp-3d-tag) {line-height:1.3;color:#7ce6ee}
+body main .lab-stage :is(#specimen3d,#scene3d) {min-height:300px;border:1px solid #3b6577;border-radius:9px}
+body main .lab-stage :is(.paper,.graph) {position:relative;background:#f6fafc;border-radius:9px;min-width:0}
+body main .lab-stage #selectedMaterial {font-weight:650;color:var(--lab-accent)!important;font-size:14px!important}
+body main .lab-stage :is(#coords,#cpCoords) {font-variant-numeric:tabular-nums;color:#e3f7fa;font-size:13px}
+body main .lab-stage :is(.switch,.cp-views,.cp-heading [role=group]) {border-radius:8px;background:#0d293a;gap:3px;padding:3px}
+body main .lab-stage :is(.switch,.cp-views,.cp-heading [role=group]) button {min-height:29px;font-size:12px;border:0;border-radius:6px}
+body main .lab-stage :is(.switch,.cp-views,.cp-heading [role=group]) button[aria-pressed=true] {background:var(--lab-action);color:white}
+.lab-steps {display:flex;gap:6px;margin-top:10px;align-items:stretch}
+.lab-steps :is(#cpPoints,#points) {flex:1;min-width:0;margin:0;gap:5px;align-items:stretch}
+body main .lab-steps button {min-height:35px;padding:4px 0;font-weight:700;font-size:14px;border:1px solid #466a7b;background:#214555;border-radius:8px}
+body main .lab-steps>button {width:40px;line-height:1;font-size:24px;color:#95edf1}
+body main .lab-steps button[aria-pressed=true] {background:var(--lab-action);border-color:#55d5e0;color:white}
+body main .workspace .metrics {gap:12px;font-variant-numeric:tabular-nums}
+body main .workspace .metrics>:is(.card,.metric) {padding:12px 15px;line-height:1.35;color:var(--lab-muted);font-size:13px}
+body main .metrics small {font-size:13px;color:var(--lab-muted)}
+body main .workspace .metrics strong {display:block;margin-top:4px;font-size:clamp(17px,1.55vw,24px);color:var(--lab-accent);overflow-wrap:anywhere}
+body main .workspace .metrics #hdIndex,body.impact-lab main .workspace .metrics #metric1 {color:#ffd184}
+body main .workspace :is(#metric4,#zoneName) {font-size:17px;color:var(--lab-accent);margin:0 0 7px}
+body main .workspace :is(#description,#zoneText) {font-size:14px;color:#d9ecf4;line-height:1.5;margin:6px 0 10px}
+@media(min-width:1091px) {
+  body main .workspace .lab-stage {grid-template-columns:minmax(274px,.97fr) minmax(465px,1.7fr)}
+}
+@media(max-width:1090px) {
+  body main .workspace .lab-stage {grid-template-columns:minmax(0,1fr)}
+  body main .workspace .lab-stage>.lab-machine {order:2}
+  body main .workspace .metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:1240px) {
+  .lab-modes {grid-column:2}
+  .app-header .lab-modes #open-book {grid-column:auto}
+}
+@media(max-width:760px) {
+  body.compression-lab main {grid-template-columns:minmax(0,1fr);padding:8px}
+  body main .workspace :is(.card,.panel,.metric),body main > aside {padding:10px}
+  body main .workspace .metrics,body main .workspace .lab-stage {gap:8px}
+  body main .workspace .metrics>:is(.metric,.card) {padding:10px}
+  body main .lab-steps,body main .lab-steps :is(#points,#cpPoints) {gap:4px}
+  body main .lab-steps>button {width:30px}
+  body main .lab-stage :is(#specimen3d,#scene3d) {min-height:265px}
+  .lab-stage #cpKeys span {overflow-wrap:anywhere}
+}
+@media(max-width:510px) {
+  .lab-modes {gap:5px}
+  .lab-modes #open-book {padding:7px;font-size:12px}
+  #aulaToggle {padding:7px}
+  #aulaToggle span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(max-width:350px) {
+  .lab-modes #open-book:before {display:none}
+  .app-header .brand img {width:24px;height:24px}
+  .app-header .brand h1 {font-size:13px}
+}
+
+/* Mode projecció */
+#aulaTools {display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:9px 12px;
+  background:#102c3ef7;border-bottom:1px solid #3a6174;position:sticky;top:0;z-index:8}
+#aulaTools .aula-run,#aulaTools .aula-pen {display:flex;align-items:center;gap:5px}
+#aulaTools #aulaPlay {min-width:112px}
+#aulaTools #aulaSpeed {background:#0b2433;padding:6px;width:auto}
+#aulaTools #aulaPredict[aria-pressed=true],#aulaTools #aulaDraw[aria-pressed=true] {color:#132d3d;background:#ffc35c;border-color:#ffdc9b}
+#aulaNotice {flex:1 0 100%;text-align:center;color:#ffdd9e}
+#aulaNotice:empty {display:none}
+body.projecting :is(#book-guide,footer),body.projecting:not(.aula-settings) main>aside {display:none!important}
+body.projecting main {max-width:2100px;gap:10px;padding:10px 14px;grid-template-columns:minmax(0,1fr)}
+body.projecting.aula-settings main {grid-template-columns:252px minmax(0,1fr)}
+body.projecting main .workspace {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+body.projecting main .workspace>:is(section,.panel,.metrics) {margin:0}
+body.projecting main .workspace .lab-stage {grid-template-columns:minmax(0,40fr) minmax(0,60fr);gap:10px}
+body.projecting main .workspace .lab-stage>.lab-machine {order:0}
+body.projecting main .workspace .lab-stage>:is(.lab-machine,.lab-chart) {
+  min-height:clamp(430px,calc(100dvh - 300px),900px);padding:11px 14px;min-width:0
+}
+body.projecting main .lab-stage :is(#scene3d,#specimen3d) {flex:1;min-height:245px}
+body.projecting main .lab-stage :is(.cp-views,.view-options,.cp-layers) {margin:6px 0 0}
+body.projecting main .lab-stage .cp-views {margin-bottom:7px}
+body.projecting main .lab-stage h2 {font-size:clamp(18px,1.5vw,25px)}
+body.projecting main .lab-stage #selectedMaterial {margin:4px 0;font-size:clamp(15px,1.3vw,21px)!important}
+body.projecting main .lab-stage .readout {margin:5px 0}
+body.projecting main .lab-stage :is(.cp-foot,.hint) {display:none}
+body.projecting.aula-settings main .lab-stage :is(.cp-foot,.hint) {display:block}
+body.projecting main .lab-stage :is(#cpLegend,#legend,.trial-key) {font-size:clamp(12px,1vw,17px)}
+body.projecting main .lab-stage #chartExplanation {margin:4px 0 7px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px}
+body.projecting main .lab-stage :is(#cpCoords,#coords,#cpPhase) {font-size:clamp(14px,1.1vw,18px)}
+body.projecting main .lab-stage .lab-steps {margin-top:8px}
+body.projecting main .lab-stage .lab-steps button {font-size:18px;min-height:39px}
+body.projecting main .lab-stage .lab-steps>button {font-size:25px}
+body.projecting main .lab-stage .paper {display:flex;flex-direction:column;justify-content:center;flex:1;padding-top:6px}
+body.projecting main .lab-stage :is(#plot,#comparePlot,.graph>#chart) {
+  height:auto;width:100%;max-height:clamp(350px,calc(100dvh - 355px),740px)
+}
+body.projecting:not(.aula-settings) main .lab-stage #chartExplanation {display:none}
+body.projecting:not(.aula-settings) main .lab-stage .cp-heading {margin-bottom:6px}
+body.projecting:not(.aula-settings) main .lab-stage :is(.cp-compare-tools,.lab-chart>.readout,#recovery) {display:none}
+body.projecting main .workspace .metrics {grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+body.projecting main .workspace .metrics>:is(.card,.metric) {padding:10px 14px}
+body.projecting main .workspace .metrics :is(small,.card) {font-size:clamp(14px,1.14vw,21px)}
+body.projecting main .workspace .metrics strong {font-size:clamp(21px,2.1vw,42px);line-height:1.2}
+#aulaReading {display:flex;gap:10px 22px;align-items:center;background:#173c4c;border:1px solid #396576;border-left:4px solid #ffbb5a;
+  border-radius:10px;padding:12px 16px}
+#aulaReading h2 {font-size:clamp(17px,1.4vw,25px);color:#ffd48d;flex:0 0 23%;line-height:1.25;margin:0}
+#aulaReading p {font-size:clamp(16px,1.22vw,22px);line-height:1.4;margin:0}
+body.projecting .workspace :is(#metric4,#zoneName,#zoneText,#description) {display:none}
+body.projecting main .workspace .lab-chart .aula-ink,body .lab-chart .aula-ink {
+  position:absolute;display:block;touch-action:none;pointer-events:none;overflow:hidden;z-index:1
+}
+.aula-ink path {fill:none;stroke:#c32257;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+body.projecting.aula-drawing main .workspace .lab-chart .aula-ink {pointer-events:auto;cursor:crosshair}
+body.aula-hidden .lab-chart>:not(#aulaQuestion,.lab-steps),
+body.aula-hidden main .workspace>:not(.lab-stage,.metrics),
+body.aula-hidden .lab-machine :is(.cp-foot,.hint) {display:none!important}
+body.aula-hidden .metrics strong {display:none!important}
+body.aula-hidden .metrics>:is(.card,.metric)::after {content:"?";display:block;color:#ffcf80;font-size:clamp(21px,2.1vw,42px);line-height:1.2;margin-top:4px;font-weight:700}
+#aulaQuestion {display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;
+  border:1px dashed #568497;background:radial-gradient(ellipse at 50% 20%,#235064,#102d40);border-radius:10px}
+#aulaQuestion span {color:#ffcf80;text-transform:uppercase;letter-spacing:1.5px;font-weight:650;font-size:13px}
+body main .lab-stage #aulaQuestion h2 {max-width:31ch;margin:16px auto 0;font-size:clamp(21px,2.1vw,36px);line-height:1.26}
+#aulaQuestion p {color:#c4dbe3;font-size:clamp(15px,1.2vw,20px);margin:14px auto 20px;max-width:52ch}
+@media(min-width:1500px) {
+  #aulaTools button,#aulaTools select {font-size:16px;min-height:44px}
+  body.projecting main .lab-stage :is(.cp-views,.switch,.cp-heading,.cp-layers,.view-options) button {font-size:15px;min-height:35px}
+}
+@media(max-width:1240px) {
+  body.projecting main .workspace .lab-stage>:is(.lab-machine,.lab-chart) {min-height:clamp(390px,calc(100dvh - 370px),710px)}
+  body.projecting main .lab-stage :is(#plot,#comparePlot,.graph>#chart) {max-height:clamp(300px,calc(100dvh - 406px),610px)}
+  #aulaTools {gap:5px;padding:6px}
+  #aulaTools button,#aulaTools select {font-size:12px;padding:6px 8px}
+}
+@media(max-width:1100px) {
+  body.projecting.aula-settings main .workspace .lab-stage {grid-template-columns:1fr}
+  body.projecting.aula-settings main .workspace .metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.projecting main .lab-stage #chartExplanation {font-size:13px}
+}
+@media(max-width:900px) {
+  #aulaTools {position:static}
+  body.projecting main .workspace .lab-stage {grid-template-columns:minmax(0,38fr) minmax(0,62fr)}
+  body.projecting main .workspace .lab-stage>:is(.lab-machine,.lab-chart) {padding:9px}
+  body.projecting main .workspace .metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #aulaReading {display:block}
+  #aulaReading h2 {margin-bottom:5px}
+}
+@media(max-width:760px) {
+  body.projecting main,body.projecting.aula-settings main {grid-template-columns:minmax(0,1fr);padding:8px}
+  body.projecting main .workspace .lab-stage {grid-template-columns:minmax(0,1fr)}
+  body.projecting main .workspace .lab-stage>:is(.lab-machine,.lab-chart) {min-height:0}
+  body.projecting main .lab-stage :is(#plot,#comparePlot,.graph>#chart) {height:auto;max-height:none}
+  #aulaTools .aula-run {order:-1;flex:1 0 100%;justify-content:center;flex-wrap:wrap}
+  #aulaTools #aulaPlay {min-width:80px}
+  #aulaTools button,#aulaTools select {min-height:36px}
+  body.projecting main .lab-stage .lab-steps button {min-height:38px;font-size:15px}
+  body.projecting main .workspace .metrics strong {font-size:18px}
+  body.projecting main .workspace .metrics>:is(.card,.metric) {padding:8px}
+  #aulaQuestion {padding:18px 12px}
+}
+@media(max-height:550px) {
+  #aulaTools {position:static}
+}

@@ -8,7 +8,7 @@ function initHardnessChart({get,render,pause,seek,buildTask,fmt,showResult}) {
   const ref=()=>show?reference():null;
   const depth=()=>$('mode').value==='depth';
   $('chartTitle').outerHTML=`<div class="cp-heading"><h2 id="chartTitle"></h2>
-    <div role="group" aria-label="Escala dels eixos"><button id="cpTeaching">Didàctica</button><button id="cpReal">Real</button></div></div>
+    <div role="group" aria-label="Escala dels eixos"><button id="cpTeaching">Didàctica</button><button id="cpReal">Lineal</button></div></div>
     <div class="cp-compare-tools"><select id="mode" aria-label="Magnituds de la gràfica">
       <option value="depth">F – h</option><option value="cycle">F – progrés</option></select>
       <button id="cpSave">Fixa la referència</button>
@@ -107,7 +107,7 @@ function initHardnessChart({get,render,pause,seek,buildTask,fmt,showResult}) {
       const r=m.reading(p),cx=x(r),cy=y(r.F),bx=left+(right-left)*i/4;
       const button=document.createElement('button');
       button.textContent=key;button.title=key+' · '+label;button.setAttribute('aria-label',button.title);
-      button.onclick=()=>seek(p);$('cpPoints').append(button);
+      button.onclick=()=>seek(p);button.dataset.position=p;$('cpPoints').append(button);
       marks+=`<g data-index="${i}"><title>${label} · ${fmt(r.F,2)} N · ${fmt(r.h,5)} mm</title>
         ${line(bx,32,cx,cy,'#6c8492','4 4')}<circle cx="${cx}" cy="${cy}" r="5" fill="#26465a" stroke="white" stroke-width="2"/>
         <circle cx="${bx}" cy="17" r="14" fill="white" stroke="#9ebbc9"/>${text(bx,22,key)}</g>`;
@@ -123,6 +123,7 @@ function initHardnessChart({get,render,pause,seek,buildTask,fmt,showResult}) {
     $('cpLines').setAttribute('d',`M${left} ${cy} H${cx} V${bottom}`);
     $('cpPhase').textContent=label(r);
     $('cpCoords').textContent='h = '+fmt(r.h,5)+' mm · F = '+fmt(r.F,2)+' N';
+    $('cpPoints').dataset.position=r.p;
     for(const b of $('cpPoints').children) b.setAttribute('aria-pressed',b.textContent===r.key);
     if(!a) return;
     fill(1,{model:m,r});

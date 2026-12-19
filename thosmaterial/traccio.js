@@ -140,7 +140,7 @@ function drawChart() {
   $('didactic').setAttribute('aria-pressed',!linear);
   $('linear').setAttribute('aria-pressed',linear);
   $('graphHelp').textContent = 'Clica la corba o tria un punt. '+(linear
-    ? 'Escala lineal amb valors reals.' : 'Escala ampliada per trams.');
+    ? 'Escala lineal. Llegeix els valors simulats als eixos.' : 'Escala ampliada per trams.');
   $('legend').innerHTML = m.stages.map(([label],i)=>
     `<span style="--color:${colors[i]}">${label}</span>`).join('');
   let bands = '', marks = '';
@@ -156,7 +156,7 @@ function drawChart() {
   }
   m.anchors.forEach((v,i)=>{
     const x=px(v), y=py(stressAt(v));
-    // A l'escala real O, A i B poden ocupar pràcticament la mateixa abscissa.
+    // A l'escala lineal O, A i B poden ocupar pràcticament la mateixa abscissa.
     let dx=0, dy=-23;
     if (i===0) {dx=20;dy=-19;}
     if (linear && (i===1 || i===2) && m.kind==='metal') {dx=25;dy=i===1?10:-12;}

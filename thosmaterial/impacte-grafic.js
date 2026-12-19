@@ -8,7 +8,7 @@ function initImpactChart({get,render,pause,seek,buildTask,fmt}) {
   const ref=()=>show?reference():null;
 
   $('chartTitle').outerHTML=`<div class="cp-heading"><h2 id="chartTitle"></h2>
-    <div role="group" aria-label="Escala dels eixos"><button id="cpTeaching">Didàctica</button><button id="cpReal">Real</button></div></div>
+    <div role="group" aria-label="Escala dels eixos"><button id="cpTeaching">Didàctica</button><button id="cpReal">Lineal</button></div></div>
     <div class="cp-compare-tools"><select id="mode" aria-label="Magnituds de la gràfica">
       <option value="energy">Energia absorbida</option><option value="kinetic">Energia cinètica</option>
       <option value="potential">Energia potencial</option><option value="angle">Angle del pèndol</option></select>
@@ -118,7 +118,7 @@ function initImpactChart({get,render,pause,seek,buildTask,fmt}) {
       const title=m.empty && (key==='B'||key==='C')?'Pas central':label;
       const button=document.createElement('button');
       button.textContent=key;button.title=key+' · '+title;button.setAttribute('aria-label',button.title);
-      button.onclick=()=>seek(p);$('cpPoints').append(button);
+      button.onclick=()=>seek(p);button.dataset.position=p;$('cpPoints').append(button);
       marks+=`<g data-index="${i}"><title>${title} · ${fmt(r[field])} ${angle?'°':'J'}</title>
         ${line(bx,32,cx,cy,'#6c8492','4 4')}<circle cx="${cx}" cy="${cy}" r="5" fill="#26465a" stroke="white" stroke-width="2"/>
         <circle cx="${bx}" cy="17" r="14" fill="white" stroke="#9ebbc9"/>${text(bx,22,key)}</g>`;
@@ -134,6 +134,7 @@ function initImpactChart({get,render,pause,seek,buildTask,fmt}) {
     $('cpLines').setAttribute('d',`M${left} ${cy} H${cx} V${y(0)}`);
     $('cpPhase').textContent=(r.key?r.key+' · ':'')+r.phase;
     $('cpCoords').textContent='θ = '+fmt(r.angle)+'° · '+fmt(r.h,3)+' m · '+fmt(r.speed)+' m/s';
+    $('cpPoints').dataset.position=r.p;
     for(const b of $('cpPoints').children) b.setAttribute('aria-pressed',b.textContent===r.key);
     if(!a) return;
     fill(1,{model:m,r});
