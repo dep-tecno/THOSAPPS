@@ -20,6 +20,12 @@ function finalProjectError(){
 }
 async function saveFitxaProject(bundle=false){
   if(projectBusy)return;
+  if(identification&&s.stage==='BATX'&&s.year==='2n'&&s.subject){
+    if(!/^\d{4}[–-]\d{4}$/.test(s.academic)||Number(s.academic.slice(-4))!==Number(s.academic.slice(0,4))+1){
+      q('notice').textContent='Completa el curs acadèmic abans de desar el projecte.';return;
+    }
+    if(!confirmAcademicVersion())return;
+  }
   projectBusy=true;q('save-project').disabled=true;
   try{
     if(bundle){const error=finalProjectError();if(error)throw new Error(error);}

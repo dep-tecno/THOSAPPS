@@ -24,6 +24,14 @@ Cada UD inclou una proposta de SA editable, desmarcada d’entrada. La Programac
 
 Les propostes de `fitxa-unitats-batx1.js` i `fitxa-unitats-tei.js` són decisions didàctiques editables. Els enunciats curriculars provenen dels catàlegs locals de Batxillerat i Religió. Si se’n modifica l’ordre, cal revisar els índexs de sabers de les unitats. Els projectes anteriors es recuperen amb la planificació desada. Per veure les propostes noves, inicia una Fitxa nova.
 
+## Unitats de 2n de Batxillerat
+
+Les 34 matèries del catàleg local de segon tenen propostes a `fitxa-unitats-batx2.js`. En una Fitxa nova, el pas 4 ofereix les UD amb els sabers i les competències vinculats. Com a primer, cada SA és opcional i es pot modificar. Els JSON antics mantenen les seves propostes i seleccions.
+
+- **Curs acadèmic.** El selector aplica la versió curricular que correspon al curs segons els catàlegs instal·lats. El 2026–2027 hi ha 236 UD i 951 entrades de sabers. El 2027–2028 hi ha 235 UD i 943 entrades. La diferència és la unitat addicional de lèxic de Llatí II. Si un canvi de curs implica substituir una planificació per canvi de versió, l’assistent en demana confirmació.
+- **Pas 2.** Es proposen 30 setmanes lectives ajustables i 3 hores de marge. La casella «Reservar una setmana final per al repàs o les PAU» està desmarcada d’entrada. Si es marca, les hores d’una setmana s’afegeixen al marge total i es descompten una sola vegada de les hores disponibles.
+- **Pas 5.** Els trimestres parteixen d’una proporció orientativa d’11, 11 i 8 setmanes. La reserva de repàs redueix el pes del tercer trimestre. Les dates es poden adaptar al calendari del centre.
+
 ## Religió catòlica a la Programació
 
 La Programació admet el JSON de Religió catòlica de 1r–4t d’ESO i 1r–2n de Batxillerat, també quan és la matèria mare d’una optativa d’ESO. Reutilitza les competències, els criteris i els sabers del catàleg `fitxa-cataleg-religio.js`, amb la font BOE conservada al projecte i a la bibliografia del Word. Els tres registres curriculars aporten nou perfils de contingut a `programacio-peces.js`.

@@ -20,12 +20,17 @@ unitatsTEI[0][9].contents=['L’empresa industrial i la seva organització','Dep
 
 function unitHours(ids,profiles,total){
   const weights=ids.map(i=>profiles[i]?.[9]?.hours||10);
+  return weightedHours(weights,total);
+}
+
+function weightedHours(weights,total){
+  if(!weights.length)return [];
   const sum=weights.reduce((a,b)=>a+b,0);
   const exact=weights.map(w=>total*w/sum);
   const hours=exact.map(Math.floor);
   const ranked=exact.map((v,i)=>i).sort((a,b)=>(exact[b]-hours[b])-(exact[a]-hours[a]));
   for(let n=total-hours.reduce((a,b)=>a+b,0),i=0;i<n;i++)hours[ranked[i]]++;
-  if(total>=ids.length)hours.forEach((v,i)=>{
+  if(total>=weights.length)hours.forEach((v,i)=>{
     if(!v){hours[hours.indexOf(Math.max(...hours))]--;hours[i]++;}
   });
   return hours;

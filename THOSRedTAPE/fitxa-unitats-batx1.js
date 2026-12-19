@@ -324,6 +324,10 @@ const unitatsBatx1 = {
 
 function perfilsBatx1(name){
   if(name==='TECNOLOGIA I ENGINYERIA I')return unitatsTEI;
-  return unitatsBatx1[name]?.map(([title,hours,sab,ce,summary,challenge])=>
+  return perfilsUnitatsBatx(unitatsBatx1[name]);
+}
+
+function perfilsUnitatsBatx(rows){
+  return rows?.map(([title,hours,sab,ce,summary,challenge])=>
     [title,title,sab,null,null,null,null,null,null,{hours,ce:ce.map(n=>'CE'+n),summary,challenge}]);
 }

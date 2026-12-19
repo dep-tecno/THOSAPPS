@@ -108,7 +108,22 @@ function curriculumWarning(){
     return 'El buidatge de '+s.subject+' està incomplet: hi falta la competència 2 i els criteris 2.1–2.4.';
   return '';
 }
-const usesUnits=()=>s.stage==='BATX'&&s.year==='1r'&&!!profiles[0]?.[9]?.challenge;
+const usesUnits=()=>s.stage==='BATX'&&!!profiles[0]?.[9]?.challenge;
+const secondYearUnits=()=>usesUnits()&&s.year==='2n';
+function confirmAcademicVersion(){
+  if(s.stage!=='BATX'||s.year!=='2n'||!s.subject)return true;
+  const target=sheetsForCourse().find(entry=>entry.names.includes(s.subject));
+  if(!target||target===loadedSheet)return true;
+  if((s.sa.length||selectedTopics.size)&&!window.confirm('Aquest curs té una versió curricular diferent. Canviar de versió substituirà la planificació actual. Vols continuar?')){
+    const field=root.querySelector('[data-key="academic"]');
+    if(field)field.value=s.academic=field.defaultValue;
+    return false;
+  }
+  changeSubject(s.subject);
+  const field=root.querySelector('[data-key="academic"]');
+  if(field)field.defaultValue=s.academic;
+  return true;
+}
 const saLabel=()=>usesUnits()?'UD':'SA';
 function changeSubject(name, sourceSheet=null) {
   const sheet=sourceSheet||sheetsForCourse().find(entry=>entry.names.includes(name));
@@ -126,6 +141,7 @@ function changeSubject(name, sourceSheet=null) {
     profiles=perfilsBatx1(name)??profiles;
     if(name==='TECNOLOGIA I ENGINYERIA I'&&!selectedTopics.size&&!s.sa.length&&s.margin===3)s.margin=6;
   }
+  if(s.stage==='BATX'&&s.year==='2n')profiles=perfilsBatx2(sheet)??profiles;
   font=isTech?techFont:isHistory?historia.font:sheet.font|| (s.stage==='BATX'
     ?'https://xtec.gencat.cat/ca/curriculum/batxillerat/curriculum-171-2022/'
     :'https://xtec.gencat.cat/ca/curriculum/eso/curriculum-175-2022/');
@@ -418,7 +434,17 @@ function topics(){
   const info=usesUnits()?'<p>Et proposem '+profiles.length+' unitats didàctiques. Tria les que treballaràs i ajusta els sabers. Les hores es repartiran segons el pes de cada unitat.</p><button type="button" data-all-units>Selecciona les '+profiles.length+' unitats</button>':orientated?'<p>'+esc(loadedSubject)+' · Propostes de les orientacions per a '+esc(s.year)+' d’ESO. Selecciona una proposta completa o obre-la per ajustar els continguts. Et proposarem una '+saLabel()+' per proposta, amb sabers i hores editables. També pots consultar els altres cursos o afegir-ne un de propi.</p><label>Cerca un contingut<input data-topic-filter type="search" placeholder="Escriu una paraula clau"></label>':'<p>'+esc(loadedSubject)+' · '+coverage()+'. Tria els continguts que treballaràs. Et proposarem les '+saLabel()+' amb els sabers marcats i la durada estimada.'+(isCenterOptative()?'<br><strong>Optativa:</strong> '+esc(displaySubject())+' · <strong>Matèria mare:</strong> '+esc(s.motherSubject)+' · <strong>Durada:</strong> quatre mesos.':'')+(s.stage==='ESO'&&typeof orientacionsESO!=='undefined'&&orientacionsESO[curriculumSubject()]?' Aquest curs no té una proposta específica al PDF disponible.':'')+'</p>';
   return '<article><h2>Quins continguts treballaràs a '+esc(s.year)+' de '+esc(s.stage)+'?</h2>'+info+cards+[...customTopics].map(customTopicRow).join('')+'<button id="add-topic" type="button">+ Afegeix un contingut propi</button></article>';
 }
-function duration(){return '<article><h2>'+(isCenterOptative()?'Proposta de quatre mesos':'Proposta automàtica')+'</h2>'+(isCenterOptative()?'<p>La durada és de quatre mesos lectius (17 setmanes). Les hores disponibles es calculen automàticament.</p>':'')+'<p id="metric"></p>'+box('Modificar la previsió','<div class="grid">'+(isCenterOptative()?'':field('weeks','Setmanes estimades','number'))+field('margin','Hores de marge','number')+'</div>')+'</article>';}
+function duration(){
+  if(secondYearUnits()){
+    const reserve=s.reviewWeek?Number(s.hours):0;
+    return '<article><h2>Temps lectiu de segon</h2>'
+      +'<p>Et proposem 30 setmanes amb un tercer trimestre més curt. Ajusta la previsió al calendari del centre.</p>'
+      +'<div class="grid">'+field('weeks','Setmanes lectives estimades','number')
+      +'<label>Hores de marge per a imprevistos<input type="number" min="0" data-buffer value="'+esc(s.margin===''?'':Number(s.margin)-reserve)+'"></label></div>'
+      +check('data-review-week',s.reviewWeek,'Reservar una setmana final per al repàs o les PAU ('+s.hours+' h)')
+      +'<p id="metric" aria-live="polite"></p></article>';
+  }
+  return '<article><h2>'+(isCenterOptative()?'Proposta de quatre mesos':'Proposta automàtica')+'</h2>'+(isCenterOptative()?'<p>La durada és de quatre mesos lectius (17 setmanes). Les hores disponibles es calculen automàticament.</p>':'')+'<p id="metric"></p>'+box('Modificar la previsió','<div class="grid">'+(isCenterOptative()?'':field('weeks','Setmanes estimades','number'))+field('margin','Hores de marge','number')+'</div>')+'</article>';}
 function compet(){
   const intro='<p>'+esc(displaySubject())+(isCenterOptative()?' · Matèria mare: '+esc(s.motherSubject):'')+' · '+coverage()+(curriculumActiu===loadedSheet?' · Dades del buidatge curricular':'')+' · '+esc(s.bib.split('\n')[0])+' <a href="'+esc(font)+'" target="_blank" rel="noopener">Currículum XTEC</a></p>';
   const guidance=s.stage==='BATX'?'<p>Les frases per a l’alumnat i les agrupacions de sabers són propostes editables del buidatge.</p>':'';
@@ -539,8 +565,11 @@ function calculateSequence() {
   const anchors = anchorDates.map(date=>date.getTime()-((date.getUTCDay()+6)%7)*86400000);
   const totalHours=planned();
   const base=Math.floor(totalHours/3);
-  const limits=[base,base,base];
-  for(let extra=0;extra<totalHours-3*base;extra++) limits[extra%3]++;
+  // A segon, 11 + 11 + 8 setmanes orientatives. El repàs surt del tram final.
+  const limits=secondYearUnits()
+    ?weightedHours([11,11,Math.max(1,8-(s.reviewWeek?30/Number(s.weeks):0))],Math.round(totalHours))
+    :[base,base,base];
+  if(!secondYearUnits())for(let extra=0;extra<totalHours-3*base;extra++) limits[extra%3]++;
   const used=[0,0,0];
   let trimester=0;
   for (const sa of s.sa) {
@@ -574,7 +603,8 @@ function sequence(){
   calculateSequence();
   if(isCenterOptative())return '<p>La proposta cobreix quatre mesos lectius. Les dates d’inici de les '+saLabel()+' són propostes automàtiques; ajusta-les si el calendari del centre ho demana.</p><article class="term-summary"><h2>Planificació de 4 mesos</h2><p>'+planned()+' h planificades · '+(total()-s.margin)+' h disponibles</p></article>'+s.sa.map((a,i)=>'<article><h2>'+saLabel()+' '+(i+1)+' · '+esc(a.title)+'</h2><p>'+esc(a.hours)+' h · data proposada: '+esc(a.date)+'</p><div class="grid">'+saField(i,'date','Data d’inici','date')+'</div>'+(a.fixedDate?'<button data-action="auto-date" data-i="'+i+'">Restablir la proposta</button>':'')+'</article>').join('');
   const totals=[0,0,0];s.sa.forEach(sa=>sa.termHours.forEach((hours,i)=>totals[i]+=hours));
-  return '<p>Proposta orientativa segons les hores planificades. Les '+saLabel()+' poden continuar d’un trimestre al següent. Ajusta les dates al calendari del centre.</p><article class="term-summary"><h2>Hores per trimestre</h2><div class="grid">'+totals.map((hours,i)=>'<p><strong>'+['1r','2n','3r'][i]+' trimestre</strong><br>'+hours+' h</p>').join('')+'</div></article>'+s.sa.map((a,i)=>'<article><h2>'+saLabel()+' '+(i+1)+' · '+esc(a.title)+'</h2><p>'+a.termHours.map((hours,term)=>hours?hours+' h al '+['1r','2n','3r'][term]+' trimestre':'').filter(Boolean).join(' · ')+'</p><div class="grid"><label>Trimestre d’inici<select data-sa="'+i+'" data-prop="trim">'+opts([1,2,3],a.trim)+'</select></label>'+saField(i,'date','Data d’inici','date')+'</div>'+(a.fixedDate||a.fixedTerm?'<button data-action="auto-date" data-i="'+i+'">Restablir la proposta</button>':'')+'</article>').join('');
+  const reviewNote=secondYearUnits()&&s.reviewWeek?'<p>La setmana final de repàs ('+esc(s.hours)+' h) ja està descomptada de les hores de les UD.</p>':'';
+  return reviewNote+'<p>Proposta orientativa segons les hores planificades. Les '+saLabel()+' poden continuar d’un trimestre al següent. Ajusta les dates al calendari del centre.</p><article class="term-summary"><h2>Hores per trimestre</h2><div class="grid">'+totals.map((hours,i)=>'<p><strong>'+['1r','2n','3r'][i]+' trimestre</strong><br>'+hours+' h</p>').join('')+'</div></article>'+s.sa.map((a,i)=>'<article><h2>'+saLabel()+' '+(i+1)+' · '+esc(a.title)+'</h2><p>'+a.termHours.map((hours,term)=>hours?hours+' h al '+['1r','2n','3r'][term]+' trimestre':'').filter(Boolean).join(' · ')+'</p><div class="grid"><label>Trimestre d’inici<select data-sa="'+i+'" data-prop="trim">'+opts([1,2,3],a.trim)+'</select></label>'+saField(i,'date','Data d’inici','date')+'</div>'+(a.fixedDate||a.fixedTerm?'<button data-action="auto-date" data-i="'+i+'">Restablir la proposta</button>':'')+'</article>').join('');
 }
 const area=(key,label)=>'<label>'+label+'<textarea data-key="'+key+'">'+esc(s[key])+'</textarea></label>';
 function evaluation(){
@@ -637,6 +667,7 @@ function valid(i){
   if(i===0&&isCenterOptative()&&(s.stage!=='ESO'||!s.optativeName.trim()||!s.motherSubject||!s.motherSheet||loadedSheet?.sheet!==s.motherSheet||!validFourMonthPeriod(s.quatrimestreStart,s.quatrimestreEnd)))return 'Completa el nom de l’optativa i selecciona la matèria mare; la durada de quatre mesos es configura automàticament.';
   if(i===0&&isCenterOptative()&&(s.quatrimestreStart<s.academic.slice(0,4)+'-09-01'||s.quatrimestreEnd>s.academic.slice(-4)+'-08-31'))return 'La proposta de quatre mesos ha de quedar dins del curs acadèmic seleccionat.';
   if(i===0&&curriculumWarning())return curriculumWarning();
+  if(i===1&&secondYearUnits()&&(!Number.isInteger(Number(s.weeks))||!Number.isInteger(Number(s.margin))||!Number.isInteger(total())||Number(s.margin)<(s.reviewWeek?Number(s.hours):0)))return 'Comprova les setmanes i el marge. La previsió ha de donar hores senceres.';
   if(i===1&&(!(s.weeks>0)||s.margin===''||s.margin<0||s.margin>=total()))return 'Comprova les setmanes i el marge disponible.';
   if(i===2&&!s.ce.some(Boolean))return 'Selecciona almenys una competència.';
   if(i===3&&s.sa.some(a=>a.manual&&(!a.sab.length||!(a.hours>0))))return 'A les '+saLabel()+' sense coincidència, selecciona els sabers i indica la durada.';
@@ -667,6 +698,12 @@ function updateOrientationGroup(card){
   card.querySelector('[data-group-count]').textContent=chosen+' de '+ids.length+' triats'+(essentials?' · '+essentials+' essencials':'');
 }
 root.addEventListener('input',e=>{const el=e.target,d=el.dataset;
+if(secondYearUnits()&&(d.reviewWeek!==undefined||d.buffer!==undefined)){
+  const buffer=root.querySelector('[data-buffer]').value;
+  if(d.reviewWeek!==undefined)s.reviewWeek=el.checked;
+  s.margin=buffer===''?'':Number(buffer)+(s.reviewWeek?Number(s.hours):0);
+  metrics();return;
+}
 if(d.topicFilter!==undefined){
   const term=normalizedWords(el.value);
   root.querySelectorAll('.orientation-block').forEach(group=>{
@@ -710,14 +747,21 @@ if(d.key==='subject'){
   s.subject=el.value;changeSubject(el.value);draw();return;
 }
 if(d.key==='stage'||d.key==='year'){
+  const wasSecond=s.stage==='BATX'&&s.year==='2n';
+  const toSecond=d.key==='year'&&s.stage==='BATX'&&el.value==='2n';
+  if(wasSecond!==toSecond){
+    s.weeks=toSecond?30:33;
+    s.margin=3;
+    delete s.reviewWeek;
+  }
   if(d.key==='stage')s.year='';
   if(isCenterOptative())resetOptative();
   s.subject='';s[d.key]=el.value;loadedSheet=undefined;draw();return;
 }
 if(d.key==='quatrimestre'){s.quatrimestre='1';setDefaultQuatrimestre();draw();return;}
+if(d.key==='hours'&&secondYearUnits()&&s.reviewWeek&&s.margin!=='')s.margin=Number(s.margin)-Number(s.hours)+Number(el.value);
 s[d.key]=el.value;
 if(d.key==='academic'&&isCenterOptative())setDefaultQuatrimestre();
-if(d.key==='academic'&&s.stage==='BATX'&&s.year==='2n'&&s.subject&&/^\d{4}[–-]\d{4}$/.test(s.academic)){changeSubject(s.subject);draw();}
 }if(d.sa!==undefined){s.sa[d.sa][d.prop]=el.value;if(d.prop==='hours'&&usesUnits())s.sa[d.sa].autoHours=false;if(step===4&&(d.prop==='date'||d.prop==='trim')){if(d.prop==='date')s.sa[d.sa].fixedDate=true;else s.sa[d.sa].fixedTerm=true;refreshSequenceInputs();const card=el.closest('article');if(!card.querySelector('[data-action]'))card.insertAdjacentHTML('beforeend','<button data-action="auto-date" data-i="'+Number(d.sa)+'">Restablir la proposta</button>');}if(d.prop==='title')el.closest('details').querySelector('summary').textContent=''+saLabel()+' '+(+d.sa+1)+' · '+el.value;}if(d.weight!==undefined){
   s.weights[d.weight]=el.value;
   evaluationPreset='custom';
@@ -739,6 +783,7 @@ q('forward').onclick=()=>{
       q('notice').textContent='Indica el professorat responsable i un curs acadèmic com 2026–2027.';
       return;
     }
+    if(!confirmAcademicVersion())return;
     showNext(()=>{identification=false;});
     return;
   }
