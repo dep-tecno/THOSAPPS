@@ -7,8 +7,8 @@ import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=uno-20261216-9';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-36';
-import {uno,lamps} from './circuit.js?v=uno-20261216-36';
+import {notebook} from './book.js?v=uno-20261216-37';
+import {uno,lamps} from './circuit.js?v=uno-20261216-37';
 import {decodeHex,upload} from './uno.js?v=uno-20261216-10';
 
 const $=id=>document.getElementById(id);
@@ -16,9 +16,10 @@ const dialog=$('lab'), editor=$('sketch'), stage=$('stage');
 music.forEach((lesson,i)=>stage.add(new Option('2.'+(i+1)+' · '+lesson.name)));
 switches.forEach(lesson=>stage.add(new Option(lesson.name)));
 serialLessons.forEach((lesson,i)=>stage.add(new Option('1.'+(i+1)+' · '+lesson.name)));
+import {stationParts,stationFinals,stationCode,checkStation,stationDisplay} from './station.js?v=uno-20261216-37';
 import {museumParts,museumFinals,museumCode,checkMuseum,museumDisplay} from './museum.js?v=uno-20261216-36';
 import {homeParts,homeFinals,homeCode,checkHome,homeDisplay} from './home.js?v=uno-20261216-35';
-import {houseParts,houseFinals,houseCode,checkHouse,houseDisplay,houseScenes} from './greenhouse.js?v=uno-20261216-35';
+import {houseParts,houseFinals,houseCode,checkHouse,houseDisplay,houseScenes} from './greenhouse.js?v=uno-20261216-37';
 import {liftParts,liftFinals,liftCode,checkLift,liftDisplay} from './lift.js?v=uno-20261216-35';
 import {reflexParts,reflexFinals,reflexCode,checkReflex,reflexDisplay} from './reflex.js?v=uno-20261216-35';
 import {sorterParts,sorterFinals,sorterCode,checkSorter,sorterDisplay} from './sorter.js?v=uno-20261216-35';
@@ -40,7 +41,7 @@ import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js
 import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-35';
 import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-35';
 import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-35";
-import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-36';
+import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-37';
 challenges.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i%2)+' · '+task.name)));
 motion.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i)+' · '+task.name)));
@@ -91,6 +92,8 @@ homeParts.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 homeFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 museumParts.forEach((task,i)=>stage.add(new Option('3.'+(i+1)+' · '+task.name)));
 museumFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
+stationParts.forEach((task,i)=>stage.add(new Option('4.'+(i+1)+' · '+task.name)));
+stationFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 const challenge=()=>guided()?challengeAt(stage.selectedIndex):undefined;
 const serialPart=()=>sensor()??challenge()?.serial??(guided() && serialLessons[stage.selectedIndex-firstSerial]);
 const musical=()=>guided() && familyOf(stage.selectedIndex)===1;
@@ -105,6 +108,7 @@ const parts=[
 const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:3,G:4,P:6,V:7};
 function starter(explain=false) {
   if(challenge())return "";
+  if(sensor()?.station)return stationCode(sensor(),explain);
   if(sensor()?.museum)return museumCode(sensor(),explain);
   if(sensor()?.home)return homeCode(sensor(),explain);
   if(sensor()?.house)return houseCode(sensor(),explain);
@@ -176,7 +180,8 @@ function reference() {
   const current=sensor();
   const prior=current?.n>0&&(current.house?houseCode(houseParts[current.n-1],false):
     current.home?homeCode(homeParts[current.n-1],false):
-    current.museum?museumCode(museumParts[current.n-1],false):null);
+    current.museum?museumCode(museumParts[current.n-1],false):
+    current.station?stationCode(stationParts[current.n-1],false):null);
   const previous=prior?new Set(prior.split('\n').map(line=>line.trimEnd())):null;
   $('house-new').hidden=!previous;
   for(const line of starter(true).trimEnd().split('\n')) {
@@ -335,6 +340,8 @@ function stop() {
   $('sorter-scene').hidden=true;
   $('reflex-scene').hidden=true;
   $('lift-scene').hidden=true;
+  $('station-scene').hidden=true;
+  $('station-scenes').replaceChildren();
   $('museum-scene').hidden=true;
   $('museum-scenes').replaceChildren();
   $('home-scene').hidden=true;
@@ -404,7 +411,7 @@ const actuatorCards={
 };
 const projectCards={
   25:['L’hivernacle intel·ligent','hivernacle'],26:['La casa domòtica','casa-domotica'],
-  27:['L’alarma del museu','alarma-museu']
+  27:['L’alarma del museu','alarma-museu'],28:['L’estació meteorològica','estacio-meteorologica']
 };
 function loadPart(code) {
   monitor.reset();
@@ -632,7 +639,9 @@ function simulate(mode) {
         const house=task?.house?houseDisplay(task):null;
         const home=task?.home?homeDisplay(task):null;
         const museum=task?.museum?museumDisplay():null;
-        const grade=task?.museum?checkMuseum(task):task?.home?checkHome(task):task?.house?checkHouse(task,house):task?.lift?checkLift(task):task?.reflex?checkReflex(task):task?.sorter?checkSorter(task):task?.irrigation?checkIrrigation(task):task?.box?checkBox(task):task?.arm?checkArm(task):task?.scan?checkScan(task):task?.door?checkDoor(task):task?.awning?checkAwning(task):task?.parking?checkParking(task):task?.motor?checkMotor(task):task?.servo?checkServo(task):task?.environment?checkEnvironment(task):task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
+        const station=task?.station?stationDisplay(task):null;
+        const weather=house??station;
+        const grade=station?checkStation(task,station):task?.museum?checkMuseum(task):task?.home?checkHome(task):task?.house?checkHouse(task,house):task?.lift?checkLift(task):task?.reflex?checkReflex(task):task?.sorter?checkSorter(task):task?.irrigation?checkIrrigation(task):task?.box?checkBox(task):task?.arm?checkArm(task):task?.scan?checkScan(task):task?.door?checkDoor(task):task?.awning?checkAwning(task):task?.parking?checkParking(task):task?.motor?checkMotor(task):task?.servo?checkServo(task):task?.environment?checkEnvironment(task):task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
         const ready=lesson && inputs.length===(lesson.n===2?2:1) &&
           inputs.every(({bit,up},i)=>bit===i && up===lesson.up) &&
           (lesson.n===3?buzzers.length:paths.length===3);
@@ -704,6 +713,7 @@ function simulate(mode) {
           house?.outputs(servo,value);
           home?.outputs(servo,value,duty,held);
           museum?.outputs(value,hz);
+          station?.outputs(value,tx);
           displayBox?.(servo,value,tx);
           displayArm?.(servo,tx);
           scan?.render(servo,reading);
@@ -747,7 +757,9 @@ function simulate(mode) {
           }
           if(grade && !passed){
             const verdict=task?grade({scene:scan?.scene,motor,servo,env,hits,mic,garden,reading,position,duty,tx,rx,cycles,mask,baud,held,hz,valid,active:monitor.practiceReady(),
-              connected:task?.home?analogParts.length===1&&analogParts[0].type==='ldr'&&
+              connected:station?climate.length===1&&probes.some(p=>p.type==='rain')&&
+                ['R','Y','G'].every(c=>paths.some(p=>p.channel===c&&p.label==='D'+pins[c])):
+                task?.home?analogParts.length===1&&analogParts[0].type==='ldr'&&
                 inputs.some(p=>p.pir&&p.bit===1)&&inputs.some(p=>p.up&&p.bit===0&&!p.balance)&&
                 servos.length===1&&servos[0].signal==='D10'&&
                 ['R','Y','G'].every(c=>paths.some(p=>p.channel===c&&p.label==='D'+pins[c])):
@@ -861,11 +873,11 @@ function simulate(mode) {
             const positions=controls.map(el=>Number(el.value));
             sensors.forEach((probe,i)=>{
               if(!probe||irrigated&&i===0)return;
-              $(controls[i].id+'-value').textContent=positions[i]+' %'+(task?.awning?' · A1 '+rainValue(positions[i]):'');
+              $(controls[i].id+'-value').textContent=positions[i]+' %'+(task?.awning||station?' · A1 '+rainValue(positions[i]):'');
               if(task?.awning)$('awning-rain').setAttribute('opacity',positions[i]/100);
               $('comp-'+probe.id)?.querySelectorAll('[data-moisture]').forEach(el=>el.setAttribute('opacity',positions[i]/100));
             });
-            house?.update();
+            weather?.update();
             emulator.postMessage({garden:settings(positions)});
           };
           controls.forEach((el,i)=>{
@@ -922,15 +934,15 @@ function simulate(mode) {
         }
         if(task?.dht){
           $('weather-panel').hidden=false;
-          $('rh').parentElement.firstChild.textContent=house?'Humitat de l’aire ':'Humitat ';
+          $('rh').parentElement.firstChild.textContent=weather?'Humitat de l’aire ':'Humitat ';
           $('temp').value=22;
           $('rh').value=50;
           $('temp').oninput=$('rh').oninput=()=>{
             const temp=Number($('temp').value),rh=Number($('rh').value);
             $('temp-value').textContent=temp+' °C';
             $('rh-value').textContent=rh+' %';
-            house?.update();
-            emulator.postMessage({climate:{temp,rh,offline:!!house?.offline()}});
+            weather?.update();
+            emulator.postMessage({climate:{temp,rh,offline:!!weather?.offline()}});
           };
           $('temp').oninput();
         }

@@ -195,9 +195,16 @@ body[data-notebook].circuit-large #lab[open] {visibility:hidden}
 .card-art svg:only-child {width:64%}
 #parts-panel h3 {font-size:15px;margin:12px 0 8px}
 #guide-pins strong {width:100%;text-align:center;color:#e3edf8}
-#cards:has(> :nth-child(2):last-child) {grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:421px){
+  #cards:has(> :is(:nth-child(2),:nth-child(4)):last-child) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #cards:has(> :nth-child(4):last-child) .card-art {height:65px}
+}
 #book #catalog button:nth-child(5) {grid-column:1/-1}
 #book #catalog {grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:681px) and (max-height:800px){
+  #book #cards:has(> :nth-child(4):last-child) button {padding:8px 12px;gap:3px}
+  #book #cards:has(> :nth-child(4):last-child) small {padding-top:1px}
+}
 @media(max-width:680px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}#book #catalog{grid-template-columns:1fr}}
 @media(max-width:420px){#cards{grid-template-columns:1fr}}
 #guide-pins[hidden],.waves {display:none}
@@ -274,13 +281,13 @@ body #lab.code-large[open] #code-panel {width:100%}
 #scan-controls label {display:grid;gap:2px;color:#d0e7f7}
 #lab #scan-controls input {width:53px;padding:4px 2px 4px 5px;font-size:14px;background:#081729;color:#ffca70;border:1px solid #48657d;border-radius:5px}
 #scan-reading {display:block;font-weight:600;color:#80ebd7;margin-top:3px}
-:is(#house-scene,#home-scene,#museum-scene)[hidden] {display:none}
-:is(#house-scene,#home-scene,#museum-scene) svg {display:block;width:100%;height:clamp(74px,13vh,114px)}
-:is(#house-scenes,#home-scenes,#museum-scenes) {display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-#lab :is(#house-scenes,#home-scenes,#museum-scenes) button {padding:4px 6px;font-size:12px;flex:auto;background:#15476c;white-space:nowrap}
-#lab :is(#house-scenes,#home-scenes,#museum-scenes) button[aria-pressed=true] {background:#74efbd;color:#102537}
-#lab #house-scenes button:nth-child(6) {border-color:#ef9c67;color:#ffdaa9}
-#lab #house-scenes button:nth-child(6)[aria-pressed=true] {background:#733226}
+:is(#house-scene,#home-scene,#museum-scene,#station-scene)[hidden] {display:none}
+:is(#house-scene,#home-scene,#museum-scene,#station-scene) svg {display:block;width:100%;height:clamp(74px,13vh,114px)}
+:is(#house-scenes,#home-scenes,#museum-scenes,#station-scenes) {display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+#lab :is(#house-scenes,#home-scenes,#museum-scenes,#station-scenes) button {padding:4px 6px;font-size:12px;flex:auto;background:#15476c;white-space:nowrap}
+#lab :is(#house-scenes,#home-scenes,#museum-scenes,#station-scenes) button[aria-pressed=true] {background:#74efbd;color:#102537}
+#lab :is(#house-scenes,#station-scenes) button:nth-child(6) {border-color:#ef9c67;color:#ffdaa9}
+#lab :is(#house-scenes,#station-scenes) button:nth-child(6)[aria-pressed=true] {background:#733226}
 #sample mark,#house-new {background:#143f44;color:#a6f6e1;box-shadow:inset 2px 0 #53daba}
 #house-new {font-size:11px;padding:2px 6px;margin-left:4px}
 #book #cards:has(#house-card:only-child) {grid-template-columns:1fr}

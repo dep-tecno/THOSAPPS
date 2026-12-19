@@ -130,7 +130,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-36">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-37">
 </head>
 <body>
 
@@ -3513,7 +3513,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
     </form>
     <div id="active" hidden>
       <strong id="identity"></strong>
-      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="173" aria-label="Parts superades"></progress>
+      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="179" aria-label="Parts superades"></progress>
       <button id="resume">Última activitat superada →</button>
     </div>
     <div id="families" hidden>
@@ -3626,6 +3626,35 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
             <text id="sorter-state" x="331" y="61" fill="#74efbd"></text>
           </g>
         </svg>
+      </div>
+      <div id="station-scene" hidden>
+        <svg viewBox="0 0 460 114" role="img" aria-label="Temperatura en graus Celsius de les dotze últimes lectures del monitor sèrie">
+          <defs>
+            <linearGradient id="station-sky" x2="0" y2="1"><stop stop-color="#215f84"/><stop offset="1" stop-color="#7eb8c2"/></linearGradient>
+          </defs>
+          <rect width="460" height="114" rx="9" fill="#10273a"/>
+          <rect width="163" height="114" rx="9" fill="url(#station-sky)"/>
+          <circle cx="33" cy="27" r="14" fill="#ffda76"/>
+          <g id="station-cloud">
+            <path d="M17 40C7 38 8 24 20 24C24 6 46 7 50 22C70 16 73 40 61 40Z" fill="#ddeff6"/>
+            <path id="station-drops" d="M21 45L17 53M33 45L29 53M45 45L41 53M57 45L53 53" stroke="#77e6ff" stroke-width="3" stroke-linecap="round"/>
+          </g>
+          <path d="M0 81L37 56L91 92L136 65L163 89V104H0Z" fill="#255064"/>
+          <path d="M0 86Q41 57 89 78T163 77V105Q163 114 154 114H9Q0 114 0 105Z" fill="#143946"/>
+          <circle id="station-lamp" cx="143" cy="17" r="7" stroke="#123142" stroke-width="3"/>
+          <g fill="#fff" font-weight="600">
+            <text id="station-now" x="76" y="46" font-size="24"></text>
+            <text id="station-air" x="12" y="89" font-size="15"></text>
+            <text id="station-rain" x="12" y="107" font-size="15"></text>
+            <text x="179" y="18" font-size="14">Temperatura · °C</text>
+            <text x="448" y="18" text-anchor="end" fill="#a2cde5" font-size="12">12 lectures</text>
+          </g>
+          <path d="M201 28H446M201 55H446M201 82H446" stroke="#365569" stroke-dasharray="4 3"/>
+          <g text-anchor="end" font-size="12" fill="#bbd4e5"><text x="195" y="32">50</text><text x="195" y="59">25</text><text x="195" y="86">0</text></g>
+          <g id="station-plot"></g>
+          <text id="station-info" x="179" y="105" font-size="14" fill="#91ebcd"></text>
+        </svg>
+        <div id="station-scenes" role="group" aria-label="Escenaris meteorològics"></div>
       </div>
       <div id="museum-scene" hidden>
         <svg viewBox="0 0 460 114" role="img" aria-label="Sala del museu amb una àmfora, un visitant i els avisos del programa">
@@ -4042,13 +4071,13 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=uno-20261216-35" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-36" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=uno-20261216-37" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-36"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-37"></script>
 
 </body>
 </html>

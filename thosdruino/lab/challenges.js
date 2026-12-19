@@ -72,12 +72,14 @@ import {reflexParts,reflexFinals} from './reflex.js?v=uno-20261216-35';
 export const firstReflex=firstSorter+sorterParts.length+sorterFinals.length;
 import {liftParts,liftFinals} from './lift.js?v=uno-20261216-35';
 export const firstLift=firstReflex+reflexParts.length+reflexFinals.length;
-import {houseParts,houseFinals} from './greenhouse.js?v=uno-20261216-35';
+import {houseParts,houseFinals} from './greenhouse.js?v=uno-20261216-37';
 export const firstHouse=firstLift+liftParts.length+liftFinals.length;
 import {homeParts,homeFinals} from './home.js?v=uno-20261216-35';
 export const firstHome=firstHouse+houseParts.length+houseFinals.length;
 import {museumParts,museumFinals} from './museum.js?v=uno-20261216-36';
 export const firstMuseum=firstHome+homeParts.length+homeFinals.length;
+import {stationParts,stationFinals} from './station.js?v=uno-20261216-37';
+export const firstStation=firstMuseum+museumParts.length+museumFinals.length;
 const cards=[
   {start:firstMotion,parts:motion,tasks:finals},
   {start:firstAnalog,parts:analog,tasks:lightFinals},
@@ -102,7 +104,8 @@ const cards=[
   {start:firstLift,parts:liftParts,tasks:liftFinals},
   {start:firstHouse,parts:houseParts,tasks:houseFinals},
   {start:firstHome,parts:homeParts,tasks:homeFinals},
-  {start:firstMuseum,parts:museumParts,tasks:museumFinals}
+  {start:firstMuseum,parts:museumParts,tasks:museumFinals},
+  {start:firstStation,parts:stationParts,tasks:stationFinals}
 ];
 const cardAt=i=>cards.findLast(card=>i>=card.start);
 export const guidedCount=cards.reduce((total,card)=>total+card.parts.length,firstChallenge);

@@ -145,6 +145,12 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
     function wireGarden(){
       if(sensor.soil)mount('yl-69',[2,3,4,5]);
       if(sensor.rain)mount('rain',[11,12,13,14]);
+      if(sensor.station){
+        mount('dht11',[3,4,5]);
+        bridge('U3_1','U11_1','#ef4444');
+        bridge('U5_2','U12_2','#111827');
+        link('D8','U4_4','#0284c7',[{x:66,y:220}]);
+      }
       if(sensor.soil&&sensor.rain){
         bridge('U2_1','U11_1','#ef4444');
         bridge('U3_2','U12_2','#111827');
@@ -351,6 +357,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       wireGarden();
       if(sensor.led)mount('traffic-light',[21,22,23,24]);
       if(sensor.red)link('D2','U22_4','#ef4444');
+      if(sensor.yellow)link('~D3','U23_4','#eab308');
       if(sensor.green)link('D4','U24_4','#21a962');
     }else if(sensor.dht){
       mount('dht11',[6,7,8]);

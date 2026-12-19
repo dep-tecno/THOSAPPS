@@ -1,3 +1,5 @@
+import {climateControls} from './climate-controls.js?v=uno-20261216-37';
+
 // The same assembled prototype is used throughout the project.
 export const houseScenes=[
   {name:'Matí',temp:22,rh:50,soil:65},
@@ -157,52 +159,19 @@ export function checkHouse({n},controls){
 
 export function houseDisplay({n}){
   const get=id=>document.getElementById(id);
-  const scene=get('house-scene'),row=get('house-scenes'),windowPane=get('house-pane');
+  const windowPane=get('house-pane');
   const temp=get('temp'),rh=get('rh'),soil=get('soil'),state=get('house-state'),water=get('house-water');
   const lamps=get('house-lights').querySelectorAll('circle');
-  const buttons=[];
-  let offline=false,selected=-2,last='';
-  scene.hidden=false;
-  row.replaceChildren();
-  for(const sample of houseScenes){
-    const button=document.createElement('button');
-    button.type='button';
-    button.textContent=sample.name;
-    button.title=sample.temp+' °C · Aire '+sample.rh+' % · Terra '+sample.soil+' %';
-    button.onclick=()=>{
-      temp.value=sample.temp;
-      rh.value=sample.rh;
-      soil.value=sample.soil;
-      soil.oninput();
-      temp.oninput();
-    };
-    row.append(button);
-    buttons.push(button);
-  }
-  if(n>=5){
-    const fault=document.createElement('button');
-    fault.type='button';
-    fault.textContent='Avaria DHT11';
-    fault.setAttribute('aria-pressed','false');
-    fault.onclick=()=>{
-      offline=!offline;
-      fault.textContent=offline?'Reconnecta DHT11':'Avaria DHT11';
-      fault.setAttribute('aria-pressed',String(offline));
-      temp.oninput();
-    };
-    row.append(fault);
-  }
+  const controls=climateControls(n,'house',houseScenes,'soil','Terra');
+  let last='';
   return {
-    offline:()=>offline,
-    choice:()=>offline?-1:selected,
+    ...controls,
     update(){
-      const match=houseScenes.findIndex(s=>s.temp===Number(temp.value)&&s.rh===Number(rh.value)&&s.soil===Number(soil.value));
-      selected=match<0?-2:match;
-      buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selected)));
+      controls.update();
       get('house-soil').setAttribute('opacity',Number(soil.value)/100);
       get('house-fog').setAttribute('opacity',Math.max(0,(Number(rh.value)-55)/45));
       get('house-sun').setAttribute('opacity',Math.min(1,Number(temp.value)/30));
-      get('house-info').textContent=offline?'DHT11 sense senyal':temp.value+' °C · Aire '+rh.value+' % · Sòl '+soil.value+' %';
+      get('house-info').textContent=controls.offline()?'DHT11 sense senyal':temp.value+' °C · Aire '+rh.value+' % · Sòl '+soil.value+' %';
     },
     outputs(arm,mask){
       const angle=arm?.target==null?null:Math.round(arm.angle),lights=mask&28;
