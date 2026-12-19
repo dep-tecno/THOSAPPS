@@ -149,7 +149,13 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         bridge('U2_1','U11_1','#ef4444');
         bridge('U3_2','U12_2','#111827');
       }
-      bridge(sensor.rain?'U12_3':'U3_3',sensor.servo?'U17_3':'U21_3','#111827');
+      if(sensor.house){
+        mount('dht11',[9,10,11]);
+        bridge('U2_1','U9_1','#ef4444');
+        bridge('U3_2','U11_2','#111827');
+        bridge('U11_1','U13_1','#111827');
+        link('D8','U10_4','#0284c7',[{x:114,y:214}]);
+      }else bridge(sensor.rain?'U12_3':'U3_3',sensor.servo?'U17_3':'U21_3','#111827');
       link('5V',sensor.soil?'U2_4':'U11_4','#ef4444',[{x:66,y:470},{x:-6,y:470},{x:-6,y:190}]);
       if(sensor.soil)link('A0','U5_4','#28b7b0',[{x:166,y:485},{x:308,y:485},{x:308,y:197},{x:74,y:197}]);
       if(sensor.rain)link('A1','U14_4','#a876ff',[{x:180,y:471},{x:298,y:471},{x:298,y:211},{x:146,y:211}]);
@@ -183,7 +189,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       }
       if(sensor.led){mount('traffic-light',[21,22,23,24]);link('~D3','U23_4','#eab308')}
     }
-    if(sensor.irrigation)wireGarden();
+    if(sensor.irrigation||sensor.house)wireGarden();
     if(sensor.sorter){
       mount('line-ir',[8,9,10]);
       link('~D9','U8_4','#9333ea',[{x:98,y:204}]);
@@ -241,7 +247,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
           state.wires.push({id:state.wireId++,from:{kind:'comp',id,pin},to:hole('U'+col+'_0'),color,points:[]});
         }
       };
-      const wide=sensor.awning||sensor.irrigation&&sensor.rain;
+      const wide=sensor.house||sensor.awning||sensor.irrigation&&sensor.rain;
       connect('servo',wide?167:146,0,[['G',17,'#754432'],['S',20,'#ea8c20'],['V',23,'#ef4444']]);
       connect('supply5',wide?260:241,22,[['GND',26,'#111827'],['5V',29,'#ef4444']]);
       bridge('U23_1','U29_1','#ef4444');
@@ -257,7 +263,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         link('A0','U5_4','#14b8a6',[{x:166,y:480},{x:306,y:480},{x:306,y:212},{x:74,y:212}]);
       }
       if(sensor.led){
-        const col=sensor.reflex?8:sensor.parking||sensor.door||sensor.box||sensor.lift?11:10;
+        const col=sensor.house?13:sensor.reflex?8:sensor.parking||sensor.door||sensor.box||sensor.lift?11:10;
         mount('traffic-light',[col,col+1,col+2,col+3]);
         bridge('U'+col+'_3','U17_3','#111827');
         link('D2','U'+(col+1)+'_4','#ef4444');

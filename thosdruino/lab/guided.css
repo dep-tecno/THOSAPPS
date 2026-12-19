@@ -274,6 +274,20 @@ body #lab.code-large[open] #code-panel {width:100%}
 #scan-controls label {display:grid;gap:2px;color:#d0e7f7}
 #lab #scan-controls input {width:53px;padding:4px 2px 4px 5px;font-size:14px;background:#081729;color:#ffca70;border:1px solid #48657d;border-radius:5px}
 #scan-reading {display:block;font-weight:600;color:#80ebd7;margin-top:3px}
+#house-scene[hidden] {display:none}
+#house-scene svg {display:block;width:100%;height:clamp(74px,13vh,114px)}
+#house-scenes {display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+#lab #house-scenes button {padding:4px 6px;font-size:12px;flex:auto;background:#15476c;white-space:nowrap}
+#lab #house-scenes button[aria-pressed=true] {background:#74efbd;color:#102537}
+#lab #house-scenes button:nth-child(6) {border-color:#ef9c67;color:#ffdaa9}
+#lab #house-scenes button:nth-child(6)[aria-pressed=true] {background:#733226}
+#sample mark,#house-new {background:#143f44;color:#a6f6e1;box-shadow:inset 2px 0 #53daba}
+#house-new {font-size:11px;padding:2px 6px;margin-left:4px}
+#book #cards:has(#house-card:only-child) {grid-template-columns:1fr}
+#book #house-card:only-child {display:grid;grid-template-columns:minmax(170px,35%) 1fr;gap:5px 16px;align-items:center}
+#house-card:only-child .card-art {grid-row:1/4;height:102px}
+#house-card .card-art svg {width:22%}
+@media(max-width:570px){#book #house-card:only-child {display:flex}}
 #lift-scene svg {display:block;width:100%;height:clamp(74px,13vh,124px)}
 #lift-scene[hidden] {display:none}
 #door-scene svg,#awning-scene svg,#parking-scene svg {display:block;width:100%;height:clamp(48px,9vh,76px)}

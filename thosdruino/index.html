@@ -130,7 +130,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-33">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-34">
 </head>
 <body>
 
@@ -3513,7 +3513,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
     </form>
     <div id="active" hidden>
       <strong id="identity"></strong>
-      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="155" aria-label="Parts superades"></progress>
+      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="161" aria-label="Parts superades"></progress>
       <button id="resume">Última activitat superada →</button>
     </div>
     <div id="families" hidden>
@@ -3521,6 +3521,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <button id="labs-one" aria-pressed="true">LABS I · Llums, sons i polsadors</button>
         <button id="labs-two" aria-pressed="false">LABS II · Sensors i comunicació</button>
         <button id="labs-three" aria-pressed="false">LABS III · Motors i moviment</button>
+        <button id="labs-four" aria-pressed="false">LABS IV · Projectes guiats</button>
       </div>
       <div id="cards"></div>
       <div id="parts-panel" hidden><h3 id="parts-heading">El semàfor · Tria una activitat</h3><p id="challenge-note"></p><div id="catalog"></div></div>
@@ -3548,7 +3549,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p>Escriu tot el programa, inclosos <b>setup()</b> i <b>loop()</b>. Prem <b>Simula</b> per comprovar el resultat.</p>
       </div>
       <div id="reference" class="guided-only">
-        <h3>Exemple</h3><pre id="sample"></pre>
+        <h3>Exemple <small id="house-new" hidden>Novetats respecte a la part anterior</small></h3><pre id="sample"></pre>
         <p>Escriu el codi amb el teclat. Les línies que coincideixen amb l’exemple es marquen en verd. Els comentaris <b>//</b> són opcionals.</p>
         <details id="challenge" hidden><summary>Prova extra</summary><p id="extra"></p></details>
       </div>
@@ -3625,6 +3626,44 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
             <text id="sorter-state" x="331" y="61" fill="#74efbd"></text>
           </g>
         </svg>
+      </div>
+      <div id="house-scene" hidden>
+        <svg viewBox="0 0 460 114" role="img" aria-label="Hivernacle amb finestra mòbil i indicador de reg">
+          <defs>
+            <linearGradient id="house-sky" x2="0" y2="1">
+              <stop stop-color="#183955"/><stop offset="1" stop-color="#317181"/>
+            </linearGradient>
+          </defs>
+          <rect width="460" height="114" rx="8" fill="#10273a"/>
+          <rect width="208" height="114" rx="8" fill="url(#house-sky)"/>
+          <circle id="house-sun" cx="30" cy="24" r="13" fill="#ffcd69"/>
+          <path d="M0 82Q40 52 95 83T208 66V108H0Z" fill="#1a5254"/>
+          <g id="house-fog" stroke="#d4edf1" stroke-width="7" stroke-linecap="round">
+            <path d="M9 35H81M38 17H95M155 24H198M137 35H178"/>
+          </g>
+          <path d="M27 101V57L108 28L185 57V101Z" fill="#b4e9e9" fill-opacity=".12" stroke="#bce2e7" stroke-width="3"/>
+          <path d="M27 57H185M66 57V100M107 57V100M147 57V100M108 28V56" stroke="#a9d8df" stroke-width="2"/>
+          <path d="M38 90H176V103H38Z" fill="#b76e41"/>
+          <path id="house-soil" d="M38 90H176V103H38Z" fill="#382520"/>
+          <path d="M47 91V73M86 91V68M126 91V77M165 91V69" stroke="#8fe79d" stroke-width="3"/>
+          <path d="M47 84Q33 84 34 71Q47 71 47 84M47 78Q48 63 60 65Q59 77 47 78M86 79Q69 78 71 64Q86 64 86 79M86 85Q88 70 101 73Q101 85 86 85M126 86Q112 86 111 75Q124 73 126 86M126 79Q126 64 140 66Q140 79 126 79M165 80Q149 80 152 65Q165 65 165 80M165 84Q168 72 179 73Q179 84 165 84" fill="#87ec91"/>
+          <path d="M13 104H198" stroke="#81bb94" stroke-width="4" stroke-linecap="round"/>
+          <g id="house-pane">
+            <path d="M108 28L186 57" stroke="#ffe096" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="108" cy="28" r="5" fill="#ed9849"/>
+          </g>
+          <g fill="#e1edff" font-size="15" font-weight="600">
+            <text id="house-info" x="226" y="26" fill="#8adcf6"></text>
+            <text id="house-state" x="226" y="55" font-size="17"></text>
+            <g id="house-lights">
+              <circle cx="234" cy="85" r="8" fill="#ff5555"/>
+              <circle cx="254" cy="85" r="8" fill="#ffcf4b"/>
+              <circle cx="274" cy="85" r="8" fill="#42f59e"/>
+            </g>
+            <text id="house-water" x="291" y="90" font-size="14"></text>
+          </g>
+        </svg>
+        <div id="house-scenes" role="group" aria-label="Escenaris de l’hivernacle"></div>
       </div>
       <div id="irrigation-scene" hidden>
         <svg viewBox="0 0 372 102" role="img" aria-label="Test amb sonda, humitat del sòl i objectiu al 60 %">
@@ -3921,14 +3960,14 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <strong>Informació del programa</strong>
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
-        <a href="lab/compiler.js?v=uno-20261216-33" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-33" target="_top" id="direct">Obre l’app directament</a>
+        <a href="lab/compiler.js?v=uno-20261216-34" target="_blank" rel="noopener">Font del compilador</a>
+        <a href="./index.html?v=uno-20261216-34" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-33"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-34"></script>
 
 </body>
 </html>

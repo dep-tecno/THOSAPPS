@@ -55,6 +55,11 @@ export function attachDHT(cpu,port,PinState){
     low=null;
     if(duration<18000*16 || cpu.cycles<next || mode===PinState.High)return;
     next=cpu.cycles+16000000;
+    if(climate.offline){
+      // No response edges: the same timeout path as an unplugged DHT11.
+      sample={offline:true,at:cpu.cycles};
+      return;
+    }
     const {temp,rh}=climate;
     const bytes=[rh,0,temp,0,(rh+temp)&255];
     let time=30;

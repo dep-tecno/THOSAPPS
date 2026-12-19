@@ -200,7 +200,7 @@ const assert=require('node:assert/strict');
   const file=await (await download).path();
   await click('exit-book');
   const previous=JSON.parse(require('node:fs').readFileSync(file,'utf8'));
-  assert.equal(previous.parts.length,205);
+  assert.equal(previous.parts.length,213);
   previous.parts.length=4;
   await f.setInputFiles('#book-file',{name:'old.thosdruino',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(previous))});
   await f.waitForSelector('#traffic-card');
