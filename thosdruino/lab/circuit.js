@@ -1,3 +1,4 @@
+import {mountCoding} from './coding.js?v=avr-59';
 import {mountDigit} from './digits.js?v=avr-58';
 import {mountGates} from './gates.js?v=avr-58';
 import {switchedLEDs,rcCircuit} from './discretes.js?v=avr-54';
@@ -618,7 +619,9 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
   const proto={id:state.boardId++,type:'proto400',x:16,y:52};
   state.boards=[board,proto];
   state.texts=[];
-  if(sensor?.digit){
+  if(sensor?.coding){
+    mountCoding(sensor,board,proto);
+  }else if(sensor?.digit){
     mountDigit(sensor,board,proto);
   }else if(sensor?.gates){
     mountGates(sensor,board,proto);

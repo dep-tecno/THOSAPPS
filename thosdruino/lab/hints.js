@@ -379,6 +379,16 @@ export const hints = {
     "Quins sis valors ha de prendre el comptador? Assegura’t que el zero també es vegi un segon.",
     "Recorre la taula amb un int que comenci a 5 i disminueixi fins a 0 inclòs. L’espera de 1000 ms va dins del bucle.",
     "Quan el comptador valgui 0, activa també el bit 7 del patró amb bitSet(patro, 7). Al pas següent, recupera el patró de 5 sense punt."
+  ],
+  309: [
+    "Si prems I1 i I3 alhora, quina de les dues entrades té el número més alt? Només li correspon un LED.",
+    "Llegeix /GS a D5 per distingir el repòs. A D2, D3 i D4 un LOW representa un bit actiu amb pes 1, 2 i 4.",
+    "Suma els pesos dels bits actius. Encén el verd si la suma és 1, el blau si és 3 i el vermell si és 6. Actualitza sempre els tres LED."
+  ],
+  310: [
+    "Distingim la xifra que rep el xip de la que conserva. Quan han de coincidir? En quins dos passos han de ser diferents?",
+    "Envia el 4 amb LE a LOW. Puja LE abans de canviar les entrades a 5. Mantén-lo alt mentre envies també el 6.",
+    "Recorre del 4 al 7 amb un segon per pas. Per al 7, posa primer els bits del 7 i després abaixa LE. En tornar al 4, deixa LE baix."
   ]
 };
 

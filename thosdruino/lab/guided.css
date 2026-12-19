@@ -477,3 +477,16 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
 #truth .digit-panel :is(p, .digit-press) {grid-column:1/-1;margin:0}
 #truth .digit-press {touch-action:none;user-select:none}
 #truth .digit-press:disabled {display:none}
+
+#truth .coding-controls {display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0}
+#truth .coding-controls button {font-size:12px;padding:5px 0}
+#truth .coding-controls button[data-checked=true] {border-color:#78e6c6;box-shadow:inset 0 -3px #36bc92}
+#truth .coding-controls button[data-checked=false] {border-color:#e87966;box-shadow:inset 0 -3px #e87966}
+#truth .coding-reading {font:13px/1.4 Consolas,monospace;color:#e5f1ff;white-space:pre-wrap}
+#truth .coding-bcd {grid-template-columns:20% 1fr;align-items:center;gap:10px}
+#truth .coding-bcd svg {width:100%;max-width:70px}
+#truth .coding-bcd [data-lamp] {opacity:.16}
+#truth .coding-bcd .lit {opacity:1;filter:brightness(1.45)}
+#truth .coding-bcd div {display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#truth .coding-bcd span {text-align:center;background:#20354e;color:#bfd0e4;border-radius:5px;padding:4px 0;font-size:12px}
+#truth .coding-bcd b {display:block;color:#81ebd2;font:600 18px/1.4 Consolas,monospace}

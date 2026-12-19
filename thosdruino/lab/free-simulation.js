@@ -226,6 +226,8 @@ export function attachFree(cpu,adc,ports,{devices,lights},serialPorts,target){
   // These lines are driven by sensors. DHT11 and 1-Wire DATA are bidirectional.
   const inputs=devices.map(({pins,driven})=>(driven?driven.map(key=>pins[key]):[pins.analog,pins.digital,pins.echo,pins.x,pins.y,pins.sw,pins.clk,pins.dt,pins.TX])
     .filter(n=>n!=null&&ports[n]?.port).map(n=>ports[n]));
+  // The BCD exercise needs to distinguish LOW outputs from floating inputs.
+  const decoderPins=devices.filter(d=>d.type==='cd4511').flatMap(d=>Object.values(d.pins));
   const pwm=lights.filter(n=>target.pwm.includes(n)).map(n=>[n,measurePWM(cpu,ports[n])]);
   return {
     change({index,value}){parts[index]?.change?.(value)},
@@ -235,7 +237,12 @@ export function attachFree(cpu,adc,ports,{devices,lights},serialPorts,target){
         return mode===PinState.Low||mode===PinState.High;
       })?.number);
       const levels=ports.map(({port,bit})=>port?.pinState(bit)===PinState.High);
-      return {levels,blocked,values:parts.map(p=>p.read?.()),brightness:Object.fromEntries(pwm.map(([n,read])=>[n,read()]))};
+      const floating=decoderPins.find(n=>{
+        const {port,bit}=ports[n];
+        const mode=port.pinState(bit);
+        return mode!==PinState.Low&&mode!==PinState.High;
+      });
+      return {levels,blocked,floating,values:parts.map(p=>p.read?.()),brightness:Object.fromEntries(pwm.map(([n,read])=>[n,read()]))};
     }
   };
 }
