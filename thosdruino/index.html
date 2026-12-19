@@ -130,7 +130,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-32">
+<link rel="stylesheet" href="lab/guided.css?v=uno-20261216-33">
 </head>
 <body>
 
@@ -3513,7 +3513,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
     </form>
     <div id="active" hidden>
       <strong id="identity"></strong>
-      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="149" aria-label="Parts superades"></progress>
+      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="155" aria-label="Parts superades"></progress>
       <button id="resume">Última activitat superada →</button>
     </div>
     <div id="families" hidden>
@@ -3809,6 +3809,48 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <label id="soil-row">Humitat del sòl <input id="soil" type="range" min="0" max="100" value="0"><output for="soil" id="soil-value"></output></label>
         <label id="rain-row">Placa de pluja <input id="rain" type="range" min="0" max="100" value="0"><output for="rain" id="rain-value"></output></label>
       </div>
+      <div id="lift-scene" hidden>
+        <svg viewBox="0 0 460 124" role="img" aria-label="Pont llevadís, semàfor de la carretera i vaixell al canal">
+          <defs>
+            <linearGradient id="lift-sky" x2="0" y2="1">
+              <stop stop-color="#173a5b"/><stop offset="1" stop-color="#51829a"/>
+            </linearGradient>
+          </defs>
+          <rect width="460" height="124" rx="8" fill="url(#lift-sky)"/>
+          <path fill="#244761" d="M0 94V42H30V31H56V57H71V52H92V31H103V52H121V80H285V69H302V40H327V59H377V76H460V94Z"/>
+          <path d="M0 92H460V116Q460 124 452 124H8Q0 124 0 116Z" fill="#11638a"/>
+          <path d="M89 102h41m-10 11h34m87-12h43m-7 12h26m-119 5h16" stroke="#57c3d7" stroke-width="2" stroke-linecap="round"/>
+          <path d="M0 78H124V94L111 108H0M260 78H460V108H273L260 94Z" fill="#536679" stroke="#25364b" stroke-width="2"/>
+          <path d="M0 78H124M260 78H460" stroke="#263441" stroke-width="11"/>
+          <path d="M0 77H124M260 77H460" stroke="#ede2b5" stroke-dasharray="14 5" stroke-width="2"/>
+          <g id="lift-deck">
+            <path d="M124 78H260" stroke="#122432" stroke-width="12"/>
+            <path d="M124 78H260" stroke="#ffd277" stroke-width="3" stroke-dasharray="12 5"/>
+            <path d="M124 73V60H260V73M145 73V60M168 73V60M191 73V60M214 73V60M237 73V60" fill="none" stroke="#ffb24c" stroke-width="3"/>
+            <circle cx="124" cy="78" r="7" fill="#f3bd55" stroke="#192e40" stroke-width="3"/>
+          </g>
+          <g id="lift-boat">
+            <path d="M-23 -10H24L16 1H-13Z" fill="#ef664c" stroke="#10273a" stroke-width="1.5"/>
+            <path d="M-13 -10V-23H5L11 -10Z" fill="#f8f2d8"/>
+            <path d="M-9 -19H4L6 -14H-9Z" fill="#174160"/>
+            <path d="M-6 -23V-34" stroke="#f8f2d8" stroke-width="2"/>
+            <path d="M-6 -34H-17L-6 -28Z" fill="#ffc652"/>
+            <path d="M-26 2H18" stroke="#bceff8" stroke-width="2"/>
+          </g>
+          <path d="M69 45V73" stroke="#122433" stroke-width="5"/>
+          <rect x="22" y="12" width="94" height="36" rx="9" fill="#071624" stroke="#91b5c8"/>
+          <g id="lift-lamps" opacity="1">
+            <circle cx="40" cy="30" r="11" fill="#ff5258"/>
+            <circle cx="69" cy="30" r="11" fill="#ffcf4b"/>
+            <circle cx="98" cy="30" r="11" fill="#42f59e"/>
+          </g>
+          <rect x="281" y="9" width="169" height="53" rx="7" fill="#0b2338"/>
+          <g text-anchor="middle" font-weight="600">
+            <text id="lift-state" x="365" y="31" font-size="16" fill="#fff"></text>
+            <text id="lift-detail" x="365" y="50" font-size="13" fill="#90dbf7"></text>
+          </g>
+        </svg>
+      </div>
       <div id="parking-scene" hidden>
         <svg viewBox="0 0 384 68" role="img" aria-label="Entrada de l’aparcament amb cotxe, barrera i semàfor">
           <rect width="384" height="68" rx="8" fill="#102238"/>
@@ -3879,14 +3921,14 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <strong>Informació del programa</strong>
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
-        <a href="lab/compiler.js?v=uno-20261216-32" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=uno-20261216-32" target="_top" id="direct">Obre l’app directament</a>
+        <a href="lab/compiler.js?v=uno-20261216-33" target="_blank" rel="noopener">Font del compilador</a>
+        <a href="./index.html?v=uno-20261216-33" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
-<script type="module" src="lab/lab.js?v=uno-20261216-32"></script>
+<script type="module" src="lab/lab.js?v=uno-20261216-33"></script>
 
 </body>
 </html>

@@ -274,6 +274,8 @@ body #lab.code-large[open] #code-panel {width:100%}
 #scan-controls label {display:grid;gap:2px;color:#d0e7f7}
 #lab #scan-controls input {width:53px;padding:4px 2px 4px 5px;font-size:14px;background:#081729;color:#ffca70;border:1px solid #48657d;border-radius:5px}
 #scan-reading {display:block;font-weight:600;color:#80ebd7;margin-top:3px}
+#lift-scene svg {display:block;width:100%;height:clamp(74px,13vh,124px)}
+#lift-scene[hidden] {display:none}
 #door-scene svg,#awning-scene svg,#parking-scene svg {display:block;width:100%;height:clamp(48px,9vh,76px)}
 #door-scene[hidden],#awning-scene[hidden],#parking-scene[hidden] {display:none}
 #distance-panel:not([hidden]) {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px}

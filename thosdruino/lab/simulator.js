@@ -1,8 +1,8 @@
-import {soilModel} from './valve.js?v=uno-20261216-32';
-import {gardenValues} from './garden.js?v=uno-20261216-32';
-import {microphone} from './mic-signal.js?v=uno-20261216-32';
-import {attachSonar} from './distance.js?v=uno-20261216-32';
-import {attachDHT} from './dht.js?v=uno-20261216-32';
+import {soilModel} from './valve.js?v=uno-20261216-33';
+import {gardenValues} from './garden.js?v=uno-20261216-33';
+import {microphone} from './mic-signal.js?v=uno-20261216-33';
+import {attachSonar} from './distance.js?v=uno-20261216-33';
+import {attachDHT} from './dht.js?v=uno-20261216-33';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';
 import {CPU, avrInstruction, AVRIOPort, PinState, portBConfig, portDConfig,
@@ -197,7 +197,7 @@ onmessage=({data})=>{
       shown=line;
       lastInput=cpu.cycles;
       lastBaud=baud;
-      postMessage({motor,servo,env,hits,mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid:valid&&(env?.flame==null||high.pinState(0)===PinState.Input),levels:cpu.data[portBConfig.PIN]&3,mask,line,cycles:cpu.cycles,mode,trace,hz});
+      postMessage({motor,servo,env,hits,mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid:valid&&(env?.flame==null||high.pinState(0)===PinState.Input),levels:cpu.data[portBConfig.PIN]&0x13,mask,line,cycles:cpu.cycles,mode,trace,hz});
     }
   }
   function resume() {

@@ -88,7 +88,7 @@ export function lamps(board,buzzers=[],inputs=[],analog=[],climate=[],sonars=[],
     if(c.type==='button'){
       for(const [a,b] of [['1','3'],['3','1']]){
         const signal=pin(c,a),label=single(signal),rail=single(pin(c,b));
-        if(!/^D[89]$/.test(label))continue;
+        if(!/^D(?:8|9|12)$/.test(label))continue;
         const pulls=resistors.filter(pair=>pair.includes(signal));
         const down=pulls.length===1 && single(pulls[0].find(x=>x!==signal))==='GND';
         if((rail==='GND' && !pulls.length) || (rail==='5V' && down))
@@ -192,7 +192,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
     }
     if(sensor.sonar){
       const id=state.compId++;
-      state.components.push({id,type:'hc-sr04',x:sensor.parking?-1:7,y:9});
+      state.components.push({id,type:'hc-sr04',x:sensor.parking||sensor.lift?-1:7,y:9});
       for(const [pin,col,color] of [['V',1,'#e85648'],['T',3,'#0284c7'],['E',7,'#9333ea'],['G',9,'#111827']]){
         state.wires.push({id:state.wireId++,from:{kind:'comp',id,pin},to:{kind:'board',id:proto.id,pin:'U'+col+'_0'},points:[],color});
       }
@@ -257,11 +257,11 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
         link('A0','U5_4','#14b8a6',[{x:166,y:480},{x:306,y:480},{x:306,y:212},{x:74,y:212}]);
       }
       if(sensor.led){
-        const col=sensor.reflex?8:sensor.parking||sensor.door||sensor.box?11:10;
+        const col=sensor.reflex?8:sensor.parking||sensor.door||sensor.box||sensor.lift?11:10;
         mount('traffic-light',[col,col+1,col+2,col+3]);
         bridge('U'+col+'_3','U17_3','#111827');
         link('D2','U'+(col+1)+'_4','#ef4444');
-        if(sensor.parking||sensor.yellow)link('~D3','U'+(col+2)+'_4','#eab308');
+        if(sensor.parking||sensor.yellow)link(sensor.lift?'~D5':'~D3','U'+(col+2)+'_4','#eab308');
         link('D4','U'+(col+3)+'_4','#21a962');
       }
     }else if(sensor.environment){
@@ -357,12 +357,19 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
     }else if(sensor.led){
       mount('traffic-light',[21,22,23,24]);
       link('D2','U22_4','#ef4444');
-      if(sensor.reflex){
-        if(sensor.yellow)link('~D3','U23_4','#eab308');
+      if(sensor.reflex||sensor.lift){
+        if(sensor.yellow)link(sensor.lift?'~D5':'~D3','U23_4','#eab308');
         link('D4','U24_4','#21a962');
       }
     }
-    if(sensor.buzz){
+    if(sensor.lift&&sensor.buzz){
+      // Keep D3 free for tone(). The yellow lamp is on D5.
+      const piezo={id:state.compId++,type:'buzzer',x:0,y:0,mount:{boardId:proto.id,rotation:0,holes:['L23_3','L26_3']}};
+      Object.assign(piezo,componentPose(piezo,componentDef(piezo)));
+      state.components.push(piezo);
+      link('~D3','L23_4','#ea8c20');
+      bridge('L26_4','U26_2','#111827');
+    }else if(sensor.buzz){
       mount('buzzer',[13,16]);
       link('~D3','U13_4','#ea8c20');
       state.wires.push({id:state.wireId++,from:{kind:'board',id:proto.id,pin:'U16_3'},to:{kind:'board',id:proto.id,pin:'U21_3'},points:[],color:'#111827'});
@@ -415,7 +422,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
     const unoPin=pin=>({kind:'board',id:board.id,pin});
     const link=(from,to,color,points=[])=>state.wires.push({id:state.wireId++,from,to,color,points});
     const ground=hole(lesson.n===3?'U16_2':'U21_2');
-    const columns=lesson.n===2?[2,11]:sensor?.box?[sensor.led?8:11]:sensor?.arm?[11]:[2];
+    const columns=lesson.n===2?[2,11]:sensor?.lift?[5]:sensor?.box?[sensor.led?8:11]:sensor?.arm?[11]:[2];
     for(const [bit,c] of columns.entries()){
       const upper=(col,row)=>'U'+col+'_'+row;
       const lower=(col,row)=>'L'+col+'_'+row;
@@ -426,11 +433,11 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       };
       mount('button',90,[upper(c+1,4),upper(c,4),lower(c+1,0),lower(c,0)]);
       const x=34+c*8-12;
-      link(unoPin(bit?'~D9':'D8'),hole(upper(c,2)),bit?'#9333ea':'#0284c7',
+      link(unoPin(sensor?.lift?'D12':bit?'~D9':'D8'),hole(upper(c,2)),bit?'#9333ea':'#0284c7',
         [{x,y:bit?213:221},{x,y:104}]);
       if(lesson.up){
         const target=!bit && lesson.n===2?lower(11,3):lesson.n===3?'U16_3':
-          sensor?.motor?upper(12,2):sensor?.door||sensor?.sorter||sensor?.reflex&&sensor.servo?upper(17,1):sensor?.arm?upper(17,3):upper(21,sensor?.awning||sensor?.box?1:2);
+          sensor?.lift?upper(9,3):sensor?.motor?upper(12,2):sensor?.door||sensor?.sorter||sensor?.reflex&&sensor.servo?upper(17,1):sensor?.arm?upper(17,3):upper(21,sensor?.awning||sensor?.box?1:2);
         link(hole(lower(c,4)),hole(target),'#111827',sensor?.box?[{x:202,y:186},{x:202,y:96}]:[]);
       }
       else {
