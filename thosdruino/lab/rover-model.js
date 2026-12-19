@@ -5,7 +5,11 @@ export function arena(kind,n){
   const line=kind==='line',mirror=n>=6?-1:1;
   const walls=[],bars=[];
   let x=14,y=38;
-  if(kind==='escort'){
+  if(kind==='route'){
+    x=27;
+    const blocks=n===7?[[51,38],[51,62],[99,14]]:n===4||n===5?[[75,38]]:[];
+    for(const [a,b] of blocks)walls.push([a-10,b-10,20,20]);
+  }else if(kind==='escort'){
     x=32;
     const gap=[44,44,10,44,20,20,30,44][n];
     walls.push([x+nose+gap,28,18,20]);

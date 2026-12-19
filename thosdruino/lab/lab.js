@@ -7,8 +7,8 @@ import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=uno-20261216-9';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=uno-20261216-40';
-import {uno,lamps} from './circuit.js?v=uno-20261216-40';
+import {notebook} from './book.js?v=uno-20261216-41';
+import {uno,lamps} from './circuit.js?v=uno-20261216-41';
 import {decodeHex,upload} from './uno.js?v=uno-20261216-10';
 
 const $=id=>document.getElementById(id);
@@ -16,9 +16,10 @@ const dialog=$('lab'), editor=$('sketch'), stage=$('stage');
 music.forEach((lesson,i)=>stage.add(new Option('2.'+(i+1)+' · '+lesson.name)));
 switches.forEach(lesson=>stage.add(new Option(lesson.name)));
 serialLessons.forEach((lesson,i)=>stage.add(new Option('1.'+(i+1)+' · '+lesson.name)));
-import {escortParts,escortFinals,checkEscort} from './escort.js?v=uno-20261216-40';
-import {deliveryParts,deliveryFinals,checkDelivery} from './delivery.js?v=uno-20261216-40';
-import {lineParts,lineFinals,sonarParts,sonarFinals,robotCode,checkRobot,robotDisplay} from './robots.js?v=uno-20261216-40';
+import {routeParts,routeFinals,checkRoute} from './route.js?v=uno-20261216-41';
+import {escortParts,escortFinals,checkEscort} from './escort.js?v=uno-20261216-41';
+import {deliveryParts,deliveryFinals,checkDelivery} from './delivery.js?v=uno-20261216-41';
+import {lineParts,lineFinals,sonarParts,sonarFinals,robotCode,checkRobot,robotDisplay} from './robots.js?v=uno-20261216-41';
 import {stationParts,stationFinals,stationCode,checkStation,stationDisplay} from './station.js?v=uno-20261216-37';
 import {museumParts,museumFinals,museumCode,checkMuseum,museumDisplay} from './museum.js?v=uno-20261216-36';
 import {homeParts,homeFinals,homeCode,checkHome,homeDisplay} from './home.js?v=uno-20261216-35';
@@ -44,7 +45,7 @@ import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js
 import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-35';
 import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-35';
 import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-35";
-import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-40';
+import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=uno-20261216-41';
 challenges.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i%2)+' · '+task.name)));
 motion.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i)+' · '+task.name)));
@@ -97,7 +98,7 @@ museumParts.forEach((task,i)=>stage.add(new Option('3.'+(i+1)+' · '+task.name))
 museumFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 stationParts.forEach((task,i)=>stage.add(new Option('4.'+(i+1)+' · '+task.name)));
 stationFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
-for(const [number,lessons,finals] of [[5,lineParts,lineFinals],[6,sonarParts,sonarFinals],[7,deliveryParts,deliveryFinals],[8,escortParts,escortFinals]]){
+for(const [number,lessons,finals] of [[5,lineParts,lineFinals],[6,sonarParts,sonarFinals],[7,deliveryParts,deliveryFinals],[8,escortParts,escortFinals],[9,routeParts,routeFinals]]){
   lessons.forEach((task,i)=>stage.add(new Option(number+'.'+(i+1)+' · '+task.name)));
   finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 }
@@ -190,7 +191,7 @@ function reference() {
     current.home?homeCode(homeParts[current.n-1],false):
     current.museum?museumCode(museumParts[current.n-1],false):
     current.station?stationCode(stationParts[current.n-1],false):
-    current.robot?robotCode((current.robot==='line'?lineParts:current.robot==='delivery'?deliveryParts:current.robot==='escort'?escortParts:sonarParts)[current.n-1],false):null);
+    current.robot?robotCode({...current,n:current.n-1},false):null);
   const previous=prior?new Set(prior.split('\n').map(line=>line.trimEnd())):null;
   $('house-new').hidden=!previous;
   for(const line of starter(true).trimEnd().split('\n')) {
@@ -433,7 +434,8 @@ const projectCards={
   25:['L’hivernacle intel·ligent','hivernacle'],26:['La casa domòtica','casa-domotica'],
   27:['L’alarma del museu','alarma-museu'],28:['L’estació meteorològica','estacio-meteorologica'],
   29:['El robot seguidor de línia','robot-linia'],30:['El robot esquivaobstacles','robot-ultrasons'],
-  31:['El robot repartidor','robot-repartidor'],32:['El robot escorta','robot-escorta']
+  31:['El robot repartidor','robot-repartidor'],32:['El robot escorta','robot-escorta'],
+  33:['El robot programable','robot-programable']
 };
 function loadPart(code) {
   monitor.reset();
@@ -672,7 +674,7 @@ function simulate(mode) {
           $('rover-cart').disabled=true;
           emulator?.postMessage({moveCart:true});
         };
-        const grade=escort?checkEscort(task,robot):delivery?checkDelivery(task,robot):robot?checkRobot(task):station?checkStation(task,station):task?.museum?checkMuseum(task):task?.home?checkHome(task):task?.house?checkHouse(task,house):task?.lift?checkLift(task):task?.reflex?checkReflex(task):task?.sorter?checkSorter(task):task?.irrigation?checkIrrigation(task):task?.box?checkBox(task):task?.arm?checkArm(task):task?.scan?checkScan(task):task?.door?checkDoor(task):task?.awning?checkAwning(task):task?.parking?checkParking(task):task?.motor?checkMotor(task):task?.servo?checkServo(task):task?.environment?checkEnvironment(task):task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
+        const grade=task?.robot==='route'?checkRoute(task,robot):escort?checkEscort(task,robot):delivery?checkDelivery(task,robot):robot?checkRobot(task):station?checkStation(task,station):task?.museum?checkMuseum(task):task?.home?checkHome(task):task?.house?checkHouse(task,house):task?.lift?checkLift(task):task?.reflex?checkReflex(task):task?.sorter?checkSorter(task):task?.irrigation?checkIrrigation(task):task?.box?checkBox(task):task?.arm?checkArm(task):task?.scan?checkScan(task):task?.door?checkDoor(task):task?.awning?checkAwning(task):task?.parking?checkParking(task):task?.motor?checkMotor(task):task?.servo?checkServo(task):task?.environment?checkEnvironment(task):task?.infrared?checkInfrared(task):task?.balance?checkBalance(task):task?.mic?checkMic(task):task?.garden?checkGarden(task):task?.sonar?checkDistance(task):task?.dht?checkWeather(task):task?.analog?checkAnalog(task):sensor()?checkMotion(sensor()):task?checkSerial(task):lesson && checkButtons(lesson);
         const ready=lesson && inputs.length===(lesson.n===2?2:1) &&
           inputs.every(({bit,up},i)=>bit===i && up===lesson.up) &&
           (lesson.n===3?buzzers.length:paths.length===3);
@@ -680,7 +682,7 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-40',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL('./simulator.js?v=uno-20261216-41',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
         releaseInputs=robot?null:bindInputs(inputs,emulator,task?.sorter);
         const displayDoor=task?.door?doorDisplay(task):null;

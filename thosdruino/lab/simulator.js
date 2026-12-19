@@ -2,7 +2,7 @@ import {soilModel} from './valve.js?v=uno-20261216-35';
 import {gardenValues} from './garden.js?v=uno-20261216-35';
 import {microphone} from './mic-signal.js?v=uno-20261216-35';
 import {attachSonar} from './distance.js?v=uno-20261216-35';
-import {attachRover} from './rover-model.js?v=uno-20261216-40';
+import {attachRover} from './rover-model.js?v=uno-20261216-41';
 import {attachDHT} from './dht.js?v=uno-20261216-35';
 import {AVRADC,adcConfig} from './adc.js';
 import {AVRUSART,usart0Config} from './usart.js';

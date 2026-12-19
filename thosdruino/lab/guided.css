@@ -352,6 +352,11 @@ body #lab.code-large[open] #code-panel {width:100%}
 #rover-map {display:block;width:100%;height:clamp(115px,25vh,245px);object-fit:contain}
 #rover-scene>div {display:flex;align-items:center;justify-content:space-between;padding:4px 8px;gap:4px;color:#a8f3dc;font-size:13px;font-weight:600}
 #rover-wheels {white-space:pre}
+#rover-route:not([hidden]) {display:flex;align-items:center;justify-content:center;gap:5px;min-height:28px;font-size:12px;color:#c2dfe9}
+#rover-route span {font:700 14px monospace;text-align:center;background:#284359;color:#fff;min-width:20px;line-height:20px;border-radius:4px}
+#rover-route .current {background:#ffc76d;color:#292219}
+#rover-route .done {background:#116457;color:#bcffde}
+#rover-scene:not(.large) #rover-route:not([hidden])+#rover-map {height:clamp(110px,calc(25vh - 28px),217px)}
 #lab #rover-expand {padding:4px 9px;font-size:12px}
 body:has(#rover-scene.large) :is(#guide-nav,#pan-surface) {visibility:hidden}
 #lab #rover-scene.large {position:fixed;inset:12% 6% auto;z-index:30;border:2px solid #6be4bf;box-shadow:0 0 0 100vmax #031325bd}
@@ -361,13 +366,12 @@ body:has(#rover-scene.large) :is(#guide-nav,#pan-surface) {visibility:hidden}
 #lab :is(#rover-box,#rover-cart)[hidden] {display:none}
 #rover-scene:is(.delivery,.escort)>div {flex-wrap:wrap;font-size:12px}
 @media(min-width:681px){
-  #book #cards:has(> #escort-card:last-child) {grid-template-columns:repeat(4,minmax(0,1fr))}
-  #book #cards:has(> #escort-card:last-child) .card-art {height:72px}
+  #book #cards:has(> #route-card:last-child) .card-art {height:57px}
 }
 @media(min-width:681px) and (max-height:820px){
-  #book #cards:has(> #escort-card:last-child) {gap:8px}
-  #book #cards:has(> #escort-card:last-child) button {padding:6px 9px;row-gap:3px;line-height:1.2}
-  #book #cards:has(> #escort-card:last-child) strong {line-height:1.1;font-size:15px}
-  #book #cards:has(> #escort-card:last-child) small {padding-top:1px}
-  #book #cards:has(> #escort-card:last-child) .card-art {height:47px;padding:3px}
+  #book #cards:has(> #route-card:last-child) {gap:8px}
+  #book #cards:has(> #route-card:last-child) button {padding:6px 9px;row-gap:3px;line-height:1.2}
+  #book #cards:has(> #route-card:last-child) strong {line-height:1.1;font-size:15px}
+  #book #cards:has(> #route-card:last-child) small {padding-top:1px}
+  #book #cards:has(> #route-card:last-child) .card-art {height:39px;padding:2px}
 }

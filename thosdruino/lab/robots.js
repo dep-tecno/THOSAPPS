@@ -1,6 +1,7 @@
-import {escortGlobals,escortLoop,drawCart,drawLane} from './escort.js?v=uno-20261216-40';
-import {deliveryGlobals,deliveryLoop} from './delivery.js?v=uno-20261216-40';
-import {arena,width,height} from './rover-model.js?v=uno-20261216-40';
+import {routeGlobals,routeLoop,drawGrid} from './route.js?v=uno-20261216-41';
+import {escortGlobals,escortLoop,drawCart,drawLane} from './escort.js?v=uno-20261216-41';
+import {deliveryGlobals,deliveryLoop} from './delivery.js?v=uno-20261216-41';
+import {arena,width,height} from './rover-model.js?v=uno-20261216-41';
 
 const line=[
   ['Dues rodes i un xassís','Fes avançar les dues rodes a PWM 150 durant un segon i atura-les dins la zona verda. El motor A és l’esquerre, vist des del robot.','Canvia només la velocitat de la roda dreta. Cap a quin costat es desvia?'],
@@ -39,6 +40,8 @@ export const sonarFinals=[
 export function robotCode({robot,n},explain){
   const lines=[],track=robot==='line',delivery=robot==='delivery';
   const add=(code,note)=>lines.push(code+(explain?' // '+note:''));
+  const grid=robot==='route',sonar=!track&&(!grid||n>=4);
+  if(grid)routeGlobals(add,n);
   if(track){
     add('const int lector = 9;','El KY-033 veu la pista');
     if(n===2){
@@ -50,12 +53,12 @@ export function robotCode({robot,n},explain){
       add('const int canvi = 55;','Correcció per entrar al revolt');
     }
     if(n===5)add('unsigned long blanc = 0;','Últim instant en què hem vist blanc');
-  }else{
+  }else if(sonar){
     add('const int trig = 8;','Envia l’impuls');
     add('const int eco = 9;','Rep el retorn');
     if(robot==='escort')escortGlobals(add,n);
     else if(delivery)deliveryGlobals(add,n);
-    else if(n>=3)add('int girs = 0;','Recorda els girs acabats');
+    else if(!grid&&n>=3)add('int girs = 0;','Recorda els girs acabats');
   }
   add('void rodes(int e, int d) {','Velocitats esquerra i dreta de -255 a 255');
   for(const [v,a,b,p,side] of [['e',6,7,3,'esquerra'],['d',4,5,11,'dreta']]){
@@ -71,7 +74,7 @@ export function robotCode({robot,n},explain){
   add('  }','Fi del recorregut');
   add('  pinMode(11, OUTPUT);','PWM de la roda dreta');
   if(track||delivery)add('  pinMode(lector, INPUT);','Llegeix el color del terra');
-  if(!track){
+  if(sonar){
     add('  pinMode(trig, OUTPUT);','Controla l’emissor');
     add('  pinMode(eco, INPUT);','Escolta la resposta');
   }
@@ -81,7 +84,7 @@ export function robotCode({robot,n},explain){
   }
   add('  rodes(0, 0);','Atura les dues rodes');
   add('}','Fi de la preparació');
-  if(!track){
+  if(sonar){
     add('int distancia() {','Mesura davant del robot');
     add('  digitalWrite(trig, LOW);','Comença amb el senyal baix');
     add('  delayMicroseconds(2);','Espera dos microsegons');
@@ -93,7 +96,8 @@ export function robotCode({robot,n},explain){
     add('}','Fi de la mesura');
   }
   add('void loop() {','Actualitza les decisions');
-  if(robot==='escort')escortLoop(add,n);
+  if(grid)routeLoop(add,n);
+  else if(robot==='escort')escortLoop(add,n);
   else if(delivery)deliveryLoop(add,n);
   else if(track){
     add('  bool negre = digitalRead(lector) == HIGH;','Som sobre la cinta?');
@@ -229,6 +233,9 @@ export function robotDisplay({robot:kind,n},motors){
   cart.disabled=true;
   cart.textContent=n===0?'Apropa el carro':'Allunya el carro';
   scene.classList.toggle('escort',escort);
+  const orders=get('route');
+  orders.hidden=kind!=='route';
+  orders.textContent='Envia les ordres pel monitor sèrie';
   const remove=get('box'),hasBox=delivery&&world.walls.length>0;
   remove.hidden=!hasBox;
   remove.disabled=true;
@@ -275,7 +282,8 @@ export function robotDisplay({robot:kind,n},motors){
     ctx.font='bold 3.2px system-ui';
     ctx.fillStyle='#175b45';
     ctx.fillText('SORTIDA',5,23);
-  }else if(escort)drawLane(ctx);
+  }else if(kind==='route')drawGrid(ctx,world,n);
+  else if(escort)drawLane(ctx);
   else drawCourse();
   function drawCourse(){
     const [a,b]=lineGoal(n),[gx,gy]=target(n);
@@ -305,6 +313,15 @@ export function robotDisplay({robot:kind,n},motors){
     config:{kind,n,polarities:wheels.map(m=>m?.polarity??0)},
     connected:motors.length===2&&wheels.every(Boolean),
     hasBox,
+    route(plan,index,running,blocked){
+      orders.replaceChildren(blocked?'STOP':running?'En curs':index?'Fet':'Ordres');
+      Array.from(plan).forEach((letter,i)=>{
+        const chip=document.createElement('span');
+        chip.textContent=letter;
+        chip.className=i<index?'done':i===index&&running?'current':'';
+        orders.append(chip);
+      });
+    },
     allowCart(leg){
       if(cart.disabled){
         cart.textContent=leg||n===0?'Apropa el carro':'Allunya el carro';
@@ -342,7 +359,7 @@ export function robotDisplay({robot:kind,n},motors){
       path(trail,'#118caa',.85);
       ctx.save();
       ctx.translate(x,y);ctx.rotate(heading);
-      if(!line&&!r.cart?.lost){
+      if(!line&&!r.cart?.lost&&(kind!=='route'||n>=4)){
         ctx.setLineDash([1.5,1]);
         path([[7,0],[7+r.cm,0]],'#dc5132',.7);
         ctx.setLineDash([]);
@@ -371,7 +388,7 @@ export function robotDisplay({robot:kind,n},motors){
       }
       ctx.restore();
       get('wheels').textContent='PWM · E '+Math.round(left*255)+'   D '+Math.round(right*255);
-      get('eye').textContent=r.collision?'Xoc':r.cart?.lost?'Sense eco':delivery?r.cm+' cm · '+(r.black?'Negre':'Blanc'):line?(r.black?'D9 · Negre':'D9 · Blanc'):r.cm+' cm';
+      get('eye').textContent=r.collision?'Xoc':kind==='route'&&n<4?'Pas de 24 cm':r.cart?.lost?'Sense eco':delivery?r.cm+' cm · '+(r.black?'Negre':'Blanc'):line?(r.black?'D9 · Negre':'D9 · Blanc'):r.cm+' cm';
     }
   };
 }
