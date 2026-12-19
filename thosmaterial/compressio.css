@@ -1,0 +1,69 @@
+.compression-lab {font:14px/1.45 Inter,system-ui,sans-serif;color-scheme:dark}
+.compression-lab main {max-width:1780px;margin:auto;grid-template-columns:252px minmax(0,1fr);align-items:start}
+.compression-lab :is(aside,.panel,.metric) {padding:15px;min-width:0;border-radius:12px}
+.compression-lab .twocol {grid-template-columns:minmax(274px,.93fr) minmax(465px,1.7fr)}
+.compression-lab .twocol .panel {display:flex;flex-direction:column;margin:0}
+.compression-lab .twocol h2 {margin:0;line-height:1.3}
+.compression-lab :is(.selected-material,#chartExplanation) {margin:9px 0 12px;font-size:13px;font-weight:600;color:#6ce4f1}
+.compression-lab :is(button,input,select) {font:inherit;min-width:0}
+.compression-lab :is(select,button) {font-size:13px;font-weight:600;padding:8px 10px}
+.compression-lab :focus-visible {outline:3px solid #ffc05c;outline-offset:3px}
+.compression-lab button:hover {filter:brightness(1.16)}
+.compression-lab .cp-title {font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:#69deea;margin:0 0 10px}
+.compression-lab aside label {margin:0;font-size:12px}
+.compression-lab #materialReference {display:grid;grid-template-columns:1fr auto;gap:6px;margin:12px 0;padding-bottom:14px;border-bottom:1px solid #34576a;font-size:12px;color:#b6d1de}
+.compression-lab dd {margin:0;color:white;font-weight:600;text-align:right}
+.cp-field,.cp-speed,.cp-heading,#cpPoints {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.cp-field {margin:12px 0 3px}
+.cp-field span {display:flex;gap:5px;align-items:center;border:1px solid #44697b;background:#102b3d;color:#68e0ee;padding:4px 6px;font-size:12px;border-radius:7px}
+.cp-field input {width:54px;font-weight:650;font-size:13px;color:inherit;text-align:right;background:none;border:0}
+.cp-field #loadValue {width:69px}
+.compression-lab input[type=range] {display:block;margin:0;height:22px;cursor:pointer}
+.cp-speed {margin-top:10px}
+.cp-speed select {width:auto;padding:4px 10px}
+.compression-lab .actions {margin-top:12px}
+.compression-lab #reset,.cp-heading button,#cpPoints button {border:1px solid #44697b;background:#214555}
+.compression-lab [aria-pressed=true]:is(#cpPoints button,.cp-heading button) {background:#007a91;border-color:#35b4c6;color:white}
+.compression-lab :is(#cpStatus,#cpGeometry,#cpHint,.cp-foot) {font-size:12px;line-height:1.45;color:#bdd7e5;margin:10px 0 0}
+.compression-lab #cpHint {padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #34576a}
+#cpHint summary {cursor:pointer;font-weight:600;color:#ffd18a}
+#compressionOutcome {margin:6px 0 2px}
+.cp-heading {flex-wrap:wrap}
+.cp-heading div {display:flex;background:#102b3d;padding:3px;border-radius:8px}
+.cp-heading button {padding:5px 10px;font-size:12px;border-color:transparent;background:transparent;color:#bad7e5}
+.compression-lab :is(.graph,.scene) {height:auto;flex:1}
+.compression-lab .scene {min-height:315px;display:grid;place-items:center}
+#cpWaiting {padding:15px;text-align:center;color:#bdd7e5}
+.compression-lab .scene:has(canvas) #cpWaiting {display:none}
+.compression-lab .scene canvas {position:absolute;inset:0}
+.compression-lab .graph {display:flex;align-items:center}
+.compression-lab .graph>svg#chart {height:auto;user-select:none;touch-action:pan-y;cursor:crosshair}
+#chart [data-index] {cursor:pointer}
+#cpLegend {display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;min-height:18px;margin-top:8px;font-size:12px;color:#b6d1de}
+#cpLegend span:before {content:'';display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--phase);margin-right:5px}
+#cpLegend .cp-now {color:white;font-weight:650}
+#cpPoints {margin-top:8px}
+#cpPoints button {flex:1;padding:6px 4px;font-size:14px}
+.compression-lab .twocol .cp-foot {text-align:center}
+.compression-lab .metrics {grid-template-columns:repeat(4,minmax(0,1fr));font-variant-numeric:tabular-nums}
+.compression-lab .metric strong {font-size:clamp(17px,1.54vw,24px)}
+.compression-lab #metric4 {font-size:16px;color:#64dbe7}
+#cpThreshold {padding:9px 12px;border-left:3px solid #efae5e;background:#102d40;font-weight:600;color:#ffe0ac;border-radius:5px;font-size:13px}
+.compression-lab #formula {color:#dcf4fb}
+@media(max-width:1080px) {
+  .compression-lab .twocol {grid-template-columns:1fr}
+  .compression-lab .twocol .panel:first-child {order:2}
+  .compression-lab .metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:750px) {
+  .compression-lab main {grid-template-columns:minmax(0,1fr);padding:8px;gap:8px}
+  .compression-lab :is(aside,.panel,.metric) {padding:10px}
+  .compression-lab :is(.test-nav) {display:grid;width:100%;grid-template-columns:repeat(3,1fr)}
+  .compression-lab .test-nav a.test-link {padding:7px 2px;gap:3px}
+  .compression-lab .test-nav a.test-link svg {width:15px}
+  .compression-lab #cpDimensions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
+  #cpDimensions .cp-field {grid-row:1;flex-wrap:wrap;margin:0}
+  .compression-lab .scene {min-height:260px}
+  .compression-lab .twocol h2 {font-size:16px}
+  .compression-lab .metric strong {font-size:16px}
+}

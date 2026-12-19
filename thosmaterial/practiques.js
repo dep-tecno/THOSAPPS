@@ -207,6 +207,71 @@ const materialLessons = {
     challenge:'Si mantens la longitud de 800 mm i dupliques el diàmetre, com canvia L/d?',
     solution:'Passa de 80 a 40. La barra és menys esvelta. Això redueix la tendència a vinclar-se, però per si sol no garanteix que no es vincli.'
   },
+  'compressio-euler': {
+    ask:'Una barra el doble de llarga es vincla amb la meitat de força?',
+    context:'Dos puntals d’acer tenen la mateixa secció circular. Tots dos poden girar als extrems, com si hi hagués dues articulacions. Volem saber quina força pot fer que perdin l’estabilitat lateral.',
+    idea:'La força crítica Fcr és la càrrega axial que marca l’inici del vinclament ideal. La tensió crítica σcr és aquesta força dividida per la secció inicial. A la fórmula d’Euler, E descriu la rigidesa del material i I depèn de com es reparteix la secció al voltant de l’eix de flexió.',
+    formula:'Fcr = π²EI / L₀²     ·     I = πd⁴ / 64     ·     σcr = Fcr / A₀',
+    fixed:'Acer baix en carboni, Ø 10 mm i extrems articulats. En totes dues lectures busquem el llindar A.',
+    change:'Longitud de 400 a 800 mm.',
+    predict:'Quina barra creus que es vinclarà amb menys força? Abans de calcular-ho, estima quantes vegades menys.',
+    look:[
+      'A és el límit d’estabilitat, just abans que es vegi el corbament. Localitza Fcr en kN i σcr en MPa. Quina magnitud representa l’eix vertical?',
+      'Alterna «Didàctica» i «Real». El tram estable ocupa poc espai a escala real. Compara les xifres de les dues provetes, perquè cada gràfica ajusta la seva escala vertical.'
+    ],
+    compare:'Divideix la força crítica de la barra curta per la de la llarga. Fes el mateix amb les tensions. Relaciona els quocients amb el quadrat del canvi de longitud.',
+    tips:['La longitud està elevada al quadrat al denominador. Quant val (800 / 400)²?',
+      'E i I es mantenen, però la longitud entre articulacions canvia. Mira la força de cada fila al punt A.',null],
+    why:'En duplicar la longitud, el denominador de la fórmula d’Euler es multiplica per quatre. La força crítica es redueix a una quarta part. Com que la secció és la mateixa, la tensió crítica disminueix en la mateixa proporció.',
+    work:'Amb 400 mm, Fcr ≈ 6,27 kN. Amb 800 mm, Fcr ≈ 1,57 kN. La barra llarga té una secció de 78,54 mm² i una tensió crítica d’uns 20 MPa. Per calcular-la, passa els kN a N abans de dividir per l’àrea.',
+    reflect:'Explica la diferència entre força crítica i tensió crítica. Escriu un valor amb les unitats de cadascuna.',
+    challenge:'Què passaria amb la força crítica ideal d’una barra de 800 mm si el diàmetre passés de 10 a 20 mm?',
+    solution:'El diàmetre apareix elevat a quatre a la fórmula d’I. El factor és 2⁴ = 16 i la força crítica passa a uns 25,1 kN. La secció es multiplica per quatre, així que la tensió crítica es multiplica per quatre.'
+  },
+  'compressio-formigo': {
+    ask:'Pot escurçar-se més una proveta de formigó i suportar alhora menys força?',
+    context:'La premsa acosta les plaques a poc a poc. Quan la proveta comença a fissurar-se, observes que el dinamòmetre marca cada cop menys força. Com pots distingir aquest dany d’una descàrrega?',
+    idea:'En un material fràgil, les fissures dificulten la transmissió de la força. L’escurçament mesura quant s’han acostat les plaques. Per calcular la tensió nominal continuem utilitzant la secció inicial, encara que la proveta estigui danyada.',
+    formula:'A₀ = πd² / 4     ·     F (N) = σ (MPa) · A₀ (mm²)',
+    fixed:'Formigó, longitud inicial de 120 mm i diàmetre de 20 mm. La corba de fractura és orientativa.',
+    change:'Del màxim de tensió a A fins a la fractura final a B.',
+    predict:'Quan apareguin les fissures, què creus que passarà amb la força si les plaques continuen acostant-se?',
+    look:[
+      'Localitza el màxim de la corba. Llegeix la tensió i la força abans que progressin les fissures.',
+      'Observa la separació dels fragments. Compara l’escurçament i la força amb els de la primera fila. El punt taronja ha avançat cap a la dreta o ha retrocedit?'
+    ],
+    compare:'Mira si ΔL ha augmentat o disminuït. Després compara les dues forces. Què indica que les plaques encara s’acosten malgrat la caiguda de força?',
+    tips:[null,'Si les plaques s’allunyessin, l’escurçament disminuiria. Compara els mil·límetres de les dues files.',
+      'El vinclament es reconeix per la desviació lateral de l’eix. Aquí veus un eix corbat o fissures i fragments?'],
+    why:'Després del màxim, la proveta es fissura i transmet menys força mentre les plaques continuen acostant-se. La petita força residual és una decisió del model didàctic.',
+    work:'Amb d = 20 mm, A₀ ≈ 314,16 mm². A la tensió màxima de 30 MPa corresponen 30 × 314,16 ≈ 9.425 N, uns 9,42 kN. Després de la fractura, el simulador indica uns 0,33 kN.',
+    reflect:'Descriu un indici de dany a la vista 3D i dos canvis numèrics entre A i B.',
+    challenge:'Si dupliquem el diàmetre sense canviar la resistència nominal, quina força tindrem al màxim?',
+    solution:'La secció es quadruplica. Amb 40 mm de diàmetre, el màxim del model serà d’uns 37,70 kN.'
+  },
+  'compressio-fibres': {
+    ask:'Costa el mateix continuar escurçant la fusta quan les fibres ja estan compactades?',
+    context:'Imagina un feix de tubs de paper drets entre dues plaques. Primer es deformen, després es pleguen i finalment queden comprimits els uns contra els altres. Fes servir aquesta imatge per interpretar la corba simplificada de la fusta.',
+    idea:'La densificació comença quan les fibres ja aixafades es compacten. Per comparar dos trams de durada diferent, divideix el canvi de tensió pels mil·límetres addicionals d’escurçament. Utilitza les xifres de la taula perquè l’escala didàctica amplia els trams de manera desigual.',
+    formula:'Canvi de tensió per mm = (σ₂ − σ₁) / (ΔL₂ − ΔL₁)',
+    fixed:'Fusta amb la força paral·lela a les fibres, L₀ = 120 mm i Ø 20 mm.',
+    change:'Observarem l’inici de l’aixafament, l’inici de la densificació, un punt intermedi i el col·lapse.',
+    predict:'En quin moment esperes haver de fer més força per escurçar la peça una mica més? Per què?',
+    look:[
+      'Observa la disposició de les fibres a l’inici de l’aixafament. Llegeix la tensió i l’escurçament.',
+      'Compara el canvi de tensió des d’A amb l’augment d’escurçament. A B s’inicia la densificació.',
+      'Compara el tram que acabes de recórrer amb el tram A–B. Canvia a l’escala «Real» per comparar els pendents.',
+      'A C la lectura correspon al moment posterior a la caiguda de força. Observa el dany de la proveta i la posició del cursor.'
+    ],
+    compare:'Calcula el canvi de tensió per mm entre les files 1 i 2 i entre les files 2 i 3. Reserva la quarta fila per explicar què succeeix quan col·lapsen les fibres.',
+    tips:['Entre A i B hi ha molt escurçament i poc augment de tensió. Calcula quants MPa augmenta per cada mil·límetre.',null,
+      'Els dos trams tenen longituds diferents. Divideix cada canvi de tensió pel canvi d’escurçament corresponent.'],
+    why:'En la fase d’aixafament, les fibres es deformen amb poc increment de tensió. Una vegada compactades, la tensió creix més de pressa. Després del col·lapse, la força transmesa baixa bruscament.',
+    work:'D’A a B la tensió puja de 30 a 33,6 MPa en uns 0,69 mm. De B al 84 % puja de 33,6 a 40,8 MPa en uns 0,23 mm. Això dona aproximadament 5,2 i 31,3 MPa per mm, respectivament.',
+    reflect:'Explica com reconeixeries la densificació i el col·lapse mirant només la taula.',
+    challenge:'El 84 % de progrés vol dir que la proveta ha perdut un 84 % de la longitud?',
+    solution:'El recorregut complet representa una deformació de l’1,20 %. Al 84 % de progrés tenim 0,84 × 1,20 % = 1,008 %. Amb 120 mm de longitud, l’escurçament és d’uns 1,21 mm.'
+  },
   'flexio-suports': {
     ask:'Què li passa a un prestatge quan allunyem els suports?',
     context:'Vols col·locar llibres al centre d’un prestatge sense que es corbi gaire. Pots apropar o allunyar els dos suports.',

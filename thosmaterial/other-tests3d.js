@@ -80,7 +80,9 @@ function compressionWood(p,scale,failureP){
  if(damage>.1)for(let k=0;k<4;k++){const crack=box(.02,.25*damage,.02,dark,r*.85*Math.cos(k*Math.PI/2),bottom+.4+h*k/5,r*.85*Math.sin(k*Math.PI/2));crack.rotation.z=.4*damage;}
 }
 function compressionBuckling(p,scale,threshold,failureP,isWood){
- const bottom=-1.45,top=1.25,r=.24*scale;
+ // Comprimim les diferències de longitud per mantenir les plaques dins la vista.
+ const bottom=-1.45,h0=2.35+.85*(current.length-40)/760;
+ const top=bottom+h0*(1-.15*p),r=.24*scale;
  const after=Math.max(0,Math.min(1,(p-threshold)/Math.max(.01,failureP-threshold)));
  const deflection=(isWood?.29:1.28)*Math.sqrt(after);
  box(2.4,.22,2.1,hardware,0,bottom,0);
@@ -239,6 +241,7 @@ function hardness(p,scale){box(4,.7,2.6,hardware,0,-1.13,0);box(2.5,.28,1.7,spec
 function impact(p,scale){const theta=p<.48?(-1.1+(p/.48)*1.1):(p<.58?0:(p-.58)/.42*.75),len=2.9;const pivot=new THREE.Vector3(0,1.65,0),end=new THREE.Vector3(Math.sin(theta)*len,1.65-Math.cos(theta)*len,0);rod(pivot,end,.065,hardware);sphere(.24,accent,end.x,end.y,end.z);cyl(.18,.18,.6,hardware,0,1.65,0).rotation.x=Math.PI/2;for(const x of [-.7,.7])box(.65,.28,.9,hardware,x,-1.44,0);box(1.8,.24,.35,specimen,0,-1.19,0);if(p>.53){const fracture=Math.min(1,(p-.53)*10);box(.85*(1-fracture*.16),.22,.35,specimen,-.48-fracture*.12,-1.19,0);box(.85*(1-fracture*.16),.22,.35,specimen,.48+fracture*.12,-1.19,0)}}
 const initialTest=new URLSearchParams(window.location.search).get('test');
 let current={test:['compressio','flexio','torsio','duresa','impacte'].includes(initialTest)?initialTest:'compressio',progress:Number(document.getElementById('load')?.value||0)/1000,size:Number(document.getElementById('size')?.value||20)};
+if(current.test==='compressio' && window.compressionState) current=window.compressionState;
 function rebuild(){clear();grid();const p=Math.max(0,Math.min(1,current.progress)),scale=.75+current.size/60;
  if(current.test==='compressio')compression(p,scale);
  else if(current.test==='flexio')flexion(p,scale);

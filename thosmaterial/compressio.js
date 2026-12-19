@@ -1,0 +1,330 @@
+'use strict';
+
+// Compressió positiva. p és la fracció del recorregut d'escurçament,
+// independent del temps de reproducció i de l'ampliació de la gràfica.
+function compressionModel(material,m,L,d) {
+  const area=Math.PI*d**2/4, I=Math.PI*d**4/64, maxStrain=.012;
+  const criticalForce=Math.PI**2*m.E*I/L**2/1000;
+  const criticalStress=1000*criticalForce/area;
+  const wood=material==='wood', brittle=!!m.brittle;
+  const buckles=!brittle && L/d>=10 && criticalStress<(wood ? .75 : 1)*m.yield;
+  const mode=buckles?'buckling':brittle?'fracture':wood?'wood':'axial';
+  const elasticLimit=m.yield/(m.E*maxStrain);
+  const threshold=buckles ? criticalStress/(m.E*maxStrain) :
+    brittle ? Math.max(.15,Math.min(.75,elasticLimit*2.5)) : wood ? .2 : elasticLimit;
+  const failure=buckles ? threshold+(wood ? .19 : .73)*(1-threshold) :
+    brittle ? threshold+.23*(1-threshold) : wood ? .93 : 1;
+  // Les branques posteriors al llindar són esquemes docents. La caiguda
+  // abrupta de resistència es dibuixa verticalment, sense avançar en ε.
+  function stressAt(p,before=false) {
+    if(buckles) {
+      if(p<=threshold) return m.E*maxStrain*p;
+      const r=Math.min(1,(p-threshold)/(failure-threshold));
+      return criticalStress*(1-(wood ? .975 : .92)*r**1.3);
+    }
+    if(brittle) {
+      if(p>failure || (p===failure && !before)) return m.yield*.035;
+      const r=p/threshold;
+      return m.yield*(r<=1?2*r-r*r:Math.exp(-9*(p-threshold)/(1-threshold)));
+    }
+    if(wood) {
+      if(p>failure || (p===failure && !before)) return m.yield*.18;
+      return m.yield*(p<.2 ? .75*p/.2 : p<.68 ? .75+.09*(p-.2)/.48 : .84+.36*(p-.68)/.32);
+    }
+    const strain=p*maxStrain;
+    return p<=threshold?m.E*strain:m.yield+.035*m.E*(strain-m.yield/m.E);
+  }
+  const marks=[{p:0,key:'O',name:'Origen'}];
+  const phases=[];
+  function section(p,name,phase,detail) {
+    phases.push({phase,detail});
+    marks.push({p,key:p===1?'Fi':'ABCD'[marks.length-1],name});
+  }
+  if(buckles) {
+    section(threshold,'Llindar de vinclament','Compressió estable','La barra es manté recta fins a la força crítica. A partir d’aquest llindar pot perdre estabilitat lateral.');
+    section(failure,wood?'Fractura de fibres':'Col·lapse','Vinclament i flexió','El centre es desvia de l’eix inicial. En aquest esquema, la força disminueix tot i que les plaques es continuen acostant.');
+    section(1,'Final',wood?'Fractura de fibres':'Col·lapse per vinclament',wood?'El model mostra la ruptura de les fibres després del vinclament.':'La barra s’ha corbat i ha perdut capacitat de càrrega. Pot quedar deformada sense trencar-se.');
+  } else if(brittle) {
+    section(threshold,'Resistència màxima','Càrrega estable','La tensió creix fins a la resistència màxima a compressió. Mira la força que transmet la secció.');
+    section(failure,'Fractura final','Fissuració i fractura','Les fissures progressen i la proveta suporta cada cop menys força.');
+    section(1,'Final','Fractura final','El model manté una petita força residual després de la fractura. És una aproximació didàctica.');
+  } else if(wood) {
+    section(.2,'Inici de l’aixafament','Resposta inicial','Les fibres treballen en la direcció de la càrrega. Al principi, la força creix ràpidament.');
+    section(.68,'Inici de la densificació','Aixafament de fibres','Les fibres s’aixafen i la proveta s’escurça amb poc increment de tensió.');
+    section(failure,'Col·lapse de fibres','Densificació','Quan les fibres es compacten, cal tornar a augmentar més la força per continuar escurçant la proveta.');
+    section(1,'Final','Col·lapse de fibres','En aquest esquema, el dany acumulat provoca una caiguda brusca de la força transmesa.');
+  } else {
+    const explanation='Si retiressis la força en aquesta zona, la proveta recuperaria la longitud inicial.';
+    if(threshold<1) {
+      section(threshold,'Límit elàstic','Zona elàstica',explanation);
+      section(1,'Final','Zona plàstica','La proveta s’escurça i s’eixampla. Si retiressis la força, quedaria un escurçament permanent.');
+    } else section(1,'Final','Zona elàstica',explanation+' Amb aquest recorregut no se supera el límit elàstic.');
+  }
+  const firstPoint={
+    buckling:'La barra arriba al llindar crític. Encara és recta. Avança una mica més per observar com es desvia lateralment.',
+    fracture:'En aquest punt la proveta suporta la tensió màxima. A partir d’aquí, l’aparició de fissures redueix la força transmesa.',
+    wood:'Aquí comença l’aixafament. Fixa’t en com canvia el pendent de la corba entre A i B.',
+    axial:'La proveta és al límit elàstic. Si superes aquest punt, una part de l’escurçament serà permanent.'
+  };
+  const ymax=1.15*Math.max(...marks.map(({p})=>Math.max(stressAt(p),stressAt(p,true))));
+  const reading=p=>{
+    const stress=stressAt(p), strain=maxStrain*p;
+    const index=marks.findIndex(mark=>mark.p===p);
+    const zone=phases[Math.min(phases.length-1,marks.filter(mark=>mark.p<=p).length-1)];
+    const phase=p===0?'Inici':index>0 && p<1?marks[index].name:zone.phase;
+    const detail=p===threshold?firstPoint[mode]:zone.detail;
+    return {stress,force:stress*area/1000,strain,shortening:L*strain,index,phase,detail};
+  };
+  return {material,m,L,d,mode,area,I,threshold,failure,buckles,wood,brittle,criticalStress,criticalForce,
+    maxStrain,stressAt,marks,phases,reading,ymax};
+}
+
+function compressionScale(marks,linear) {
+  const values=marks.map(mark=>mark.p);
+  const widths=linear?values:({2:[0,1],3:[0,.36,1],4:[0,.32,.78,1],5:[0,.23,.55,.81,1]})[values.length];
+  function map(v,from,to) {
+    if(v<=0) return 0;
+    if(v>=1) return 1;
+    const i=from.findIndex(a=>a>=v);
+    if(from[i]===v) return to[i];
+    return to[i-1]+(v-from[i-1])*(to[i]-to[i-1])/(from[i]-from[i-1]);
+  }
+  return {position:p=>map(p,values,widths),inverse:x=>map(x,widths,values)};
+}
+
+function initCompression(models) {
+  const $=key=>document.getElementById(key);
+  const fmt=(v,n=2)=>v.toLocaleString('ca-ES',{minimumFractionDigits:n,maximumFractionDigits:n});
+  const force=v=>fmt(v,v<10?3:2)+' kN';
+  const stress=v=>fmt(v,v<1?3:2)+' MPa';
+  let model,scale,clock,p=0,linear=false,playing=false,frame=0,last=null;
+  document.body.classList.add('compression-lab');
+  document.title='THOSMATERIAL · Compressió';
+  const aside=document.querySelector('main > aside');
+  const material=$('material');
+  aside.innerHTML=`
+    <h2 class="cp-title">01 · Material</h2><div id="cpMaterial"></div>
+    <dl id="materialReference"></dl>
+    <h2 class="cp-title">02 · Proveta circular</h2>
+    <div id="cpDimensions"></div>
+    <p id="cpGeometry"></p>
+    <details id="cpHint"><summary>Pista · Què pot passar?</summary><p id="compressionOutcome"></p></details>
+    <h2 class="cp-title">03 · Assaig</h2>
+    <div id="cpProgress"></div>
+    <div class="cp-speed"><label for="cpSpeed">Velocitat</label>
+      <select id="cpSpeed"><option value=".25">×0,25</option><option value=".5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select>
+    </div>
+    <div class="actions"><button id="play">▶ Inicia</button><button id="reset">↺ Reinicia</button></div>
+    <p class="note" id="cpStatus" role="status"></p>`;
+  material.setAttribute('aria-label','Material seleccionat');
+  $('cpMaterial').append(material);
+  $('sceneTitle').textContent='Proveta de compressió';
+  $('scene3d').innerHTML='<span id="cpWaiting">Carregant la vista 3D…</span>';
+  setTimeout(()=>{
+    if(!window.updateThosOther3D) $('cpWaiting').textContent='La vista 3D encara no està disponible. Pots continuar amb la gràfica i les lectures.';
+  },8000);
+  $('scene3d').insertAdjacentHTML('afterend','<p class="cp-foot">Arrossega per girar · Roda per apropar<br>Deformació i curvatura exagerades per facilitar-ne la lectura.</p>');
+  $('chartTitle').outerHTML=`<div class="cp-heading"><h2 id="chartTitle">Tensió – deformació</h2>
+    <div role="group" aria-label="Escala horitzontal"><button id="cpTeaching">Didàctica</button><button id="cpReal">Real</button></div></div>`;
+  $('chartExplanation').removeAttribute('aria-live');
+  document.querySelector('.chart-legend').outerHTML=`
+    <div id="cpLegend"></div>
+    <div id="cpPoints" role="group" aria-label="Punts de la corba"></div>
+    <p class="cp-foot" id="cpGuide"></p>`;
+  document.querySelector('.metrics').innerHTML=[
+    ['metric1','Força compressiva F'],['cpStress','Tensió nominal σ'],
+    ['metric2','Escurçament ΔL'],['metric3','Deformació ε']
+  ].map(([key,title])=>`<div class="metric"><small>${title}</small><strong id="${key}"></strong></div>`).join('');
+  $('description').previousElementSibling.outerHTML='<h2 id="metric4"></h2>';
+  $('formula').insertAdjacentHTML('beforebegin','<div id="cpThreshold" hidden></div>');
+  $('formula').insertAdjacentHTML('afterend','<p class="cp-foot">Model didàctic amb valors orientatius. Les lectures de compressió es mostren en valor absolut. Les dimensions del dibuix no serveixen per mesurar.</p>');
+
+  function field(key,label,unit,min,max,value) {
+    const progress=key==='load';
+    $(progress?'cpProgress':'cpDimensions').insertAdjacentHTML('beforeend',`
+      <div class="cp-field">
+        <label for="${key}Value">${label}</label>
+        <span><input id="${key}Value" inputmode="decimal" autocomplete="off" aria-label="${label} (${unit})">${unit}</span>
+      </div>
+      <input id="${key}" aria-label="${label}" type="range" min="${min}" max="${progress?1000:max}" step="1" value="${value}">`);
+    const input=$(key+'Value'),slider=$(key);
+    input.onfocus=()=>{pause();input.select();};
+    input.onkeydown=e=>{
+      if(e.key==='Escape') input.value=input.defaultValue;
+      if(e.key==='Escape'||e.key==='Enter') input.blur();
+    };
+    input.onchange=()=>{
+      const raw=input.value.trim().replace(',','.'),v=Number(raw);
+      if(!/^\d+(\.\d+)?$/.test(raw) || v<min || v>max || (!progress&&!Number.isInteger(v))) {
+        input.value=input.defaultValue;
+        $('cpStatus').textContent=label+' · Introdueix '+(progress?'un valor':'un nombre enter')+' de '+min+' a '+max+' '+unit+'.';
+        return;
+      }
+      if(progress) seek(v/100);
+      else {slider.value=v;configure();}
+    };
+    input.onblur=()=>{input.value=input.defaultValue;};
+    slider.oninput=()=>progress?seek(+slider.value/1000):configure();
+  }
+  field('length','Longitud inicial','mm',40,800,120);
+  field('size','Diàmetre','mm',10,50,10);
+  field('load','Progrés','%',0,100,0);
+  function sync(key,v,unit) {
+    const input=$(key+'Value');
+    input.defaultValue=v.toLocaleString('ca-ES',{maximumFractionDigits:4});
+    if(document.activeElement!==input) input.value=input.defaultValue;
+    $(key).setAttribute('aria-valuetext',input.defaultValue+' '+unit);
+  }
+  const left=79,right=641,top=39,bottom=307;
+  const x=q=>left+(right-left)*scale.position(q);
+  const y=s=>bottom-(bottom-top)*s/model.ymax;
+  const colors=['#12816e','#bc7111','#2375ad','#8c509d'];
+  const chart=$('chart');
+  const line=(x1,y1,x2,y2,c='#d4e2eb',dash='')=>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-dasharray="${dash}" stroke-width="1.5"/>`;
+  const label=(x,y,t,align='middle')=>`<text x="${x}" y="${y}" text-anchor="${align}" fill="#28495a" font-size="15">${t}</text>`;
+  function draw() {
+    scale=compressionScale(model.marks,linear);
+    $('cpTeaching').setAttribute('aria-pressed',!linear);
+    $('cpReal').setAttribute('aria-pressed',linear);
+    $('cpGuide').textContent='Tria una lletra o clica la corba. '+(linear?'L’eix horitzontal és lineal.':'L’eix horitzontal amplia els trams curts.');
+    let grid='',bands='',points='';
+    const {marks,stressAt,phases,maxStrain,ymax}=model;
+    $('cpLegend').innerHTML=phases.map(({phase},i)=>
+      `<span style="--phase:${colors[i]}">${phase}</span>`).join('');
+    for(let i=0;i<=5;i++) {
+      const s=ymax*i/5;
+      grid+=line(left,y(s),right,y(s))+label(left-8,y(s)+5,i?fmt(s,ymax<10?2:ymax<100?1:0):'0','end');
+    }
+    const ticks=linear || marks.length===2 ? [0,.2,.4,.6,.8,1] : marks.map(mark=>mark.p);
+    for(const q of ticks) {
+      const v=q*maxStrain*100;
+      grid+=line(x(q),top,x(q),bottom)+label(x(q),bottom+24,q?fmt(v,v<.1?4:v<1?3:2):'0');
+    }
+    grid+=line(left,top,left,bottom,'#658294')+line(left,bottom,right,bottom,'#658294')+
+      label((left+right)/2,364,'Deformació de compressió ε (%)')+
+      '<text transform="translate(19 173) rotate(-90)" text-anchor="middle" fill="#28495a" font-size="15">Tensió nominal σ (MPa)</text>';
+    phases.forEach(({phase},i)=>{
+      const a=marks[i].p,b=marks[i+1].p;
+      let path='M'+x(a)+' '+y(stressAt(a));
+      for(let j=1;j<=72;j++) {
+        const q=j===72?b:a+(b-a)*j/72;
+        path+=' L'+x(q)+' '+y(stressAt(q,true));
+      }
+      if(stressAt(b,true)!==stressAt(b)) path+=' L'+x(b)+' '+y(stressAt(b));
+      bands+=`<g><title>${phase}</title><rect x="${x(a)}" y="${top}" width="${x(b)-x(a)}" height="${bottom-top}" fill="${colors[i]}" opacity=".09"/>
+        <path d="${path}" fill="none" stroke="${colors[i]}" stroke-width="4" stroke-linejoin="round"/></g>`;
+    });
+    $('cpPoints').replaceChildren();
+    marks.forEach(({key,p:q,name},i)=>{
+      const cx=x(q),cy=y(stressAt(q));
+      const bx=linear?Math.max(left+36*i,Math.min(right-36*(marks.length-1-i),cx)):cx;
+      const button=document.createElement('button');
+      button.textContent=key;
+      button.setAttribute('aria-label',key+' · '+name);
+      button.title=key+' · '+name;
+      button.onclick=()=>seek(q);
+      $('cpPoints').append(button);
+      points+=`<g data-index="${i}"><title>${name} · ${stress(stressAt(q))} · ${force(stressAt(q)*model.area/1000)}</title>
+        ${line(bx,33,cx,cy,'#6c8492','4 4')}<circle cx="${cx}" cy="${cy}" r="5" fill="#26465a" stroke="white" stroke-width="2"/>
+        <circle cx="${bx}" cy="20" r="14" fill="white" stroke="#9ebbc9"/>${label(bx,25,key)}</g>`;
+    });
+    chart.innerHTML=grid+bands+points+'<path id="cpLines" stroke="#a95012" stroke-dasharray="5 4" stroke-width="1.6" fill="none" pointer-events="none"/><circle id="cpDot" r="7" stroke="white" stroke-width="2.5" fill="#ed791e" pointer-events="none"/>';
+  }
+  function configure() {
+    stop();
+    p=0;
+    const key=material.value,m=models[key],L=+$('length').value,d=+$('size').value;
+    model=compressionModel(key,m,L,d);
+    clock=compressionScale(model.marks,false);
+    const {area,buckles,brittle,wood,threshold,criticalStress,criticalForce}=model;
+    sync('length',L,'mm');
+    sync('size',d,'mm');
+    $('selectedMaterial').textContent=material.selectedOptions[0].textContent;
+    const property=brittle?'Resistència orientativa':wood?'Referència de les fibres':'Límit elàstic orientatiu';
+    $('materialReference').innerHTML=`<dt>Mòdul E</dt><dd>${fmt(m.E/1000,m.E%1000?1:0)} GPa</dd>
+      <dt>${property}</dt><dd>${m.yield} MPa</dd>`;
+    $('cpGeometry').textContent='Secció A₀ = '+fmt(area)+' mm² · L₀/d = '+fmt(L/d,1);
+    $('cpHint').open=false;
+    $('compressionOutcome').textContent=buckles?'La tensió crítica és inferior al llindar del material. Observa si l’eix es desvia lateralment.':
+      brittle?'Observa les fissures després del màxim. En aquests materials el model només representa fractura per compressió.':
+      wood?'Les fibres estan orientades com la força. Fixa’t en la compactació.':
+      threshold>=1?'El recorregut acaba abans de superar el límit elàstic.':'El model preveu que la proveta s’escurci i s’eixampli sense perdre l’estabilitat lateral.';
+    $('cpThreshold').hidden=threshold>1;
+    const first=model.reading(Math.min(1,threshold));
+    $('cpThreshold').textContent=buckles?
+      'A · Tensió crítica σcr = '+stress(criticalStress)+' · Força crítica Fcr = '+force(criticalForce):
+      'A · '+model.marks[1].name+' · σ = '+stress(first.stress)+' · F = '+force(first.force);
+    $('formula').textContent='A₀ = πd² / 4 · σ = F / A₀ · ε = ΔL / L₀. '+(buckles?
+      'Barra ideal amb extrems articulats. I = πd⁴ / 64 · Fcr = π²EI / L₀² · σcr = Fcr / A₀. Amb E en MPa i les dimensions en mm, Fcr s’obté en N. La corba després del llindar és qualitativa.':
+      brittle?'La branca descendent i la força residual són esquemàtiques. El model de materials fràgils no avalua el vinclament.':
+      wood?'Corba orientativa per a càrrega paral·lela a les fibres. La humitat, els nusos i l’orientació poden modificar la resposta.':
+      'Al tram elàstic, σ = E · ε amb ε en tant per u. El model assigna al tram plàstic un pendent de 0,035 · E.');
+    draw();
+    render();
+  }
+  function render() {
+    const r=model.reading(p),cx=x(p),cy=y(r.stress);
+    $('load').value=Math.round(p*1000);
+    sync('load',p*100,'%');
+    $('metric1').textContent=force(r.force);
+    $('cpStress').textContent=stress(r.stress);
+    $('metric2').textContent=fmt(r.shortening,r.shortening<1?4:2)+' mm';
+    $('metric3').textContent=fmt(r.strain*100,4)+' %';
+    $('metric4').textContent=r.phase;
+    $('description').textContent=p===0?'Què creus que passarà quan les plaques s’acostin? Compara la longitud inicial amb el diàmetre.':r.detail;
+    $('cpThreshold').hidden=model.threshold>1 || p<model.threshold;
+    $('chartExplanation').textContent=r.phase+' · ε = '+$('metric3').textContent+' · σ = '+$('cpStress').textContent;
+    $('cpDot').setAttribute('cx',cx);
+    $('cpDot').setAttribute('cy',cy);
+    $('cpLines').setAttribute('d',`M${left} ${cy} H${cx} V${bottom}`);
+    [...$('cpLegend').children].forEach((item,i)=>{
+      item.hidden=p===0 || p<model.marks[i].p;
+      item.classList.toggle('cp-now',p>=model.marks[i].p && (p<model.marks[i+1].p || model.marks[i+1].p===1));
+    });
+    [...$('cpPoints').children].forEach((b,i)=>b.setAttribute('aria-pressed',r.index===i));
+    $('play').textContent=playing?'Ⅱ Pausa':p===1?'▶ Repeteix':p?'▶ Continua':'▶ Inicia';
+    const status=playing?'Assaig en curs.':p===0?'El progrés indica el recorregut de les plaques. El 100 % correspon a ε = 1,20 %.':
+      r.index>=0?model.marks[r.index].key+' · '+model.marks[r.index].name:r.phase;
+    if($('cpStatus').textContent!==status) $('cpStatus').textContent=status;
+    window.compressionState={test:'compressio',progress:p,size:model.d,length:model.L,material:model.material,
+      compressionMode:model.mode,thresholdP:model.threshold,failureP:model.failure};
+    window.updateThosOther3D?.(window.compressionState);
+  }
+  function stop() {cancelAnimationFrame(frame);playing=false;last=null;}
+  function pause() {if(playing){stop();render();}}
+  function seek(q) {stop();p=Math.min(1,Math.max(0,q));render();}
+  function tick(now) {
+    if(!playing) return;
+    const dt=last===null?0:Math.min(100,now-last);
+    last=now;
+    // L'animació amplia el temps dels trams curts també amb l'eix lineal.
+    p=clock.inverse(clock.position(p)+dt*Number($('cpSpeed').value)/18000);
+    if(p===1) stop();
+    render();
+    if(playing) frame=requestAnimationFrame(tick);
+  }
+  $('play').onclick=()=>{
+    if(playing) return pause();
+    if(p===1) p=0;
+    playing=true;last=null;render();
+    frame=requestAnimationFrame(tick);
+  };
+  $('reset').onclick=()=>seek(0);
+  material.onchange=configure;
+  $('cpTeaching').onclick=()=>{linear=false;draw();render();};
+  $('cpReal').onclick=()=>{linear=true;draw();render();};
+  chart.onclick=e=>{
+    const tag=e.target.closest('[data-index]');
+    if(tag) return seek(model.marks[+tag.dataset.index].p);
+    const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(chart.getScreenCTM().inverse());
+    if(point.x>=left&&point.x<=right&&point.y>=top&&point.y<=bottom) seek(scale.inverse((point.x-left)/(right-left)));
+  };
+  configure();
+  return {
+    matches(target) {
+      if(typeof target==='number') return Math.abs(p*100-target)<1e-7;
+      return model.marks.some(mark=>mark.key===target && p===mark.p);
+    }
+  };
+}

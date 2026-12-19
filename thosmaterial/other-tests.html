@@ -1,7 +1,9 @@
 <!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>THOSMATERIAL · Assaigs mecànics</title>
 <link rel="stylesheet" href="quadern.css?v=2">
-<script defer src="practiques.js?v=compara-1"></script>
-<script defer src="quadern.js?v=compara-1"></script>
+<link rel="stylesheet" href="compressio.css?v=1">
+<script src="compressio.js?v=1"></script>
+<script defer src="practiques.js?v=compressio-1"></script>
+<script defer src="quadern.js?v=compressio-1"></script>
 <style>
 :root{font-family:Inter,system-ui,sans-serif;color:#e6f3f7;background:#0d2635}*{box-sizing:border-box}body{margin:0}header{background:#102c3e;padding:8px 24px;display:grid;grid-template-columns:minmax(220px,1fr) auto minmax(220px,1fr);align-items:center;gap:10px;border-bottom:2px solid #006d81}h1{margin:0;font-size:22px}h1 span{color:#66d4da}nav{display:flex;justify-self:center;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap}nav a{display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#d6e7eb;text-decoration:none;background:#244756;border:1px solid #416270;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:650;white-space:nowrap}nav a.active{background:#007c97;color:white}main{display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px;padding:12px}aside,.panel,.metric{background:#163547;border:1px solid #35596b;border-radius:10px;padding:18px}aside label{display:block;font-size:13px;font-weight:650;margin:18px 0 7px}select,input{width:100%}select{background:#102b3d;color:white;border:1px solid #527386;border-radius:7px;padding:10px}input{accent-color:#25b5d0}output{color:#5ad4e4;float:right}button{background:#007c97;color:white;border:0;border-radius:7px;padding:10px;cursor:pointer}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:22px}.actions button{flex:1}.workspace{min-width:0}.twocol{display:grid;grid-template-columns:minmax(300px,1fr) minmax(380px,1.3fr);gap:12px}.panel h2{font-size:18px;margin:0 0 10px}.panel p,.note{font-size:13px;color:#b4cfda;line-height:1.55}.scene{height:405px;border-radius:9px;background:radial-gradient(circle,#23485b,#102b3b)}.graph{width:100%;height:405px;background:#f6fafc;border-radius:9px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}.metric{padding:14px}.metric small{display:block;color:#b4cfda}.metric strong{display:block;color:#50d0e4;font-size:22px;margin-top:6px}.panel{margin-bottom:12px}.graph > svg#chart{display:block;width:100%;height:100%}.tag{color:#67d5e6;font-size:12px;font-weight:700;letter-spacing:1px}@media(max-width:1320px){header{grid-template-columns:1fr}header h1,header nav{justify-self:center}header .header-balance{display:none}}@media(max-width:1100px){.twocol{grid-template-columns:1fr}}@media(max-width:750px){main{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.scene,.graph{height:310px}}
 .app-header{background:#102c3e;color:#f3fbfc;display:grid;grid-template-columns:minmax(220px,1fr) auto minmax(220px,1fr);align-items:center;gap:10px;padding:8px 24px;border-bottom:2px solid #006d81}.app-header .brand{justify-self:start;display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}.app-header .brand img{width:42px;height:42px}.app-header h1{font-size:22px;color:#f2fbfc}.app-header h1 span{color:#66d4da}.test-nav{justify-self:center;display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap}.test-nav a.test-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:#244756;color:#d6e7eb;border:1px solid #416270;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:650;white-space:nowrap;text-decoration:none}.test-nav a.test-link svg{width:19px;height:19px;flex-shrink:0}.test-nav a.test-active{background:#007f93;border-color:#36b5c4;color:#fff}.header-balance{min-width:0}@media(max-width:1320px){.app-header{grid-template-columns:1fr}.app-header .brand,.test-nav{justify-self:center}.header-balance{display:none}}@media(max-width:750px){.test-nav{gap:6px}.test-nav a.test-link{padding:9px 10px;font-size:12px}.app-header{padding:8px 12px}} .scene{position:relative;overflow:hidden}.scene canvas{display:block;width:100%;height:100%;touch-action:none}.chart-explanation{font-size:13px;line-height:1.5;color:#b4cfda;margin:0 0 9px}.chart-legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 2px;color:#b4cfda;font-size:12px}.chart-legend span{display:inline-flex;align-items:center;gap:6px}.chart-dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}.material-reference{font-size:12px;line-height:1.65;color:#b4cfda;margin:12px 0 0}.selected-material{font-size:14px!important;font-weight:700;color:#54d4e6!important;margin:0 0 12px}.material-reference strong{color:#d9f3f8}</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script><link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
@@ -9,66 +11,28 @@
 const $=id=>document.getElementById(id);
 const models={steel:{name:'Acer',E:207000,yield:295,hard:170},aluminum:{name:'Alumini',E:69000,yield:85,hard:65},copper:{name:'Coure',E:110000,yield:69,hard:75},pvc:{name:'PVC',E:3300,yield:45,hard:12},concrete:{name:'Formigó',E:30000,yield:30,hard:20,brittle:true},brick:{name:'Maó ceràmic',E:12000,yield:15,hard:8,brittle:true},castiron:{name:'Fosa grisa',E:110000,yield:600,hard:200,brittle:true},wood:{name:'Fusta paral·lela a la fibra',E:11000,yield:40,hard:20},stone:{name:'Pedra calcària',E:35000,yield:65,hard:25,brittle:true}};
 const tests={
-compressio:{name:'Compressió',chart:'Tensió de compressió – deformació',x:'Deformació ε (%)',y:'Tensió σ (MPa)',m1:'Força compressiva',m2:'Escurçament',formula:'Compressió uniaxial: ε = ΔL/L₀, σ = F/A₀. Tram elàstic σ = Eε; després del límit elàstic, enduriment lineal didàctic (pendent 0,035·E). La deformació 3D s’amplifica ×20 respecte de la real.',description:'Compressió axial entre dues plaques. La proveta s’escurça i s’eixampla lateralment; la deformació 3D està amplificada ×20. La tensió és nominal (secció inicial), sense vinclament ni fricció.'},
+compressio:{name:'Compressió'},
 flexio:{name:'Flexió',chart:'Força – fletxa',x:'Fletxa central (mm)',y:'Força (N)',m1:'Força central',m2:'Fletxa',formula:'Biga recolzada amb càrrega central: δ = FL³/(48EI), I = bh³/12, σmax = 3FL/(2bh²). Secció quadrada b = h = dimensió característica. Tram postelàstic qualitatiu.',description:'Assaig de flexió en tres punts. La fibra superior treballa a compressió i la inferior a tracció.'},
 torsio:{name:'Torsió',chart:'Parell – angle de gir',x:'Angle de gir (°)',y:'Parell (N·m)',m1:'Parell',m2:'Angle',formula:'Eix circular: θ = TL/(GJ), J = πd⁴/32; G ≈ E/[2(1+ν)] amb ν aproximat. Model elàstic ideal.',description:'Els extrems de la proveta reben un parell torsor. Les seccions giren al voltant de l’eix longitudinal.'},
 duresa:{name:'Duresa',chart:'Força – profunditat de penetració',x:'Profunditat (mm)',y:'Força (N)',m1:'Força aplicada',m2:'Penetració',formula:'Model qualitatiu de penetració. La duresa normalitzada (Brinell, Vickers, Rockwell) requereix geometria, càrrega i procediment específics.',description:'Un penetrador pressiona la superfície i produeix una empremta. La gràfica és esquemàtica: no calcula un valor HB, HV ni HRC.'},
 impacte:{name:'Impacte',chart:'Energia absorbida – recorregut',x:'Progrés de l’impacte (%)',y:'Energia absorbida (J)',m1:'Energia absorbida',m2:'Angle del pèndol',formula:'Pèndol ideal: E absorbida = mg(h inicial − h final). Energia i trencament esquemàtics; no equival a una prova Charpy normalitzada.',description:'Un pèndol colpeja una proveta recolzada. La diferència d’altura abans i després del xoc indica l’energia absorbida.'}};
 let id=new URLSearchParams(location.search).get('test');if(!tests[id])id='compressio';let playing=false,raf=0,last=0,progress=0;
 $('compressionMaterials').hidden=id!=='compressio';if(id!=='compressio')$('compressionMaterials').remove();document.querySelectorAll('[data-test]').forEach(a=>{if(a.dataset.test===id){a.classList.add('test-active');a.setAttribute('aria-current','page')}});
-const compressionStress=(m,eps)=>{const ey=m.yield/m.E;return eps<=ey?m.E*eps:m.yield+m.E*.035*(eps-ey)};
+const compressionLab=id==='compressio'?initCompression(models):null;
 const n=(x,d=1)=>Number(x).toFixed(d),line=(x1,y1,x2,y2,color='#62d5e7',w=4)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round"/>';
 const rect=(x,y,w,h,fill='#39a9bd',r=4)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'"/>';
 function flexModel(m,L,d){const I=d**4/12,k=48*m.E*I/L**3,Fy=2*m.yield*d**3/(3*L),dy=Fy/k,frag=!!m.brittle||m.name.startsWith('Fusta'),maxD=Math.max(.1,Math.min(.08*L,dy*(frag?2:4))),yp=Math.min(.95,dy/maxD),fp=frag?.88:1;return {maxD,yp,fp,frag,force:q=>{const delta=maxD*q;if(delta<=dy)return k*delta;if(frag)return q>=fp?Fy*.06:Fy*(1-.65*((q-yp)/Math.max(.01,fp-yp))**2);return Fy*(1+.18*(1-Math.exp(-3*(delta-dy)/Math.max(.01,maxD-dy))));}}}
-function render(){const L0=+$('length').value;$('compressionOptions').hidden=!['compressio','flexio','torsio'].includes(id);$('lengthOut').textContent=L0+' mm';const p=progress,m=models[$('material').value],d=+$('size').value,t=tests[id];$('load').value=Math.round(p*1000);$('loadOut').textContent=Math.round(p*100)+' %';$('sizeOut').textContent=d+' mm';$('sceneTitle').textContent=t.name+' · proveta';$('selectedMaterial').textContent='Material: '+m.name;$('materialReference').textContent='Referència de la taula: E = '+(m.E/1000).toLocaleString('ca-ES')+' GPa; '+(m.brittle?'resistència orientativa a compressió':'límit elàstic orientatiu')+' = '+m.yield.toLocaleString('ca-ES')+' MPa. Valors didàctics aproximats, no experimentals.';$('chartTitle').textContent=t.chart;$('description').textContent=t.description;$('formula').textContent=t.formula;
+function render(){const L0=+$('length').value;$('compressionOptions').hidden=!['flexio','torsio'].includes(id);$('lengthOut').textContent=L0+' mm';const p=progress,m=models[$('material').value],d=+$('size').value,t=tests[id];$('load').value=Math.round(p*1000);$('loadOut').textContent=Math.round(p*100)+' %';$('sizeOut').textContent=d+' mm';$('sceneTitle').textContent=t.name+' · proveta';$('selectedMaterial').textContent='Material: '+m.name;$('materialReference').textContent='Referència de la taula: E = '+(m.E/1000).toLocaleString('ca-ES')+' GPa; '+(m.brittle?'resistència orientativa a compressió':'límit elàstic orientatiu')+' = '+m.yield.toLocaleString('ca-ES')+' MPa. Valors didàctics aproximats, no experimentals.';$('chartTitle').textContent=t.chart;$('description').textContent=t.description;$('formula').textContent=t.formula;
 let scene='',x=0,y=0,xmax=1,ymax=1,unit1='',unit2='',phase=p<.25?'Inici':p<.65?'Deformació':'Fase final';
-if(id==='compressio'){
- const area=Math.PI*d*d/4,epsMax=.012,eps=epsMax*p;
- const brittle=!!m.brittle,wood=$('material').value==='wood';
- const I=Math.PI*d**4/64,criticalStress=Math.PI**2*m.E*I/(L0*L0*area);
- const buckles=!brittle&&L0/d>=10&&criticalStress<m.yield;
- const mode=buckles?'buckling':brittle?'fracture':wood?'wood':'axial';
- const peakP=brittle?Math.max(.15,Math.min(.75,m.yield/m.E/epsMax*2.5)):wood?.38:Math.min(.92,m.yield/m.E/epsMax);
- const thresholdP=buckles?Math.max(.005,Math.min(.72,criticalStress/(m.E*epsMax))):peakP;
- const failureP=brittle?Math.min(.98,peakP+.23*(1-peakP)):buckles?Math.min(.98,thresholdP+(wood?.19:.73)*(1-thresholdP)):wood?.93:1;
- const axialStress=q=>{
-  if(brittle){const r=q/peakP;return r<=1?m.yield*(2*r-r*r):m.yield*Math.max(.035,Math.exp(-9*(q-peakP)/(1-peakP)));}
-  if(wood)return q<.2?m.yield*.75*q/.2:q<.68?m.yield*(.75+.09*(q-.2)/.48):m.yield*(.84+.36*(q-.68)/.32);
-  return compressionStress(m,epsMax*q);
- };
- const stressAt=q=>{
-  if(brittle&&q>=failureP)return m.yield*.035;
-  if(wood&&!buckles&&q>=failureP)return m.yield*.18;
-  if(!buckles)return axialStress(q);
-  if(q<=thresholdP)return criticalStress*q/thresholdP;
-  const r=(q-thresholdP)/(failureP-thresholdP);
-  return criticalStress*(r>=1?(wood?.025:.08):1-(wood?.975:.92)*Math.pow(Math.max(0,r),1.3));
- };
- const s=stressAt(p),F=s*area/1000;
- x=eps*100;y=s;xmax=epsMax*100;ymax=Math.max(20,brittle||wood?m.yield*1.25:axialStress(1)*1.15);
- unit1=n(F)+' kN';unit2=n(eps*L0,2)+' mm';
- phase=p===0?'Inici':buckles?(p>=failureP?(wood?'Fractura de fibres':'Col·lapse per vinclament'):p>=thresholdP?'Vinclament i flexió':'Compressió estable'):brittle?(p>=failureP?'Fractura final':p>=peakP?'Fissuració i fractura':'Càrrega estable'):wood?(p>=failureP?'Col·lapse de fibres':p<.2?'Resposta inicial':p<.68?'Aixafament de fibres':'Densificació'):(eps>m.yield/m.E?'Zona plàstica':'Zona elàstica');
- $('compressionOutcome').textContent='Resultat previst: '+(buckles?(wood?'vinclament i fractura de fibres':'vinclament'):brittle?'fractura fràgil':wood?'aixafament de fibres':'deformació dúctil')+' · esveltesa L/d = '+n(L0/d,1)+'.';
- $('chartTitle').textContent=buckles?'Vinclament · tensió nominal–deformació':brittle?'Fractura · tensió–deformació':wood?'Aixafament de fibres · tensió–deformació':t.chart;
- $('description').textContent=buckles?(wood?'La peça de fusta paral·lela a les fibres és esvelta: perd estabilitat lateral abans de l’aixafament axial. El model didàctic limita la curvatura i mostra la ruptura de fibres abans d’una flexió exagerada.':'La barra esvelta perd estabilitat lateral abans d’assolir la resistència del material. El corbament 3D s’amplifica.'):brittle?'La proveta acumula càrrega fins a la resistència màxima, després apareixen fissures i cau la capacitat resistent.':wood?'La fusta comprimida paral·lelament a la fibra passa per resposta inicial, aixafament de fibres i densificació.':'El material dúctil s’escurça, s’eixampla i pot presentar deformació plàstica sense fractura.';
- $('formula').textContent=buckles?(wood?'Vinclament elàstic ideal de fusta paral·lela a la fibra: σcr = π²EI/(L₀²A₀), extrems articulats. E i resistència són orientatius; la humitat, els nusos i les imperfeccions alteren la fallada.':'Euler ideal: σcr = π²EI/(L₀²A₀). Model simplificat articulat–articulat; L/d ≥ 10.'):brittle?'Corba qualitativa exagerada: creixement fins a σmax i descens postpic. No són dades experimentals.':wood?'Corba qualitativa en tres etapes. La humitat i la direcció de les fibres alteren la resposta.':t.formula;
- var compressionInfo={mode,L0,thresholdP,stressAt,criticalStress,peakP,failureP,brittle,wood,buckles};
-}
 if(id==='flexio'){const bm=flexModel(m,L0,d),delta=bm.maxD*p,load=bm.force(p);x=delta;y=load;xmax=bm.maxD*1.05;ymax=Math.max(1,...Array.from({length:101},(_,i)=>bm.force(i/100)))*1.15;unit1=n(load)+' N';unit2=n(delta,2)+' mm';phase=p===0?'Inici':p<bm.yp?'Zona elàstica':bm.frag&&p>=bm.fp?'Fractura':bm.frag?'Dany progressiu':'Zona plàstica';$('description').textContent=bm.frag?'La proveta presenta dany i ruptura a flexió després de la resposta elàstica (model orientatiu).':'La proveta presenta una resposta elàstica i una etapa postelàstica idealitzada.';$('chartExplanation').textContent='Biga simplement recolzada · L = '+L0+' mm · b = h = '+d+' mm · límit elàstic aproximat: '+n(bm.yp*bm.maxD,2)+' mm.';}
 if(id==='torsio'){const angle=75*p,G=m.E/2.6,L=L0,J=Math.PI*d**4/32,T=G*J*(angle*Math.PI/180)/L/1000;scene=rect(90,145,35,100,'#7e9ca9')+rect(125,166,250,58,'#39a9bd')+rect(375,145,35,100,'#7e9ca9')+'<ellipse cx="375" cy="195" rx="20" ry="29" fill="#5ac5d5"/><path d="M370 145 A55 55 0 '+(p>.5?1:0)+' 1 '+(370+45*Math.sin(p*1.5))+' '+(145+45*(1-Math.cos(p*1.5)))+'" fill="none" stroke="#f4ad54" stroke-width="6"/>';x=angle;y=T;xmax=80;ymax=Math.max(1,T/Math.max(.01,p)*1.2);unit1=n(T,2)+' N·m';unit2=n(angle)+'°';}
 if(id==='duresa'){const depth=3*p,force=(m.hard*15)*p*p;scene=rect(100,245,300,90,'#39a9bd')+'<path d="M225 '+(75+depth*38)+' L275 '+(75+depth*38)+' L250 '+(155+depth*38)+' Z" fill="#b5c6ce"/>'+line(250,40,250,70+depth*38,'#f4ad54',6);x=depth;y=force;xmax=3.2;ymax=m.hard*17;unit1=n(force)+' N';unit2=n(depth,2)+' mm';phase=p<.2?'Contacte':p<.8?'Penetració':'Empremta';}
 if(id==='impacte'){const theta=(1-p)*(-65)+p*48,rad=theta*Math.PI/180,cx=250+180*Math.sin(rad),cy=65+180*Math.cos(rad),energy=80*(1-Math.cos(Math.PI*Math.min(p,1)))/2;scene=line(250,55,cx,cy,'#b5c6ce',7)+'<circle cx="'+cx+'" cy="'+cy+'" r="27" fill="#f4ad54"/>'+rect(185,280,130,16,'#7e9ca9')+rect(230,252,40,28,'#39a9bd');x=p*100;y=energy;xmax=100;ymax=90;unit1=n(energy)+' J';unit2=n(theta)+'°';phase=p<.4?'Caiguda':p<.65?'Impacte':'Ascens';}
-if(window.updateThosOther3D)window.updateThosOther3D({test:id,progress:p,size:d,material:$('material').value,compressionMode:id==='compressio'?compressionInfo.mode:'axial',length:L0,deflection:id==='flexio'?flexModel(m,L0,d).maxD*p:0,flexionFailure:id==='flexio'?flexModel(m,L0,d).frag:false,thresholdP:id==='compressio'?(compressionInfo.buckles?compressionInfo.thresholdP:compressionInfo.peakP):1,failureP:id==='compressio'?compressionInfo.failureP:id==='flexio'?flexModel(m,L0,d).fp:1});
+if(window.updateThosOther3D)window.updateThosOther3D({test:id,progress:p,size:d,material:$('material').value,length:L0,deflection:id==='flexio'?flexModel(m,L0,d).maxD*p:0,flexionFailure:id==='flexio'?flexModel(m,L0,d).frag:false,failureP:id==='flexio'?flexModel(m,L0,d).fp:1});
 let grid='',annotations='';
 const fmtAxis=v=>Number(v.toFixed(Math.abs(v)<10?2:Math.abs(v)<100?1:0)).toLocaleString('ca-ES');
 const phaseColors=['#159a80','#e2ae31','#e58b35','#3188c5','#a75caa'];
-const phaseLabels=id==='compressio'?(compressionInfo.buckles?['Estabilitat','Vinclament',compressionInfo.wood?'Fractura':'Col·lapse']:compressionInfo.brittle?['Càrrega','Fissuració','Fractura final']:compressionInfo.wood?['Inicial','Aixafament','Densificació','Col·lapse']:['Elàstica','Plàstica']):['Evolució de l’assaig'];
-let thresholds=[0,1];
-if(id==='compressio'){
- const cp=compressionInfo.thresholdP;
- thresholds=compressionInfo.buckles?[0,cp,compressionInfo.failureP,1]:compressionInfo.brittle?[0,compressionInfo.peakP,compressionInfo.failureP,1]:compressionInfo.wood?[0,.2,.68,compressionInfo.failureP,1]:[0,Math.min(1,m.yield/m.E/.012),1];
- thresholds=[...new Set(thresholds)].sort((a,b)=>a-b);
-}
+const phaseLabels=['Evolució de l’assaig'],thresholds=[0,1];
 const plotLeft=62,plotTop=70,plotBottom=310,plotWidth=580,plotHeight=240;
 const sx=v=>plotLeft+plotWidth*v/xmax,sy=v=>plotBottom-plotHeight*v/ymax;
 for(let i=0;i<=5;i++){
@@ -77,8 +41,8 @@ for(let i=0;i<=5;i++){
  grid+='<text x="'+gx+'" y="330" text-anchor="middle" font-size="11" fill="#496675">'+fmtAxis(xmax*i/5)+'</text>';
  grid+='<text x="52" y="'+(gy+4)+'" text-anchor="end" font-size="11" fill="#496675">'+fmtAxis(ymax*i/5)+'</text>';
 }
-const curveY=q=>{if(id==='compressio')return compressionInfo.stressAt(q);if(id==='flexio')return flexModel(m,L0,d).force(q);if(id==='torsio')return (m.E/2.6)*(Math.PI*d**4/32)*(75*q*Math.PI/180)/L0/1000;if(id==='duresa')return m.hard*15*q*q;return 80*(1-Math.cos(Math.PI*q))/2};
-const curveX=q=>id==='compressio'?1.2*q:id==='flexio'?flexModel(m,L0,d).maxD*q:id==='torsio'?75*q:id==='duresa'?3*q:100*q;
+const curveY=q=>{if(id==='flexio')return flexModel(m,L0,d).force(q);if(id==='torsio')return (m.E/2.6)*(Math.PI*d**4/32)*(75*q*Math.PI/180)/L0/1000;if(id==='duresa')return m.hard*15*q*q;return 80*(1-Math.cos(Math.PI*q))/2};
+const curveX=q=>id==='flexio'?flexModel(m,L0,d).maxD*q:id==='torsio'?75*q:id==='duresa'?3*q:100*q;
 let coloredCurves='';
 for(let i=0;i<thresholds.length-1;i++){
  const a=thresholds[i],b=thresholds[i+1],color=phaseColors[Math.min(i,phaseColors.length-1)];
@@ -88,16 +52,6 @@ for(let i=0;i<thresholds.length-1;i++){
  let section='';
  for(let j=0;j<=60;j++){const q=a+(b-a)*j/60;section+=(j?'L':'M')+sx(curveX(q)).toFixed(2)+' '+sy(curveY(q)).toFixed(2)+' ';}
  coloredCurves+='<path d="'+section+'" fill="none" stroke="'+color+'" stroke-width="4" stroke-linecap="round"/>';
-}
-if(id==='compressio'){
- const info=compressionInfo,crit=info.buckles?info.thresholdP:info.brittle?info.peakP:info.wood?.2:m.yield/m.E/.012;
- if(crit<=1){
-  const px=sx(curveX(crit)),py=sy(curveY(crit));
-  annotations+='<line x1="'+px+'" y1="'+plotTop+'" x2="'+px+'" y2="'+plotBottom+'" stroke="#a85d29" stroke-width="2" stroke-dasharray="6 5"/>';
-  annotations+='<circle cx="'+px+'" cy="'+py+'" r="5" fill="#a85d29" stroke="white" stroke-width="2"/>';
-  annotations+='<text x="'+Math.min(480,Math.max(75,px+9))+'" y="91" fill="#96551c" font-size="11" font-weight="700">'+(info.buckles?'Càrrega crítica':info.brittle?'Resistència màxima':info.wood?'Inici aixafament':'Límit elàstic')+': '+fmtAxis(curveY(crit))+' MPa</text>';
- }
- if(info.buckles||info.brittle||info.wood){const fx=sx(curveX(info.failureP)),fy=sy(curveY(info.failureP));annotations+='<circle cx="'+fx+'" cy="'+fy+'" r="6" fill="#b33f45" stroke="white" stroke-width="2"/><text x="'+Math.max(90,fx-118)+'" y="'+Math.max(105,fy-12)+'" fill="#a52e39" font-size="11" font-weight="700">'+(info.brittle?'Fractura final':info.wood?'Ruptura de fibres':'Col·lapse')+'</text>';}
 }
 let legendSvg='',lx=72;
 for(let i=0;i<Math.min(phaseLabels.length,thresholds.length-1);i++){
@@ -109,18 +63,16 @@ const stateColor=p===0?'#e5f1f5':phase==='Fractura'||phase==='Vinclament'?'#fce9
 const stateText=p===0?'PROVETA INICIAL':phase.toUpperCase();
 const status='<rect x="390" y="37" width="242" height="26" rx="6" fill="'+stateColor+'"/><text x="511" y="54" text-anchor="middle" font-size="12" font-weight="700" fill="#345261">'+stateText+'</text>';
 $('chart').innerHTML=grid+legendSvg+status+annotations+line(62,70,62,310,'#637f8b',2)+line(62,310,642,310,'#637f8b',2)+coloredCurves+'<circle cx="'+sx(x)+'" cy="'+sy(y)+'" r="7" fill="#ee8b35" stroke="white" stroke-width="2"/><text x="350" y="351" text-anchor="middle" fill="#183644" font-size="14">'+t.x+'</text><text transform="translate(18 190) rotate(-90)" text-anchor="middle" fill="#183644" font-size="14">'+t.y+'</text><text x="70" y="43" font-size="11" fill="#58727f">Model didàctic aproximat · '+m.name+'</text>';
-if(id==='compressio'){
- const info=compressionInfo;
- $('chartExplanation').textContent=info.buckles?(p<info.thresholdP?'Compressió estable fins al llindar crític.':p<info.failureP?'Vinclament progressiu: augmenta la flexió lateral i disminueix la càrrega.':info.wood?'Fractura de fibres després del vinclament: la peça deixa de corbar-se i perd capacitat resistent. Llindar didàctic, no experimental.':'Col·lapse final per inestabilitat i plastificació local; no implica necessàriament fractura.'):info.brittle?(p<info.peakP?'Material fràgil: augment de càrrega fins a la resistència màxima.':p<info.failureP?'Apareixen fissures i fragments; la resistència disminueix.':'Fractura final: la proveta ha perdut gairebé tota la capacitat de càrrega.'):info.wood?(p<.2?'Resposta inicial de les fibres.':p<.68?'Aixafament progressiu de les fibres.':p<info.failureP?'Densificació de les fibres.':'Col·lapse final per dany acumulat a les fibres (model didàctic).'):(phase==='Zona plàstica'?'Deformació plàstica amb enduriment aproximat.':'Resposta elàstica inicial: σ ≈ E·ε.');
- $('chartExplanation').textContent+=' Longitud '+L0+' mm · diàmetre '+d+' mm.';
-}else $('chartExplanation').textContent='Corba didàctica orientativa. El punt taronja indica l’estat instantani de l’assaig.';
-$('metric1Name').textContent=t.m1;$('metric2Name').textContent=t.m2;$('metric1').textContent=unit1;$('metric2').textContent=unit2;$('metric3').textContent=Math.round(p*100)+' %';$('metric4Name').textContent=id==='compressio'?'Fase':'Fase';$('metric4').textContent=phase;}
+$('chartExplanation').textContent='Corba didàctica orientativa. El punt taronja indica l’estat instantani de l’assaig.';
+$('metric1Name').textContent=t.m1;$('metric2Name').textContent=t.m2;$('metric1').textContent=unit1;$('metric2').textContent=unit2;$('metric3').textContent=Math.round(p*100)+' %';$('metric4Name').textContent='Fase';$('metric4').textContent=phase;}
 // La longitud és un paràmetre geomètric també en flexió i torsió.
 if(id==='flexio'||id==='torsio'){
  const note=$('compressionOutcome');
  note.textContent=id==='flexio'?'La longitud entre suports modifica la rigidesa a flexió.':'La longitud de la proveta modifica la rigidesa torsional.';
 }
 function stop(){playing=false;cancelAnimationFrame(raf);$('play').textContent='▶ Inicia';}
+if(!compressionLab){
 $('play').onclick=()=>{if(playing){stop();return;}if(progress>=1)return;playing=true;last=0;$('play').textContent='Ⅱ Pausa';function tick(now){if(!playing)return;if(last)progress=Math.min(1,progress+Math.min((now-last)/1000,.05)/18);last=now;render();if(progress>=1){stop();$('play').textContent='✓ Assaig finalitzat';}else raf=requestAnimationFrame(tick);}raf=requestAnimationFrame(tick)};
 $('reset').onclick=()=>{stop();progress=0;render()};$('load').oninput=()=>{stop();progress=+$('load').value/1000;render()};$('size').oninput=()=>{stop();render()};$('material').onchange=()=>{stop();progress=0;render()};$('length').oninput=()=>{stop();progress=0;render()};render();
-</script><script type="module" src="other-tests3d.js?v=flexio-lab-20261029"></script></body></html>
+}
+</script><script type="module" src="other-tests3d.js?v=compressio-1"></script></body></html>

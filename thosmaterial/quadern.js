@@ -6,6 +6,7 @@
   const names = {traccio:'Tracció',compressio:'Compressió',flexio:'Flexió',torsio:'Torsió',duresa:'Duresa',impacte:'Impacte'};
   const tensile = !!$('strain');
   const current = tensile ? 'traccio' : document.querySelector('[data-test][aria-current]')?.dataset.test || 'compressio';
+  const compressive=current==='compressio';
   const experiments = [
     {id:'traccio-diametre', lab:'traccio', title:'El doble de diàmetre',
      cases:[['steel',100,10,'D'],['steel',100,20,'D']],
@@ -47,6 +48,18 @@
      cases:[['steel',120,10,50],['steel',800,10,50]],
      question:'Quina de les dues barres presenta vinclament en aquest model?',
      choices:['La de 120 mm.','La de 800 mm.','Totes dues.'],correct:1},
+    {id:'compressio-euler',lab:'compressio',title:'Quan comença el vinclament?',compressionData:true,
+     cases:[['steel',400,10,'A'],['steel',800,10,'A']],
+     question:'Què passa amb la força crítica quan dupliquem la longitud d’aquestes barres?',
+     choices:['Es redueix a la meitat.','Es manté perquè l’acer és el mateix.','Es redueix a una quarta part.'],correct:2},
+    {id:'compressio-formigo',lab:'compressio',title:'Després del màxim',compressionData:true,
+     cases:[['concrete',120,20,'A'],['concrete',120,20,'B']],
+     question:'Per què baixa la força mentre les plaques encara s’acosten?',
+     choices:['Les fissures redueixen la capacitat de càrrega de la proveta.','Les plaques s’han separat i el formigó recupera la forma.','La proveta s’ha vinclat com una barra llarga.'],correct:0},
+    {id:'compressio-fibres',lab:'compressio',title:'Com s’aixafa la fusta?',compressionData:true,
+     cases:[['wood',120,20,'A'],['wood',120,20,'B'],['wood',120,20,84],['wood',120,20,'C']],
+     question:'En quin tram augmenta més la tensió per cada mil·límetre addicional d’escurçament?',
+     choices:['Entre A i B, quan les fibres s’aixafen.','Entre B i el 84 %, quan les fibres es compacten.','Als dos trams per igual.'],correct:1},
     {id:'flexio-suports',lab:'flexio',title:'La distància entre suports',
      cases:[['steel',120,10,20],['steel',240,10,20]],
      question:'Quina biga té més rigidesa a flexió, mesurada com a F/δ?',
@@ -65,7 +78,8 @@
      choices:['L’animació actual no permet comparar la resistència a l’impacte dels materials.','L’acer i el PVC reals absorbeixen sempre la mateixa energia.','El PVC és més resistent.'],correct:0}
   ];
   const byId = id => experiments.find(e=>e.id===id);
-  const labels = {steel:'Acer baix en carboni',steelhigh:'Acer alt en carboni',aluminum:'Alumini',pvc:'PVC'};
+  const labels = {steel:'Acer baix en carboni',steelhigh:'Acer alt en carboni',aluminum:'Alumini',pvc:'PVC',
+    concrete:'Formigó',wood:'Fusta paral·lela a la fibra'};
   const percent=n=>String(n).replace('.',',');
   const launch = document.createElement('button');
   launch.id='open-book';
@@ -219,13 +233,18 @@
       if(!matchesTensileStep(target,phase)) return null;
       return ['forceMetric','stressMetric','strainMetric','extensionMetric'].map(id=>$(id).textContent).join(' · ');
     }
+    if(compressive) {
+      if(!compressionLab.matches(target)) return null;
+      const fields=active.compressionData?['metric1','cpStress','metric2','metric3','metric4']:['metric1','metric2','metric4'];
+      return fields.map(key=>$(key).textContent).join(' · ');
+    }
     if(+$('load').value!==target*10) return null;
     return ['metric1','metric2','metric4'].map(id=>$(id).textContent.replace('.',',')).join(' · ');
   }
   function config([mat,length,size,target,phase]) {
     const operation=phase==='unloaded'?'descàrrega des de ':phase==='reloaded'?'recàrrega fins a ':'punt ';
     return [labels[mat],length && 'L = '+length+' mm',size && (current==='flexio'?'costat':'Ø')+' '+size+' mm',
-      tensile && typeof target==='string'?operation+target:(tensile?'ε = ':'')+percent(target)+' %'].filter(Boolean).join(' · ');
+      (tensile || compressive) && typeof target==='string'?operation+target:(tensile?'ε = ':compressive?'progrés ':'')+percent(target)+' %'].filter(Boolean).join(' · ');
   }
   const columns = {
     traccio:['Força F','Tensió σ','Deformació ε','Allargament ΔL'],
@@ -239,7 +258,8 @@
     const table=document.createElement('table');
     table.className='qb-table';
     table.createCaption().textContent='Mesures registrades';
-    const headers=['Proveta',...columns[exp.lab]];
+    const dataColumns=exp.compressionData?['Força F','Tensió σ','Escurçament ΔL','Deformació ε','Fase']:columns[exp.lab];
+    const headers=['Proveta',...dataColumns];
     if(exp.includeRupture) headers.push('ε a E');
     const head=table.createTHead().insertRow();
     for(const text of headers) {
@@ -306,10 +326,12 @@
     }
     const strainTarget=tensile && typeof task[3]==='number';
     const target=task[3],phase=task[4];
+    const progressTarget=compressive && typeof target==='number';
     const cycleAction=phase==='unloaded'?'Descarrega':phase==='reloaded'?'Recarrega':null;
     const instruction=cycleAction?'Prem <b>«'+cycleAction+'»</b> i espera que el moviment s’aturi.':
       strainTarget?'Escriu <b>'+percent(target)+'</b> al camp «Deformació» i prem Retorn.':
-      tensile?'Prem <b>'+task[3]+'</b> sota la gràfica.':
+      progressTarget?'Escriu <b>'+percent(target)+'</b> al camp «Progrés» i prem Retorn.':
+      tensile || compressive?'Prem <b>'+task[3]+'</b> sota la gràfica.':
       'Mou el lliscador «Intensitat de l’assaig» fins al <b>'+task[3]+' %</b>.';
     const sameSample=i>0 && task.slice(0,3).every((v,k)=>v===exp.cases[i-1][k]);
     box.innerHTML=`
@@ -348,7 +370,8 @@
         return;
       }
       $('qb-feedback').textContent=strainTarget?'Proveta preparada. Ajusta la deformació al '+percent(target)+' %.':
-        tensile?'Proveta preparada. Selecciona el punt '+task[3]+' i registra la lectura.':'Proveta preparada. Ajusta la intensitat al '+task[3]+' % i registra la lectura.';
+        progressTarget?'Proveta preparada. Ajusta el progrés al '+target+' %.':
+        tensile || compressive?'Proveta preparada. Selecciona el punt '+task[3]+' i registra la lectura.':'Proveta preparada. Ajusta la intensitat al '+task[3]+' % i registra la lectura.';
     };
     $('qb-record').onclick=()=>{
       if(cycleAction && cycleInProgress()) {
@@ -356,7 +379,7 @@
         return;
       }
       if($('play').textContent.includes('Pausa')) $('play').click();
-      if(!tensile) $('load').dispatchEvent(new Event('input',{bubbles:true}));
+      if(!tensile && !compressive) $('load').dispatchEvent(new Event('input',{bubbles:true}));
       const value=capture(task);
       if(!value) {
         const [material,length,size,target]=task;
@@ -366,7 +389,8 @@
         else if(size && +$(tensile?'diameter':'size').value!==size) feedback.textContent='Revisa '+(current==='flexio'?'el costat':'el diàmetre')+'. Ha de ser de '+size+' mm.';
         else if(cycleAction) feedback.textContent='Cal completar la '+(phase==='unloaded'?'descàrrega des de ':'recàrrega fins a ')+target+'. Prem el botó del pas 1 i després «'+cycleAction+'».';
         else if(strainTarget) feedback.textContent='Introdueix '+percent(target)+' al camp «Deformació» i prem Retorn. Registra la lectura abans de descarregar.';
-        else feedback.textContent=tensile?'Prem la lletra '+target+' sota la gràfica abans de registrar la mesura.':'Ajusta la intensitat al '+target+' %. Pots afinar-la amb les fletxes del teclat.';
+        else if(progressTarget) feedback.textContent='Introdueix '+target+' al camp «Progrés» i prem Retorn.';
+        else feedback.textContent=tensile || compressive?'Prem la lletra '+target+' sota la gràfica abans de registrar la mesura.':'Ajusta la intensitat al '+target+' %. Pots afinar-la amb les fletxes del teclat.';
         return;
       }
       if(exp.compare && i && (!comparison.visible() || $('mode').value!==exp.compare)) {
@@ -441,7 +465,7 @@
     };
   }
   function showGuide(step) {
-    if(!tensile) $('load').step=active?'10':loadStep;
+    if(!tensile && !compressive) $('load').step=active?'10':loadStep;
     if(tensile) {
       const comparing=!!active?.compare;
       const first=comparing && state(active).rows.length ? active.cases[0] : null;
