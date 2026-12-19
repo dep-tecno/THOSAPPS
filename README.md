@@ -6,7 +6,9 @@
 ## 🚀 Descripció del Projecte
 THOSAPPS és una suite d'eines i simuladors interactius dissenyats específicament per facilitar l'aprenentatge dels continguts de l'àrea de Tecnologia a l'Educació Secundària i Batxillerat. 
 
-L'objectiu principal és oferir recursos digitals d'accés lliure que permetin a l'alumnat experimentar amb conceptes tècnics (lògica, mapes metals, programació, simulació, disseny 2d, sistema dièdric, electrònica...) de manera intuïtiva i des de qualsevol dispositiu.
+L’objectiu principal és oferir recursos digitals interactius d’accés lliure que permetin a l’alumnat experimentar, dissenyar, simular i comprendre els principis de la tecnologia i l’enginyeria. Els continguts abasten el dibuix tècnic i el disseny assistit per ordinador, els materials i les estructures, els mecanismes, l’electricitat i l’electrònica, la pneumàtica i la hidràulica, l’energia, els sistemes de control, la programació, la robòtica i la intel·ligència artificial.
+
+El projecte també incorpora eines de suport a la comunicació gràfica, l’organització del coneixement, el treball col·laboratiu, la creació de materials didàctics, l’avaluació i la gestió docent.
 
 ## 📱 Accés a les Aplicacions
 Podeu utilitzar les aplicacions directament des del següent enllaç:
