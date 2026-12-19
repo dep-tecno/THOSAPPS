@@ -101,8 +101,8 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
      const diagnostics=circuitReport();
      if(diagnostics.length)fail(diagnostics.map(d=>d.m).join(' '));
      const groups=Array.from({length:10},()=>[]);
-     const logic=state.components.some(c=>COMPS[c.type].logic);
-     const free=logic?freeCircuit(uno()):null;
+     const electronics=state.components.some(c=>COMPS[c.type].logic||c.type==='5161as');
+     const free=electronics?freeCircuit(uno()):null;
      if(free?.issues.length)fail(free.issues.join(' '));
      if(free)groups.push(free.devices);
      const paths=free?free.paths:lamps(uno(),...groups);

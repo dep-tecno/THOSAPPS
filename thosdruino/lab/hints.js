@@ -369,6 +369,16 @@ export const hints = {
     "Comença pels empats 00 i 11. Què indica la XOR quan les dues entrades coincideixen?",
     "Llegeix Y a D4 i Z a D7. Si Y és 1, les entrades difereixen. En aquest cas Z et diu si A és el bit que val 1.",
     "Si Y és 0, apaga els dos LED. En cas contrari, consulta Z per triar entre D5 i D6. Recorda apagar l’altre LED."
+  ],
+  302: [
+    "Separa les dues accions. Quan el polsador és lliure, cal escriure una xifra nova o pots deixar els pins com estan?",
+    "Configura D10 amb INPUT_PULLUP. Quan la lectura sigui LOW, passa a la cara següent i espera 100 ms.",
+    "Desa la cara fora de loop() i comença a 1. Després de 6 torna a 1. Amb la taula de la part 5, mostra el patró de la cara actual."
+  ],
+  303: [
+    "Quins sis valors ha de prendre el comptador? Assegura’t que el zero també es vegi un segon.",
+    "Recorre la taula amb un int que comenci a 5 i disminueixi fins a 0 inclòs. L’espera de 1000 ms va dins del bucle.",
+    "Quan el comptador valgui 0, activa també el bit 7 del patró amb bitSet(patro, 7). Al pas següent, recupera el patró de 5 sense punt."
   ]
 };
 

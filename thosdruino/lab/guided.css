@@ -465,3 +465,15 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
   #lab #truth:not([hidden]) {width:100%;border-radius:8px;padding:8px}
   #lab:has(#truth:not([hidden])) section:first-child {overflow:auto}
 }
+
+#truth .digit-panel {display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px}
+#truth .digit-panel output {font:600 14px Consolas,monospace;color:#ffe1a2}
+#truth .digit-row {grid-column:1/-1;display:flex;align-items:center;gap:8px}
+#truth .digit-row svg {width:18%;max-width:72px}
+#truth .digit-row [data-lamp] {opacity:.16}
+#truth .digit-row .lit {opacity:1;filter:brightness(1.45)}
+#truth .digit-bits {display:grid;grid-template-columns:repeat(8,1fr);gap:3px;flex:1}
+#truth .digit-bits small {display:block;font:11px/1.6 Consolas,monospace}
+#truth .digit-panel :is(p, .digit-press) {grid-column:1/-1;margin:0}
+#truth .digit-press {touch-action:none;user-select:none}
+#truth .digit-press:disabled {display:none}

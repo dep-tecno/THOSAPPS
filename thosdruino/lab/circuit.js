@@ -1,4 +1,5 @@
-import {mountGates} from './gates.js?v=avr-57';
+import {mountDigit} from './digits.js?v=avr-58';
+import {mountGates} from './gates.js?v=avr-58';
 import {switchedLEDs,rcCircuit} from './discretes.js?v=avr-54';
 import {targets,targetFor,pinName,pinNumber} from './targets.js?v=avr-53';
 import {logicWiring,logicOutputs} from './ic-wiring.js?v=avr-54';
@@ -80,7 +81,7 @@ function lampPaths({pin,single,through,target},allowSupply=false,drivers=new Map
       // Only the Uno notebook grader needs a 32-bit mask.
       const bit=chip||number<0||number>=20?0:1<<number;
       const element=document.querySelector('#comp-'+c.id+' [data-lamp="'+channel+'"]');
-      const color=({R:'red',Y:'gold',G:'lime'})[channel]||c.ledColor||c.type.split('-')[1]||'red';
+      const color=digit?'red':({R:'red',Y:'gold',G:'lime'})[channel]||c.ledColor||c.type.split('-')[1]||'red';
       if(element) result.push({element,bit,color,label,channel,component:c,chip,number});
     }
   }
@@ -617,7 +618,9 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
   const proto={id:state.boardId++,type:'proto400',x:16,y:52};
   state.boards=[board,proto];
   state.texts=[];
-  if(sensor?.gates){
+  if(sensor?.digit){
+    mountDigit(sensor,board,proto);
+  }else if(sensor?.gates){
     mountGates(sensor,board,proto);
   }else if(sensor){
     lesson=sensor.button?{up:true,n:0}:null;

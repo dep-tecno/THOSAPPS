@@ -91,9 +91,11 @@ export const firstEscort=firstDelivery+deliveryParts.length+deliveryFinals.lengt
 import {explorerParts,explorerFinals} from './explorer.js?v=uno-20261216-42';
 export const firstRoute=firstEscort+escortParts.length+escortFinals.length;
 export const firstExplorer=firstRoute+routeParts.length+routeFinals.length;
-import {gateParts,gateFinals,combinationParts,combinationFinals} from './gates.js?v=avr-57';
+import {digitParts,digitFinals} from './digits.js?v=avr-58';
+import {gateParts,gateFinals,combinationParts,combinationFinals} from './gates.js?v=avr-58';
 export const firstGates=firstExplorer+explorerParts.length+explorerFinals.length;
 export const firstCombination=firstGates+gateParts.length+gateFinals.length;
+export const firstDigit=firstCombination+combinationParts.length+combinationFinals.length;
 const cards=[
   {start:firstMotion,parts:motion,tasks:finals},
   {start:firstAnalog,parts:analog,tasks:lightFinals},
@@ -127,7 +129,8 @@ const cards=[
   {start:firstRoute,parts:routeParts,tasks:routeFinals},
   {start:firstExplorer,parts:explorerParts,tasks:explorerFinals},
   {start:firstGates,parts:gateParts,tasks:gateFinals},
-  {start:firstCombination,parts:combinationParts,tasks:combinationFinals}
+  {start:firstCombination,parts:combinationParts,tasks:combinationFinals},
+  {start:firstDigit,parts:digitParts,tasks:digitFinals}
 ];
 const cardAt=i=>cards.findLast(card=>i>=card.start);
 export const guidedCount=cards.reduce((total,card)=>total+card.parts.length,firstChallenge);

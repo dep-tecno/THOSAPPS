@@ -1,3 +1,5 @@
+import {breadboard} from './breadboard.js?v=avr-58';
+
 const configs=[
   ['74hc08','AND',false],['74hc32','OR',false],['74hc04','NOT',false],
   ['74hc08','AND → NOT',true],['74hc08','AND',true],['74hc32','OR',false]
@@ -100,19 +102,8 @@ export function gateCode(task,explain){
 
 // Use the same physical holes, gate models and power rails as in free mode.
 export function mountGates(task,board,proto){
-  state.components=[];
-  state.wires=[];
   const power='#e85648',ground='#273951',a='#1496cb',b='#ba68d3',y='#e58b19';
-  function mount(type,holes,rotation=0,props={}){
-    const c={id:state.compId++,type,x:0,y:0,mount:{boardId:proto.id,holes,rotation},...props};
-    Object.assign(c,componentPose(c,componentDef(c)));
-    state.components.push(c);
-  }
-  function wire(from,to,color,points=[]){
-    const end=pin=>({kind:'board',id:pin.startsWith('@')?board.id:proto.id,pin:pin.replace('@','')});
-    state.wires.push({id:state.wireId++,from:end(from),to:end(to),color,points:points.map(([x,y])=>({x,y}))});
-  }
-  const pad=(upper,col,row)=>(upper?'U':'L')+col+'_'+row;
+  const {mount,wire,pad}=breadboard(board,proto);
   const rail=(row,col)=>'P'+row+'_'+col;
   wire('@5V','P0_0',power,[[66,468],[-6,468],[-6,64]]);
   wire('@GND','P3_1',ground);
