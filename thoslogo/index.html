@@ -182,12 +182,26 @@
     <dialog id="detail" class="nb" aria-labelledby="detailTitle">
         <div class="nb-row"><h2 id="detailTitle"></h2><button class="nb-end" id="dismissDetail" aria-label="Torna a l’editor">✕</button></div>
         <div id="largeModel"></div>
+        <div id="modelPoint" hidden>
+            <button id="previousVertex" aria-label="Vèrtex anterior">←</button>
+            <output id="vertexReadout"></output>
+            <button id="nextVertex" aria-label="Vèrtex següent">→</button>
+            <small>Prem un vèrtex per veure’n les coordenades.</small>
+        </div>
         <p id="detailGoal"></p>
-        <p id="detailHint" hidden></p>
         <p id="criteria"></p>
-        <div class="nb-row">
-            <button id="hint" aria-expanded="false" aria-controls="detailHint">Pista</button>
-            <button id="toggleGuide" aria-pressed="true">Guia</button>
+        <div class="nb-row" id="aidButtons" role="group" aria-label="Ajudes de la pràctica">
+            <button id="hint" aria-expanded="false" aria-controls="aidPanel">Pista</button>
+            <button id="scaffold" aria-expanded="false" aria-controls="aidPanel" disabled>Ajuda</button>
+            <button id="solution" aria-expanded="false" aria-controls="aidPanel" disabled>Solució</button>
+            <button id="toggleGuide" class="nb-end" aria-pressed="true">Guia</button>
+        </div>
+        <p id="aidStatus"></p>
+        <section id="aidPanel" aria-live="polite" hidden>
+            <strong id="aidTitle"></strong>
+            <pre id="aidCode" hidden></pre>
+        </section>
+        <div class="nb-row" id="practiceActions">
             <span id="practiceStats"></span>
             <button class="nb-primary nb-end" id="startPractice">Programa →</button>
         </div>
@@ -273,7 +287,7 @@ REPETEIX 36 [
         </div>
         <div id="welcome">
             <div class="nb-row">
-                <span>Tria una família i després una pràctica.</span>
+                <span>20 famílies · 200 pràctiques. Tria una família per començar.</span>
                 <button id="loadBook" class="nb-primary nb-end">Obre un fitxer .thoslogo</button>
             </div>
             <input id="bookFile" type="file" accept=".thoslogo,.json" hidden>
@@ -290,6 +304,7 @@ REPETEIX 36 [
                 <button id="resume">Continua la pràctica</button>
                 <button id="lastWin">Última pràctica superada</button>
                 <button id="printAward" class="nb-primary" hidden>Imprimeix el diploma</button>
+                <button id="baseAward" hidden>Diploma de les 60 inicials</button>
             </div>
         </div>
         <div id="familyNav" class="nb-row" hidden>
@@ -360,7 +375,9 @@ REPETEIX 36 [
         </div>
     </div>
 
+    <script src="expansion.js"></script>
     <script src="practices.js"></script>
+    <script src="solutions.js"></script>
     <script src="notebook.js"></script>
     <script>
         const canvas = document.getElementById('mainCanvas');

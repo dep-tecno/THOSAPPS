@@ -1,6 +1,11 @@
 const logoBook = (() => {
     const {items} = logoPractice;
     const format = 'THOSLOGO-QUADERN';
+    const levels = [
+        {id:'hint', name:'Pista', threshold:0},
+        {id:'scaffold', name:'Ajuda', threshold:2},
+        {id:'solution', name:'Solució', threshold:4}
+    ];
     function create(name, group) {
         if (typeof name !== 'string' || !name.trim() || name.length > 50 ||
             typeof group !== 'string' || group.length > 30) throw Error('Revisa el nom i el grup.');
@@ -8,7 +13,23 @@ const logoBook = (() => {
             lastWin: null, pages: Object.create(null)};
     }
     function page(book, id) {
-        return book.pages[id] ??= {code: '', stars: 0, attempts: 0};
+        return book.pages[id] ??= {code:'', stars:0, attempts:0, failures:0, aids:[], firstWin:null};
+    }
+    function consult(entry, id) {
+        const level = levels.find(l=>l.id === id);
+        if (!level || entry.failures < level.threshold || entry.aids.includes(id)) return false;
+        entry.aids.push(id);
+        return true;
+    }
+    function record(book, id, stars) {
+        const entry = page(book,id);
+        if (!stars) {
+            entry.failures++;
+            return levels.find(l=>l.threshold === entry.failures);
+        }
+        if (!entry.stars) entry.firstWin = entry.aids.length ? 'supported' : 'independent';
+        entry.stars = Math.max(entry.stars,stars);
+        book.lastWin = id;
     }
     function read(raw) {
         const data = JSON.parse(raw);
@@ -20,7 +41,14 @@ const logoBook = (() => {
                 !Number.isSafeInteger(p.attempts) || p.attempts < 0 ||
                 !Number.isInteger(p.stars) || p.stars < 0 || p.stars > 3 || (p.stars && !p.attempts))
                 throw Error('Hi ha una pràctica amb dades incorrectes.');
-            book.pages[id] = {code:p.code, stars:p.stars, attempts:p.attempts};
+            // Older files counted stopped runs too, so attempts cannot stand in for failures.
+            const {failures=0, aids=[], firstWin=null} = p;
+            if (!Number.isSafeInteger(failures) || failures < 0 || failures > p.attempts - (p.stars ? 1 : 0) ||
+                !Array.isArray(aids) || aids.length > levels.length || new Set(aids).size !== aids.length ||
+                !aids.every(a=>levels.some(l=>l.id===a && failures>=l.threshold)) ||
+                ![null,'independent','supported'].includes(firstWin) || (firstWin && !p.stars) ||
+                (firstWin === 'supported' && !aids.length)) throw Error('Les dades de les ajudes no són vàlides.');
+            book.pages[id] = {code:p.code, stars:p.stars, attempts:p.attempts, failures, aids, firstWin};
         }
         if (typeof data.last !== 'string' || !book.pages[data.last] ||
             (data.lastWin !== null && (typeof data.lastWin !== 'string' || !book.pages[data.lastWin]?.stars)))
@@ -34,9 +62,10 @@ const logoBook = (() => {
         return {done:stars.filter(Boolean).length, stars:stars.reduce((a,b)=>a+b,0)};
     }
     function next(book) {
-        const index = items.findIndex(item => item.id === book.last);
-        const block = items[index].block;
-        const pending = items.slice(index+1).concat(items.slice(0,index)).filter(item => !book.pages[item.id]?.stars);
+        const {order} = logoPractice;
+        const index = order.findIndex(item => item.id === book.last);
+        const block = order[index].block;
+        const pending = order.slice(index+1).concat(order.slice(0,index)).filter(item => !book.pages[item.id]?.stars);
         return pending.find(item => item.block === block) || pending[0];
     }
     const commands = list => list.reduce((sum,c) => sum + 1 + (c.body ? commands(c.body) : 0), 0);
@@ -126,7 +155,7 @@ const logoBook = (() => {
         return {stars, message: 'Pràctica superada! ' + run.count + (run.count === 1 ? ' ordre.' : ' ordres.') +
             (stars === 3 ? '' : ' Prova de reduir el codi per guanyar més estrelles.')};
     }
-    return {create, page, read, totals, next, attempt, grade};
+    return {create, page, read, totals, next, attempt, grade, levels, consult, record};
 })();
 
 // Only the built-in geometric models are inserted as SVG. Student data stays in text nodes.
@@ -158,10 +187,11 @@ function practiceImage(item, mode, origin) {
 }
 
 function setupNotebook({codeArea, log, updateHighlighting, resize, reset, origin}) {
-    const {items, chapters} = logoPractice;
+    const {items, chapters, original} = logoPractice;
     const key = 'thoslogo_notebook_v1';
     const $ = id => document.getElementById(id);
     const dialog = $('bookDialog');
+    const previewHints = new Set();
     const stars = n => '★'.repeat(n) + '☆'.repeat(3-n);
     const num = n => String(n).padStart(2,'0');
     let book, current, run, freeCode, dirty = false, guided = false;
@@ -193,7 +223,7 @@ function setupNotebook({codeArea, log, updateHighlighting, resize, reset, origin
     }
     function progress() {
         const {stars:best} = page();
-        if (selected === current) $('practiceStats').textContent = stats(page());
+        if (selected === current && $('detail').open) refreshAids();
         $('nextPractice').hidden = !best;
         $('nextPractice').textContent = logoBook.next(book) ? 'Següent →' : 'Diploma';
     }
@@ -216,7 +246,7 @@ function setupNotebook({codeArea, log, updateHighlighting, resize, reset, origin
         $('practice').hidden = false;
         document.body.classList.add('practising');
         $('model').textContent = num(item.number) + ' · ' + item.title + ' ↗';
-        $('model').title = item.goal + ' Prem per veure el model i la pista.';
+        $('model').title = item.goal + ' Prem per veure el model i les ajudes.';
         progress();
         editCode(page().code);
         log(item.goal,'sys');
@@ -242,15 +272,43 @@ function setupNotebook({codeArea, log, updateHighlighting, resize, reset, origin
         log('Has tornat al programa lliure.', 'sys');
     }
     let selected, previewGuide, selectedFamily;
+    let vertices = [], vertex = 0;
+    function showVertex(index) {
+        vertex = (index+vertices.length)%vertices.length;
+        const [x,y] = vertices[vertex];
+        const dot = $('vertexDot');
+        dot.setAttribute('cx',x);
+        dot.setAttribute('cy',-y);
+        $('vertexReadout').textContent = 'Punt '+(vertex+1)+'/'+vertices.length+' · ('+x+', '+y+')';
+    }
+    function prepareVertices(item) {
+        const model = $('largeModel');
+        $('modelPoint').hidden = !item.inspect;
+        model.classList.toggle('measurable',!!item.inspect);
+        if (!item.inspect) return;
+        vertices = [...new Map(item.paths.flatMap(path=>path.points).map(p=>[p.join(','),p])).values()];
+        const svg = model.querySelector('svg');
+        const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+        dot.id='vertexDot';
+        dot.setAttribute('r','5');
+        svg.append(dot);
+        svg.onclick = event => {
+            const point = new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+            const distances = vertices.map(([x,y])=>Math.hypot(x-point.x,y+point.y));
+            showVertex(distances.indexOf(Math.min(...distances)));
+        };
+        showVertex(0);
+    }
+    $('previousVertex').onclick = () => showVertex(vertex-1);
+    $('nextVertex').onclick = () => showVertex(vertex+1);
     function detail(item) {
         selected = item;
         previewGuide = item === current ? guided : item.block <= 3;
         $('detailTitle').textContent = num(item.number)+' · '+item.title;
         $('largeModel').innerHTML = practiceImage(item,'large');
+        prepareVertices(item);
         $('detailGoal').textContent = item.goal;
-        $('detailHint').hidden = true;
-        $('detailHint').textContent = 'Pista · ' + item.hint;
-        $('hint').setAttribute('aria-expanded','false');
+        showAid(null);
         $('toggleGuide').setAttribute('aria-pressed',String(previewGuide));
         $('toggleGuide').title = 'Traç discontinu sobre la quadrícula de treball';
         $('criteria').textContent = '★ Resol el repte · ★★ Fins a ' + (item.budget+2) + ' ordres · ★★★ ' + item.budget +
@@ -259,10 +317,59 @@ function setupNotebook({codeArea, log, updateHighlighting, resize, reset, origin
         $('startPractice').hidden = !book;
         $('createError').textContent = '';
         $('dismissDetail').setAttribute('aria-label',dialog.open ? 'Torna a la família' : 'Torna a l’editor');
-        const entry = book?.pages[item.id];
-        $('practiceStats').textContent = entry ? stats(entry) : '';
+        refreshAids();
         $('detail').showModal();
         $('detail').scrollTop = 0;
+    }
+    function refreshAids() {
+        const entry = book?.pages[selected.id];
+        const failures = entry?.failures || 0;
+        const locks = [];
+        for (const {id,name,threshold} of logoBook.levels) {
+            const button = $(id);
+            button.disabled = failures < threshold;
+            button.title = button.disabled ? 'Disponible després de ' + threshold + ' intents fallits' : name;
+            if (button.disabled) locks.push(name + ' a partir de ' + threshold);
+        }
+        $('aidStatus').textContent = failures + (failures === 1 ? ' intent fallit' : ' intents fallits') +
+            ' · ' + (locks.join(' · ') || 'Totes les ajudes disponibles');
+        $('practiceStats').textContent = entry ? [stats(entry),historyLabel(entry)].filter(Boolean).join(' · ') : '';
+    }
+    function showAid(id) {
+        for (const level of logoBook.levels) {
+            $(level.id).setAttribute('aria-expanded',String(level.id===id));
+        }
+        const code = $('aidCode');
+        $('aidPanel').hidden = !id;
+        code.replaceChildren();
+        code.hidden = !id || id==='hint';
+        $('aidTitle').textContent = '';
+        if (!id) return;
+        if (id === 'hint') {
+            $('aidTitle').textContent = selected.hint;
+            return;
+        }
+        $('aidTitle').textContent = id === 'scaffold' ? 'Substitueix cada ? per una ordre o un valor.' : 'Una solució pas a pas';
+        const example = logoSolutions.get(selected.id)[id];
+        example.split(/(;[^\n]*|\?)/g).forEach(part => {
+            if (part === '?') node('mark',part,code);
+            else if (part.startsWith(';')) node('span',part,code);
+            else code.append(part);
+        });
+        code.scrollTop = 0;
+    }
+    function historyLabel(entry) {
+        const result = entry.stars ? ({independent:'Autònoma',supported:'Amb suport'})[entry.firstWin] || 'Sense registre anterior' : '';
+        const viewed = logoBook.levels.filter(l=>entry.aids.includes(l.id)).map(l=>l.name);
+        const label = entry.firstWin === 'independent' ? 'Consultes posteriors' : 'Consultes';
+        return [result, viewed.length ? label+' · '+viewed.join(', ') : ''].filter(Boolean).join(' · ');
+    }
+    function updateCard(card,item) {
+        const entry = book?.pages[item.id];
+        card.querySelector('small').textContent = entry ? stats(entry) : 'Comença →';
+        const history = card.querySelector('em');
+        history.textContent = entry ? historyLabel(entry) : '';
+        history.hidden = !history.textContent;
     }
     function stats(entry) {
         return stars(entry.stars) + ' · ' + entry.attempts + (entry.attempts === 1 ? ' intent' : ' intents');
@@ -284,9 +391,8 @@ function setupNotebook({codeArea, log, updateHighlighting, resize, reset, origin
         if (chapter) $('familyName').textContent = chapter.title;
         const covers = [5,4,5,5,4,5,4,5,5,5];
         (chapter ? chapter.items : chapters).forEach((group,i) => {
-            const item = chapter ? group : group.items[covers[i]];
+            const item = chapter ? group : group.items[group.cover ?? covers[i]];
             const card = node('button','',grid);
-            const entry = book?.pages[item.id];
             const active = chapter ? current === item : current?.block === i+1;
             if (active) card.setAttribute('aria-current','true');
             const preview = node('div','',card);
@@ -294,40 +400,48 @@ function setupNotebook({codeArea, log, updateHighlighting, resize, reset, origin
             node('span',num(chapter ? item.number : i+1),preview);
             node('b',group.title,card);
             if (chapter) {
-                node('small',entry ? stats(entry) : 'Comença →',card);
+                card.dataset.page = item.id;
+                node('small','',card);
+                node('em','',card);
+                updateCard(card,item);
                 card.onclick = () => detail(item);
             } else {
                 const done = book ? logoBook.totals(book,group.items).done : 0;
+                const initial = group.items.filter(p=>original.includes(p));
+                const baseWon = book && initial.length && logoBook.totals(book,initial).done===initial.length;
                 node('small',book ? done + '/' + group.items.length + ' superades' +
-                    (done === group.items.length ? ' 🏅' : '') : group.items.length + ' pràctiques →',card);
+                    (done === group.items.length ? ' 🏅' : baseWon ? ' · 🏅 Inicial' : '') : group.items.length + ' pràctiques →',card);
                 card.onclick = () => { selectedFamily = i; cards(group); $('families').focus(); };
             }
         });
         list.scrollTop = dialog.scrollTop = 0;
     }
     function catalog() {
+        previewHints.clear();
         $('bookError').textContent = '';
         if (book) {
             const total = logoBook.totals(book);
             $('owner').textContent = [book.name,book.group].filter(Boolean).join(' · ');
             $('totals').textContent = total.done + '/' + items.length + ' superades · ' + total.stars + '/' + items.length*3 + ' ★';
             $('printAward').hidden = total.done !== items.length;
+            $('baseAward').hidden = logoBook.totals(book,original).done !== original.length;
             $('lastWin').hidden = !book.lastWin;
         }
         cards();
         dialog.showModal();
         dialog.scrollTop = 0;
     }
-    function printAward() {
+    function printAward(list) {
+        const badges = new Set(list.map(item=>item.block)).size;
         const award = $('award');
         award.replaceChildren();
         node('p','THOSLOGO   /   PROGRAMACIÓ I GEOMETRIA',award);
-        node('div','',award).innerHTML = practiceImage(items.at(-1),'thumb');
+        node('div','',award).innerHTML = practiceImage(list.at(-1),'thumb');
         node('h1','Diploma de pràctiques',award);
         node('h2',book.name,award);
         if (book.group) node('p',book.group,award);
-        node('p','Ha superat les ' + items.length + ' pràctiques de programació amb la tortuga LOGO.',award);
-        node('strong',chapters.length + ' insígnies   ·   ' + logoBook.totals(book).stars + ' de ' + items.length*3 + ' estrelles',award);
+        node('p','Ha superat les ' + list.length + ' pràctiques'+(list===original?' inicials':'')+' de programació amb la tortuga LOGO.',award);
+        node('strong',badges + ' insígnies   ·   ' + logoBook.totals(book,list).stars + ' de ' + list.length*3 + ' estrelles',award);
         dialog.close();
         document.body.classList.add('printing-award');
         window.print();
@@ -342,13 +456,25 @@ function setupNotebook({codeArea, log, updateHighlighting, resize, reset, origin
     $('resume').onclick = $('dismissBook').onclick = () => dialog.close();
     $('dismissDetail').onclick = () => $('detail').close();
     $('model').onclick = () => detail(current);
-    $('hint').onclick = () => {
-        $('detailHint').hidden = !$('detailHint').hidden;
-        $('hint').setAttribute('aria-expanded',String(!$('detailHint').hidden));
-    };
+    for (const {id,threshold} of logoBook.levels) {
+        $(id).onclick = () => {
+            if ($(id).getAttribute('aria-expanded') === 'true') return showAid(null);
+            if ((book?.pages[selected.id]?.failures || 0) < threshold) return;
+            if (!book) previewHints.add(selected.id);
+            else if (logoBook.consult(logoBook.page(book,selected.id),id)) {
+                save();
+                const card = $('chapters').querySelector('[data-page="'+selected.id+'"]');
+                if (card) updateCard(card,selected);
+            }
+            showAid(id);
+            refreshAids();
+            $('aidButtons').scrollIntoView({block:'nearest'});
+        };
+    }
     $('exportBook').onclick = download;
     $('closeBook').onclick = close;
-    $('printAward').onclick = printAward;
+    $('printAward').onclick = () => printAward(items);
+    $('baseAward').onclick = () => printAward(original);
     $('lastWin').onclick = () => open(items.find(i => i.id === book.lastWin));
     $('toggleGuide').onclick = () => {
         previewGuide = !previewGuide;
@@ -371,6 +497,8 @@ function setupNotebook({codeArea, log, updateHighlighting, resize, reset, origin
         try {
             const data = logoBook.create(fields.student.value,fields.group.value);
             data.last = selected.id;
+            for (const id of previewHints) logoBook.consult(logoBook.page(data,id),'hint');
+            previewHints.clear();
             $('detail').close();
             activate(data,previewGuide);
         } catch (e) { $('createError').textContent = e.message; }
@@ -421,13 +549,11 @@ function setupNotebook({codeArea, log, updateHighlighting, resize, reset, origin
             if (!run) return;
             const result = logoBook.grade(current,run,marks,state);
             this.stop();
-            if (result.stars) {
-                page().stars = Math.max(page().stars,result.stars);
-                book.lastWin = current.id;
-                progress();
-                save();
-            }
+            const unlocked = logoBook.record(book,current.id,result.stars);
+            progress();
+            save();
             log((result.stars ? stars(result.stars)+' ' : '') + result.message, result.stars ? 'success' : 'info');
+            if (unlocked) log('Ja tens disponible «'+unlocked.name+'». Prem el títol de la pràctica per consultar-la.','sys');
         }
     };
 }

@@ -180,5 +180,8 @@ const logoPractice = (() => {
         'Comença per la rosassa. A cada radi, avança 115 amb el llapis aixecat i 25 amb el llapis abaixat. Torna al centre i gira.', 18,
         [...radial(8,polygon(4,75)).map(p=>line(p.points,pink)),...radial(12,[[0,115],[0,140]]).map(p=>line(p.points,yellow)), label(-20,-160,'LOGO')],'nested');
 
-    return {chapters, items};
+    const original = items.slice();
+    expandPractices({chapters,items,chapter,line,label,series,rotate,shift,walk,polygon,radial,box,O});
+    const order = chapters.flatMap(group => group.items);
+    return {chapters, items, original, order};
 })();
