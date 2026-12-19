@@ -1,0 +1,33 @@
+.flexion-lab #fxGeometry {display:flex;align-items:center;justify-content:space-evenly;gap:8px;margin-top:8px;background:#102d40;border-radius:8px}
+#fxGeometry svg {text-anchor:middle;fill:#d7f0fc;font-size:13px;font-weight:bold}
+.flexion-lab #fxTurn {border:1px solid #44697b;background:#214555;padding:5px 8px}
+.flexion-lab #fxRatio {margin:3px 0 0;text-align:center}
+.flexion-lab #cpGeometry {margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #34576a}
+.flexion-lab #fxWarning {color:#ffd18a;font-size:12px}
+.flexion-lab .cp-field input {width:80px}
+.flexion-lab #fxFibres span:first-child {color:#ffaf90}
+.flexion-lab #fxFibres span:last-child {color:#78dcff}
+.flexion-lab .cp-layers button {white-space:nowrap;flex:1 0 auto}
+.flexion-lab .metric strong {font-size:clamp(15px,1.35vw,22px);overflow-wrap:anywhere}
+.flexion-lab #cpComparison h2,.flexion-lab #fxInspector h2 {margin:0;font-size:16px}
+.fx-section-grid {display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:center;margin-top:14px;font-size:13px;color:#c5dfea;font-variant-numeric:tabular-nums}
+.fx-section-grid strong {color:#72dfef}
+.fx-section-grid svg {width:100%;display:block}
+.fx-section-grid label,.fx-read {display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap}
+.fx-read {padding:6px 0;border-bottom:1px solid #36596b}
+#fxX {color:#ffd484}
+.flexion-lab #fxPosition {accent-color:#ffd484}
+#fxMath {margin-top:12px}
+#fxMath summary {color:#80deea;font-weight:600;cursor:pointer}
+.flexion-lab #fxWork {color:#f3f9fc}
+@media(max-width:750px){
+  .flexion-lab #cpDimensions {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px}
+  .flexion-lab #cpDimensions .cp-field {display:grid}
+  .flexion-lab #cpDimensions input:not([type=range]) {width:100%;min-width:0}
+  .fx-section-grid {grid-template-columns:minmax(0,1fr);gap:10px}
+  .flexion-lab .cp-heading button {padding:5px 7px}
+}
+@media(max-width:400px){
+  .flexion-lab #cpDimensions .cp-field span {padding-inline:3px}
+  .flexion-lab .metric strong {font-size:14px}
+}

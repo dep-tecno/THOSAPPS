@@ -7,7 +7,9 @@
   const tensile = !!$('strain');
   const current = tensile ? 'traccio' : document.querySelector('[data-test][aria-current]')?.dataset.test || 'compressio';
   const compressive=current==='compressio';
-  const comparator=tensile?comparison:compressive?compressionLab.comparison:null;
+  const bending=current==='flexio';
+  const lab=compressive?compressionLab:bending?flexionLab:null;
+  const comparator=tensile?comparison:lab?.comparison;
   const experiments = [
     {id:'traccio-diametre', lab:'traccio', title:'El doble de diàmetre',
      cases:[['steel',100,10,'D'],['steel',100,20,'D']],
@@ -104,6 +106,42 @@
      cases:[['steel',120,10,20],['steel',240,10,20]],
      question:'Quina biga té més rigidesa a flexió, mesurada com a F/δ?',
      choices:['La de 120 mm.','La de 240 mm.','Tenen la mateixa rigidesa.'],correct:0},
+    {id:'flexio-reaccions',lab:'flexio',title:'Qui sosté la càrrega?',beam:'supports',view3d:'front',
+     cases:[['steel',240,10,{force:180}],['steel',240,10,{force:360}]],
+     question:'Amb una càrrega central de 360 N, quina força fa cada suport sobre la biga?',
+     choices:['360 N cap amunt.','180 N cap amunt.','180 N cap avall.'],correct:1},
+    {id:'flexio-moment',lab:'flexio',title:'Del suport al centre',beam:'section',view3d:'front',
+     cases:[['steel',240,10,{force:360},null,10,25],['steel',240,10,{force:360},null,10,50]],
+     question:'En passar de L/4 al centre, què es duplica?',
+     choices:['La fletxa local i la força aplicada.','La fletxa local i el moment.','El moment i la tensió exterior.'],correct:2},
+    {id:'flexio-fibres',lab:'flexio',title:'Dues cares i un eix neutre',beam:'stress',view3d:'fibres',
+     cases:[['steel',240,10,{force:180}],['steel',240,10,{force:360}]],
+     question:'Quan pressionem cap avall, què passa a les fibres del centre?',
+     choices:['Les superiors s’escurcen i les inferiors s’allarguen.','Totes s’escurcen igual.','Les superiors s’allarguen i les inferiors s’escurcen.'],correct:0},
+    {id:'flexio-recorregut',lab:'flexio',title:'On és el punt A?',beam:'stress',view3d:'front',
+     cases:[['pvc',600,10,50],['pvc',600,10,'Fi']],
+     question:'Per què aquesta biga de PVC arriba a Fi sense passar per A?',
+     choices:['El PVC no té límit elàstic.','El recorregut s’acaba abans d’arribar al límit del model.','El punt Fi sempre indica ruptura.'],correct:1},
+    {id:'flexio-retorn',lab:'flexio',title:'Queda doblegada?',beam:'cycle',view3d:'front',
+     cases:[['steel',240,10,'A'],['steel',240,10,'A','unloaded'],['steel',240,10,'B'],['steel',240,10,'B','unloaded']],
+     question:'En quin cas queda fletxa quan la força torna a zero?',
+     choices:['En tots dos casos.','Només en descarregar des d’A.','Només en descarregar des de B.'],correct:2},
+    {id:'flexio-recarrega',lab:'flexio',title:'El segon descens del punxó',beam:'cycle',view3d:'front',
+     cases:[['steel',240,10,'B'],['steel',240,10,'B','unloaded'],['steel',240,10,'B','reloaded']],
+     question:'Quant baixa el punxó en la recàrrega fins a B?',
+     choices:['Uns 1,524 mm.','Uns 2,736 mm.','Uns 1,212 mm.'],correct:0},
+    {id:'flexio-gir',lab:'flexio',title:'Plana o de cantell?',beam:'stress',compare:'force',
+     cases:[['steel',240,10,{force:360},null,20],['steel',240,20,{force:360},null,10]],
+     question:'Què passa en girar la peça de 10 a 20 mm d’alçada amb la mateixa força?',
+     choices:['La fletxa es redueix a la meitat.','La fletxa es redueix a un quart.','La fletxa no canvia perquè l’àrea és la mateixa.'],correct:1},
+    {id:'flexio-materials',lab:'flexio',title:'Acer o alumini sota la mateixa força?',beam:'stress',compare:'stress',
+     cases:[['steel',240,10,{force:180}],['aluminum',240,10,{force:180}]],
+     question:'A igual geometria i força, què distingeix l’alumini de l’acer?',
+     choices:['Té tres vegades més tensió.','Té la mateixa fletxa.','Té la mateixa tensió i tres vegades més fletxa.'],correct:2},
+    {id:'flexio-llum',lab:'flexio',title:'El mateix llibre, el doble de llum',beam:'supports',compare:'force',
+     cases:[['steel',120,10,{force:360}],['steel',240,10,{force:360}]],
+     question:'Què passa quan dupliquem la llum mantenint 360 N al centre?',
+     choices:['El moment màxim es duplica i la fletxa es multiplica per vuit.','Tots dos es dupliquen.','La fletxa es multiplica per quatre i el moment no varia.'],correct:0},
     {id:'torsio-diametre',lab:'torsio',title:'El gir d’un eix',
      cases:[['steel',800,10,5],['steel',800,20,5]],
      question:'Per quin factor es multiplica el parell en duplicar el diàmetre?',
@@ -240,7 +278,11 @@
     showGuide();
     panel.scrollIntoView({block:'nearest'});
   }
-  function setup([material,length,size]) {
+  function setup([material,length,size,,,width=size]) {
+    if(bending) {
+      flexionLab.prepareBeam(material,length,width,size);
+      return;
+    }
     const set=(id,value,event)=>{
       $(id).value=value;
       $(id).dispatchEvent(new Event(event,{bubbles:true}));
@@ -259,7 +301,7 @@
     setup(task);
     trialMode(exp.compare);
     const target=task[3];
-    if(compressive) compressionLab.selectPoint(target);
+    if(lab) lab.selectPoint(target);
     else if(typeof target==='number') {
       $('strain').value=target;
       $('strain').dispatchEvent(new Event('input'));
@@ -267,27 +309,44 @@
       [...$('points').children].find(b=>b.textContent===target).click();
     }
   }
-  function capture([material,length,size,target,phase]) {
+  function capture([material,length,size,target,phase,width=size,x]) {
     if($('material').value!==material || (length!==null && +$('length').value!==length) ||
       (size!==null && +$(tensile?'diameter':'size').value!==size)) return null;
     if(tensile) {
       if(!matchesTensileStep(target,phase)) return null;
       return ['forceMetric','stressMetric','strainMetric','extensionMetric'].map(id=>$(id).textContent).join(' · ');
     }
-    if(compressive) {
-      if(!compressionLab.matches(target,phase)) return null;
+    if(lab) {
+      if(!lab.matches(target,phase)) return null;
+      if(bending) {
+        if(+$('width').value!==width || (x!==undefined && +$('fxPosition').value!==x)) return null;
+        return beamFields(active).map(([id])=>$(id).textContent).join(' · ');
+      }
       const fields=active.compressionData?['metric1','cpStress','metric2','metric3','metric4']:['metric1','metric2','metric4'];
       return fields.map(key=>$(key).textContent).join(' · ');
     }
     if(+$('load').value!==target*10) return null;
     return ['metric1','metric2','metric4'].map(id=>$(id).textContent.replace('.',',')).join(' · ');
   }
-  function config([mat,length,size,target,phase]) {
+  function beamFields(exp) {
+    const fields=[['metric1','Força F'],['metric2','Fletxa δ']];
+    if(exp.beam==='supports') fields.push(['fxReaction','Cada suport'],['fxMoment','M màxim']);
+    if(exp.beam==='section') fields.push(['fxLocalM','M(x)'],['fxLocalD','δ(x)'],['fxLocalS','|σ| exterior']);
+    if(exp.beam==='cycle') fields.push(['cpPermanent','Permanent'],['cpElastic','Recuperable']);
+    if(exp.beam==='stress') fields.push(['fxStress','σ nominal'],['fxStrain','ε aparent']);
+    return [...fields,['metric4','Fase']];
+  }
+  function config([mat,length,size,target,phase,width=size,x]) {
+    if(bending) {
+      const action=phase==='unloaded'?'Descàrrega des de ':phase==='reloaded'?'Recàrrega fins a ':'Punt ';
+      const goal=typeof target==='object'?target.force+' N':typeof target==='number'?percent(target)+' %':action+target;
+      return [labels[mat],'L = '+length+' mm',width+' × '+size+' mm',goal,x===undefined?'':'x = '+x+' % de L'].filter(Boolean).join(' · ');
+    }
     const operation=phase==='unloaded'?'descàrrega des de ':phase==='reloaded'?'recàrrega fins a ':'punt ';
     const progressLabel=phase==='unloaded'?'descàrrega des del ':phase==='reloaded'?'recàrrega fins al ':'progrés ';
     const position=typeof target==='string'?operation+target:
-      (tensile?'ε = ':compressive?progressLabel:'')+percent(target)+' %';
-    return [labels[mat],length && 'L = '+length+' mm',size && (current==='flexio'?'costat':'Ø')+' '+size+' mm',
+      (tensile?'ε = ':lab?progressLabel:'')+percent(target)+' %';
+    return [labels[mat],length && 'L = '+length+' mm',size && 'Ø '+size+' mm',
       position].filter(Boolean).join(' · ');
   }
   const columns = {
@@ -302,7 +361,7 @@
     const table=document.createElement('table');
     table.className='qb-table';
     table.createCaption().textContent='Mesures registrades';
-    const dataColumns=exp.compressionData?['Força F','Tensió σ','Escurçament ΔL','Deformació ε','Fase']:columns[exp.lab];
+    const dataColumns=bending?beamFields(exp).map(([,label])=>label):exp.compressionData?['Força F','Tensió σ','Escurçament ΔL','Deformació ε','Fase']:columns[exp.lab];
     const headers=['Proveta',...dataColumns];
     if(exp.includeRupture) headers.push('ε a E');
     const head=table.createTHead().insertRow();
@@ -370,15 +429,17 @@
     }
     const strainTarget=tensile && typeof task[3]==='number';
     const target=task[3],phase=task[4];
-    const progressTarget=compressive && typeof target==='number';
+    const forceTarget=bending && typeof target==='object';
+    const progressTarget=lab && typeof target==='number';
     const cycleAction=phase==='unloaded'?'Descarrega':phase==='reloaded'?'Recarrega':null;
     const cycleOrigin=progressTarget?percent(target)+' % de progrés':'punt '+target;
     const instruction=cycleAction?'Prem <b>«'+cycleAction+'»</b> i espera que el moviment s’aturi.':
+      forceTarget?'Escriu <b>'+target.force+'</b> a «Força central F» i prem Retorn.':
       strainTarget?'Escriu <b>'+percent(target)+'</b> al camp «Deformació» i prem Retorn.':
       progressTarget?'Escriu <b>'+percent(target)+'</b> al camp «Progrés» i prem Retorn.':
-      tensile || compressive?'Prem <b>'+task[3]+'</b> sota la gràfica.':
+      tensile || lab?'Prem <b>'+task[3]+'</b> sota la gràfica.':
       'Mou el lliscador «Intensitat de l’assaig» fins al <b>'+task[3]+' %</b>.';
-    const sameSample=i>0 && task.slice(0,3).every((v,k)=>v===exp.cases[i-1][k]);
+    const sameSample=i>0 && (!bending || (task[5]??task[2])===(exp.cases[i-1][5]??exp.cases[i-1][2])) && task.slice(0,3).every((v,k)=>v===exp.cases[i-1][k]);
     box.innerHTML=`
       <div class="qb-row"><h3>Mesura ${i+1} de ${exp.cases.length}</h3><span>${config(task)}</span></div>
       <div class="qb-procedure">
@@ -395,21 +456,21 @@
     }
     $('qb-setup').onclick=()=>{
       if(!sameSample || $('material').value!==task[0] || +$('length').value!==task[1] ||
-        +$(tensile?'diameter':'size').value!==task[2]) setup(task);
-      if(exp.view3d) compressionLab.prepareView(exp.view3d);
+        +$(tensile?'diameter':'size').value!==task[2] || (bending && +$('width').value!==(task[5]??task[2]))) setup(task);
+      if(exp.view3d) lab.prepareView(exp.view3d);
       if(exp.compare) {
-        trialMode(compressive?exp.compare:'stress');
+        trialMode(lab?exp.compare:'stress');
         if(i) $('bothTrials').click();
       }
       if(cycleAction) {
-        const matches=compressive?compressionLab.matches:matchesTensileStep;
+        const matches=lab?lab.matches:matchesTensileStep;
         if(matches(target,phase)) {
           $('qb-feedback').textContent='Ja pots registrar la lectura.';
           return;
         }
         // Després de reobrir un quadern, refés el punt de sortida del pas.
         const reload=phase==='reloaded';
-        if(compressive) compressionLab.prepareCycle(target,reload);
+        if(lab) lab.prepareCycle(target,reload);
         else if(!matches(target,reload?'unloaded':'loading')) {
           [...$('points').children].find(b=>b.textContent===target).click();
           if(reload) $('unload').click();
@@ -417,32 +478,36 @@
         $('qb-feedback').textContent=reload?'Quan la força arribi a zero, prem «Recarrega».':'Ets al '+cycleOrigin+'. Prem «Descarrega».';
         return;
       }
-      $('qb-feedback').textContent=strainTarget?'Proveta preparada. Ajusta la deformació al '+percent(target)+' %.':
+      $('qb-feedback').textContent=forceTarget?'Biga preparada. Introdueix '+target.force+' N a «Força central F».':
+        strainTarget?'Proveta preparada. Ajusta la deformació al '+percent(target)+' %.':
         progressTarget?'Proveta preparada. Ajusta el progrés al '+target+' %.':
-        tensile || compressive?'Proveta preparada. Selecciona el punt '+task[3]+' i registra la lectura.':'Proveta preparada. Ajusta la intensitat al '+task[3]+' % i registra la lectura.';
+        tensile || lab?'Proveta preparada. Selecciona el punt '+task[3]+' i registra la lectura.':'Proveta preparada. Ajusta la intensitat al '+task[3]+' % i registra la lectura.';
     };
     $('qb-record').onclick=()=>{
-      if(compressive ? compressionLab.cycleMoving() : cycleAction && cycleInProgress()) {
+      if(lab ? lab.cycleMoving() : cycleAction && cycleInProgress()) {
         $('qb-feedback').textContent='Espera que acabi el moviment. Si està en pausa, reprèn-lo amb el botó ▶.';
         return;
       }
       if($('play').textContent.includes('Pausa')) $('play').click();
-      if(!tensile && !compressive) $('load').dispatchEvent(new Event('input',{bubbles:true}));
+      if(!tensile && !lab) $('load').dispatchEvent(new Event('input',{bubbles:true}));
       const value=capture(task);
       if(!value) {
         const [material,length,size,target]=task;
         const feedback=$('qb-feedback');
         if($('material').value!==material) feedback.textContent='Cal seleccionar '+labels[material]+'. Prem «Prepara la proveta» per configurar-la.';
-        else if(length && +$('length').value!==length) feedback.textContent='Revisa la longitud. Per a aquesta lectura ha de ser de '+length+' mm.';
-        else if(size && +$(tensile?'diameter':'size').value!==size) feedback.textContent='Revisa '+(current==='flexio'?'el costat':'el diàmetre')+'. Ha de ser de '+size+' mm.';
+        else if(length && +$('length').value!==length) feedback.textContent='Revisa '+(bending?'la llum':'la longitud')+'. Per a aquesta lectura ha de ser de '+length+' mm.';
+        else if(size && +$(tensile?'diameter':'size').value!==size) feedback.textContent='Revisa '+(bending?'l’alçada':'el diàmetre')+'. Ha de ser de '+size+' mm.';
+        else if(bending && +$('width').value!==(task[5]??size)) feedback.textContent='Revisa l’amplada. Ha de ser de '+(task[5]??size)+' mm.';
+        else if(forceTarget && !lab.matches(target)) feedback.textContent='Introdueix '+target.force+' a «Força central F» i prem Retorn.';
+        else if(bending && task[6]!==undefined && +$('fxPosition').value!==task[6]) feedback.textContent='Al diagrama de moments, situa la secció al '+task[6]+' % de la llum.';
         else if(cycleAction) feedback.textContent='Cal completar la '+(phase==='unloaded'?'descàrrega des del ':'recàrrega fins al ')+cycleOrigin+'. Prem el botó del pas 1 i després «'+cycleAction+'».';
         else if(strainTarget) feedback.textContent='Introdueix '+percent(target)+' al camp «Deformació» i prem Retorn. Registra la lectura abans de descarregar.';
         else if(progressTarget) feedback.textContent='Introdueix '+target+' al camp «Progrés» i prem Retorn.';
-        else feedback.textContent=tensile || compressive?'Prem «'+target+'» sota la gràfica abans de registrar la mesura.':'Ajusta la intensitat al '+target+' %. Pots afinar-la amb les fletxes del teclat.';
+        else feedback.textContent=tensile || lab?'Prem «'+target+'» sota la gràfica abans de registrar la mesura.':'Ajusta la intensitat al '+target+' %. Pots afinar-la amb les fletxes del teclat.';
         return;
       }
       if(exp.compare && i && (!comparator.visible() || $('mode').value!==exp.compare)) {
-        const mode=exp.compare==='force'?'F – ΔL':'σ – ε';
+        const mode=exp.compare==='force'?(bending?'F – δ':'F – ΔL'):'σ – ε';
         $('qb-feedback').textContent='Prem «Compara» i tria '+mode+' per observar les dues corbes abans de registrar aquesta mesura.';
         return;
       }
@@ -513,7 +578,7 @@
     };
   }
   function showGuide(step) {
-    if(!tensile && !compressive) $('load').step=active?'10':loadStep;
+    if(!tensile && !lab) $('load').step=active?'10':loadStep;
     if(comparator) {
       const comparing=!!active?.compare;
       const first=comparing && state(active).rows.length ? active.cases[0] : null;
