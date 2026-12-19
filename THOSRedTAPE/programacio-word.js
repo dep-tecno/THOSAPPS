@@ -100,15 +100,25 @@ const ProgramacioWord = (() => {
     let result = p(`9.${i + 1} ${sa.titol} · ${sa.horesPrevistes} h`, 'h2', i > 0);
     let content = `<w:tbl>${template.properties}${template.grid}`;
     content += shadeSaRow(fillTemplateRow(template.rows[0], [cellParagraph(`${project.planificacio.organitzacio==='UD'?'Unitat didàctica':'Situació d’Aprenentatge'} ${i + 1}: ${sa.titol}`, true, '20465E')]), ['D2E3F0']);
+    const units=project.planificacio.organitzacio==='UD';
+    // El pla compartit té l'ordre definitiu i els reptes que el docent ha activat.
+    const origins=sa.contingutsOrigen?.length?sa.contingutsOrigen:[sa.contingutOrigen];
+    const topics=[...new Set(origins.map(t=>t.trim()).filter(t=>t&&t!==sa.titol.trim()))];
+    const introduction=optative
+      ?`${sa.titol} forma part de l’optativa ${identity.materia}, vinculada a ${identity.materiaMare}, per al curs ${identity.nivell} ${identity.etapa}, amb una planificació de quatre mesos.`
+      :`${sa.titol} forma part de la programació de ${identity.materia} de ${identity.nivell} ${identity.etapa}.`;
+    const challenges=ProgramacioMotor.integratedChallenges(project,sa);
     const justification = [
       cellParagraph('Justificació:', true),
-      sa.repteIntegrat ? cellParagraph('Situació d’aprenentatge integrada',true)+cellParagraph(sa.repteIntegrat) : '',
-      cellParagraph(optative?`${sa.titol} forma part de l’optativa ${identity.materia}, vinculada a ${identity.materiaMare}, per al curs ${identity.nivell} ${identity.etapa}, amb una planificació de quatre mesos. ${sa.contingutOrigen ? `Parteix del contingut «${sa.contingutOrigen}».` : ''}`:`${sa.titol} forma part de la programació de ${identity.materia} de ${identity.nivell} ${identity.etapa}. ${sa.contingutOrigen ? `Parteix del contingut «${sa.contingutOrigen}».` : ''}`),
-      cellParagraph(`Aquesta situació articula ${sa.saberIds.length} sabers seleccionats: ${sa.saberIds.map(id => allSabers.get(id)?.enunciat).join(' ')}`),
-      cellParagraph(`Les competències específiques treballades són ${sa.competenciaIds.join(', ')}. Els objectius i criteris següents concreten aquests aprenentatges en la situació.`)
+      ...challenges.map((text,j)=>cellParagraph('Situació d’aprenentatge integrada'+(challenges.length>1?' '+(j+1):''),true)
+        +text.split('\n').map(line=>cellParagraph(line)).join('')),
+      cellParagraph(introduction),
+      topics.length?cellParagraph((topics.length===1?'Contingut de partida: ':'Continguts de partida: ')+topics.join(' · ')):'',
+      cellParagraph(`Aquesta ${units?'unitat':'situació'} articula ${sa.saberIds.length===1?'un saber seleccionat':sa.saberIds.length+' sabers seleccionats'}: ${sa.saberIds.map(id => allSabers.get(id).enunciat).join(' ')}`),
+      cellParagraph(`${sa.competenciaIds.length===1?'Competència específica treballada':'Competències específiques treballades'}: ${sa.competenciaIds.join(', ')}. Els objectius i criteris següents concreten aquests aprenentatges.`)
     ].join('');
     content += shadeSaRow(fillTemplateRow(template.rows[1], [justification]), ['FFFFFF']);
-    content += shadeSaRow(fillTemplateRow(template.rows[2], [cellParagraph('Competències específiques', true) + cellParagraph('Amb la realització d’aquesta situació s’afavoreix l’assoliment de les competències específiques següents:')]), ['F4F5F6']);
+    content += shadeSaRow(fillTemplateRow(template.rows[2], [cellParagraph('Competències específiques', true) + cellParagraph(units?'En aquesta unitat es treballen les competències següents.':'En aquesta situació es treballen les competències següents.')]), ['F4F5F6']);
     for (const ceId of sa.competenciaIds) {
       const ce = allCE.get(ceId);
       content += shadeSaRow(fillTemplateRow(template.rows[3], [cellParagraph(`${ceId}. ${ce.enunciat}`, true, '20465E')]), ['E8F0F6']);
@@ -199,7 +209,7 @@ const ProgramacioWord = (() => {
     body += p('2. Competències específiques', 'h1', false, 'punt2');
     body += p(`Referència curricular: ${cv.normativa}`);
     const ceIds = cv.competencies.map(ce => ce.id);
-    body += table(['Situació d’aprenentatge', ...ceIds], plan.situacions.map((sa,i) => [`${i+1}. ${sa.titol}`, ...ceIds.map(ceId => sa.competenciaIds.includes(ceId) ? '×' : '')]), [3000, ...ceIds.map(() => Math.floor(6000/ceIds.length))], true);
+    body += table([units?'Unitat didàctica':'Situació d’aprenentatge', ...ceIds], plan.situacions.map((sa,i) => [`${i+1}. ${sa.titol}`, ...ceIds.map(ceId => sa.competenciaIds.includes(ceId) ? '×' : '')]), [3000, ...ceIds.map(() => Math.floor(6000/ceIds.length))], true);
     body += p((units?'3. Relació de sabers a cada UD':'3. Relació de sabers a cada SA'), 'h1', true, 'punt3');
     const saberById = new Map(cv.sabers.map(x => [x.id,x]));
     for (const [i,sa] of plan.situacions.entries()) {
@@ -211,7 +221,7 @@ const ProgramacioWord = (() => {
       }
     }
     body += p('4. Seqüenciació', 'h1', true, 'punt4');
-    body += table([optative?'Unitat':'Trim','Núm',units?'Títol de la UD':'Títol de la SA','Data Inici (aproximat)'], plan.situacions.map((sa,i) => [optative?'4 mesos':sa.trimestre,i+1,sa.titol,sa.dataInici]), [optative?1600:900,900, optative?4500:5200,2000]);
+    body += table([optative?'Durada':'Trim','Núm',units?'Títol de la UD':'Títol de la SA','Data Inici (aproximat)'], plan.situacions.map((sa,i) => [optative?'4 mesos':sa.trimestre,i+1,sa.titol,sa.dataInici]), [optative?1600:900,900, optative?4500:5200,2000]);
     body += p('5. Avaluació, qualificació i recuperació', 'h1', false, 'punt5');
     body += p(prog.avaluacioText);
     body += table(['Instrument','Ponderació'], plan.avaluacio.instruments.filter(x => Number(x.pes)>0).map(x => [x.nom,`${x.pes} %`]), [6500,2500]);

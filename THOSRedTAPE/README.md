@@ -60,6 +60,15 @@ El Word conserva l’encapçalament de la plantilla i dedica un paràgraf a cada
 - Si la selecció és diferent, el generador combina fins a quatre conceptes dels sabers marcats. En fusionar SA, `summaryGroups` conserva els grups d’índexs d’origen a l’estat de la Fitxa per donar prioritat a un concepte de cadascuna. Els projectes antics funcionen sense aquest camp. Sense sabers seleccionats s’indica «Sabers pendents de concretar».
 - Els resums només es fan servir a la Fitxa. El JSON conserva els enunciats curriculars complets per a la Programació i el Seguiment.
 
+## Lectura del JSON per la Programació
+
+- `planificacio.situacions` fixa l’ordre, la durada i les dates. El nombre d’elements és variable, també després d’una fusió. Les relacions entre objectes es resolen pels identificadors.
+- Amb `planificacio.organitzacio === "UD"`, cada element és una unitat didàctica. En projectes antics sense aquesta marca es conserva l’organització desada com a SA. Les optatives pròpies tenen quatre mesos i no s’assignen a trimestres.
+- Al pas 4 de la Fitxa, la casella «Incloure la SA a la Programació» decideix què passa al camp `repteIntegrat`. El pas 1 de la Programació mostra el recompte i el pas 3 presenta els reptes dins de la UD. El Word els situa a l’inici de la justificació del punt 9. Sense repte, la UD manté tots els seus apartats.
+- Per separar diverses SA en una UD fusionada es consulta `fitxa.state.sa` pel mateix `id`. Només s’utilitzen els límits de les propostes marcades si el text coincideix amb `repteIntegrat`. Si no hi ha targetes antigues o no coincideixen, preval el text compartit. Un salt de línia dins d’una SA no crea una altra SA.
+- Les SA opcionals no afegeixen hores ni files de seqüenciació. Els objectius, el criteri de cada objectiu i els nivells AS, AN i AE es generen a partir de les competències, els criteris i els sabers de la UD. No hi ha una rúbrica independent per a cada proposta integrada.
+- El punt 3 conserva els enunciats íntegres de `curriculum.sabers`. El punt 9 inclou els `contingutsOrigen` de la fusió i admet l’antic `contingutOrigen` quan falta la llista. Els textos d’avaluació i recuperació provenen de `planificacio.avaluacio`.
+
 ## Unitats de 1r de Batxillerat
 
 La Fitxa nova ofereix 248 unitats didàctiques per a les 42 matèries de primer. Al pas 4 es poden seleccionar totes les UD d’una matèria o triar-ne una part. Les hores es distribueixen en nombres enters segons el pes de cada unitat. En canviar la selecció o el temps disponible, es conserven les durades manuals i les hores de les unitats fusionades.

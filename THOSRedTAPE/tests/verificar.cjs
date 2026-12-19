@@ -18,6 +18,64 @@ const {FitxaProjecte:projects,ProgramacioMotor:motor,SeguimentImport:follow,Segu
   run('({FitxaProjecte,ProgramacioMotor,SeguimentImport,SeguimentModel})');
 const digest=createHash('sha256').update(JSON.stringify(run('[...catalegESO,...catalegReligioESO].map(c=>[c.sheet,c.sab])'))).digest('hex');
 assert.equal(digest,'c838ea616442ca7a72aa7afe16b36dd737574dc466931ecd88bcfb3746229d5a','Revisar els índexs del diccionari de sabers d’ESO.');
+// El mateix JSON ha de superar l'importador real de Programació i arribar
+// al contingut del DOCX. La prova substitueix la descàrrega per una captura.
+function programacio(){
+  const nodes=new Map();
+  function element(id){
+    if(!nodes.has(id))nodes.set(id,{listeners:{},addEventListener(k,f){this.listeners[k]=f}});
+    return nodes.get(id);
+  }
+  let xml;
+  const ctx=vm.createContext({document:{getElementById:element,createElement:()=>({click(){},remove(){}}),body:{append(){}}},
+    window:{scrollTo(){}},console,crypto:webcrypto,TextEncoder,TextDecoder,Blob,atob,setTimeout(){},URL:class extends URL {
+      static createObjectURL(){return 'blob:test'}
+    },capture:bytes=>{xml=new TextDecoder().decode(bytes)}});
+  for(const [,file] of read('programacio.html').matchAll(/<script src="([^"?]+)/g))
+    vm.runInContext(read(file),ctx,{filename:file});
+  vm.runInContext(`const packageWord=FitxaProjecte.zip;
+    FitxaProjecte.zip=files=>{capture(files.find(([name])=>name==='word/document.xml')[1]);return packageWord(files)}`,ctx);
+  return async p=>{
+    xml=null;
+    const plan=p.planificacio,ud=plan.organitzacio==='UD',opt=p.identificacio.tipusMateria==='optativa-centre';
+    const file=new Blob([JSON.stringify(p)]);
+    await element('file').onchange({target:{files:[file]}});
+    assert.match(element('status').textContent,/carregat correctament/);
+    const screen=element('screen');
+    assert.ok(screen.innerHTML.includes(ud?'unitats didàctiques':'situacions d’aprenentatge'));
+    element('next').onclick();
+    if((p.identificacio.materiaMare||p.identificacio.materia)==='Educació Física')assert.ok(screen.innerHTML.includes('Àmbit de l’educació física'));
+    element('next').onclick();
+    assert.ok(screen.innerHTML.includes(ud?'<h2>Unitats didàctiques':'<h2>Situacions d’aprenentatge'));
+    assert.equal(screen.innerHTML.includes('>Trimestre<'),!opt);
+    element('next').onclick();element('next').onclick();
+    await screen.listeners.click({target:{id:'download-word'}});
+    assert.ok(xml,element('status').textContent);
+    const text=xml.replace(/<[^>]+>/g,'').replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&quot;','"').replaceAll('&amp;','&');
+    const order=text.slice(text.lastIndexOf('4. Seqüenciació'),text.lastIndexOf('5. Avaluació,'));
+    if(opt)assert.ok(order.includes('Durada')&&order.includes('4 mesos')&&text.includes(p.identificacio.materiaMare));
+    const details=text.slice(text.lastIndexOf('9. Desenvolupament de les '));
+    const vectorHeading='Vectors'+vm.runInContext('ProgramacioPlantilla.vectors[0][0]',ctx);
+    let cursor=0;
+    for(const [i,unit] of plan.situacions.entries()){
+      const heading='9.'+(i+1)+' '+unit.titol+' · '+unit.horesPrevistes+' h';
+      const start=details.indexOf(heading,cursor);
+      assert.ok(start>=cursor,heading);
+      cursor=start+heading.length;
+      const end=details.indexOf(vectorHeading,cursor);
+      assert.ok(end>cursor,heading);
+      const content=details.slice(cursor,end);
+      assert.ok(content.includes((ud?'Unitat didàctica ':'Situació d’Aprenentatge ')+(i+1)+': '+unit.titol));
+      assert.ok(order.includes(unit.titol+unit.dataInici),unit.titol);
+      for(const line of unit.contingutsOrigen?.length?unit.contingutsOrigen:[unit.contingutOrigen])assert.ok(content.includes(line.trim()),line);
+      for(const line of unit.repteIntegrat?.split('\n')||[])assert.ok(content.includes(line),line);
+      assert.equal(content.includes('Situació d’aprenentatge integrada'),Boolean(unit.repteIntegrat));
+    }
+    return details;
+  };
+}
+const verifyWord=programacio();
+
 const records=[],errors=[];
 const same=(a,b)=>assert.equal(JSON.stringify(a),JSON.stringify(b));
 const unique=items=>Array.from(new Set(items)).sort();
@@ -53,6 +111,27 @@ async function verify(stage,year,academic,subject,sheet,opt){
   const xml=run('fitxaDocumentXml(wordState(),rows())');
   assert.ok(xml.includes('Relació de sabers')&&!xml.includes('{{SA}}'),key);
   assert.equal(run('planned()===total()-s.margin'),true,key);
+  await verifyWord(p);
+  if(subject==='TECNOLOGIA I ENGINYERIA I'&&!opt){
+    run(`s.sa[0].proposals[0]={selected:true,text:'Primer repte propi\\nSegona línia del mateix repte'};
+      s.sa[1].proposals[0]={selected:false,text:'Proposta no seleccionada'};
+      s.sa[2].proposals[0]={selected:true,text:'Segon repte propi'};
+      selectedMergeSA.add(0);selectedMergeSA.add(1);selectedMergeSA.add(2);
+      mergeSituations();calculateSequence();`);
+    const merged=await run('FitxaProjecte.create(projectSnapshot())');
+    merged.fitxa.state.sa.reverse(); // L'enllaç s'ha de fer per identificador.
+    const details=await verifyWord(merged);
+    assert.ok(details.includes('Situació d’aprenentatge integrada 1Primer repte propiSegona línia del mateix repte'));
+    assert.ok(details.includes('Situació d’aprenentatge integrada 2Segon repte propi'));
+    assert.ok(!details.includes('Proposta no seleccionada'));
+    assert.equal(merged.planificacio.situacions.length,units.length-2);
+  }
+  if(subject==='Tecnologia i Digitalització'&&year==='1r'){
+    run('selectedMergeSA.add(0);selectedMergeSA.add(1);mergeSituations();calculateSequence()');
+    const merged=await run('FitxaProjecte.create(projectSnapshot())');
+    await verifyWord(merged);
+    run('loadedSheet=undefined;changeSubject(config.subject,config.sheet);profiles.forEach((p,i)=>{if(!p[3]||p[3]===config.year[0])selectedTopics.add(i)});proposeSituations();calculateSequence()');
+  }
   const imported=await follow.readProject(new Blob([JSON.stringify(p)]));
   const timing=model.createGroup('Grup de prova',imported.planificacio.situacions).timing;
   assert.equal(timing.length,units.length);
@@ -61,7 +140,7 @@ async function verify(stage,year,academic,subject,sheet,opt){
     const item=timing[i];
     same([item.id,item.title,item.planned,item.saberIds,item.competenciaIds],
       [unit.id,unit.titol,unit.horesPrevistes,unit.saberIds,unit.competenciaIds]);
-    assert.ok(xml.includes(run('esc(s.sa['+i+'].title)').replaceAll('&#39;',"'" )),unit.titol);
+    assert.ok(xml.includes(unit.titol.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')),unit.titol);
     try{
       const rows=motor.rowsForSA(p,unit);
       assert.ok(rows.length>=2);

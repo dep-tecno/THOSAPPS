@@ -149,6 +149,19 @@ const ProgramacioMotor = (() => {
     if (merged.length < 2 || new Set(merged.map(x => x.objectiu)).size !== merged.length || new Set(merged.flatMap(x => x.saberIds)).size !== sa.saberIds.length) throw Error(`La cobertura d’objectius de «${sa.titol}» és incompleta.`);
     return merged;
   }
-  return {sheetFor, rowsForSA};
+  // El camp compartit és la font del Word. Les targetes només aporten
+  // els límits entre reptes si reprodueixen exactament el text exportat.
+  function integratedChallenges(project,unit){
+    const text=unit.repteIntegrat?.trim();
+    if(!text)return [];
+    const cards=project.fitxa.state.sa.find(a=>a.id===unit.id)?.proposals;
+    if(Array.isArray(cards)){
+      const selected=cards.filter(p=>p?.selected===true&&typeof p.text==='string')
+        .map(p=>p.text.trim()).filter(Boolean);
+      if(selected.join('\n')===text)return selected;
+    }
+    return [text];
+  }
+  return {sheetFor, rowsForSA, integratedChallenges};
 })();
 if (typeof module !== 'undefined') module.exports = ProgramacioMotor;

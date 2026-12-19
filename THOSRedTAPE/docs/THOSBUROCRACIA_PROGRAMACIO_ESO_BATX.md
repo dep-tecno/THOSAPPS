@@ -4,7 +4,16 @@ Estat: **web i generador Word publicats; revisió visual de la web pública i re
 
 ## Dada d'origen
 
-La Fitxa d'inici és el document que defineix la identificació i la planificació comuna. La Programació s'inicia obrint el JSON descarregat de la Fitxa i reutilitza les dades ja decidides: centre, docent, etapa, curs, matèria, competències, criteris, sabers, SA, hores, dates i avaluació. No es tornen a preguntar aquests camps. El flux actual de la Programació té una única sortida: el Word editable. Els ajustos fets a l'assistent s'apliquen al Word de la sessió actual; no es descarrega un segon JSON ni es conserven en recarregar la pàgina. Vegeu `ESQUEMA-PROJECTE-THOSREDTAPE.md`.
+La Fitxa d'inici és el document que defineix la identificació i la planificació comuna. La Programació s'inicia obrint el JSON descarregat de la Fitxa i reutilitza les dades ja decidides: centre, docent, etapa, curs, matèria, competències, criteris, sabers, SA, hores, dates i avaluació. En una optativa pròpia del centre, reutilitza també el nom de l'optativa i la matèria mare; la Fitxa ja ha generat una proposta de quatre mesos amb dates orientatives per a les SA. No es tornen a preguntar aquests camps. El flux actual de la Programació té una única sortida: el Word editable. Els ajustos fets a l'assistent s'apliquen al Word de la sessió actual; no es descarrega un segon JSON ni es conserven en recarregar la pàgina. Vegeu `ESQUEMA-PROJECTE-THOSREDTAPE.md`.
+
+## Lectura del JSON per la Programació
+
+- `planificacio.situacions` fixa l’ordre, la durada i les dates. El nombre d’elements és variable, també després d’una fusió. Les relacions entre objectes es resolen pels identificadors.
+- Amb `planificacio.organitzacio === "UD"`, cada element és una unitat didàctica. En projectes antics sense aquesta marca es conserva l’organització desada com a SA. Les optatives pròpies tenen quatre mesos i no s’assignen a trimestres.
+- Al pas 4 de la Fitxa, la casella «Incloure la SA a la Programació» decideix què passa al camp `repteIntegrat`. El pas 1 de la Programació mostra el recompte i el pas 3 presenta els reptes dins de la UD. El Word els situa a l’inici de la justificació del punt 9. Sense repte, la UD manté tots els seus apartats.
+- Per separar diverses SA en una UD fusionada es consulta `fitxa.state.sa` pel mateix `id`. Només s’utilitzen els límits de les propostes marcades si el text coincideix amb `repteIntegrat`. Si no hi ha targetes antigues o no coincideixen, preval el text compartit. Un salt de línia dins d’una SA no crea una altra SA.
+- Les SA opcionals no afegeixen hores ni files de seqüenciació. Els objectius, el criteri de cada objectiu i els nivells AS, AN i AE es generen a partir de les competències, els criteris i els sabers de la UD. No hi ha una rúbrica independent per a cada proposta integrada.
+- El punt 3 conserva els enunciats íntegres de `curriculum.sabers`. El punt 9 inclou els `contingutsOrigen` de la fusió i admet l’antic `contingutOrigen` quan falta la llista. Els textos d’avaluació i recuperació provenen de `planificacio.avaluacio`.
 
 ## Pàgina 3 — Gestió del document
 
@@ -26,7 +35,7 @@ Mostrar les tres opcions de la plantilla acordades: «Web pública», «Web de Q
 
 ## Pàgina 4 — 1. Fitxa de la programació
 
-Els quatre camps de la plantilla són «Àmbit», «Matèria», «Nivell» i «Codi de la programació».
+Els quatre camps de la plantilla són «Àmbit», «Matèria», «Nivell» i «Codi de la programació». Si el JSON correspon a una optativa pròpia, la taula Word afegeix la matèria mare i la durada de quatre mesos.
 
 - «Matèria» i «Nivell» provenen de la Fitxa d'inici.
 - «Àmbit» es proposa segons la matèria i el professor el pot confirmar o modificar.
@@ -51,10 +60,10 @@ La plantilla presenta un bloc per SA amb número, títol, durada en hores i els 
 
 ## 4. Seqüenciació
 
-La plantilla conté una taula amb les columnes «Trim», «Núm», «Títol de la SA» i «Data Inici (aproximat)».
+Per a les matèries anuals, la plantilla conté una taula amb les columnes «Trim», «Núm», «Títol de la SA» i «Data Inici (aproximat)». En una optativa pròpia del centre, canviar «Trim» per «Durada» i indicar «4 mesos».
 
-- Generar una fila per cada SA del JSON de la Fitxa, en l'ordre desat, amb el trimestre d'inici, el número, el títol i la data d'inici aproximada. El nombre de files és variable.
-- Reutilitzar les dates i els trimestres ja revisats a la Fitxa. Una modificació a la Programació s'aplica al Word de la sessió actual; no es desa en un JSON nou.
+- Generar una fila per cada SA del JSON de la Fitxa, en l'ordre desat, amb el trimestre en les matèries anuals, o «4 mesos» en una optativa, a més del número, el títol i la data d'inici aproximada. El nombre de files és variable.
+- Reutilitzar les dates i la unitat temporal revisades a la Fitxa. En una optativa, totes les SA pertanyen a una única proposta de quatre mesos i no es reparteixen entre trimestres; mantenir les dates orientatives generades per la Fitxa. Una modificació a la Programació s'aplica al Word de la sessió actual; no es desa en un JSON nou.
 
 ## 5. Avaluació, qualificació i recuperació
 
@@ -152,6 +161,8 @@ Cada SA ha de tenir **més d'un objectiu d'aprenentatge**. Cada CE seleccionada 
 Dins del bloc de **cada competència específica** de la SA, generar **exactament un criteri d'avaluació per cada objectiu d'aprenentatge**. La SA conté diversos objectius, però cap objectiu no acumula diversos criteris. Redactar el criteri com una conducta observable amb l'estructura **ACCIÓ + SABER + CONTEXT**, vinculada a aquell objectiu i traçable als criteris curriculars de la CE. Les cel·les **Assoliment satisfactori (AS), Assoliment notable (AN) i Assoliment excel·lent (AE)** pertanyen al mateix bloc de competència i objectiu: han de quedar alineades amb la parella objectiu–criteri corresponent. Repetir l'estructura per cada objectiu de cada CE, sense una taula global de nivells. La redacció concreta dels descriptors es revisa a continuació.
 
 ### Cel·les AS, AN i AE — acordades
+
+Cada bloc de criteri repeteix les capçaleres «Objectius d’aprenentatge», «Assoliment satisfactori», «Assoliment notable» i «Assoliment excel·lent» just abans de la fila de descriptors. Les capçaleres no continuen cap fusió vertical d’un bloc anterior i es mantenen unides a la fila següent en els salts de pàgina. Es conserva la lletra de 9 punts i l’estil blau equilibrat acordat.
 
 Redactar per a cada parella objectiu–criteri tres descriptors d'un **mateix aprenentatge**, amb una progressió observable: **AS** acredita l'acció essencial, si escau amb suport o en un context conegut; **AN** mostra més autonomia, precisió i justificació; **AE** mostra rigor, transferència a situacions noves o de més complexitat i valoració del resultat, quan això és pertinent al criteri. Adaptar les dimensions a l'acció i al saber concrets: no copiar aquestes fórmules genèriques al Word, no afegir aprenentatges aliens a l'objectiu i no presentar els descriptors generats com si fossin text curricular oficial. Generar-los sense IA a partir de patrons de progressió revisats per tipus de criteri i matèria.
 
