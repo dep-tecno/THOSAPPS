@@ -59,6 +59,11 @@ const questions=[
       'La distribució es fa més uniforme. Si només hi ha una opció possible, la temperatura no canvia el resultat.'],
     ['Repetir deu vegades una frase falsa la fa certa?', 'Sí, si el model la tria sovint', 'No, només pot fer que aparegui més', 1,
       'Aquest model compta continuacions. Per verificar la frase, cal contrastar-la amb coneixements o fonts fiables.']
+  ],[
+    ['Què afegeix la segona fotografia?', 'Una pista sobre la velocitat','El color exacte de la següent foto',0,'La diferència entre posicions mostra el desplaçament en un instant.'],
+    ['Per a què serveix el resultat real?','Per amagar l’error','Per comparar-lo amb la previsió',1,'La diferència ajuda a ajustar el predictor.'],
+    ['Si a una velocitat de 2 hi afegim un impuls de −1 en terra llis, què obtenim?','1','3',0,'L’impuls negatiu redueix la velocitat.'],
+    ['Què passa si el nou terra frena la pilota?','El model sempre ho sap','Pot fallar si només ha vist terra llis',1,'Necessitem exemples representatius del món on farem servir el model.']
   ]
 ];
 function askQuestion(){

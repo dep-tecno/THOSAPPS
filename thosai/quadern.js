@@ -2,9 +2,9 @@
 const Notebook=(()=>{
   const key='thosai.practiques.1';
   const empty=()=>({prediction:'',reflection:'',evidence:'',passed:false,snapshot:null});
-  const names=['Classificació','Xarxes neuronals','Imatges','Regressió','Reforç','IA generativa'];
-  const themes=['Separa els punts','Construeix una xarxa','Ensenya a mirar','Estima el consum','Guia el robot','Completa una frase'];
-  const icons=['map','data','grid','chart','probe','book'];
+  const names=['Classificació','Xarxes neuronals','Imatges','Regressió','Reforç','IA generativa','Models del món · JEPA'];
+  const themes=['Separa els punts','Construeix una xarxa','Ensenya a mirar','Estima el consum','Guia el robot','Completa una frase','Anticipa el moviment'];
+  const icons=['map','data','grid','chart','probe','book','step'];
   const lessons=[
     [
       ['Una primera frontera','Prem Entrena. Quan acabi, toca el mapa amb Prova.','Com decideix el color del punt nou?','Prova dos punts gairebé junts a banda i banda de la frontera.',a=>a.model.steps>=10&&!!a.probe],
@@ -48,6 +48,13 @@ const Notebook=(()=>{
       ['Context curt','Limita el context a una peça i prem Pas a pas.','Quina informació del text s’ha perdut?','Augmenta el context i compara les opcions.',a=>a.context===1&&a.text!==a.prompt],
       ['Detecta la dada falsa','Tria Frases amb un error i genera una continuació.','Quina afirmació dels exemples és falsa?','Comprova si canviar la temperatura garanteix veracitat.',a=>a.training.includes('aïllant ideal')&&a.text!==a.prompt],
       ['El teu model de text','Escriu almenys tres frases pròpies amb punts, canvia l’inici i genera text.','Què limita les respostes del teu model?','Afegeix exemples amb el mateix inici i un final nou.',a=>a.training!==Experiments.initial(5).training&&a.training.split(/[.!?]/).filter(t=>t.trim()).length>=3&&a.prompt.trim()&&a.prompt!==Experiments.initial(5).prompt&&a.text!==a.prompt]
+    ],[
+      ['La primera previsió','Sense entrenar, prem Comprova.','Per què la pilota arriba més lluny que la previsió?','Observa quins pesos té el model al principi.',a=>a.tests.some(t=>t.epochs===0)],
+      ['Aprèn del moviment','Prem Entrena i després Comprova. Fes almenys 12 voltes.','Quant ha baixat l’error?','Compara la primera i la darrera barra.',a=>a.tests.some(t=>t.epochs>=12)],
+      ['Sense velocitat','Tria Una foto, entrena i comprova.','Què no podem deduir d’una sola foto?','Torna a provar-ho amb dues fotos.',a=>a.tests.some(t=>t.frames===1&&t.epochs>0)],
+      ['Dos futurs','Entrena i comprova dos impulsos diferents.','Quina acció fa arribar més lluny?','Prova un impuls negatiu.',a=>new Set(a.tests.filter(t=>t.epochs>0).map(t=>t.push)).size>=2],
+      ['Canvi de superfície','Entrena amb terra llis i comprova en terra rugós durant cinc instants.','Per què falla un model entrenat?','Repeteix amb el mateix terra en tots dos casos.',a=>a.tests.some(t=>t.epochs>0&&t.steps===5&&t.floor===.5&&t.trainFloor===1)],
+      ['Diana a 9','En terra llis, tria 3 instants. Entrena i arriba a la casella 9 amb un error inferior a 0,1.','Quin impuls has triat i per què?','Arriba a 9 amb una altra velocitat inicial.',a=>a.tests.some(t=>t.steps===3&&t.epochs>0&&t.floor===1&&t.actual===9&&t.error<.1)]
     ]
   ];
   const guided=[
@@ -56,22 +63,25 @@ const Notebook=(()=>{
     ['Com veu una màquina?','Explora els píxels, classifica fotos i ensenya a reconèixer gestos.','Què pot confondre el model quan canvies el fons?','Proposa una prova amb una imatge que el model no hagi vist.'],
     ['Podem predir el futur?','Calcula quanta energia necessitarà l’institut i comprova fins on et pots refiar de la predicció.','Per què un càlcul correcte pot donar un resultat impossible?','Busca una altra dada que pugui afectar el consum de calefacció.'],
     ['Pot aprendre tot sol?','Guia el robot, investiga com aprèn i dissenya un laberint.','Aconseguir molts punts i arribar a la bandera és sempre el mateix?','Canvia una recompensa i compara els dos recorreguts.'],
-    ['Com pot escriure una màquina?','Construeix un model de text i investiga com tria cada peça.','Com pot sortir una frase falsa si els exemples són correctes?','Canvia una frase del corpus i compara les probabilitats.']
+    ['Com pot escriure una màquina?','Construeix un model de text i investiga com tria cada peça.','Com pot sortir una frase falsa si els exemples són correctes?','Canvia una frase del corpus i compara les probabilitats.'],
+    ['Què passarà si faig això?','Fes prediccions, entrena un model del món i planifica un impuls.','Quan pot fallar una previsió encertada en les proves anteriors?','Canvia el terra i compara les dues trajectòries.']
   ];
   // Keep the original 36 record positions stable when opening an older workbook.
-  const base=lessons.length*6,size=base+guided.length;
-  const isGuide=i=>i>=base;
-  const labOf=i=>isGuide(i)?i-base:Math.floor(i/6);
-  const first=i=>guided[i]?base+i:i*6;
-  const parts=i=>[...(guided[i]?[base+i]:[]),...lessons[i].map((_,j)=>i*6+j)];
+  const base=36,size=49,overall=size+Chronicle.exercises.length;
+  const isGuide=i=>i>=base&&i<base+guided.length;
+  const labOf=i=>isGuide(i)?i-base:i>=43?6:Math.floor(i/6);
+  const experiment=(i,j)=>(i===6?43:i*6)+j;
+  const slot=id=>id>=43?id-43:id%6;
+  const first=i=>base+i;
+  const parts=i=>[first(i),...lessons[i].map((_,j)=>experiment(i,j))];
   const order=names.flatMap((_,i)=>parts(i));
   const after=i=>order[order.indexOf(i)+1];
   let book=null,task=-1,free=null,chosen=0,expanded=false,dirty=false,delay;
   const dialog=()=>$('bookDialog');
-  const get=id=>isGuide(id)?guided[labOf(id)]:lessons[labOf(id)][id%6];
+  const get=id=>isGuide(id)?guided[labOf(id)]:lessons[labOf(id)][slot(id)];
   const count=i=>parts(i).filter(j=>book.records[j].passed).length;
-  const total=()=>book.records.filter(r=>r.passed).length;
-  const keyName=i=>isGuide(i)?'Aprèn '+(labOf(i)+1):(labOf(i)+1)+'.'+(i%6+1);
+  const total=()=>book.records.filter(r=>r.passed).length+Chronicle.count(book.past);
+  const keyName=i=>isGuide(i)?'Aprèn '+(labOf(i)+1):(labOf(i)+1)+'.'+(slot(i)+1);
   function status(i,snapshot=book.records[i].snapshot){
     const guide=guides[labOf(i)],steps=guide.progress(snapshot??guide.defaults());
     const done=steps.filter(Boolean).length,missing=steps.indexOf(false);
@@ -79,10 +89,15 @@ const Notebook=(()=>{
   }
   function checked(o){
     const str=(s,n)=>typeof s==='string'&&s.length<=n;
-    const length=[0,base,base+3,base+4,base+5,size][o.version];
-    if(o.kind!=='THOSAI-book'||![1,2,3,4,5].includes(o.version)||!str(o.owner,50)||!o.owner.trim()||!str(o.group,30)||!Number.isInteger(o.last)||o.last<0||o.last>=length||
+    const length=[0,base,base+3,base+4,base+5,42,size][o.version];
+    if(o.kind!=='THOSAI-book'||![1,2,3,4,5,6].includes(o.version)||!str(o.owner,50)||!o.owner.trim()||!str(o.group,30)||!Number.isInteger(o.last)||o.last<0||o.last>=length||
       !Array.isArray(o.records)||o.records.length!==length)throw Error('Quadern no vàlid');
-    if(o.version<5){o.records.push(...Array.from({length:size-length},empty));o.version=5;o.closing=questions.map(()=>'')}
+    if(o.version<5)o.closing=questions.map(()=>'');
+    if(o.version<6){
+      o.legacy=o.version===5&&o.records.slice(36,42).every(r=>r.passed);
+      o.records.push(...Array.from({length:size-length},empty));o.version=6;o.past=Chronicle.blank();
+    }
+    if(typeof o.legacy!=='boolean'||!Chronicle.valid(o.past))throw Error('Història incorrecta');
     if(!Array.isArray(o.closing)||o.closing.length!==4||!o.closing.every(t=>str(t,700)))throw Error('Reflexions incorrectes');
     o.records.forEach((r,i)=>{
       if(!str(r.prediction,1200)||!str(r.reflection,2000)||!str(r.evidence,1000)||typeof r.passed!=='boolean')throw Error('Resposta incorrecta');
@@ -142,7 +157,8 @@ const Notebook=(()=>{
     };
     const owner=esc(book.owner)+' · '+esc(book.group);
     $('paperBook').innerHTML=`<section class="bookPage"><h2>THOSAI · Aprèn</h2><p>${owner}</p>${guided.map((_,i)=>part(base+i)).join('')}</section>`+
-      names.map((n,i)=>[0,1].map(page=>`<section class="bookPage"><h2>THOSAI · ${n}</h2><p>${owner} · ${count(i)}/${parts(i).length} pràctiques superades</p>${[0,1,2].map(j=>part(i*6+page*3+j)).join('')}</section>`).join('')).join('');
+      names.map((n,i)=>[0,1].map(page=>`<section class="bookPage"><h2>THOSAI · ${n}</h2><p>${owner} · ${count(i)}/${parts(i).length} pràctiques superades</p>${[0,1,2].map(j=>part(experiment(i,page*3+j))).join('')}</section>`).join('')).join('');
+    $('paperBook').innerHTML+=Chronicle.paper(book.past);
     if(allGuides())$('paperBook').innerHTML+='<section class="bookPage">'+finale(true)+'</section>';
     dialog().close();document.body.classList.add('printingBook');
     window.print();
@@ -169,6 +185,7 @@ const Notebook=(()=>{
       return [ok&&!!s.fit,fmt(s.x)+' °C → '+fmt(y)+' kWh · '+s.rows.length+' mesures'];
     }
     if(lab===4)return [ok,s.episodes+' intents · '+s.log.filter(t=>t.success).length+' arribades en els últims '+s.log.length+' intents · '+(s.path.length?s.path.length-1+' passos al camí':s.turn+' moviments')];
+    if(lab===6)return [ok,s.epochs+' voltes · '+s.tests.slice(0,3).map(t=>'Impuls '+t.push+' · previst '+fmt(t.guess)+' · real '+fmt(t.actual)+' · error '+fmt(t.error)).join(' / ')];
     return [ok,'Temperatura '+fmt(s.temp)+' · Context '+s.context+' · '+s.text.slice(0,600)];
   }
   function guideRendered(finalId){
@@ -272,7 +289,8 @@ const Notebook=(()=>{
     'Has explorat com els píxels ajuden a reconèixer una imatge.',
     'Has estimat el consum i has posat a prova una predicció.',
     'Has vist com les recompenses canvien el camí d’un robot.',
-    'Has creat un model de text i has comprovat com es pot equivocar.'
+    'Has creat un model de text i has comprovat com es pot equivocar.',
+    'Has predit trajectòries i has planificat una acció amb un model del món.'
   ];
   const prompts=[
     'Qui va decidir que el pes era una bona pista per reconèixer una fruita? Què passaria si una pera i una poma pesessin igual?',
@@ -280,22 +298,35 @@ const Notebook=(()=>{
     'Si el model reconeix el fons de la foto en lloc del gest, qui pot descobrir-ho i canviar els exemples?',
     'Si el model prediu un consum impossible, qui ha de decidir si ens en podem refiar?',
     'Si el robot guanya punts sense arribar a la bandera, qui ha de revisar les recompenses?',
-    'Si la màquina escriu que Roma és la capital de França, qui ha de comprovar la resposta i com ho pot fer?'
+    'Si la màquina escriu que Roma és la capital de França, qui ha de comprovar la resposta i com ho pot fer?',
+    'Si la pilota frena més del que havies previst, quina dada et falta sobre el terra?'
   ];
   const questions=['Qui tria les dades que fa servir una IA?','Qui decideix quin objectiu ha d’assolir?','Qui comprova si s’equivoca?','Quin paper tenim les persones en tot això?'];
-  const allGuides=()=>guided.every((_,i)=>book.records[base+i].passed);
+  const seven=()=>book.records[42].passed;
+  const allGuides=()=>guided.every((_,i)=>book.records[base+i].passed||i===6&&book.legacy);
+  function timeVisit(target=null){
+    if(dialog().open)dialog().close();
+    Chronicle.open(book.past,state=>{book.past=structuredClone(state);dirty=true;persist()},jump=>{if(!jump)open()},target);
+  }
+  function timeCard(){
+    const a=book.past;
+    return `<details id="historyList"><summary id="historyBook">Història de la IA · ${a.done.filter(Boolean).length}/13 capítols · ${Chronicle.count(a)}/6 pràctiques</summary>
+      <p>Completa la prova i la pregunta del capítol i escriu la reflexió. El viatge es desa amb el quadern.</p>
+      <div class="hPractices">${btn('visitTime','play',a.scene<0?'Comença el viatge':'Reprèn el viatge')}
+      ${Chronicle.exercises.map(([c,t],i)=>`<button id="historyTask${i}"><b>H${i+1}</b> ${t}<span>${Chronicle.passed(a,i)?'✓':'Cap. '+(c+1)}</span></button>`).join('')}</div></details>`;
+  }
   function finale(paper=false){
     return `<section class="bookFinal${paper?'Paper':''}">
-      <h2>${esc(book.owner)}, has completat els sis recorreguts Aprèn!</h2>
+      <h2>${esc(book.owner)}, has completat els ${seven()?'set':'sis'} recorreguts Aprèn!</h2>
       <p>Vas començar amb una poma i una pera. Avui pots explicar com una màquina arriba a escriure una frase.</p>
       ${paper?'':'<p>Toca una insígnia per recuperar un repte del laboratori.</p>'}
-      <div class="genMedals">${highlights.map((t,i)=>`${paper?'<div>':'<button id="medal'+i+'" aria-pressed="false" style="--i:'+i+'">'+icon(icons[i])}<b>${names[i]}</b><span>${t}</span>${paper?'</div>':'</button>'}`).join('')}</div>
+      <div class="genMedals">${highlights.slice(0,seven()?7:6).map((t,i)=>`${paper?'<div>':'<button id="medal'+i+'" aria-pressed="false" style="--i:'+i+'">'+icon(icons[i])}<b>${names[i]}</b><span>${t}</span>${paper?'</div>':'</button>'}`).join('')}</div>
       ${paper?'':'<div id="finalClue" role="status" hidden></div>'}
       <h3>I ara, qui pren les decisions?</h3>
-      <p>Tria un exemple dels sis laboratoris i explica què hi decideix la màquina i què hi decideixes tu.</p>
+      <p>Tria un exemple dels laboratoris i explica què hi decideix la màquina i què hi decideixes tu.</p>
       <div class="genQuestions">${questions.map((t,i)=>paper?`<p><b>${t}</b><br>${esc(book.closing[i])||'__________________________________________'}</p>`:
         `<label class="field">${t}<textarea id="closing${i}" maxlength="700" rows="2">${esc(book.closing[i])}</textarea></label>`).join('')}</div>
-      <p class="genBridge">Com hem arribat de les primeres màquines a les que escriuen contes? Aquesta serà la pregunta de la futura <b>Història de la IA</b>.</p>
+      <p class="genBridge">Com hem arribat de les primeres màquines a les que escriuen contes?</p>${paper?'':btn('timeFinal','play','Viatja per la Història de la IA')}
       ${paper?'':btn('finalBack','book','Torna al quadern')}
     </section>`;
   }
@@ -312,28 +343,31 @@ const Notebook=(()=>{
     const helpText='<small>El quadern es conserva en aquesta pestanya. Descarrega’l abans de sortir i tanca’l si comparteixes ordinador. Les pràctiques es comproven automàticament. Les reflexions són per comentar-les a classe. Les captures personals es desen només al projecte d’imatges.</small>';
     const actions='<div class="bookActions">'+(book?btn('bookSave','save','Desa el quadern','Desa el quadern','primary')+btn('bookPrint','','Imprimeix'):'')+btn('bookLoad','open','Obre un quadern desat')+(book?btn('bookExit','','Tanca el quadern'):'')+'</div>';
     d.innerHTML=top+(celebrating?finale():book?`
-      <div class="bookIdentity"><div><strong>${esc(book.owner)}</strong> ${esc(book.group)}<div>${total()} de ${size} pràctiques superades</div></div>
-      ${btn('bookResume','play',(book.records[resume].snapshot?'Reprèn ':'Comença ')+keyName(resume))}</div><progress max="${size}" value="${total()}" aria-label="Pràctiques superades"></progress>
-      ${allGuides()?btn('seeFinal','bulb','Final especial · Els sis Aprèn','Obre el final especial','primary'):''}
+      <div class="bookIdentity"><div><strong>${esc(book.owner)}</strong> ${esc(book.group)}<div>${total()} de ${overall} pràctiques superades</div></div>
+      ${btn('bookResume','play',(book.records[resume].snapshot?'Reprèn ':'Comença ')+keyName(resume))}</div><progress max="${overall}" value="${total()}" aria-label="Pràctiques superades"></progress>
+      ${allGuides()?btn('seeFinal','bulb','Final especial · Els recorreguts Aprèn','Obre el final especial','primary'):''}
+      ${timeCard()}
       <div class="bookCards">${names.map((t,i)=>`<button id="bookLab${i}" class="${chosen===i?'active':''}">${icon(icons[i])}<b>${t}</b><small>${count(i)}/${parts(i).length}</small></button>`).join('')}</div>
       <h3>${themes[chosen]}</h3><div class="bookList">${parts(chosen).map(card).join('')}</div>`:
-      `<p>Comença amb <b>Aprèn</b> als sis laboratoris. Et guia pas a pas i compta com una pràctica. A cadascun dels sis laboratoris també tens sis experiments per fer pel teu compte.</p>
+      `<p>Comença amb <b>Aprèn</b> als set laboratoris. Et guia pas a pas i compta com una pràctica. A cada laboratori tens sis experiments. El viatge per la Història de la IA afegeix sis activitats més.</p>
       <form id="createBook" class="stack"><label class="field">Nom o àlies<input id="owner" required maxlength="50" autocomplete="off" type="text"></label><label class="field">Grup (opcional)<input id="groupName" type="text" maxlength="30" autocomplete="off"></label>
       <button class="primary">Crea el quadern</button></form>`)+helpText+actions+'<p id="bookError" role="status"></p>';
     on('closeBook',()=>d.close());on('bookSave',download);on('bookPrint',printBook);
     if(celebrating)highlights.forEach((_,i)=>on('medal'+i,()=>{
-      highlights.forEach((_,j)=>$('medal'+j).setAttribute('aria-pressed',String(i===j)));
+      highlights.forEach((_,j)=>$('medal'+j)?.setAttribute('aria-pressed',String(i===j)));
       const reflection=book.records[base+i].reflection;
       $('finalClue').hidden=false;
       $('finalClue').textContent=prompts[i]+(reflection?'\nAl quadern vas escriure «'+reflection+'»':'');
     }));
+    on('visitTime',()=>timeVisit());on('timeFinal',()=>timeVisit());
+    Chronicle.exercises.forEach(([c],i)=>on('historyTask'+i,()=>timeVisit(c)));
     on('seeFinal',()=>open(true));on('finalBack',()=>open());
     questions.forEach((_,i)=>on('closing'+i,e=>{book.closing[i]=e.target.value;dirty=true;persist()},'input'));
     on('bookResume',()=>launch(resume));
     on('bookLoad',()=>$('bookFile').click());
     on('createBook',e=>{
       e.preventDefault();const owner=$('owner').value.trim();if(!owner)return;
-      book={kind:'THOSAI-book',version:5,closing:questions.map(()=>''),owner,group:$('groupName').value.trim(),last:first(lab),records:Array.from({length:size},empty)};
+      book={kind:'THOSAI-book',version:6,legacy:false,past:Chronicle.blank(),closing:questions.map(()=>''),owner,group:$('groupName').value.trim(),last:first(lab),records:Array.from({length:size},empty)};
       chosen=lab;dirty=true;persist();open();
     },'submit');
     on('bookExit',()=>{

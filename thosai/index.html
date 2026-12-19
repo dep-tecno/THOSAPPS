@@ -13,12 +13,15 @@
   <link rel="stylesheet" href="reforc.css">
   <link rel="stylesheet" href="quadern.css">
   <link rel="stylesheet" href="generativa.css">
+  <link rel="stylesheet" href="jepa.css">
+  <link rel="stylesheet" href="historia.css?v=veu1">
   <script defer src="models.js"></script>
   <script defer src="reforc-model.js"></script>
   <script defer src="text-model.js"></script>
-  <script defer src="experiments.js?v=6"></script>
+  <script defer src="jepa.js"></script>
+  <script defer src="experiments.js?v=7"></script>
   <script defer src="charts.js"></script>
-  <script defer src="questions.js"></script>
+  <script defer src="questions.js?v=7"></script>
   <script defer src="apren.js?v=3"></script>
   <script defer src="neurones.js?v=3"></script>
   <script defer src="vision/tf.min.js"></script>
@@ -29,8 +32,11 @@
   <script defer src="regressio.js"></script>
   <script defer src="reforc.js"></script>
   <script defer src="generativa.js"></script>
-  <script defer src="quadern.js?v=6"></script>
-  <script defer src="app.js?v=apren-6"></script>
+  <script defer src="narracio.js"></script>
+  <script defer src="veu.js"></script>
+  <script defer src="historia.js?v=veu1"></script>
+  <script defer src="quadern.js?v=7"></script>
+  <script defer src="app.js?v=apren-7"></script>
 </head>
 <body>
   <header>
@@ -43,7 +49,7 @@
     <div class="labpick"><span data-icon="grid"></span><select id="lab" aria-label="Laboratori">
       <option>Classificació de dades</option><option>Xarxes neuronals</option>
       <option>Reconeixement d’imatges</option><option>Predicció i regressió</option>
-      <option>Aprenentatge per reforç</option><option>IA generativa</option>
+      <option>Aprenentatge per reforç</option><option>IA generativa</option><option>Models del món · JEPA</option>
     </select><span data-icon="down"></span></div>
     <div class="actions">
       <button id="run" class="primary"></button>
@@ -52,6 +58,7 @@
     </div>
     <div class="utilities">
       <div class="segment"><button id="learn">Aprèn</button><button id="basic">Bàsic</button><button id="advanced">Avançat</button></div>
+      <button id="history" title="Història de la IA" aria-label="Història de la IA"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7M12 6v6l4 2"/></svg><span>Història de la IA</span></button>
       <button id="notebook" title="Quadern de pràctiques" aria-label="Quadern de pràctiques"><span data-icon="book"></span><span>Quadern</span></button>
       <button data-icon="open" id="open" title="Obre un projecte" aria-label="Obre un projecte"></button>
       <button data-icon="save" id="save" title="Desa el projecte" aria-label="Desa el projecte"></button>
@@ -69,6 +76,7 @@
   <input hidden type="file" id="bookFile" accept=".thosai,application/json">
   <section id="paperBook" hidden></section>
   <dialog><form method="dialog"><button class="close" aria-label="Tanca" data-icon="close"></button></form><article></article></dialog>
+  <dialog id="timeMachine" aria-label="Història de la IA"></dialog>
   <dialog id="bookDialog"></dialog>
   <div id="toast" role="status" hidden></div>
 </body>

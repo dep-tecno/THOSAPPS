@@ -1,0 +1,22 @@
+.jepa .fruitBoard{gap:15px}
+.jepa .fruitBoard small,#wMetrics small{color:#bacde2;font-size:14px}
+#jpHelp{margin-left:auto;color:var(--mint)}
+.wScene{display:grid;align-content:center;flex:1;gap:12px}
+.worldArt{display:block;width:100%;height:auto}
+.wData,.wPlot{display:flex;gap:6px}
+.wData span,.wBox,.wTest{background:#121c2c;border:1px solid #334760;padding:12px;border-radius:10px;font-size:15px}
+.wTest{margin-top:7px}
+.wData span{flex:1;min-width:0;padding:7px;text-align:center;font-size:13px}
+.wData b,.wTest b{color:var(--mint)}
+.wData b{display:block;font-size:19px}
+.wPlot{height:94px;align-items:end;gap:3px;border-bottom:1px solid #80a0c1}
+.wPlot i{background:linear-gradient(#ffab63,#9561dd);flex:1;max-width:29px;border-radius:3px 3px 0 0}
+#jpJump{max-width:100%;font-size:14px}
+#jpMsg:empty{display:none}
+.jepa .fruitTask{min-width:0}
+.jepa .fruitText .genRow button{flex:1 1 115px}
+@media(max-width:780px){
+ .jepa .fruitFoot{justify-content:space-between}
+ #jpJump{order:3;flex:1 0 100%}
+ .jepa .fruitBoard{padding:14px}
+}

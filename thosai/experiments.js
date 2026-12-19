@@ -24,13 +24,13 @@ const Experiments=(()=>{
       ['Què és un token?', 'És una peça de text. Aquí pot ser una paraula o un signe. Prem «Pas a pas». El model tria una peça segons les probabilitats i la incorpora al text.'],
       ['Per què el text canvia?', 'Reinicia i canvia la temperatura. Si és baixa, predominen les opcions més freqüents. Si és alta, les menys freqüents tenen més oportunitats. Genera diverses frases.'],
       ['Una frase probable sempre és certa?', 'Tria «Frases amb un error». El model pot repetir que el corrent circula per un aïllant ideal. Busca la dada falsa. El model compta paraules i no comprova els fets.']
-    ]
+    ],WorldLab.lessons
   ];
   const extra=[
    'El model calcula la mitjana dels colors de cada zona per a cada grup. Compara la imatge nova amb aquestes mitjanes. Les barres indiquen semblança relativa, no una certesa. La posició, el fons i la llum poden pesar més que la forma. Les mostres reduïdes queden incloses al fitxer del projecte.',
    'La regressió busca una relació entre una entrada i una quantitat. Aquí fem servir mínims quadrats. Es tria la línia que minimitza la suma dels quadrats de les distàncies verticals entre les mesures i les prediccions. Les dades són il·lustratives.',
    'Cada casella té quatre valors, un per direcció. En diem valors Q. Després de moure’s, el robot ajusta el valor de la direcció triada segons els punts obtinguts i els que podria aconseguir més endavant. Un intent acaba a la meta o després de 100 moviments.',
-   'Fem servir un model de seqüències curtes anomenades n-grames. Busca el final del text en les frases d’exemple. Si no el troba, escurça el context fins que troba coincidències. Els models de llenguatge grans utilitzen xarxes neuronals i poden dividir les paraules en fragments.'
+   'Fem servir un model de seqüències curtes anomenades n-grames. Busca el final del text en les frases d’exemple. Si no el troba, escurça el context fins que troba coincidències. Els models de llenguatge grans utilitzen xarxes neuronals i poden dividir les paraules en fragments.',WorldLab.info
   ];
   const training='El corrent elèctric circula per un conductor.\nEl corrent elèctric circula per un circuit tancat.\nEl corrent elèctric circula per una resistència.\nEl corrent elèctric circula per un fil de coure.\nUn conductor permet el pas del corrent elèctric.\nUna resistència limita el pas del corrent elèctric.';
   const prompt='El corrent elèctric circula per';
@@ -45,6 +45,7 @@ const Experiments=(()=>{
     return canvas.toDataURL();
   }
   function initial(i){
+    if(i===6)return WorldLab.initial();
     if(i===2)return {names:['Cercles','Quadrats'],samples:[0,1].map(c=>[-5,0,5].map(x=>shape(c,c,x))),photo:shape(0,true),resolution:8,trained:false};
     if(i===3)return {rows:baseRows(),degree:1,x:12,fit:null};
     if(i===4)return {walls:[...walls],goal:100,hit:-20,cost:-1,speed:20,explore:25,...fresh()};
@@ -59,17 +60,19 @@ const Experiments=(()=>{
   const change=(id,fn)=>on(id,e=>fn(e.target.value),'change');
   const slide=(id,fn)=>on(id,e=>fn(+e.target.value),'input');
   const results=html=>$('results').innerHTML=title('result','Resultats')+html;
-  function refresh(){[imageResults,regResults,robotResults,languageResults][lab-2]();paint()}
+  function refresh(){[imageResults,regResults,robotResults,languageResults,WorldLab.update][lab-2]();paint()}
   function paint(){if(lab===3)drawFit();if(lab===4)drawMaze()}
-  function render(){[images,regression,robot,language][lab-2]();refresh()}
+  function render(){[images,regression,robot,language,WorldLab.mount][lab-2]();refresh()}
   function reset(){
     if(lab===2)s.trained=false;
     if(lab===3)s.fit=null;
     if(lab===4)Object.assign(s,fresh());
+    if(lab===6)WorldLab.reset(s);
     if(lab===5)s.text=s.prompt;
     refresh();
   }
   function run(){
+    if(lab===6){WorldLab.train(s,12);refresh();return}
     if(lab===2){
       if(s.samples.some(group=>!group.length))return toast('Afegeix almenys una imatge a cada classe.');
       s.trained=true;refresh();toast('Model entrenat. Prova una imatge nova.');
@@ -90,6 +93,7 @@ const Experiments=(()=>{
     toolbar();
   }
   function step(){
+    if(lab===6)WorldLab.train(s);
     if(lab===4)move();
     if(lab===5){
       const {choices}=probabilities(s);
@@ -103,6 +107,7 @@ const Experiments=(()=>{
   // Image prototypes use local, reduced RGB samples. No frames are sent over the network.
   let stream=null,cameraId=0,liveTimer,prototypes=null,features=new Map();
   function stop(){
+    WorldLab.stop();
     cameraId++;clearInterval(liveTimer);
     stream?.getTracks().forEach(t=>t.stop());stream=null;
     features.clear();prototypes=null;
@@ -330,6 +335,7 @@ const Experiments=(()=>{
     results('<h3>Quina peça pot venir ara?</h3>'+(choices.length?choices.slice(0,6).map(([word,p,count],i)=>bar(esc(word)+(advanced?' × '+count:''),p,Charts.colors[i%5])).join(''):'Escriu algunes frases.')+(choices.length>6?'<small>Es mostren les sis més probables.</small>':''));
   }
   function validate(i,a){
+    if(i===6)return WorldLab.valid(a);
     const num=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
     const int=(v,min,max)=>Number.isInteger(v)&&num(v,min,max);
     const str=(v,max)=>typeof v==='string'&&v.length<=max;

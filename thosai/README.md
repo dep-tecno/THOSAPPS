@@ -2,7 +2,7 @@
 
 [Obre el laboratori](https://tecno-apps.cat/thosai/) · [Tecno-Apps](https://tecno-apps.cat/)
 
-Sis laboratoris en català per experimentar amb l’aprenentatge automàtic sense programar. Tots sis s’obren en mode **Aprèn**. El mode **Experimenta** ofereix en conjunt 26 passos amb preguntes i respostes raonades. El mode **Avançat** permet modificar més paràmetres.
+Set laboratoris en català per experimentar amb l’aprenentatge automàtic sense programar. Tots set s’obren en mode **Aprèn**. El mode **Experimenta** ofereix en conjunt 30 passos amb preguntes i respostes raonades. El mode **Avançat** permet modificar més paràmetres.
 
 ## Aprèn · Poma o pera?
 
@@ -70,11 +70,23 @@ Selecciona **IA generativa** o afegeix `#generativa`. Els 21 passos parteixen d�
 
 Aprèn i Experimenta comparteixen el model local de recompte. El taller de prompts i el Transformer són exemples il·lustratius preparats. No es fan consultes a cap servei d’IA.
 
+## Models del món · JEPA
+
+Tria el setè laboratori o obre `#jepa`. Els 21 passos d’Aprèn exploren el moviment, la informació oculta, els codis, els errors i la planificació. Experimenta i Avançat comparteixen un predictor lineal didàctic amb dos pesos. La representació de posició i velocitat està definida a mà. Les escenes inicials són animacions programades. No es carreguen pesos de V-JEPA ni vídeos.
+
+A cada instant el terra multiplica la velocitat anterior per 1 o 0,5. El món hi suma l’impuls només al primer instant i actualitza la posició. L’entrenament ajusta els dos pesos amb quatre combinacions de velocitat i impuls de ±1. Amb una sola foto el predictor desconeix la velocitat. La comprovació mostra l’error absolut de posició al final. El gràfic mostra l’error quadràtic mitjà de velocitat dels exemples abans de cada ajust.
+
+## Història de la IA
+
+Obre el rellotge de la capçalera o `#historia`. Hi ha 13 capítols amb quatre escenes cadascun. Els recursos gràfics són locals. Els enllaços de cada capítol amplien la informació i necessiten connexió. Prem **Escolta** per activar la narració catalana a partir de l’escena actual. Els àudios inclouen el pròleg, quatre escenes i una explicació després de cada resposta encertada per capítol. La reproducció continua quan l’alumne canvia d’escena, sense avançar automàticament. Pausa, velocitat, barra de posició i repetició controlen la veu i les animacions. **Desactiva la veu** recupera el mode de lectura. El navegador reprodueix els MP3 de [veu](veu/CREDITS.md) sense necessitar cap veu del sistema. El fitxer `narracio.js` conserva els subtítols i els temps de cada frase. Els HTML portables inclouen tots els àudios. La visita guiada demana resoldre els exercicis. L’exploració lliure deixa avançar sense marcar-los com a superats.
+
+El viatge lliure es pot desar en JSON. Per registrar H1–H6, entra a Història de la IA des del quadern, completa l’experiment i la pregunta i escriu la reflexió dels capítols 1, 4, 6, 10, 11 i 13. L’última activitat inclou un projecte imaginari del 2050. Les respostes obertes s’han de comentar amb el docent. El fitxer .thosai conserva el progrés, les reflexions i el projecte.
+
 ## Quadern de pràctiques
 
-Quan se superen els sis recorreguts Aprèn dins del quadern, s’obre un final especial amb sis insígnies i quatre preguntes. Les respostes es desen i s’imprimeixen amb el quadern. El botó **Final especial** permet tornar-hi.
+Quan se superen els set recorreguts Aprèn dins del quadern, s’obre un final especial amb set insígnies i quatre preguntes. Les respostes es desen i s’imprimeixen amb el quadern. El botó **Final especial** permet tornar-hi.
 
-Obre **Quadern** o afegeix `#quadern` a l’adreça. Escriu un nom o àlies i, opcionalment, el grup. Hi ha 42 pràctiques en total. Els sis laboratoris comencen amb una targeta **Aprèn** i tots sis tenen sis experiments independents. Pots obrir un quadern anterior de 36, 39, 40 o 41 pràctiques i conservar els resultats i les notes.
+Obre **Quadern** o afegeix `#quadern` a l’adreça. Escriu un nom o àlies i, opcionalment, el grup. Hi ha 55 pràctiques en total. Els set laboratoris comencen amb una targeta **Aprèn** i tots set tenen sis experiments independents. Pots obrir un quadern anterior de 36, 39, 40, 41 o 42 pràctiques i conservar els resultats i les notes. Si ja havies desbloquejat el final amb sis insígnies, el conservaràs i podràs obtenir la setena completant JEPA.
 
 Prem **Aprèn** per seguir el recorregut guiat del laboratori. La targeta mostra quants passos has completat. Si has saltat un bloc, prem **Comprova** per trobar el primer pas pendent. Quan hagis completat tots els passos, el quadern marcarà la pràctica com a superada. El progrés del quadern és independent del que fas fora del quadern.
 
@@ -101,6 +113,7 @@ El quadern exclou les fotos pròpies. Per conservar-les cal desar el projecte d�
 | Predicció i regressió | Estimar el consum de calefacció | Mínims quadrats amb recta o paràbola |
 | Aprenentatge per reforç | Guiar un robot fins a la bandera | Q-learning tabular |
 | IA generativa | Explorar com influeixen el context i la temperatura | Model de n-grames amb recompte de continuacions |
+| Models del món · JEPA | Predir conseqüències i triar accions | Predictor lineal de moviment en un espai de característiques definit a mà |
 
 ## Ús i privacitat
 

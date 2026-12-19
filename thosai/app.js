@@ -43,7 +43,7 @@ const key=(text,color)=>`<span class="key"><i class="line" style="--c:${color}">
 const tip=(heading,body)=>`<div class="card tip stack tight">${title('bulb',heading)}<p>${body}</p></div>`;
 let timer,toastTimer,lab=0,advanced=false,s,mode='probe',selected=null,edges=[],undo=[],lesson=0;
 const sessions=[];
-const guides=[FruitLesson,NeuralLesson,VisionLesson,RegressionLesson,ReinforcementLesson,GenerativeLesson];
+const guides=[FruitLesson,NeuralLesson,VisionLesson,RegressionLesson,ReinforcementLesson,GenerativeLesson,JepaLesson];
 const learnMode=guides.map(()=>true);
 const learning=()=>lab<guides.length&&learnMode[lab];
 function toast(message){
@@ -99,7 +99,7 @@ function toolbar(){
   $('run').innerHTML=icon(timer?'pause':'play')+(timer?'Pausa':lab===5?'Genera':'Entrena');
   $('step').disabled=!!timer;
   $('step').hidden=[2,3].includes(lab)||lab===0&&s.method==='knn';
-  $('step').title=lab===5?'Genera una paraula':lab===4?'Fes un moviment':'Entrena una època';
+  $('step').title=lab===5?'Genera una paraula':lab===6?'Entrena una volta':lab===4?'Fes un moviment':'Entrena una època';
   for(const id of ['learn','basic','advanced']){
     const active=id===(learning()?'learn':advanced?'advanced':'basic');
     $(id).classList.toggle('active',active);
@@ -234,11 +234,13 @@ function render(){
   $('fruitLesson').classList.toggle('regression',learning()&&lab===3);
   $('fruitLesson').classList.toggle('reinforcement',learning()&&lab===4);
   $('fruitLesson').classList.toggle('generative',learning()&&lab===5);
-  $('fruitLesson').setAttribute('aria-label',['Poma o pera?','Dins la xarxa neuronal','Com veu una màquina?','Podem predir el futur?','Pot aprendre tot sol?','Com pot escriure una màquina?'][lab]||'Aprèn');
+  $('fruitLesson').classList.toggle('jepa',learning()&&lab===6);
+  $('fruitLesson').setAttribute('aria-label',['Poma o pera?','Dins la xarxa neuronal','Com veu una màquina?','Podem predir el futur?','Pot aprendre tot sol?','Com pot escriure una màquina?','Què passarà si faig això?'][lab]||'Aprèn');
   for(const id of ['left','center','right'])$(id).hidden=learning();
   for(const guide of guides)guide.stop();
   if(learning()){
     observer.disconnect();
+    if(lab===6)$('center').replaceChildren();
     guides[lab].render();
     return;
   }
@@ -345,7 +347,7 @@ function save(){
   const data=learning()?{format:'THOSAI',version:1,lab,apren:guides[lab].save()}:{format:'THOSAI',version:1,lab,advanced,lesson,s};
   const link=document.createElement('a');
   link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
-  link.download=learning()?['THOSAI-Poma-o-pera.json','THOSAI-Neurones.json','THOSAI-Imatges.json','THOSAI-Regressio.json','THOSAI-Reforc.json','THOSAI-Generativa.json'][lab]:'THOSAI-'+(lab+1)+'.json';link.click();
+  link.download=learning()?['THOSAI-Poma-o-pera.json','THOSAI-Neurones.json','THOSAI-Imatges.json','THOSAI-Regressio.json','THOSAI-Reforc.json','THOSAI-Generativa.json','THOSAI-JEPA.json'][lab]:'THOSAI-'+(lab+1)+'.json';link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),3000);
   toast('S’ha preparat una còpia del laboratori actual.');
 }
@@ -353,7 +355,7 @@ function checkProject(data){
   const valid=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
   const num=n=>Number.isFinite(n)&&Math.abs(n)<1e6;
   const {s:a,lab:i}=data;
-  if(data.format!=='THOSAI'||data.version!==1||!valid(i,0,5)||!valid(data.lesson,0,(i<2?lessons[i]:Experiments.lessons[i-2]).length-1))return false;
+  if(data.format!=='THOSAI'||data.version!==1||!valid(i,0,6)||!valid(data.lesson,0,(i<2?lessons[i]:Experiments.lessons[i-2]).length-1))return false;
   if(i>=2)return Experiments.validate(i,a);
   if(!Object.hasOwn(examples,a.example)||!['network','linear','knn'].includes(a.method)||i&&a.method!=='network'||
     !valid(a.count,20,400)||!valid(a.seed,0,1e8)||!valid(a.split,10,50)||!valid(a.noise,0,50)||!valid(a.speed,1,12)||
@@ -401,6 +403,8 @@ for(const id of ['learn','advanced','basic'])on(id,()=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('plot')?.classList.contains('full'))$('full').click()});
 const startLab=document.body.dataset.start||location.hash.slice(1);
-activate(Math.max(0,['','neurones','imatges','regressio','reforc','generativa'].indexOf(startLab)));
+activate(Math.max(0,['','neurones','imatges','regressio','reforc','generativa','jepa'].indexOf(startLab)));
 Notebook.init();
+on('history',()=>Chronicle.open());
+if(startLab==='historia')Chronicle.open();
 if(document.body.dataset.start==='quadern'||location.hash==='#quadern')$('notebook').click();
