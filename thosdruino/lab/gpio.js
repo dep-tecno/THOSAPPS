@@ -65,7 +65,7 @@ export function gpioCode({mode},explain){
   return lines.join('\n');
 }
 
-export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi,sleep,iot}){
+export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi,sleep,iot,grow}){
   const dhtOnly=logger||sleep;
   board.type=model==='esp32v1'?'esp32v1':'esp32';
   board.x=24;
@@ -79,11 +79,17 @@ export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi
     const a=state.boards[2]??{id:state.boardId++,x:12,y:board.y};
     a.type=board.type;
     state.boards=[board,proto,a];
-    state.texts=(wifi?['A · Xarxa','B · DHT11']:['A · Monitor','B · LED']).map((text,i)=>({
+    state.texts=(grow?['A · Central','B · Reg']:wifi?['A · Xarxa','B · DHT11']:['A · Monitor','B · LED']).map((text,i)=>({
       id:state.textId++,text,x:17+i*150,y:235,size:16,color:'#71f4d0'
     }));
   }
-  if(wifi){
+  if(grow){
+    mount('yl-69',['U6_0','U7_0','U8_0','U9_0']);
+    wire('@3V3',left?'P0_12':'P0_24','#dd4343',[[left?152:302,y('3V3')],[left?152:302,64]]);
+    wire('U6_2','P0_3','#dd4343',[[60,104],[60,64]]);
+    wire('U7_2','P1_4','#46536b',[[72,104],[72,72]]);
+    wire('@IO34','U9_4','#2580cb',[[145,y('IO34')],[145,120]]);
+  }else if(wifi){
     mount('dht11',['U18_0','U19_0','U20_0']);
     wire('@3V3',left?'P0_12':'P0_24','#dd4343',[[left?152:302,y('3V3')],[left?152:302,64]]);
     wire('@GND2','P1_23','#46536b',[[314,y('GND2')],[314,72]]);
@@ -98,7 +104,7 @@ export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi
     mountStation({mount,wire},y,true,desktop);
     return;
   }
-  mount('led',['U22_0','U23_0'],0,{ledColor:'red'});
+  mount('led',['U22_0','U23_0'],0,{ledColor:grow?'green':'red'});
   mount('resistor',['U22_3','L22_1'],90,{value:'330Ω'});
   wire('U23_2','P1_19','#252c39');
   if(pair){

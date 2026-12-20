@@ -134,7 +134,7 @@ onmessage = async ({data}) => {
     const result=await compile(data);
     if(data.pair){
       side='B';
-      result.peer=await compile({...data,source:data.codeB});
+      result.peer=await compile({...data,source:data.codeB,dimmer:!!data.grow});
       if(data.iot){
         side='C';
         result.third=await compile({...data,source:data.codeC});

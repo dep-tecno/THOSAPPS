@@ -1,6 +1,8 @@
+import {gpioADC} from './gpio-adc.js?v=avr-76';
+import {AVRADC} from './adc.js';
 // Independent AVR programs advance together on a single virtual clock.
 import {CPU,avrInstruction,PinState} from './avr8js.js';
-import {megaPorts,megaTimers,megaSerial} from './mega.js?v=avr-53';
+import {megaPorts,megaTimers,megaSerial,megaADC} from './mega.js?v=avr-53';
 import {localNetwork,classroomNetwork} from './wifi-model.js?v=avr-75';
 import {attachI2C} from './displays.js?v=avr-53';
 import {attachDHT} from './dht.js?v=uno-20261216-15';
@@ -50,13 +52,16 @@ onmessage=({data})=>{
       event(unit===a?'A':'B',String.fromCharCode(byte),sent);
     };
   }
-  let wifi,oled;
+  let wifi,oled,soil;
   if(c){
     oled=attachI2C(a.cpu,[data.display],true)(data.display.address);
     wifi=classroomNetwork(a,[b,c].map(unit=>{
       const pin=unit.pins[4];
       return {unit,sensor:attachDHT(unit.cpu,pin.port,PinState,pin.bit)};
     }),event);
+  }else if(data.grow){
+    soil=gpioADC(b.cpu,new AVRADC(b.cpu,megaADC),2200);
+    wifi=localNetwork(a,b,{get:()=>({...soil.read(),led:led()})},event);
   }else if(data.wifi){
     const pin=b.pins[4];
     wifi=localNetwork(a,b,attachDHT(b.cpu,pin.port,PinState,pin.bit),event);
@@ -68,7 +73,7 @@ onmessage=({data})=>{
   if(!wifi)port.addListener((value,old)=>{if((value^old)&(1<<bit))event('led',led())});
   function sample(){
     const pin=port.pinState(bit);
-    const freeFrame={wifi:wifi?.sample(),oled:oled?.read(),events:events.splice(0),led:led(),output:pin===PinState.High||pin===PinState.Low,
+    const freeFrame={soil:soil?.read(),wifi:wifi?.sample(),oled:oled?.read(),events:events.splice(0),led:led(),output:pin===PinState.High||pin===PinState.Low,
       a:a.valid,b:b.valid,online,side:focus===c?'C':focus===b?'B':'A'};
     postMessage({freeFrame,cycles:cycles(),mode,line:focus.row,trace:focus.trace,tx:tx.splice(0),rx:[],
       baud:a.usb.txEnable?a.usb.baudRate:0,mask:0});
@@ -100,7 +105,8 @@ onmessage=({data})=>{
     if(data.rx){
       if(!a.send(data.rx))return postMessage({serialError:'El monitor d’A encara no està disponible.'});
       for(const byte of data.rx)event('input',String.fromCharCode(byte));
-    }else if(data.wifi)wifi?.change(data.wifi);
+    }else if(data.soil!=null)soil?.change(data.soil);
+    else if(data.wifi)wifi?.change(data.wifi);
     else if(data.side)focus=units[data.side]||a;
     else if(typeof data.online==='boolean'){
       online=data.online;

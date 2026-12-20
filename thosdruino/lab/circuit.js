@@ -1,4 +1,4 @@
-import {mountGpio} from './gpio.js?v=avr-75';
+import {mountGpio} from './gpio.js?v=avr-76';
 import {mountComparator} from './comparator.js?v=avr-65';
 import {mountMux} from './mux.js?v=avr-64';
 import {mountMemory} from './memory.js?v=avr-63';
@@ -396,6 +396,12 @@ function freeDevices(wiring,components) {
         }else if(powered())add({data:gpio(c,'D')},['data']);
         break;
       case 'yl-69': case 'rain': case 'mq2':
+        if(wiring.esp32&&type==='yl-69'){
+          hint='Connecta AO al GPIO34, VCC a 3,3 V i GND a GND.';
+          if(rail(c,'AO')==='IO34'&&rail(c,'VCC')==='3V3'&&rail(c,'GND')==='GND')
+            add({analog:target.base},['analog'],{gpio34:true});
+          break;
+        }
         hint='Connecta AO a A0–A5, VCC a 5 V i GND a GND.';
         if(powered('VCC','GND'))add({analog:adc(c,'AO')},['analog']);
         break;

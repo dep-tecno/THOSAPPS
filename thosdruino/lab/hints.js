@@ -539,6 +539,16 @@ export const hints = {
     'Si intercanvies les temperatures de la porta i de la finestra, ha de canviar la distància entre els valors?',
     'A conserva un enter per zona. Espera que hagin arribat B i C abans de fer la resta. Pensa quin signe té si B és més freda.',
     'Calcula el valor absolut de la resta amb abs(). Esborra la imatge anterior i escriu DIF i el resultat a x = 0, y = 48. Envia la pantalla sencera amb display().'
+  ],
+  411: [
+    'Imagina que la humitat és del 45 %. Quin estat ha de conservar el LED si abans la terra era seca? I si estava humida?',
+    'Guarda l’estat del reg en una variable booleana fora de loop(). Inicialitza-la a false perquè la primera lectura intermèdia no activi el reg.',
+    'Si la humitat és del 30 % o menys, guarda true. Si arriba al 60 % o més, guarda false. A la franja intermèdia conserva el valor. Aplica’l al GPIO18 i envia la humitat i l’estat a A.'
+  ],
+  412: [
+    'Separa les dues feines de B. Quina pot continuar encara que la central quedi fora de cobertura?',
+    'Llegeix la sonda i actualitza el LED abans de comprovar WiFi.status(). A la central recorda l’instant de l’últim paquet amb millis().',
+    'Si falla la xarxa, intenta reconnectar B i torna a començar la volta. A ha d’avisar al cap de 3000 ms i desactivar l’avís fins a rebre un paquet nou. En recuperar la connexió envia la lectura actual.'
   ]
 };
 

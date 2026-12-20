@@ -1,3 +1,4 @@
+import {gpioADC} from './gpio-adc.js?v=avr-76';
 import {attachBle} from './ble-model.js?v=avr-72';
 import {attachLogic} from './logic.js?v=avr-65';
 import {infrared,bluetooth} from './communications.js?v=avr-53';
@@ -134,25 +135,8 @@ function attachRC(cpu,adc,{port,bit},channel,tau){
   return {read(){advance();return {volts,drive}}};
 }
 
-// LABS VI uses A0 only as a transport for the GPIO34 sample. Keep the
-// conversion latency and return all 12 bits through the ADC register pair.
-function gpioPot(cpu,adc){
-  let raw=0,reads=0;
-  const normal=adc.onADCRead;
-  adc.onADCRead=input=>{
-    if(input.channel!==0)return normal(input);
-    const value=raw;
-    cpu.addClockEvent(()=>{
-      adc.completeADCRead(value);
-      cpu.data[adc.config.ADCH]=value>>8;
-      reads++;
-    },adc.sampleCycles);
-  };
-  return {change(value){raw=value},read:()=>({raw,reads})};
-}
-
 function attachDevice(cpu,adc,ports,device){
-  if(device.gpio34)return gpioPot(cpu,adc);
+  if(device.gpio34)return gpioADC(cpu,adc);
   const {type,pins}=device;
   // Plain output devices use the sampled GPIO mask and PWM in the renderer.
   if(['transistor','diode','ky008','ky009','ky011','ky012','ky016','ky019','ky034'].includes(type))return {};
