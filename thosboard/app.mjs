@@ -1,5 +1,5 @@
 import { openSession, randomCode } from './session.mjs';
-import { createPageView } from './page-view.mjs';
+import { createPageView } from './page-view.mjs?v=single-bar';
 import { createInk } from './ink.mjs?v=toolbar';
 import { convertWord } from './word.mjs';
 
@@ -141,7 +141,7 @@ function updateNavigation() {
   el('next').disabled = !documentProxy || pageNumber >= documentProxy.numPages;
   el('teacher-page').textContent = documentProxy
     ? `${pageNumber} / ${documentProxy.numPages}`
-    : 'Cap document';
+    : '— / —';
 }
 
 function changePage(number, pdfModule) {

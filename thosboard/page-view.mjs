@@ -176,7 +176,7 @@ export function createPageView(el, changed, ink) {
   return {
     show(element, initialView) {
       page = element;
-      tools.hidden = Boolean(initialView);
+      tools.disabled = Boolean(initialView);
       remoteView = undefined;
       lastView = undefined;
       rotation = 0;
@@ -195,7 +195,7 @@ export function createPageView(el, changed, ink) {
     clear() {
       clearTouches();
       page = undefined;
-      tools.hidden = true;
+      tools.disabled = true;
       togglePan(false);
     },
   };

@@ -47,9 +47,15 @@ button:disabled { opacity: .5; cursor: default; }
 .primary { background: #17382e; color: #c3f8dc; border-color: #397757; font-weight: 650; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 #code { width: 6rem; }
-#teacher, #view-tools { flex-wrap: nowrap; gap: .35rem; }
-.pagination { flex-wrap: nowrap; gap: .4rem; }
-#teacher-page { min-width: 9ch; text-align: center; font-variant-numeric: tabular-nums; }
+#teacher, #view-tools, .pagination { flex-wrap: nowrap; gap: clamp(.35rem, .55vw, .65rem); }
+#teacher { flex: 1 0 auto; }
+#view-tools { border: 0; padding: 0; margin: 0; }
+/* Share spare width between groups without moving any tool when it becomes active. */
+#teacher > :is(.session-details, #connections, #choose-file, #view-tools) { margin-inline-start: auto; }
+#teacher > #view-tools { margin-inline-end: auto; }
+#write { margin-inline-start: clamp(.25rem, .8vw, 1rem); }
+#teacher-page { min-width: 10.5ch; text-align: center; font-variant-numeric: tabular-nums; }
+#view-tools:disabled button { opacity: .6; }
 #student-page { margin: 0; }
 #leave { margin-inline-start: auto; }
 .session-details strong { color: var(--accent); margin-left: .25rem; font: bold 1.4rem ui-monospace, monospace; }
@@ -82,25 +88,27 @@ body.presenting { height: 100dvh; display: flex; flex-direction: column; }
 }
 
 /* Keep every action on the same row. Only the labels change. */
-@media (max-width: 96rem) {
-  .presenting #toolbar, #teacher, #view-tools, .pagination { gap: .25rem; }
+@media (max-width: 102rem) {
   .presenting .top button { padding-inline: .35rem; }
   #new-code span { display: none; }
   #new-code .compact-icon { display: block; }
 }
-@media (max-width: 82rem) {
+@media (max-width: 92rem) {
   #connections span { display: none; }
   #connections .compact-icon { display: block; }
 }
-@media (max-width: 76rem) {
+@media (max-width: 84rem) {
   #write span, #highlight span { display: none; }
 }
-@media (max-width: 66rem) {
+@media (max-width: 74rem) {
   #toolbar:has(#teacher:not([hidden])) .brand-name { display: none; }
   #toolbar:has(#teacher:not([hidden])) .brand-icon { margin-right: .25rem; }
-  .session-details span, #choose-file span, #teacher:not([hidden]) ~ #leave span { display: none; }
-  #choose-file .small-icon, #teacher:not([hidden]) ~ #leave .small-icon { display: block; }
+}
+@media (max-width: 66rem) {
+  .session-details span, #teacher:not([hidden]) ~ #leave span { display: none; }
+  #teacher:not([hidden]) ~ #leave .small-icon { display: block; }
   .session-details strong { margin-left: 0; font-size: 1.2rem; }
+  #teacher, #view-tools, .pagination { gap: .25rem; }
 }
 @media (max-width: 52rem) {
   .presenting #toolbar, #teacher, #view-tools, .pagination { gap: 2px; }
