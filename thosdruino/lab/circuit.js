@@ -1,3 +1,4 @@
+import {mountShift} from './shift.js?v=avr-60';
 import {mountCoding} from './coding.js?v=avr-59';
 import {mountDigit} from './digits.js?v=avr-58';
 import {mountGates} from './gates.js?v=avr-58';
@@ -619,7 +620,9 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
   const proto={id:state.boardId++,type:'proto400',x:16,y:52};
   state.boards=[board,proto];
   state.texts=[];
-  if(sensor?.coding){
+  if(sensor?.shiftLab){
+    mountShift(sensor,board,proto);
+  }else if(sensor?.coding){
     mountCoding(sensor,board,proto);
   }else if(sensor?.digit){
     mountDigit(sensor,board,proto);

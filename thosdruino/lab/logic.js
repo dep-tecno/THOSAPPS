@@ -68,6 +68,7 @@ export function attachLogic(cpu,adc,ports,devices,target){
     const out={};
     const chip=d.type.startsWith('mcp')?converter(d,get,out,analog,adc):null;
     let clk=false,latch=false,shift=0,stored=0,count=0,enabled=false,pulse=false;
+    let captured,readable,pulses=0;
     const byte=keys=>[...keys].reduce((n,k,i)=>n|(Number(!!get(k))<<i),0);
     function tick(){
       pulse=!pulse;
@@ -97,8 +98,20 @@ export function attachLogic(cpu,adc,ports,devices,target){
         out['QH′']=!!(shift&128);
       }else if(d.type==='74hc165'){
         const clock=get('CLK')||get('INH');
-        if(!get('/PL'))shift=byte('ABCDEFGH');
-        else if(clock&&!clk)shift=((shift<<1)|Number(!!get('SER')))&255;
+        const serial=get('/PL');
+        if(!serial){
+          shift=byte('ABCDEFGH');
+          pulses=0;
+        }else{
+          // Keep the last capture across frames, even if a new transfer
+          // has already started. Seven rising edges bring A to QH.
+          if(!latch)captured=shift;
+          if(clock&&!clk){
+            shift=((shift<<1)|Number(!!get('SER')))&255;
+            if(++pulses===7)readable=captured;
+          }
+        }
+        latch=serial;
         clk=clock;
         out.QH=!!(shift&128);out['/QH']=!out.QH;
       }else if(d.type==='cd4017'){
@@ -122,7 +135,8 @@ export function attachLogic(cpu,adc,ports,devices,target){
       }
     }
     stages.push({nets,out,sample});
-    parts.set(d,{read:()=>({out,unstable,count,stored,shift,enabled,conversion:chip?.read(),
+    parts.set(d,{read:()=>({out,unstable,count,stored,shift,enabled,
+      parallel:d.type==='74hc165'?{captured,readable}:undefined,conversion:chip?.read(),
       rows:units.map(({ins,out:key})=>[...ins.map(get),out[key]])})});
   }
   for(const d of devices)if(d.logicButton){

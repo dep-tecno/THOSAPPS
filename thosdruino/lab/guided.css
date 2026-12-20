@@ -490,3 +490,11 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
 #truth .coding-bcd div {display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 #truth .coding-bcd span {text-align:center;background:#20354e;color:#bfd0e4;border-radius:5px;padding:4px 0;font-size:12px}
 #truth .coding-bcd b {display:block;color:#81ebd2;font:600 18px/1.4 Consolas,monospace}
+
+#truth .shift-grid {display:grid;grid-template-columns:37px repeat(8,1fr);align-items:center;gap:4px 3px;margin:9px 0}
+#truth .shift-grid span {font:12px system-ui;color:#b9c9dd}
+#truth .shift-grid b {text-align:center;padding:3px 0;background:#20354e;color:#b1c2d7;border-radius:4px;font:600 14px Consolas,monospace}
+#truth .shift-grid b.on {background:#81ebd2;color:#122836}
+#truth .shift-grid b.on:nth-last-child(-n+8) {background:#cf3941;color:#fff}
+#truth .shift-tools:not([hidden]) {display:flex;align-items:center;justify-content:space-between;gap:4px;font:12px Consolas,monospace}
+#truth .shift-tools button {width:auto;padding:4px 6px;font:600 12px Consolas,monospace}

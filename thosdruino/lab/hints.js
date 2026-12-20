@@ -389,6 +389,16 @@ export const hints = {
     "Distingim la xifra que rep el xip de la que conserva. Quan han de coincidir? En quins dos passos han de ser diferents?",
     "Envia el 4 amb LE a LOW. Puja LE abans de canviar les entrades a 5. Mantén-lo alt mentre envies també el 6.",
     "Recorre del 4 al 7 amb un segon per pas. Per al 7, posa primer els bits del 7 i després abaixa LE. En tornar al 4, deixa LE baix."
+  ],
+  316: [
+    "Observa la fila de LED. Quin patró encén només QA? Què li passa al valor si mous aquest únic 1 cap a l’esquerra?",
+    "Fes vuit passos amb un comptador de 0 a 7. A cada pas calcula el patró amb 1 << posicio i envia’l amb MSBFIRST.",
+    "Per a cada patró, posa RCLK a LOW, envia els vuit bits i puja RCLK. Espera 250 ms dins del bucle. Després de QH torna a QA sense pausa extra."
+  ],
+  317: [
+    "El 74HC165 captura els polsadors i el 74HC595 governa els LED. Separa la lectura i l’escriptura en dues funcions.",
+    "Fes un pols baix a /PL. Llegeix QH abans de cada flanc de CLK, començant per H. Desplaça l’acumulador un lloc i afegeix el bit llegit.",
+    "Passa el byte llegit a shiftOut amb MSBFIRST. Puja RCLK quan hagis enviat els vuit bits. Prova A i H per comprovar que l’ordre sigui correcte."
   ]
 };
 
