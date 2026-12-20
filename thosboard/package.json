@@ -3,8 +3,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild transport.mjs --bundle --format=esm --minify --legal-comments=external --outfile=transport.bundle.mjs"
+    "build": "esbuild transport.mjs --bundle --format=esm --minify --legal-comments=external --outfile=transport.bundle.mjs && npm run build:word",
+    "build:word": "node scripts/build-word.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
-  "dependencies": { "trystero": "0.27.0" },
-  "devDependencies": { "esbuild": "0.25.12" }
+  "dependencies": {
+    "reamkit": "1.38.0",
+    "trystero": "0.27.0"
+  },
+  "devDependencies": {
+    "@expo-google-fonts/carlito": "0.4.1",
+    "@expo-google-fonts/tinos": "0.4.2",
+    "@napi-rs/canvas": "1.2.1",
+    "esbuild": "0.25.12",
+    "fflate": "0.8.4"
+  }
 }

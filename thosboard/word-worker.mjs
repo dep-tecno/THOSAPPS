@@ -1,0 +1,42 @@
+import { docxReader, FontRegistry, renderStyledPdf } from 'reamkit';
+
+async function loadFamily(name) {
+  const faces = ['400Regular', '700Bold', '400Regular_Italic', '700Bold_Italic'];
+  const [regular, bold, italic, boldItalic] = await Promise.all(faces.map(async face => {
+    const response = await fetch(`./${name}_${face}.ttf`);
+    if (!response.ok) throw new Error('font');
+    return new Uint8Array(await response.arrayBuffer());
+  }));
+  return FontRegistry.fromBytes({ regular, bold, italic, boldItalic });
+}
+
+self.onmessage = async ({ data: file }) => {
+  let error = 'invalid';
+  try {
+    // Same compressed package limit as Reamkit's OPC reader, before allocating the buffer.
+    if (file.size > 128 * 1024 * 1024) return self.postMessage({ error: 'size' });
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes[0] === 0xd0 && bytes[1] === 0xcf) return self.postMessage({ error: 'protected' });
+    if (!docxReader.sniff(bytes)) return self.postMessage({ error });
+    const { doc } = docxReader.read(bytes);
+
+    error = 'fonts';
+    const [sans, serif] = await Promise.all([loadFamily('Carlito'), loadFamily('Tinos')]);
+    error = 'layout';
+    // The reader has already applied styles and numbering. Keep the sections,
+    // pictures, headers and notes, but omit review comments and file metadata.
+    const { body, styles, numbering, info, comments, ...layout } = doc;
+    const pdf = renderStyledPdf(body, {
+      ...layout,
+      styles: { defaultRunProperties: {}, defaultParagraphProperties: {}, styles: new Map() },
+      layoutProfile: 'word',
+      registry: sans,
+      // Reamkit falls back to the first family for unrecognised fonts.
+      registriesByFamily: new Map([['carlito', sans], ['tinos', serif], ['caladea', serif]]),
+    });
+    self.postMessage({ pdf }, [pdf.buffer]);
+  } catch (cause) {
+    if (cause.message?.startsWith('OPC archive')) error = 'size';
+    self.postMessage({ error });
+  }
+};

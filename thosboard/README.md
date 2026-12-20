@@ -1,6 +1,14 @@
 # THOSBOARD
 
-El professor crea una sessió, mostra el codi de sis xifres a la pissarra i obre un PDF. L’alumne entra automàticament amb aquest codi. La pàgina actual s’envia també als alumnes que arriben tard.
+El professor crea una sessió, mostra el codi de sis xifres a la pissarra i prem **Obre PDF o Word** per triar un `.pdf` o un `.docx`. L’alumne entra automàticament amb aquest codi. La pàgina actual s’envia també als alumnes que arriben tard.
+
+## Documents de Word
+
+Quan el professor tria un `.docx`, THOSBOARD carrega el lector [Reamkit](https://github.com/alex-krassavin/reamkit) i les tipografies Carlito i Tinos des de la mateixa aplicació. Un procés en segon pla prepara tot el document com a PDF temporal en memòria. PDF.js dibuixa només la pàgina seleccionada. Ni el Word original ni el PDF temporal s’envien a Firebase o a l’alumnat.
+
+La conversió pot canviar les fonts, els salts de pàgina i la disposició de taules, fórmules i objectes complexos. S’ometen els comentaris de revisió. Si el document conté text ocult o si cal conservar la maquetació exacta, revisa’l i exporta’l a PDF des de Word abans de compartir-lo. Les anotacions de la pissarra es conserven per pàgina durant la presentació i no modifiquen l’original.
+
+El lector admet fitxers `.docx` sense contrasenya. El format antic `.doc` queda fora d’aquesta opció. Reamkit limita el paquet a 128 MiB, cada entrada descomprimida a 256 MiB i el conjunt descomprimit a 512 MiB. La memòria disponible pot ser més restrictiva. Aquests límits no afecten els PDF oberts directament.
 
 ## Descoberta en mode WebRTC
 
@@ -8,7 +16,7 @@ Trystero 0.27.0 usa relés públics de Nostr per descobrir els participants. L�
 
 Quan troba el primer professor, l’alumne espera dos segons per detectar possibles coincidències abans de seguir-lo. Si l’aplicació detecta una coincidència, atura la visualització i el professor pot generar un altre codi sense reobrir el PDF. La detecció depèn de les connexions que s’estableixin i pot arribar tard. En reconnectar, l’alumne conserva la identitat de Trystero que havia seleccionat. El codi per si sol no acredita la identitat del professor.
 
-## PDF i capacitat
+## Pàgines i capacitat
 
 El professor controla el zoom, el desplaçament i el gir de la pàgina per a tota l’aula. L’alumnat segueix el mateix detall amb un ajust a la seva pantalla. Els gestos envien només els ajustos de vista sobre la imatge que ja s’ha compartit.
 
@@ -18,9 +26,10 @@ Una aula de 30 alumnes és la referència per a les proves de rendiment. Es pode
 
 ## Compilació
 
-El paquet de transport està inclòs per servir el repositori com a web estàtica. Per reconstruir-lo, executa `npm ci` i `npm run build` dins de `thosboard/`. L’aplicació requereix HTTPS o localhost.
+El transport i el lector de Word ja estan inclosos per servir el repositori com a web estàtica amb HTTPS o localhost. Per reconstruir-los, executa `npm ci` i `npm run build` dins de `thosboard/`. Per reconstruir només el lector i les seves llicències a `vendor/word/`, executa `npm run build:word`.
 
-Les anotacions i el llenç compartit es poden afegir en una fase posterior amb Yjs, usant una via de sincronització de traços independent de les imatges i definint qui pot editar el llenç.
+Amb `npm test` pots provar la conversió de documents de mostra, la paginació, el dibuix amb PDF.js, la compressió i la cancel·lació en Node, sense navegador ni connexió a Firebase.
+
 ## Connexió per defecte amb Firebase
 
 L’adreça habitual de THOSBOARD fa servir Realtime Database amb HTTPS i peticions amb espera. Necessita Firebase Authentication amb el proveïdor anònim activat i les regles de `database.rules.json`. En un projecte amb altres dades cal integrar el bloc `thosboard` amb les regles existents. Per fer una prova comparativa amb WebRTC, obre `?transport=webrtc` tant al professor com a l’alumnat.

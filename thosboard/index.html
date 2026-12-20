@@ -6,7 +6,7 @@
   <title>THOSBOARD · Pissarra d’aula</title>
   <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
   <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.mjs?v=firebase-default"></script>
+  <script type="module" src="app.mjs?v=word"></script>
 </head>
 <body>
   <header class="top">
@@ -18,16 +18,16 @@
       <div class="session-details">CODI <strong id="session-code"></strong></div>
       <button id="new-code" type="button">Canvia el codi</button>
       <span id="connections" aria-live="polite">Connexions <strong id="count">0</strong></span>
-      <button id="choose-pdf" class="primary" type="button">Tria un PDF</button>
-      <input id="pdf" type="file" accept=".pdf,application/pdf" hidden>
+      <button id="choose-file" class="primary" type="button" title="Obre un PDF o un Word (.docx)">Obre PDF o Word</button>
+      <input id="file" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
       <div class="row pagination">
         <button id="previous" class="primary" aria-label="Pàgina anterior" disabled>←</button>
-        <output id="teacher-page" aria-live="polite">Cap PDF obert</output>
+        <output id="teacher-page" aria-live="polite">Cap document</output>
         <button id="next" class="primary" aria-label="Pàgina següent" disabled>→</button>
       </div>
     </div>
     <p id="student-page" hidden></p>
-    <div id="view-tools" class="row" role="group" aria-label="Vista del PDF" hidden>
+    <div id="view-tools" class="row" role="group" aria-label="Vista del document" hidden>
       <button id="zoom-out" aria-label="Redueix el zoom">−</button>
       <button id="zoom-in" aria-label="Augmenta el zoom">+</button>
       <button id="pan" aria-label="Mà per desplaçar" aria-pressed="false">✋</button>
@@ -47,7 +47,7 @@
       <div class="choices">
         <section class="panel">
           <h2>Professorat</h2>
-          <p>Obre un PDF i mostra’n la pàgina actual als alumnes.</p>
+          <p>Obre un PDF o un Word (.docx) i mostra’n la pàgina actual als alumnes.</p>
           <button id="host" class="primary">Crea una sessió</button>
         </section>
         <form id="join" class="panel">

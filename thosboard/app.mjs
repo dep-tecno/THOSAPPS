@@ -1,6 +1,7 @@
 import { openSession, randomCode } from './session.mjs';
 import { createPageView } from './page-view.mjs';
 import { createInk } from './ink.mjs';
+import { convertWord } from './word.mjs';
 
 const el = id => document.getElementById(id);
 const status = message => { el('status').textContent = message; };
@@ -24,6 +25,7 @@ let session;
 let mode;
 let imageUrl;
 let pdf;
+let wordConversion;
 let documentProxy;
 let pageNumber = 1;
 let renderTask;
@@ -53,7 +55,7 @@ function showPage(blob, { page, total, view: state }) {
   clearPage();
   imageUrl = URL.createObjectURL(blob);
   image.src = imageUrl;
-  image.alt = `Pàgina ${page} del PDF compartit`;
+  image.alt = `Pàgina ${page} del document compartit`;
   el('student-page').textContent = `${page} / ${total}`;
   el('student-page').hidden = false;
   image.hidden = false;
@@ -108,7 +110,7 @@ async function enter(code, teacher) {
     el('teacher').hidden = !teacher;
     showCode(code);
     if (teacher) {
-      el('choose-pdf').focus();
+      el('choose-file').focus();
     } else {
       connectionTimer = setTimeout(() => {
         warning(useFirebase
@@ -128,7 +130,7 @@ function updateNavigation() {
   el('next').disabled = !documentProxy || pageNumber >= documentProxy.numPages;
   el('teacher-page').textContent = documentProxy
     ? `${pageNumber} / ${documentProxy.numPages}`
-    : 'Cap PDF obert';
+    : 'Cap document';
 }
 
 function changePage(number, pdfModule) {
@@ -168,16 +170,42 @@ function changePage(number, pdfModule) {
     if (current !== generation) return;
     console.error('THOSBOARD · PDF', error);
     status('');
-    warning('No s’ha pogut preparar aquesta pàgina del PDF.');
+    warning('No s’ha pogut preparar aquesta pàgina del document.');
   });
 }
 
 let pdfModule;
-el('choose-pdf').onclick = () => el('pdf').click();
-el('pdf').onchange = async () => {
-  const file = el('pdf').files[0];
+el('choose-file').onclick = () => el('file').click();
+el('file').onchange = async () => {
+  let file = el('file').files[0];
   if (!file || !session) return;
-  el('pdf').value = '';
+  el('file').value = '';
+  wordConversion?.abort();
+  wordConversion = undefined;
+  const word = /\.docx$/i.test(file.name) ||
+    file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  if (word) {
+    // Keep the current presentation and ink if conversion fails.
+    const controller = new AbortController();
+    wordConversion = controller;
+    status('Preparant el Word en aquest dispositiu…');
+    warning('');
+    try {
+      file = await convertWord(file, controller.signal);
+      if (controller.signal.aborted) return;
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      status('');
+      warning(error.message);
+      return;
+    } finally {
+      if (wordConversion === controller) wordConversion = undefined;
+    }
+  } else if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
+    status('');
+    warning('Tria un PDF o un Word en format .docx.');
+    return;
+  }
   pageInk.clear();
   latestPage = undefined;
   session.clear();
@@ -188,7 +216,7 @@ el('pdf').onchange = async () => {
   clearPage();
   canvas.hidden = true;
   updateNavigation();
-  status('Obrint el PDF…');
+  status(word ? 'Obrint el Word…' : 'Obrint el PDF…');
   warning('');
   try {
     await previous?.close();
@@ -202,7 +230,8 @@ el('pdf').onchange = async () => {
   } catch (error) {
     if (current !== generation) return;
     status('');
-    warning(error.name === 'PasswordException'
+    if (word) warning('No s’ha pogut mostrar el Word. Prova d’exportar-lo a PDF.');
+    else warning(error.name === 'PasswordException'
       ? 'Aquest PDF està protegit amb contrasenya. Obre’n una còpia desbloquejada.'
       : 'No s’ha pogut obrir el PDF. Comprova el fitxer i la memòria disponible.');
   }
@@ -244,6 +273,7 @@ el('leave').onclick = async () => {
   const current = session;
   if (!current) return;
   session = undefined;
+  wordConversion?.abort();
   ++generation;
   clearTimeout(connectionTimer);
   renderTask?.cancel();
@@ -256,7 +286,7 @@ el('leave').onclick = async () => {
   el('board').hidden = el('leave').hidden = el('teacher').hidden = true;
   el('lobby').hidden = false;
   el('host').disabled = el('join-button').disabled = false;
-  el('pdf').value = '';
+  el('file').value = '';
   showCount(0);
   updateNavigation();
   el(mode === 'teacher' ? 'host' : 'code').focus();
