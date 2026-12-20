@@ -1,9 +1,20 @@
 import { openSession, randomCode } from './session.mjs';
 import { createPageView } from './page-view.mjs';
-import { createInk } from './ink.mjs';
+import { createInk } from './ink.mjs?v=toolbar';
 import { convertWord } from './word.mjs';
 
 const el = id => document.getElementById(id);
+// After compacting labels, fit even very narrow windows without a second row.
+// The transform leaves the observed layout widths unchanged.
+const toolbar = el('toolbar');
+const fitToolbar = new ResizeObserver(() => {
+  const width = toolbar.offsetWidth;
+  const available = toolbar.parentElement.clientWidth;
+  toolbar.style.transform = width > available ? `scale(${available / width})` : '';
+});
+fitToolbar.observe(toolbar.parentElement);
+fitToolbar.observe(toolbar);
+
 const status = message => { el('status').textContent = message; };
 const warning = message => { el('error').textContent = message; };
 const canvas = el('canvas');

@@ -51,7 +51,8 @@ export function createInk(el, changed) {
     tool = name;
     for (const option of Object.keys(colors)) el(option).setAttribute('aria-pressed', String(option === tool));
     el('stage').classList.toggle('inking', Boolean(tool));
-    picker.hidden = !tool;
+    picker.disabled = !tool;
+    picker.setAttribute('aria-label', 'Tria el color de l’eina');
     closePalette();
     if (tool) updateColor();
   }
