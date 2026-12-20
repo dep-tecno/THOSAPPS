@@ -1,3 +1,5 @@
+import {conversionParts,conversionFinals,conversionCode} from './conversion.js?v=avr-62';
+import {conversionPanel} from './conversion-panel.js?v=avr-62';
 import {clockParts,clockFinals,clockCode} from './clock.js?v=avr-61';
 import {clockPanel} from './clock-panel.js?v=avr-61';
 import {shiftParts,shiftFinals,shiftCode} from './shift.js?v=avr-60';
@@ -8,7 +10,7 @@ import {digitParts,digitFinals,digitCode} from './digits.js?v=avr-58';
 import {digitPanel} from './digit-panel.js?v=avr-58';
 import {gateParts,gateFinals,combinationParts,combinationFinals,gateCode} from './gates.js?v=avr-58';
 import {truthTable} from './truth-table.js?v=avr-57';
-import {prepareHints} from './hints.js?v=avr-61';
+import {prepareHints} from './hints.js?v=avr-62';
 import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-35';
 import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-35';
 import {bindInputs} from './press.js?v=uno-20261216-35';
@@ -18,10 +20,10 @@ import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=avr-53';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=avr-61';
+import {notebook} from './book.js?v=avr-62';
 import {freeControls} from './free-controls.js?v=avr-54';
 import {targetFor} from './targets.js?v=avr-53';
-import {uno,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-61';
+import {uno,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-62';
 import {decodeHex,upload} from './uno.js?v=avr-53';
 
 const $=id=>document.getElementById(id);
@@ -59,7 +61,7 @@ import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js
 import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-35';
 import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-35';
 import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-35";
-import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=avr-61';
+import {sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=avr-62';
 challenges.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i%2)+' · '+task.name)));
 motion.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i)+' · '+task.name)));
@@ -112,7 +114,7 @@ museumParts.forEach((task,i)=>stage.add(new Option('3.'+(i+1)+' · '+task.name))
 museumFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 stationParts.forEach((task,i)=>stage.add(new Option('4.'+(i+1)+' · '+task.name)));
 stationFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
-for(const [number,lessons,finals] of [[5,lineParts,lineFinals],[6,sonarParts,sonarFinals],[7,deliveryParts,deliveryFinals],[8,escortParts,escortFinals],[9,routeParts,routeFinals],[10,explorerParts,explorerFinals],[1,gateParts,gateFinals],[2,combinationParts,combinationFinals],[3,digitParts,digitFinals],[4,codingParts,codingFinals],[5,shiftParts,shiftFinals],[6,clockParts,clockFinals]]){
+for(const [number,lessons,finals] of [[5,lineParts,lineFinals],[6,sonarParts,sonarFinals],[7,deliveryParts,deliveryFinals],[8,escortParts,escortFinals],[9,routeParts,routeFinals],[10,explorerParts,explorerFinals],[1,gateParts,gateFinals],[2,combinationParts,combinationFinals],[3,digitParts,digitFinals],[4,codingParts,codingFinals],[5,shiftParts,shiftFinals],[6,clockParts,clockFinals],[7,conversionParts,conversionFinals]]){
   lessons.forEach((task,i)=>stage.add(new Option(number+'.'+(i+1)+' · '+task.name)));
   finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 }
@@ -130,6 +132,7 @@ const parts=[
 const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:3,G:4,P:6,V:7};
 function starter(explain=false) {
   if(challenge())return "";
+  if(sensor()?.conversionLab)return conversionCode(sensor(),explain);
   if(sensor()?.clockLab)return clockCode(sensor(),explain);
   if(sensor()?.shiftLab)return shiftCode(sensor(),explain);
   if(sensor()?.coding)return codingCode(sensor(),explain);
@@ -488,8 +491,9 @@ function loadPart(code,prediction,clockExperiment) {
   const lesson=buttonLesson(),serialTask=serialPart();
   const group=sensor()?familyOf(stage.selectedIndex):0;
   const motors=actuatorCards[group],project=projectCards[group];
-  const electronics=serialTask?.gates||serialTask?.digit||serialTask?.coding||serialTask?.shiftLab||serialTask?.clockLab;
-  activityPanel=serialTask?.clockLab?clockPanel(serialTask,clockExperiment):
+  const electronics=serialTask?.gates||serialTask?.digit||serialTask?.coding||serialTask?.shiftLab||serialTask?.clockLab||serialTask?.conversionLab;
+  activityPanel=serialTask?.conversionLab?conversionPanel(serialTask):
+    serialTask?.clockLab?clockPanel(serialTask,clockExperiment):
     serialTask?.shiftLab?shiftPanel(serialTask):serialTask?.coding?codingPanel(serialTask):serialTask?.digit?digitPanel(serialTask):truthTable(serialTask,prediction);
   $('motor-note').hidden=!serialTask?.motor;
   $('robot-note').hidden=!serialTask?.robot;
@@ -506,7 +510,8 @@ function loadPart(code,prediction,clockExperiment) {
   $('goal').textContent=task?task.goal:serialTask?serialTask.goal:lesson?lesson.goal:song ? song.goal : parts[stage.selectedIndex][1];
   const card=electronics?group-34:project?group-24:motors?group-12:group?group-2:0;
   const number=card?String(card).padStart(2,'0'):serialTask?'01':lesson?'03':song?'02':'01';
-  const [title,file]=serialTask?.clockLab?['El rellotge del circuit','rellotge']:
+  const [title,file]=serialTask?.conversionLab?['De volts a bits i de bits a volts','convertidors']:
+    serialTask?.clockLab?['El rellotge del circuit','rellotge']:
     serialTask?.shiftLab?['Més pins amb menys cables','registres']:serialTask?.coding?['Codifiquem i descodifiquem','codificacio']:serialTask?.digit?['Dibuixem xifres','xifres']:serialTask?.combinational?['Lògica combinacional','combinacional']:electronics?['Les portes lògiques','portes']:project??motors??sensorCards[card]??[];
   $('lesson-index').lastChild.textContent=number;
   $('guide-pins').hidden=!!song || !!lesson || !!serialTask;
@@ -748,7 +753,7 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=avr-61',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL('./simulator.js?v=avr-62',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
         if(free)freePanel=activityPanel?activityPanel.connect(free,emulator):freeControls(free,emulator);
         else releaseInputs=robot?null:bindInputs(inputs,emulator,task?.sorter);

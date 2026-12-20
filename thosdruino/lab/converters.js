@@ -4,6 +4,14 @@ export function converter(d,get,out,analog,adc){
   const input=d.type==='mcp3008';
   const {nets}=d.logic;
   let previous=false,selected=false,bits=0,word=0,pending=0,channel=0,code=0,volts=0,error='';
+  let frames=0,readback;
+  if(!input&&d.pins.VOUT!=null){
+    const read=adc.onADCRead;
+    adc.onADCRead=source=>{
+      if(source.channel===d.pins.VOUT-adc.base)readback={frame:frames,code,volts};
+      read(source);
+    };
+  }
   function sample(){
     const clk=get('CLK'),active=!get('/CS');
     if(active&&!selected){bits=0;word=0}
@@ -21,10 +29,11 @@ export function converter(d,get,out,analog,adc){
       }
     }
     if(input){
+      if(!active&&selected&&bits>=16&&!error)frames++;
       if(!active)out.DOUT=undefined;
       else if(!clk)out.DOUT=bits>=7&&bits<=16&&!!(code&(1<<(16-bits)));
     }else{
-      if(!active&&selected&&bits===16&&!(word&0x8000))pending=word;
+      if(!active&&selected&&bits===16&&!(word&0x8000)){pending=word;frames++}
       if(!get('/LDAC')){
         code=pending&4095;
         volts=pending&0x1000?Math.min(5,5*code*(pending&0x2000?1:2)/4096):0;
@@ -34,5 +43,5 @@ export function converter(d,get,out,analog,adc){
     }
     previous=clk;selected=active;
   }
-  return {sample,read:()=>({code,volts,channel,error,shutdown:!input&&!(pending&0x1000)})};
+  return {sample,read:()=>({frames,readback,code,volts,channel,error,shutdown:!input&&!(pending&0x1000)})};
 }

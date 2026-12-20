@@ -409,6 +409,16 @@ export const hints = {
     "Compara pausa i reinici. El reinici ha de portar la llum a Q0 encara que el comptador sigui a mig recorregut.",
     "Mantén INH a LOW i envia el rellotge de D2 a D3. Amb INPUT_PULLUP, prémer el polsador fa baixar D7 a LOW.",
     "Posa D4 a HIGH mentre D7 sigui LOW. En deixar anar el polsador, abaixa D4 perquè el següent flanc de pujada activi Q1."
+  ],
+  330: [
+    "Divideix el recorregut del D/A en quatre trams iguals. El primer esglaó comença a zero. Quants codis hi ha entre dos esglaons?",
+    "Fes quatre voltes amb un comptador de 0 a 3. Multiplica’l per 1024 i prepara la paraula de 16 bits amb 0x3000 i el codi calculat.",
+    "Baixa D9, envia la paraula amb SPI.transfer16 i torna a pujar D9. Llegeix A0 després de cada canvi, envia el retorn per sèrie i espera un segon."
+  ],
+  331: [
+    "Si el potenciòmetre és al mínim, la sortida ha de ser màxima. Què ha de passar a l’altre extrem?",
+    "Llegeix CH0 amb el xip de D10. Amb map pots indicar els límits de sortida en ordre descendent, del 4095 fins al 0.",
+    "Selecciona un sol xip cada vegada. Envia el codi invertit al D/A amb D9, desactiva’l i imprimeix analogRead(A0). Comprova els dos extrems i el centre."
   ]
 };
 

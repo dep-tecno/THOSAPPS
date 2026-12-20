@@ -1,4 +1,4 @@
-import {attachLogic} from './logic.js?v=avr-60';
+import {attachLogic} from './logic.js?v=avr-62';
 import {infrared,bluetooth} from './communications.js?v=avr-53';
 import {attachI2C,attachLCD} from './displays.js?v=avr-53';
 import {sensors,attachSensor} from './sensors.js?v=avr-53';
@@ -227,7 +227,7 @@ export function attachFree(cpu,adc,ports,{devices,lights},serialPorts,target){
   const inputs=devices.map(({pins,driven})=>(driven?driven.map(key=>pins[key]):[pins.analog,pins.digital,pins.echo,pins.x,pins.y,pins.sw,pins.clk,pins.dt,pins.TX])
     .filter(n=>n!=null&&ports[n]?.port).map(n=>ports[n]));
   // The chip exercises need to distinguish LOW outputs from floating inputs.
-  const outputPins=devices.filter(d=>['cd4511','74hc595','74hc165','ne555','cd4017'].includes(d.type))
+  const outputPins=devices.filter(d=>['cd4511','74hc595','74hc165','ne555','cd4017','mcp3008','mcp4921'].includes(d.type))
     .flatMap(d=>d.logic.inputs.map(key=>d.pins[key]).filter(n=>n!=null));
   const pwm=lights.filter(n=>target.pwm.includes(n)).map(n=>[n,measurePWM(cpu,ports[n])]);
   return {

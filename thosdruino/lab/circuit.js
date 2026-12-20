@@ -1,3 +1,4 @@
+import {mountConversion} from './conversion.js?v=avr-62';
 import {mountClock} from './clock.js?v=avr-61';
 import {mountShift} from './shift.js?v=avr-60';
 import {mountCoding} from './coding.js?v=avr-59';
@@ -621,7 +622,9 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
   const proto={id:state.boardId++,type:'proto400',x:16,y:52};
   state.boards=[board,proto];
   state.texts=[];
-  if(sensor?.clockLab){
+  if(sensor?.conversionLab){
+    mountConversion(sensor,board,proto);
+  }else if(sensor?.clockLab){
     mountClock(sensor,board,proto);
   }else if(sensor?.shiftLab){
     mountShift(sensor,board,proto);

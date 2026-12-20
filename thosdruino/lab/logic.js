@@ -1,5 +1,5 @@
 import {AVRSPI,spiConfig} from './spi.js';
-import {converter} from './converters.js?v=avr-53';
+import {converter} from './converters.js?v=avr-62';
 import {PinState} from './avr8js.js';
 
 const gates={
