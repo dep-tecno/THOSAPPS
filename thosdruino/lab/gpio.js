@@ -1,0 +1,82 @@
+import {breadboard} from './breadboard.js?v=avr-60';
+
+const base={gpioLab:true,pins:'GPIO18 → 330 Ω → LED → GND · GPIO19 → polsador → GND'};
+export const gpioParts=[
+  {...base,mode:'on',name:'Del pin al GPIO',
+    goal:'Un GPIO és un pin que pots configurar com a entrada o sortida. Busca el 18 (IO18 o D18) i deixa el LED encès. El 18 identifica el senyal, no la posició del connector.',
+    extra:'L’ESP32 treballa amb lògica de 3,3 V. No connectis cap GPIO a 5 V. El càtode del LED va a GND.'},
+  {...base,mode:'blink',name:'El primer parpelleig',
+    goal:'Encén el LED durant mig segon i apaga’l durant mig segon. Observa dos cicles complets.',
+    extra:'Quants segons dura un cicle? Prova de duplicar només el temps que el LED està apagat.'},
+  {...base,mode:'press',name:'Mentre premo',
+    goal:'Encén el LED només mentre prems el polsador. Simula, espera l’avís i mantén premut fins que et demani deixar-lo anar.',
+    extra:'INPUT_PULLUP manté l’entrada a HIGH en repòs. En prémer, el polsador connecta el GPIO19 a GND i llegim LOW.'},
+  {...base,mode:'toggle',name:'Una pulsació, un canvi',
+    goal:'Comença amb el LED apagat. Cada vegada que premis, canvia el seu estat una sola vegada. En deixar anar, conserva’l.',
+    extra:'Compara la lectura actual amb l’anterior. La pausa curta ajuda a evitar que els rebots d’un contacte físic comptin com a pulsacions.'}
+];
+export const gpioFinals=[
+  {group:45,sensor:{...base,mode:'inverse'},name:'Llum de repòs',
+    goal:'Inverteix la resposta del polsador.',
+    instructions:['Configura el LED al GPIO18 i el polsador al GPIO19 amb la resistència interna de pujada.',
+      'Deixa el LED encès en repòs. Apaga’l durant tota la pulsació.',
+      'Quan deixis anar, torna a encendre’l. Repeteix la prova dues vegades.']},
+  {group:45,sensor:{...base,mode:'pairs'},name:'Dues pulsacions per canvi',
+    goal:'Fes un interruptor que necessiti dues pulsacions per canviar d’estat.',
+    instructions:['Comença amb el LED del GPIO18 apagat. Fes servir INPUT_PULLUP al GPIO19.',
+      'Compta una sola vegada cada pulsació, per llarga que sigui. Canvia l’estat del LED en prémer per segona vegada.',
+      'Mantén el nou estat en deixar anar. La tercera pulsació no el canvia i la quarta l’apaga. Repeteix el cicle.']}
+];
+
+export function gpioCode({mode},explain){
+  const lines=[];
+  const add=(code,note)=>lines.push(explain?code+' // '+note:code);
+  const input=mode==='press'||mode==='toggle';
+  add('const int led = 18;','Sortida GPIO18');
+  if(input)add('const int boto = 19;','Entrada GPIO19');
+  if(mode==='toggle'){
+    add('bool ences = false;','Comencem amb el LED apagat');
+    add('bool abans = false;','Al principi no premem');
+  }
+  add('void setup() {','Preparem la placa');
+  add('  pinMode(led, OUTPUT);','El LED és una sortida');
+  if(input)add('  pinMode(boto, INPUT_PULLUP);','HIGH quan no premem');
+  add('}','Fi de la configuració');
+  add('void loop() {','Repetim les ordres');
+  if(input){
+    add('  bool premut = digitalRead(boto) == LOW;','LOW vol dir premut');
+    if(mode==='toggle'){
+      add('  if (premut && !abans) {','Acabem de prémer');
+      add('    ences = !ences;','Invertim l’estat');
+      add('  }','Fi del canvi');
+      add('  if (premut != abans) delay(30);','Esperem si canvia el contacte');
+      add('  abans = premut;','Recordem la lectura');
+      add('  digitalWrite(led, ences);','Mostrem l’estat');
+    }else add('  digitalWrite(led, premut);','Només encenem si premem');
+  }else{
+    add('  digitalWrite(led, HIGH);','Encenem el LED');
+    if(mode==='blink'){
+      add('  delay(500);','Esperem mig segon');
+      add('  digitalWrite(led, LOW);','Apaguem el LED');
+      add('  delay(500);','Esperem mig segon');
+    }
+  }
+  add('}','Tornem al principi');
+  return lines.join('\n');
+}
+
+export function mountGpio(board,proto,model){
+  board.type=model==='esp32v1'?'esp32v1':'esp32';
+  board.x=24;
+  const {mount,wire}=breadboard(board,proto);
+  mount('button',['U7_4','U6_4','L7_0','L6_0'],90);
+  mount('led',['U22_0','U23_0'],0,{ledColor:'red'});
+  mount('resistor',['U22_3','L22_1'],90,{value:'330Ω'});
+  wire('U23_2','P1_19','#252c39');
+  wire('P1_0','P3_0','#252c39',[[24,72],[24,200]]);
+  wire('L6_4','P3_4','#252c39');
+  const y=id=>board.y+BOARDS[board.type].pins.find(p=>p.id===id).y;
+  wire('@IO19','U6_1','#2580cb',[[174,y('IO19')],[174,228],[64,228],[64,96]]);
+  wire('@IO18','L22_4','#e24842',[[210,y('IO18')]]);
+  wire('@GND2','P3_23','#252c39',[[260,y('GND2')]]);
+}

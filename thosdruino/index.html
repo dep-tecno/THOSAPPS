@@ -149,7 +149,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=avr-66">
+<link rel="stylesheet" href="lab/guided.css?v=avr-67">
 </head>
 <body>
 
@@ -719,7 +719,7 @@ const COMPS={
       g.appendChild(s('rect',{x:4,y:.4,width:16,height:15.2,rx:1.3,fill:'#252527',stroke:'#45474a','stroke-width':.65}));
       g.appendChild(s('rect',{x:4.8,y:1.15,width:14.4,height:13.1,rx:1.2,fill:'#acb0af',stroke:'#d1d4d1','stroke-width':.55}));
       [6.7,17.3].forEach(cx=>[3,13].forEach(cy=>g.appendChild(s('circle',{cx,cy,r:.85,fill:'#383b3d'}))));
-      g.appendChild(s('circle',{cx:12,cy:8,r:4.6,fill:'url(#black-plastic)',stroke:'#111315','stroke-width':.8}));
+      g.appendChild(s('circle',{cx:12,cy:8,r:4.6,'data-switch':'',fill:'url(#black-plastic)',stroke:'#111315','stroke-width':.8}));
       if(component?.gateInput){
         g.appendChild(s('text',{x:12,y:10.4,fill:'#fff','font-size':7,'font-weight':700,'text-anchor':'middle','data-switch':component.gateInput},component.gateInput));
       }else g.appendChild(s('path',{d:'M9.2 6.7 Q10.5 4.2 13 5.3',fill:'none',stroke:'#d2d5d7','stroke-width':.55,opacity:.52}));
@@ -2119,6 +2119,19 @@ const BOARDS={
       drawWifiHeaders(g,this.pins,pad);
     }
   },
+  'esp32v1':{icon:'🔴',label:'ESP32 DevKit V1 · 30 pins',w:130,h:220,
+    pins:[
+      ...wifiHeader(8,24,12,[
+        ['EN'],['VP'],['VN'],['IO34','D34'],['IO35','D35'],['IO32','D32'],['IO33','D33'],
+        ['IO25','D25'],['IO26','D26'],['IO27','D27'],['IO14','D14'],['IO12','D12'],['IO13','D13'],['GND'],['VIN']
+      ]),
+      ...wifiHeader(122,24,12,[
+        ['IO23','D23'],['IO22','D22'],['TX','TX0'],['RX','RX0'],['IO21','D21'],['IO19','D19'],['IO18','D18'],
+        ['IO5','D5'],['IO17','TX2'],['IO16','RX2'],['IO4','D4'],['IO2','D2'],['IO15','D15'],['GND2','GND'],['3V3']
+      ])
+    ],
+    render(g){BOARDS.esp32.render.call(this,g)}
+  },
   'esp8266':{icon:'🟡',label:'NodeMCU DevKit 1.0',w:145,h:195,
     pins:nodeMcuPins,
     render(g){
@@ -2344,6 +2357,7 @@ function buildBoardsPanel(){
       {type:'uno',    icon:'🔵',label:'Arduino Uno',   desc:'ATmega328P · 14D · 6A'},
       {type:'nano',   icon:'🟢',label:'Arduino Nano',  desc:'ATmega328P · 14D · 8A'},
       {type:'mega',   icon:'🟠',label:'Arduino Mega 2560',  desc:'ATmega2560 · 54D · 16A'},
+      {type:'esp32v1',icon:'🔴',label:'ESP32 DevKit V1', desc:'ESP32-WROOM · 30 pins'},
       {type:'esp32',  icon:'🔴',label:'ESP32-DevKitC V4', desc:'ESP32-WROOM · 38 pins'},
       {type:'esp8266',icon:'🟡',label:'NodeMCU DevKit 1.0',desc:'ESP8266 · 30 pins'},
     ]},
@@ -3773,7 +3787,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <button id="labs-three" aria-pressed="false"><b>LABS III</b> <span>Motors</span></button>
         <button id="labs-four" aria-pressed="false"><b>LABS IV</b> <span>Projectes</span></button>
         <button id="labs-five" aria-pressed="false"><b>LABS V</b> <span>Circuits integrats</span></button>
-        <button disabled title="LABS VI · ESP32 · Pendent"><b>LABS VI</b> <span>ESP32 · Pendent</span></button>
+        <button id="labs-six" aria-pressed="false"><b>LABS VI</b> <span>ESP32</span></button>
         <button disabled title="LABS VII · IoT · Pendent"><b>LABS VII</b> <span>IoT · Pendent</span></button>
       </div>
       <div id="cards"></div>
@@ -3820,6 +3834,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <button id="step" aria-label="Pas a pas" title="Pas a pas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L15 12L5 19ZM19 5V19"/></svg><span>Pas</span></button>
         <button id="restart" aria-label="Reinicia" title="Reinicia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5V11H10M4 11A8 8 0 1 1 6 18"/></svg></button>
         <button id="stop" aria-label="Atura" title="Atura"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5H19V19H5Z"/></svg></button>
+        <button id="gpio-ino" hidden title="Descarrega el codi font per a l’ESP32">↓ .ino</button>
         <button id="upload" aria-label="Carrega a l’Arduino" title="Carrega a l’Arduino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M6 10L12 4L18 10M4 16V20H20V16"/></svg><span>Arduino</span></button>
         <button id="expand-code" aria-label="Amplia el codi" title="Amplia el codi" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14"/></svg></button>
       </div>
@@ -4335,20 +4350,20 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=avr-53" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=avr-66" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=avr-67" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
 <script type="module">
-import {selectedBoard,freeCircuit} from './lab/circuit.js?v=avr-65';
+import {selectedBoard,freeCircuit,isGpioBoard} from './lab/circuit.js?v=avr-67';
 inspectUno=()=>{
-  const board=selectedBoard();
+  const board=selectedBoard()||(document.body.dataset.notebook&&state.boards.find(isGpioBoard));
   return board?freeCircuit(board).diagnostics:null;
 };
 </script>
-<script type="module" src="lab/lab.js?v=avr-66"></script>
+<script type="module" src="lab/lab.js?v=avr-67"></script>
 
 </body>
 </html>

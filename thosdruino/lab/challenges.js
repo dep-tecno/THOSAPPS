@@ -1,3 +1,4 @@
+import {gpioParts,gpioFinals} from './gpio.js?v=avr-67';
 import {motion,finals} from './motion.js?v=uno-20261216-35';
 import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-35';
 import {switches} from './buttons.js?v=uno-20261216-35';
@@ -110,6 +111,7 @@ export const firstConversion=firstClock+clockParts.length+clockFinals.length;
 export const firstMemory=firstConversion+conversionParts.length+conversionFinals.length;
 export const firstMux=firstMemory+memoryParts.length+memoryFinals.length;
 export const firstComparator=firstMux+muxParts.length+muxFinals.length;
+export const firstGpio=firstComparator+comparatorParts.length+comparatorFinals.length;
 const cards=[
   {start:firstMotion,parts:motion,tasks:finals},
   {start:firstAnalog,parts:analog,tasks:lightFinals},
@@ -151,7 +153,8 @@ const cards=[
   {start:firstConversion,parts:conversionParts,tasks:conversionFinals},
   {start:firstMemory,parts:memoryParts,tasks:memoryFinals},
   {start:firstMux,parts:muxParts,tasks:muxFinals},
-  {start:firstComparator,parts:comparatorParts,tasks:comparatorFinals}
+  {start:firstComparator,parts:comparatorParts,tasks:comparatorFinals},
+  {start:firstGpio,parts:gpioParts,tasks:gpioFinals}
 ];
 const cardAt=i=>cards.findLast(card=>i>=card.start);
 export const guidedCount=cards.reduce((total,card)=>total+card.parts.length,firstChallenge);

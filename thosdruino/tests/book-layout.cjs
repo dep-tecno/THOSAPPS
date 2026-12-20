@@ -23,12 +23,12 @@ const totals=require('./notebook-counts.cjs');
     assert.ok(await el('#resume').isDisabled());
     const tabs=el('#families > .row button');
     assert.equal(await tabs.count(),7);
-    for(let i=0;i<5;i++){
+    for(let i=0;i<6;i++){
       await tabs.nth(i).click();
       assert.equal(await tabs.nth(i).getAttribute('aria-pressed'),'true');
       assert.ok(await el('#cards button:enabled').count());
     }
-    for(const i of [5,6])assert.ok(await tabs.nth(i).isDisabled());
+    assert.ok(await tabs.nth(6).isDisabled());
 
     // Stress the header with the longest name and the largest possible counts.
     const book=await el('#book').evaluate(()=>JSON.parse(sessionStorage.getItem('THOSDRUINO-QUADERN')));

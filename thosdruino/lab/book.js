@@ -1,18 +1,18 @@
 import {firstSerial,serialLessons} from './serial-lessons.js?v=uno-20261216-35';
 import {firstButton,switches} from './buttons.js?v=uno-20261216-35';
 import {firstSound} from './music.js?v=uno-20261216-35';
-import {catalog} from './catalog.js?v=avr-65';
-import {sensorAt,firstCombination,firstDigit,firstCoding,firstShift,firstClock,firstConversion,firstMemory,firstMux,firstComparator,firstGates,firstExplorer,firstRoute,firstEscort,firstDelivery,firstLineBot,firstSonarBot,firstStation,firstMuseum,firstHome,firstHouse,firstLift,firstReflex,firstSorter,firstIrrigation,firstBox,firstArm,firstScan,firstDoor,firstAwning,firstParking,firstMotor,firstServo,firstEnvironment,firstInfrared,firstBalance,firstMic,firstGarden,firstDistance,firstWeather,firstAnalog,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=avr-65';
+import {catalog} from './catalog.js?v=avr-67';
+import {sensorAt,firstCombination,firstDigit,firstCoding,firstShift,firstClock,firstConversion,firstMemory,firstMux,firstComparator,firstGpio,firstGates,firstExplorer,firstRoute,firstEscort,firstDelivery,firstLineBot,firstSonarBot,firstStation,firstMuseum,firstHome,firstHouse,firstLift,firstReflex,firstSorter,firstIrrigation,firstBox,firstArm,firstScan,firstDoor,firstAwning,firstParking,firstMotor,firstServo,firstEnvironment,firstInfrared,firstBalance,firstMic,firstGarden,firstDistance,firstWeather,firstAnalog,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=avr-67';
 const $=id=>document.getElementById(id);
 const sessionKey='THOSDRUINO-QUADERN';
-import {prepare} from './circuit.js?v=avr-65';
+import {prepare} from './circuit.js?v=avr-67';
 const empty=()=>({boards:[],components:[],texts:[],wires:[]});
 function validate(book) {
   const check=ok=>{if(!ok) throw Error('Format de quadern no vàlid.')};
   const size=book?.parts?.length;
   const index=i=>Number.isInteger(i)&&i>=0&&i<size;
   check(book?.format===sessionKey && book.version===1 && typeof book.owner==='string' &&
-    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,firstMotion,firstAnalog,firstWeather,firstDistance,firstGarden,firstMic,firstBalance,firstInfrared,firstEnvironment,firstServo,firstMotor,firstParking,firstAwning,firstDoor,firstScan,firstArm,firstBox,firstIrrigation,firstSorter,firstReflex,firstLift,firstHouse,firstHome,firstMuseum,firstStation,firstLineBot,firstSonarBot,firstDelivery,firstEscort,firstRoute,firstExplorer,firstGates,firstCombination,firstDigit,firstCoding,firstShift,firstClock,firstConversion,firstMemory,firstMux,firstComparator,$('stage').length].includes(size) &&
+    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,firstMotion,firstAnalog,firstWeather,firstDistance,firstGarden,firstMic,firstBalance,firstInfrared,firstEnvironment,firstServo,firstMotor,firstParking,firstAwning,firstDoor,firstScan,firstArm,firstBox,firstIrrigation,firstSorter,firstReflex,firstLift,firstHouse,firstHome,firstMuseum,firstStation,firstLineBot,firstSonarBot,firstDelivery,firstEscort,firstRoute,firstExplorer,firstGates,firstCombination,firstDigit,firstCoding,firstShift,firstClock,firstConversion,firstMemory,firstMux,firstComparator,firstGpio,$('stage').length].includes(size) &&
     index(book.current) && Array.isArray(book.passed) && book.passed.every(index) &&
     new Set(book.passed).size===book.passed.length);
   for(const entry of book.parts) {
@@ -64,6 +64,10 @@ export function notebook({loadPart,open,stop,restorePanels}) {
     if(!book || switching) return;
     const previous=book.parts[book.current];
     book.parts[book.current]={code:$('sketch').value,circuit:previous?.circuit??capture()};
+    if(sensorAt(book.current)?.gpioLab){
+      book.gpioModel=state.boards[0].type;
+      book.parts[book.current].circuit=capture();
+    }
     if(sensorAt(book.current)?.period){
       const choices=Array.from($('truth').querySelectorAll('.clock-experiment button'));
       // A comparison should only combine measurements from the same sketch.
@@ -149,7 +153,7 @@ export function notebook({loadPart,open,stop,restorePanels}) {
     const serial=task?.serial??serialLessons[i-firstSerial];
     if(initial || sensor || serial || previous>=firstSerial || lesson || state.components.some(c=>c.type==="button") || double!==(state.components.length===2) || sound!==(state.components[0]?.type==='buzzer')) {
       restore(empty());
-      prepare(sensor?'R':serial?(serial.led?'R':''):'RYG',true,true,double,sound,lesson,sensor);
+      prepare(sensor?'R':serial?(serial.led?'R':''):'RYG',true,true,double,sound,lesson,sensor?.gpioLab?{...sensor,model:book.gpioModel}:sensor);
     }
     loadPart(entry?.code ?? null,entry?.prediction,entry?.clockExperiment);
     switching=false;

@@ -210,7 +210,7 @@ function attachDevice(cpu,adc,ports,device){
   };
 }
 
-export function attachFree(cpu,adc,ports,{devices,lights},serialPorts,target){
+export function attachFree(cpu,adc,ports,{devices,lights,gpioLab},serialPorts,target){
   const ir=infrared(cpu,ports);
   const i2c=attachI2C(cpu,devices,target.base===54);
   const logic=attachLogic(cpu,adc,ports,devices,target);
@@ -229,6 +229,13 @@ export function attachFree(cpu,adc,ports,{devices,lights},serialPorts,target){
   // The chip exercises need to distinguish LOW outputs from floating inputs.
   const outputPins=devices.filter(d=>['cd4511','74hc595','74hc165','ne555','cd4017','74hc74','74hc151','mcp3008','mcp4921'].includes(d.type))
     .flatMap(d=>d.logic.inputs.map(key=>d.pins[key]).filter(n=>n!=null));
+  // Count every transition, including rapid toggles between screen refreshes.
+  let edges=0;
+  if(gpioLab){
+    outputPins.push(18);
+    const {port,bit}=ports[18];
+    port.addListener((value,previous)=>{if((value^previous)&(1<<bit))edges++});
+  }
   const pwm=lights.filter(n=>target.pwm.includes(n)).map(n=>[n,measurePWM(cpu,ports[n])]);
   return {
     change({index,value}){parts[index]?.change?.(value)},
@@ -243,7 +250,7 @@ export function attachFree(cpu,adc,ports,{devices,lights},serialPorts,target){
         const mode=port.pinState(bit);
         return mode!==PinState.Low&&mode!==PinState.High;
       });
-      return {levels,blocked,floating,values:parts.map(p=>p.read?.()),brightness:Object.fromEntries(pwm.map(([n,read])=>[n,read()]))};
+      return {levels,blocked,floating,edges,values:parts.map(p=>p.read?.()),brightness:Object.fromEntries(pwm.map(([n,read])=>[n,read()]))};
     }
   };
 }

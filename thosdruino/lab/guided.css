@@ -590,3 +590,11 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
 #truth .cmp-state b {color:#81ebd2}
 #truth .cmp-state button {width:auto;padding:4px 7px;font:600 12px Consolas,monospace}
 #truth .cmp-panel p {min-height:2.7em}
+
+#lab #actions button[hidden] {display:none}
+#truth .gpio-panel {display:grid;gap:6px;max-width:100%}
+#truth .gpio-panel select {padding:5px}
+#truth .gpio-panel button {padding:8px;touch-action:none;user-select:none}
+#truth .gpio-panel output {font-weight:600;color:#6ce7c9}
+#truth .gpio-panel output:empty {display:none}
+#truth .gpio-panel p {margin:0}

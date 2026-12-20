@@ -81,7 +81,7 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
      const task=challengeAt(i);
      const group=familyOf(i);
      families.add(group);
-     if(!uno()||stage.selectedIndex!==i||stage.options[i].disabled)fail('stage');
+     if(!(group===45?state.boards[0].type==='esp32':uno())||stage.selectedIndex!==i||stage.options[i].disabled)fail('stage');
      if(task){
        tasks++;
        const parts=partsOf(group);
@@ -102,7 +102,7 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
      if(diagnostics.length)fail(diagnostics.map(d=>d.m).join(' '));
      const groups=Array.from({length:10},()=>[]);
      const electronics=state.components.some(c=>COMPS[c.type].logic||c.type==='5161as');
-     const free=electronics?freeCircuit(uno()):null;
+     const free=group===45?freeCircuit(state.boards[0]):electronics?freeCircuit(uno()):null;
      if(free?.issues.length)fail(free.issues.join(' '));
      if(free)groups.push(free.devices,free.devices.flatMap(d=>d.logic?.timing?.capacitors??[]));
      const paths=free?free.paths:lamps(uno(),...groups);
@@ -120,10 +120,10 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
          const t=setTimeout(()=>resolve({error:'timeout'}),30000);
          w.onmessage=e=>{clearTimeout(t);resolve(e.data)};
          w.onerror=e=>{clearTimeout(t);resolve({error:e.message})};
-         w.postMessage({source,trace:true,guided:true,serial:group>=3,sound:group===1,button:group===2});
+         w.postMessage({source,type:group===45?'mega':'uno',trace:true,guided:true,serial:group>=3,sound:group===1,button:group===2});
        });
        w.terminate();
-       if(result.error||!decodeHex(result.hex).size)issues.push([i,result.error]);
+       if(result.error||!decodeHex(result.hex,group===45?'mega':'uno').size)issues.push([i,result.error]);
        else passed++;
        if(passed%20===0)console.log(passed);
      }

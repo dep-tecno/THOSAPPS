@@ -1,7 +1,4 @@
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const path=require('node:path');
-const src=fs.readFileSync(path.join(__dirname,'../lab/uno.js'),'utf8');
 const flash=new Uint8Array(32768).fill(255);
 flash.set([4,8,15,16,23,42],128);
 
@@ -33,7 +30,7 @@ async function check(upload,mode){
       controller.enqueue(Uint8Array.of(20,...data,16));
     }})
   };
-  const operation=upload(port,{flash,size:134});
+  const operation=upload(port,{type:'uno',flash,size:134});
   if(mode==='wrong'||mode==='silent'){
     await assert.rejects(operation,mode==='wrong'?/ATmega328P/:/no respon/);
     assert.equal(written,0);
@@ -47,6 +44,6 @@ async function check(upload,mode){
   console.log(mode,'OK');
 }
 (async()=>{
-  const {upload}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+  const {upload}=await import('../lab/uno.js');
   for(const mode of ['late','miss','wrong','silent'])await check(upload,mode);
 })().catch(e=>{console.error(e.message);process.exitCode=1});

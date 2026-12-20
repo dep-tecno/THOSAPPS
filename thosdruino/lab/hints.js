@@ -449,6 +449,16 @@ export const hints = {
     "La finestra és l’interval entre el límit ajustable i els 2,50 V. Mira quins nivells tenen D2 i D3 quan la llum és dins de l’interval.",
     "Si D2 val 0, falta llum. Si D3 val 0, en sobra. Amb les dues entrades a 1 ets dins de la finestra.",
     "Guarda la zona en un int amb els valors −1, 0 o 1. Activa D4 quan la zona és 0 i D5 en els altres casos. Envia la zona amb Serial.println."
+  ],
+  357: [
+    'Pensa quin nivell arriba al GPIO19 quan el polsador queda lliure.',
+    'Amb INPUT_PULLUP, en repòs llegeixes HIGH. Quin nivell encén el LED?',
+    'Configura els dos pins a setup. A cada volta llegeix el polsador i envia el nivell que has llegit al LED.'
+  ],
+  358: [
+    'Una pulsació llarga ocupa moltes voltes de loop. Com sabràs si acaba de començar?',
+    'Conserva la lectura anterior, un comptador i l’estat del LED entre voltes.',
+    'Compta només quan passes de lliure a premut. Quan arribis a dos, inverteix el LED i torna el comptador a zero. Actualitza la lectura anterior a cada volta.'
   ]
 };
 

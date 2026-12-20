@@ -1,3 +1,4 @@
+import {mountGpio} from './gpio.js?v=avr-67';
 import {mountComparator} from './comparator.js?v=avr-65';
 import {mountMux} from './mux.js?v=avr-64';
 import {mountMemory} from './memory.js?v=avr-63';
@@ -23,8 +24,12 @@ export function uno(){
 }
 
 // Collapse ideal conductors, keeping resistors as distinct edges.
+// The guided GPIO exercise runs portable Arduino C++ on a virtual Mega.
+// Keep both ESP32s out of selectedBoard() and the AVR upload targets.
+export const isGpioBoard=board=>board?.type==='esp32'||board?.type==='esp32v1';
 function network(board,contacts=[]) {
-  const target=targetFor(board.type);
+  const gpio=isGpioBoard(board);
+  const target=targetFor(gpio?'mega':board.type);
   const nets=new Map();
   function root(key) {
     if (!nets.has(key)) return key;
@@ -48,7 +53,7 @@ function network(board,contacts=[]) {
   for(const {id,net:alias} of BOARDS[board.type].pins) {
     const n=net({kind:'board',id:board.id,pin:id});
     const key=(alias||id).replace(/^~/,'');
-    const label=pinRole(key)==='gnd'?'GND':serial[key]||key;
+    const label=pinRole(key)==='gnd'?'GND':gpio?key.replace(/^IO(18|19)$/,'D$1'):serial[key]||key;
     if(!terminals.has(n)) terminals.set(n,new Set());
     terminals.get(n).add(label);
   }
@@ -625,7 +630,9 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
   const proto={id:state.boardId++,type:'proto400',x:16,y:52};
   state.boards=[board,proto];
   state.texts=[];
-  if(sensor?.comparatorLab){
+  if(sensor?.gpioLab){
+    mountGpio(board,proto,sensor.model);
+  }else if(sensor?.comparatorLab){
     mountComparator(sensor,board,proto);
   }else if(sensor?.muxLab){
     mountMux(sensor,board,proto);
