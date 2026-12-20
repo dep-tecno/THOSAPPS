@@ -29,6 +29,73 @@ function timer(c,{pin,single,terminals},components,report,used){
   return {high,low,capacitors:[matches[0].id,...(bypass?[bypass.id]:[])]};
 }
 
+// LM393 with two independent open-collector outputs. Resolve only the
+// classroom voltage sources, using the same breadboard nets as the Uno.
+function comparatorWiring(c,nets,{pin,single,terminals},components,connected,target,devices,used,report){
+  const rails={'5V':5,'3V3':3.3,GND:0};
+  const rail=n=>rails[single(n)];
+  const other=(r,n)=>pin(r,'1')===n?pin(r,'2'):pin(r,'2')===n?pin(r,'1'):null;
+  const resistors=components.filter(r=>r.type==='resistor');
+  const branches=n=>resistors.filter(r=>other(r,n)!=null).map(r=>({v:rail(other(r,n)),r:ohms(r)}));
+  const volts={},pulls={},controls=new Map();
+  for(const key of ['1OUT','2OUT']){
+    const n=nets[key];
+    if(!connected(n))continue;
+    const pull=branches(n).filter(b=>b.v===5&&b.r>0);
+    if(pull.length!==1){
+      report(c,'Afegeix una resistència de polarització entre '+key+' i 5 V, per exemple de 10 kΩ.');
+      return;
+    }
+    pulls[key]=true;
+  }
+  // With a resistor above the potentiometer, its top terminal also
+  // supplies a fixed reference for the other half of the comparator.
+  for(const pot of components.filter(p=>p.type==='pot')){
+    const w=pin(pot,'W');
+    for(const [a,b] of [['G','V'],['V','G']]){
+      if(rail(pin(pot,a))!==0)continue;
+      const top=pin(pot,b),rs=branches(top);
+      let high=rail(top);
+      if(high==null&&!terminals.has(top)&&rs.length===1&&rs[0].v>0){
+        const r=pot.value?ohms(pot):10000;
+        high=rs[0].v*r/(r+rs[0].r);
+        volts[top]=high;
+      }
+      if(high>0)controls.set(w,{part:pot,reverse:a==='V',high});
+    }
+  }
+  for(const ldr of components.filter(p=>p.type==='ldr')){
+    for(const [a,b] of [['1','2'],['2','1']]){
+      const v=rail(pin(ldr,a)),n=pin(ldr,b),rs=branches(n);
+      if(rs.length===1&&rs[0].r>0&&(v===5&&rs[0].v===0||v===0&&rs[0].v===5))
+        controls.set(n,{part:ldr,reverse:v===0,resistance:rs[0].r});
+    }
+  }
+  const sources=[];
+  for(const key of ['1IN+','1IN-','2IN+','2IN-']){
+    const n=nets[key],control=controls.get(n);
+    const number=pinNumber(single(n),target,true);
+    if(rail(n)!=null)volts[n]=rail(n);
+    else if(control&&(!terminals.has(n)||number!=null)){
+      const {part,reverse,high,resistance}=control;
+      if(!used.has(part)&&!sources.some(s=>s.c===part)){
+        sources.push({c:part,device:{type:part.type,id:part.id,logicAnalog:n,reverse,high,resistance,
+          pins:number==null?{}:{analog:number},driven:number==null?[]:['analog']}});
+      }
+    }else if(volts[n]==null){
+      const rs=branches(n),top=rs.find(b=>b.v>0),bottom=rs.find(b=>b.v===0);
+      if(!terminals.has(n)&&rs.length===2&&top&&bottom)
+        volts[n]=top.v*bottom.r/(top.r+bottom.r);
+      else{
+        report(c,'Defineix '+key+' amb una tensió fixa, un potenciòmetre o un divisor de tensió.');
+        return;
+      }
+    }
+  }
+  for(const source of sources){used.add(source.c);devices.push(source)}
+  return {volts,pulls};
+}
+
 export function logicWiring(wiring,components,report,target){
   const {pin,single,terminals,through}=wiring;
   const used=new Set(),devices=[],drivers=new Map(),invalid=new Set();
@@ -55,10 +122,12 @@ export function logicWiring(wiring,components,report,target){
     if(c.type==='ne555'&&!timing)continue;
     const gates=gate?outputs.map((out,i)=>({out,ins:gate==='NOT'?[i+1+'A']:[i+1+'A',i+1+'B']}))
       .filter(({out,ins})=>[out,...ins].some(key=>connected(nets[key]))):[];
-    const inputs=c.type==='mcp3008'?['/CS','CLK','DIN']:c.type==='mcp4921'?['/CS','CLK','DIN','/LDAC']:gate?gates.flatMap(g=>g.ins):c.type==='ne555'?['RST']:
+    const comparator=c.type==='lm393'?comparatorWiring(c,nets,wiring,components,connected,target,devices,used,report):null;
+    if(c.type==='lm393'&&!comparator)continue;
+    const inputs=comparator?[]:c.type==='mcp3008'?['/CS','CLK','DIN']:c.type==='mcp4921'?['/CS','CLK','DIN','/LDAC']:gate?gates.flatMap(g=>g.ins):c.type==='ne555'?['RST']:
       Object.keys(nets).filter(k=>k!==v&&k!==g&&!outputs.includes(k));
     if(gate&&!gates.length){report(c,'Tria una porta i connecta les entrades.');continue}
-    const pins={},levels={},driven=[],analog={};
+    const pins={},levels={},driven=[],analog=comparator?.volts||{};
     if(c.type==='mcp3008'){
       for(let i=0;i<8;i++){
         const n=nets['CH'+i],v=single(n);
@@ -88,7 +157,7 @@ export function logicWiring(wiring,components,report,target){
         drivers.set(n,c);
       }else if(label==='GND'||label==='5V')levels[n]=label==='5V';
     }
-    const device={type:c.type,id:c.id,pins,driven,logic:{model,nets,inputs,outputs,levels,analog,gate,gates,timing}};
+    const device={type:c.type,id:c.id,pins,driven,logic:{model,nets,inputs,outputs,levels,analog,gate,gates,timing,pulls:comparator?.pulls}};
     devices.push({c,device});
   }
   const buttons=new Map();

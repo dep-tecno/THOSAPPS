@@ -535,3 +535,18 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
 #truth .mux-inputs .routed {outline:2px solid #ffc966;outline-offset:1px}
 #truth .mux-tools button {width:auto;padding:4px 7px;font:600 12px Consolas,monospace}
 #truth .mux-panel p {min-height:2.7em}
+
+#truth .cmp-panel {font:12px Consolas,monospace}
+#truth .cmp-panel label,#truth .cmp-scale,#truth .cmp-state {display:flex;align-items:center;justify-content:space-between;gap:4px}
+#truth .cmp-panel label {margin:3px 0}
+#truth .cmp-panel label span {min-width:96px;text-align:right}
+#truth .cmp-panel input {min-width:0;flex:1;accent-color:#ffc15c}
+#truth .cmp-panel label:nth-child(2) input {accent-color:#81ebd2}
+#truth .cmp-track {position:relative;margin:10px 4px 4px;height:7px;background:#283f5a;border-radius:4px}
+#truth .cmp-track div {position:absolute;right:50%;height:100%;border-left:2px solid #81ebd2;border-right:2px solid #81ebd2}
+#truth .cmp-track i {position:absolute;top:-4px;height:15px;width:4px;border-radius:2px;background:#ffc15c;transform:translateX(-2px)}
+#truth .cmp-scale {color:#b9c9dd;font-size:11px}
+#truth .cmp-state {margin-top:5px}
+#truth .cmp-state b {color:#81ebd2}
+#truth .cmp-state button {width:auto;padding:4px 7px;font:600 12px Consolas,monospace}
+#truth .cmp-panel p {min-height:2.7em}

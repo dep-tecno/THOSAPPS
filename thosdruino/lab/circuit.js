@@ -1,3 +1,4 @@
+import {mountComparator} from './comparator.js?v=avr-65';
 import {mountMux} from './mux.js?v=avr-64';
 import {mountMemory} from './memory.js?v=avr-63';
 import {mountConversion} from './conversion.js?v=avr-62';
@@ -8,7 +9,7 @@ import {mountDigit} from './digits.js?v=avr-58';
 import {mountGates} from './gates.js?v=avr-58';
 import {switchedLEDs,rcCircuit} from './discretes.js?v=avr-54';
 import {targets,targetFor,pinName,pinNumber} from './targets.js?v=avr-53';
-import {logicWiring,logicOutputs} from './ic-wiring.js?v=avr-61';
+import {logicWiring,logicOutputs} from './ic-wiring.js?v=avr-65';
 import {sensors} from './sensors.js?v=avr-53';
 
 export function selectedBoard() {
@@ -624,7 +625,9 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
   const proto={id:state.boardId++,type:'proto400',x:16,y:52};
   state.boards=[board,proto];
   state.texts=[];
-  if(sensor?.muxLab){
+  if(sensor?.comparatorLab){
+    mountComparator(sensor,board,proto);
+  }else if(sensor?.muxLab){
     mountMux(sensor,board,proto);
   }else if(sensor?.memoryLab){
     mountMemory(sensor,board,proto);

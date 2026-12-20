@@ -439,6 +439,16 @@ export const hints = {
     "Comença cada volta amb el resultat −1. Així pots distingir cap polsador premut del primer canal, que té el número 0.",
     "Recorre els canals del 0 al 7. Quan trobis un 1 a Y, desa el número del canal només si encara no n’havies trobat cap.",
     "Fes una sola impressió amb Serial.println després del recorregut. Encén D8 si el resultat és més gran o igual que zero. Prova què passa amb E0 i E7 premuts alhora."
+  ],
+  351: [
+    "Quina sortida del LM393 compara la llum amb el potenciòmetre? Mou només el llindar i observa D2.",
+    "Separa els dos casos amb if i else. Quan hi ha excés de llum, apaga el verd. Quan desapareix, assegura’t que el vermell quedi apagat.",
+    "Amb D2 a HIGH, encén D5 durant 250 ms i apaga’l durant 250 ms. Torna a llegir D2 a cada volta per poder sortir de l’alarma."
+  ],
+  352: [
+    "La finestra és l’interval entre el límit ajustable i els 2,50 V. Mira quins nivells tenen D2 i D3 quan la llum és dins de l’interval.",
+    "Si D2 val 0, falta llum. Si D3 val 0, en sobra. Amb les dues entrades a 1 ets dins de la finestra.",
+    "Guarda la zona en un int amb els valors −1, 0 o 1. Activa D4 quan la zona és 0 i D5 en els altres casos. Envia la zona amb Serial.println."
   ]
 };
 

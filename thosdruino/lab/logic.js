@@ -42,17 +42,19 @@ export function attachLogic(cpu,adc,ports,devices,target){
   const levels=new Map(),outputs=new Set(),gpio=new Map(),watch=new Set();
   const parts=new Map(),stages=[];
   const spi=new AVRSPI(cpu,target.base===54?{...spiConfig,spiInterrupt:48}:spiConfig,16000000);
-  if(!chips.length&&!devices.some(d=>d.logicPot||d.logicButton))return parts;
+  if(!chips.length&&!devices.some(d=>d.logicPot||d.logicAnalog||d.logicButton))return parts;
   const analog=new Map();
   let bus=null;
-  for(const d of devices)if(d.logicPot){
+  for(const d of devices)if(d.logicPot||d.logicAnalog){
     const change=v=>{
-      const volts=(d.reverse?100-v:v)/20;
-      analog.set(d.logicPot,volts);
+      // A 10 kΩ load matches the existing LDR model at every position.
+      const light=d.resistance?d.resistance/(d.resistance+10000*10**(1-v/50)):0;
+      const volts=d.resistance?5*(d.reverse?1-light:light):(d.high??5)*(d.reverse?100-v:v)/100;
+      analog.set(d.logicAnalog??d.logicPot,volts);
       if(d.pins.analog!=null)adc.channelValues[d.pins.analog-adc.base]=volts;
     };
     change(0);
-    parts.set(d,{change});
+    parts.set(d,{change:v=>{change(v);update()}});
   }
   for(const d of chips){
     const {nets,outputs:keys,levels:fixed}=d.logic;
@@ -96,6 +98,7 @@ export function attachLogic(cpu,adc,ports,devices,target){
     const chip=d.type.startsWith('mcp')?converter(d,get,out,analog,adc):null;
     let clk=false,latch=false,shift=0,stored=0,count=0,enabled=false,pulse=false;
     let captured,readable,pulses=0;
+    const comparison=d.type==='lm393'?[1,2].map(n=>({n})):null;
     let visited,inputs;
     const channels=d.type==='74hc151'?Array.from({length:8},(_,i)=>'D'+i):null;
     const byte=keys=>[...keys].reduce((n,k,i)=>n|(Number(!!get(k))<<i),0);
@@ -107,7 +110,17 @@ export function attachLogic(cpu,adc,ports,devices,target){
     function sample(){
       if(pair){for(const half of pair)half.sample()}
       else if(chip)chip.sample();
-      else if(d.type==='74hc151'){
+      else if(comparison){
+        for(const half of comparison){
+          const key=half.n+'OUT';
+          half.plus=analog.get(nets[half.n+'IN+']);
+          half.minus=analog.get(nets[half.n+'IN-']);
+          half.range=Math.min(half.plus,half.minus)<=3;
+          // Above threshold the transistor releases the output. Only an
+          // external pull-up supplies a HIGH level. Equality maps to LOW.
+          out[key]=!half.range?undefined:half.plus>half.minus?d.logic.pulls[key]:false;
+        }
+      }else if(d.type==='74hc151'){
         enabled=!get('/G');
         stored=byte('ABC');
         // Fast scans finish between two UI frames. Track channels selected
@@ -175,7 +188,7 @@ export function attachLogic(cpu,adc,ports,devices,target){
       }
     }
     stages.push({nets,out,sample});
-    parts.set(d,{read:()=>({out,unstable,count,stored,shift,enabled,visited,
+    parts.set(d,{read:()=>({out,unstable,count,stored,shift,enabled,visited,comparison,
       memory:pair?.map(half=>half.read()),
       parallel:d.type==='74hc165'?{captured,readable}:undefined,conversion:chip?.read(),
       rows:units.map(({ins,out:key})=>[...ins.map(get),out[key]])})});

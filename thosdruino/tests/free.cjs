@@ -642,6 +642,32 @@ const assert=require('node:assert/strict');
     await p.waitForFunction(()=>frame.freeFrame.values[1].count>1);await stop();
     assert.equal((await run(clockParts.slice(0,3))).devices.length,0);
     console.log('NE555 RC pulse width and CD4017 clock OK');
+    // A real pull-up on each open collector. Use a separate fixed divider
+    // and different Arduino pins from those in the workbook.
+    const comparator=['lm393',{1:'D9',2:[1,'W'],3:[2,'2'],4:'GND',5:[4,'1'],6:[0,'3'],7:'D11',8:'5V'}];
+    const inputs393=[['pot',power],['ldr',{1:'5V'}],['resistor',{1:[2,'2'],2:'GND'},'10kΩ'],
+      ['resistor',{2:'GND'},'10kΩ'],['resistor',{1:[4,'1'],2:'5V'},'10kΩ']];
+    const pulls393=[1,7].map(n=>['resistor',{1:[0,String(n)],2:'5V'},'10kΩ']);
+    const lmCircuit=[comparator,...inputs393,...pulls393];
+    const lmCode=sketch('Serial.print("LM:");Serial.print(digitalRead(9));Serial.println(digitalRead(11));');
+    await run(lmCircuit,lmCode);
+    await slider('pot',25);
+    await output('LM:01');
+    await slider('ldr',35);
+    await output('LM:11');
+    await slider('ldr',85);
+    await output('LM:10');
+    await slider('pot',90);
+    await p.waitForFunction(()=>document.querySelector('[data-device="lm393"]').textContent.includes('fora de rang'));
+    await stop();
+    for(const i of [6,7]){
+      const disconnected=await run(lmCircuit.filter((_,k)=>k!==i));
+      assert(disconnected.issues.some(reason=>reason.includes('polarització')));
+      assert(!disconnected.devices.some(d=>d.type==='lm393'));
+    }
+    const missing=await run(lmCircuit.map((part,k)=>k===3?['resistor',{2:'GND'},'10kΩ']:part));
+    assert(missing.issues.some(reason=>reason.includes('1IN+')));
+    console.log('LM393, pull-ups, floating LDR, voltage range and both comparators OK');
     // Drive each physical data pin separately, walk all eight addresses,
     // then block the chip and verify the complementary outputs again.
     const mux=['74hc151',{1:'D5',2:'D4',3:'D3',4:'D2',5:'D10',6:'D11',7:'A3',8:'GND',

@@ -1,4 +1,4 @@
-import {attachLogic} from './logic.js?v=avr-64';
+import {attachLogic} from './logic.js?v=avr-65';
 import {infrared,bluetooth} from './communications.js?v=avr-53';
 import {attachI2C,attachLCD} from './displays.js?v=avr-53';
 import {sensors,attachSensor} from './sensors.js?v=avr-53';

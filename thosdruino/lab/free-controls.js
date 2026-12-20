@@ -210,9 +210,11 @@ export function freeControls({devices,issues,paths,relayPins,switchedPaths,targe
       bits.className='logic-bits';
       const text=v=>v==null?'–':v?'1':'0';
       const cells=(gate?gates:outputs.filter(k=>k!=='VOUT'&&k!=='DOUT')).map(()=>element(bits,'span'));
-      control.draw=({out,rows,count,shift,stored,enabled,unstable,conversion,memory})=>{
+      control.draw=({out,rows,count,shift,stored,enabled,unstable,conversion,memory,comparison})=>{
         let info='';
         if(unstable)info='Senyal inestable. Revisa la realimentació.';
+        else if(comparison)info=comparison.map(h=>h.n+': '+(!h.range?'fora de rang':
+          h.plus.toFixed(2)+(h.plus>h.minus?' > ':' ≤ ')+h.minus.toFixed(2)+' V')).join(' · ');
         else if(memory)info=memory.some(h=>h.invalid)?'Evita /PRE i /CLR a LOW alhora.':
           memory.map((h,i)=>(i+1)+'D '+text(h.d)+' · CLK '+text(h.clk)).join('  /  ');
         else if(type==='74hc151')info=enabled?'CBA '+stored.toString(2).padStart(3,'0')+' → D'+stored:'/G a HIGH · bloquejat';

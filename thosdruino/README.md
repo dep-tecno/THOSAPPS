@@ -4,7 +4,7 @@ Obriu [l’entrada](../thosdruino.html) o [l’aplicació directa](index.html) e
 
 ## Estat del projecte
 
-El quadern té **44 targetes actives i 346 activitats**. El quadern manté els muntatges amb **Arduino Uno R3**. El mode lliure permet simular i carregar per USB a **Uno R3, Nano clàssic ATmega328P i Mega 2560**. Les altres plaques del catàleg es poden utilitzar per dibuixar.
+El quadern té **45 targetes actives i 353 activitats**. El quadern manté els muntatges amb **Arduino Uno R3**. El mode lliure permet simular i carregar per USB a **Uno R3, Nano clàssic ATmega328P i Mega 2560**. Les altres plaques del catàleg es poden utilitzar per dibuixar.
 
 | Família | Targetes actives | Parts guiades | Reptes | Total |
 | --- | ---: | ---: | ---: | ---: |
@@ -12,13 +12,13 @@ El quadern té **44 targetes actives i 346 activitats**. El quadern manté els m
 | LABS II · Sensors i comunicació | 10 | 60 | 20 | 80 |
 | LABS III · Motors i moviment | 12 | 72 | 24 | 96 |
 | LABS IV · Projectes guiats | 10 | 60 | 20 | 80 |
-| LABS V · Circuits integrats | 9 | 43 | 18 | 61 |
-| **Total** | **44** | **258** | **88** | **346** |
+| LABS V · Circuits integrats | 10 | 48 | 20 | 68 |
+| **Total** | **45** | **263** | **90** | **353** |
 
 A LABS I, cada variant del polsador compta com una part. A LABS II, la targeta «Comandament a distància» està pendent i queda fora dels totals.
 
 - [Ús a l’aula](#a-laula) i [monitor sèrie](#monitor-sèrie)
-- [Funcionament dels reptes](#reptes-finals) i [índex dels 88 reptes](#índex-dels-88-reptes)
+- [Funcionament dels reptes](#reptes-finals) i [índex dels 90 reptes](#índex-dels-90-reptes)
 - [Revisió local](#revisió-local) i [proves reproduïbles](#proves-reproduïbles)
 
 ### LABS V · Circuits integrats
@@ -208,13 +208,30 @@ Durant la simulació, toqueu els polsadors del muntatge o els botons del panell.
 
 Els quaderns de 339 activitats mantenen els índexs, els esborranys i el progrés. Executeu `node thosdruino/tests/mux.cjs` amb `AVR_TGZ` configurat. Per incloure els dos reptes, definiu `MUX_SOLUTIONS` amb la carpeta externa que conté `SelectorZones` i `ExploradorEntrades`. La prova del 74HC151 a `tests/free.cjs` comprova Y i W amb 128 combinacions de senyal, canal i habilitació. La prova física resta pendent.
 
-#### Targetes previstes
+#### 10 · Quan se supera el llindar
 
-Les propostes següents encara no compten per al progrés. Els xips nous necessitaran una revisió del component, el pinatge i el model de simulació abans de preparar les activitats.
+Amb aquesta targeta es tanca LABS V amb 10 targetes, 48 parts guiades i 20 reptes. L’LM393 compara la tensió que produeix un divisor amb LDR i resistència de 10 kΩ amb dos límits. Una segona resistència de 10 kΩ i el potenciòmetre de 10 kΩ en sèrie entre 5 V i GND donen una referència de 2,50 V. El cursor permet triar el límit inferior entre 0 i 2,50 V.
 
-| Targeta prevista | Recorregut guiat | Dos reptes possibles |
+- **D2** rep OUT1. Val 1 quan la tensió de la LDR supera la del cursor.
+- **D3** rep OUT2. Val 1 quan la tensió de la LDR queda per sota de 2,50 V.
+- **D4 i D5** governen el LED verd i el vermell, cadascun amb una resistència d’1 kΩ.
+- Cada sortida del comparador té una resistència de polarització de 10 kΩ a 5 V.
+
+| Part | Acció | Què cal observar |
 | --- | --- | --- |
-| 10 · Quan se supera el llindar | LM393, referència ajustable i sortida amb resistència de polarització. | Alarma de llum · Detector de finestra |
+| Falta llum? | Copieu OUT2 al vermell. | El vermell s’apaga en arribar a 2,50 V. |
+| Un llindar ajustable | Copieu OUT1 al verd. | Amb la mateixa llum, moure el cursor pot invertir el resultat. |
+| Dos comparadors en un xip | Mostreu els dos senyals alhora. | Dins de la finestra s’encenen tots dos LED. |
+| Tres zones de llum | Envieu 0, 1 o 2 al monitor sèrie. | Diferencieu la zona baixa, la intermèdia i l’alta. |
+| Un fanal que recorda | Enceneu el verd per sota del límit inferior i apagueu-lo per sobre del superior. | A la zona intermèdia l’estat depèn del recorregut anterior. |
+
+A sota del circuit, la marca groga mostra la tensió de la LDR. La franja entre el llindar del cursor i els 2,50 V representa la finestra. Els percentatges de llum simulen la variació de la resistència de la LDR, sense calibratge en lux. El botó **Prova** aplica els valors de cada pas en ordre. També es poden moure els dos controls a mà.
+
+**Alarma de llum** demana fer parpellejar el vermell 250 ms encès i 250 ms apagat si se supera el llindar ajustable. En repòs només s’encén el verd. **Detector de finestra** demana encendre el verd dins del rang o el vermell a fora i enviar −1, 0 o 1 a 9600 bauds. Els dos reptes comencen en blanc i tenen tres pistes.
+
+Els quaderns de 346 activitats mantenen els índexs, els esborranys i el progrés. Executeu `node thosdruino/tests/comparator.cjs` amb `AVR_TGZ` configurat. Per incloure els dos reptes, definiu `COMPARATOR_SOLUTIONS` amb la carpeta externa que conté `AlarmaLlum` i `DetectorFinestra`. La prova de l’LM393 a `tests/free.cjs` fa servir altres pins, una referència fixa independent i errors de connexió. Queda pendent la prova amb el material de l’aula.
+
+#### Possibles ampliacions
 
 El transistor, el díode i la càrrega i descàrrega RC es reserven per a electrònica analògica. Un projecte posterior podria combinar el comparador, la memòria i un indicador.
 
@@ -253,13 +270,13 @@ Totes les targetes, també els projectes, tindran el circuit preparat, exemples 
 
 | Comprovació | Resultat i abast |
 | --- | --- |
-| Muntatges | 346 activitats obertes. Extrems de cable vàlids, components de la pràctica reconeguts i cap conflicte d’alimentació detectat pel model. |
-| Exemples | 258 programes compilats amb AVR-GCC al Worker. S’ha llegit el HEX de cadascun. Aquesta comprovació no executa totes les seqüències interactives guiades. |
-| Reptes | 88 de 88 superats en les revisions acumulades a l’Uno virtual amb almenys una solució per repte. S’ha comprovat el registre de cada resultat al quadern de prova. |
-| Catàleg | 93 definicions de components i 10 de plaques dibuixades. Inclou variants i referències antigues que es mantenen per poder recuperar muntatges. |
+| Muntatges | 353 activitats obertes. Extrems de cable vàlids, components de la pràctica reconeguts i cap conflicte d’alimentació detectat pel model. |
+| Exemples | 263 programes compilats amb AVR-GCC al Worker. S’ha llegit el HEX de cadascun. Aquesta comprovació no executa totes les seqüències interactives guiades. |
+| Reptes | 90 de 90 superats en les revisions acumulades a l’Uno virtual amb almenys una solució per repte. S’ha comprovat el registre de cada resultat al quadern de prova. |
+| Catàleg | 94 definicions de components i 10 de plaques dibuixades. Inclou variants i referències antigues que es mantenen per poder recuperar muntatges. |
 | Desament i USB | Recuperació de codi i circuit en JSON, migració del quadern, monitor sèrie, càrrega a port simulat i errors de connexió o verificació. |
 
-Per comprovar els reptes s’han utilitzat quaderns de prova amb els requisits previs superats o s’han completat les parts guiades en la mateixa sessió. Cada solució s’ha compilat i executat a Chrome amb AVR8js, accionant els controls de la pràctica. Les proves han contrastat els identificadors desats amb els 88 reptes del catàleg. Les solucions de prova es mantenen fora de l’aplicació. Que una solució sigui acceptada demostra que el repte es pot completar, però no garanteix que el corrector reconegui totes les alternatives.
+Per comprovar els reptes s’han utilitzat quaderns de prova amb els requisits previs superats o s’han completat les parts guiades en la mateixa sessió. Cada solució s’ha compilat i executat a Chrome amb AVR8js, accionant els controls de la pràctica. Les proves han contrastat els identificadors desats amb els 90 reptes del catàleg. Les solucions de prova es mantenen fora de l’aplicació. Que una solució sigui acceptada demostra que el repte es pot completar, però no garanteix que el corrector reconegui totes les alternatives.
 
 **Pendent a l’aula.** Comproveu la correspondència entre les etiquetes virtuals i els mòduls disponibles, la polaritat i els llindars dels sensors, l’alimentació dels actuadors i la calibració dels desplaçaments i girs. La revisió actual s’ha fet en local, sense provar una placa física.
 
@@ -296,7 +313,7 @@ A l’esquerra, **Components del projecte** mostra les peces que ja heu col·loc
 - Per començar, trobareu les resistències a **Bàsics i alimentació**, el semàfor a **LEDs i làser** i el polsador i el potenciòmetre a **Controls**.
 - A **So** hi ha els micròfons i els brunzidors. A **Motors i relés** hi ha també els controladors. **Pantalles** agrupa el visualitzador de set segments, la LCD i l’OLED.
 - Els sensors s’agrupen a **Medi ambient**, **Llum i distància**, **Cos i moviment** i **Magnetisme**. Els emissors i receptors IR i el Bluetooth són a **Comunicació**.
-- **Circuits integrats** conté 16 xips amb funció simulada. Al final, **Encapsulats genèrics** conté 12 DIP marcats amb **Només dibuix**. La categoria comença plegada.
+- **Circuits integrats** conté 17 xips amb funció simulada. Al final, **Encapsulats genèrics** conté 12 DIP marcats amb **Només dibuix**. La categoria comença plegada.
 
 Amb **Ctrl+F**, cerqueu per nom, referència o funció. Per exemple, `semafor`, `KY037`, `KY-037` o `porta logica`. El número al costat de cada categoria indica les coincidències. Esborreu la cerca amb **Esc** o **×** per recuperar les categories que teníeu obertes.
 
@@ -312,7 +329,7 @@ Al muntatge lliure, premeu **🔍 Verifica el circuit** al costat de **Codi**. S
 
 La verificació detallada comparteix amb el simulador de les tres plaques les connexions internes de la protoboard i del polsador, els camins dels LED i les regles dels components simulats. També comprova si prémer un polsador uniria dues alimentacions incompatibles. Les altres plaques mantenen la verificació bàsica. La lupa no analitza el codi, no calcula intensitats ni garanteix la correcció dels valors de les resistències.
 
-Des de la carpeta THOSAPPS, `node thosdruino/tests/verify.cjs` prova els diagnòstics i la localització. `node thosdruino/tests/catalog.cjs` revisa també els 346 muntatges del quadern.
+Des de la carpeta THOSAPPS, `node thosdruino/tests/verify.cjs` prova els diagnòstics i la localització. `node thosdruino/tests/catalog.cjs` revisa també els 353 muntatges del quadern.
 
 ### Tria dels pins al muntatge lliure
 
@@ -637,6 +654,7 @@ En aquests models l’alimentació és de 5 V amb GND comú. La barra `/` marca 
 | [CD4511](https://www.ti.com/lit/ds/symlink/cd4511b.pdf) | Descodificador BCD per a càtode comú. /LT i /BI a 5 V, LE a GND per seguir les entrades. LE alt reté el dígit. De 10 a 15 s’apaga. |
 | [5161AS](https://www.mantech.co.za/Datasheets/Products/5161AS-200910A.pdf) | Càtodes comuns 3 i 8. A, B, C, D, E, F, G i DP corresponen a 7, 6, 4, 2, 1, 9, 10 i 5. Una resistència per segment. La llum depèn del cablejat i de la sortida que condueix cada segment. |
 | [74HC74](https://www.ti.com/lit/ds/symlink/sn74hc74.pdf) | Dos biestables D independents. VCC 14, GND 7. El primer té /CLR, D, CLK, /PRE, Q i /Q a les potes 1–6. El segon té les mateixes funcions a les potes 13–8. Connecteu també les entrades de la meitat que no feu servir. La pujada de CLK captura D. /PRE i /CLR són asíncrons i actius a LOW. Si tots dos estan a LOW, les dues sortides valen 1. En alliberar-los alhora el model deixa el bit indeterminat fins que rep una ordre vàlida. |
+| [LM393](https://www.ti.com/lit/ds/symlink/lm393.pdf) | Comparador doble de col·lector obert. VCC 8, GND 4. OUT, IN− i IN+ corresponen a 1, 2 i 3 per al primer i a 7, 6 i 5 per al segon. Cada sortida utilitzada requereix una resistència externa a 5 V. El simulador admet nivells fixos, divisors resistius, potenciòmetres i divisors amb LDR. Amb 5 V d’alimentació, marca fora de rang si les dues entrades d’un comparador superen 3 V. Quan les dues tensions coincideixen el model ideal pren LOW. El xip real pot commutar una mica abans o després. |
 | [74HC151](https://www.ti.com/lit/ds/symlink/sn74hc151.pdf) | Multiplexor 8 a 1. VCC 16, GND 8. D0–D7 a les potes 4, 3, 2, 1, 15, 14, 13 i 12. CBA (9, 10 i 11) tria el canal. Amb /G (7) baix, Y (5) en copia el nivell i W (6) l’inverteix. Amb /G alt, Y val 0 i W val 1. |
 | [74HC595](https://www.ti.com/lit/ds/symlink/sn74hc595.pdf) | Entrada SER, desplaçament al flanc ascendent de SRCLK i còpia a les sortides al flanc ascendent de RCLK. /SRCLR esborra el registre de desplaçament. /OE alt desconnecta les sortides paral·leles. QH′ permet encadenar registres. |
 | [74HC165](https://www.ti.com/lit/ds/symlink/sn74hc165.pdf) | /PL baix carrega A–H. Amb /PL alt i INH baix llegiu QH abans de cada flanc ascendent de CLK. Inclou SER i la sortida complementària. |
@@ -654,7 +672,7 @@ A l’Uno i al Nano, per a SPI feu servir **mode 0**, D13 com a rellotge, D11 pe
 
 Per començar amb el circuit muntat i el programa comentat, descarregueu el fitxer JSON de [l’interruptor amb BC547 i 1N4007](examples/THOSDRUINO-BC547-1N4007.json) o del [circuit RC](examples/THOSDRUINO-RC.json). A THOSDRUINO, premeu **Obre**, seleccioneu el fitxer i aneu a **Codi → Simula**.
 
-De les **87 peces de la paleta**, sense comptar les plaques, **75** participen en almenys un muntatge simulat. Aquesta xifra inclou peces passives, alimentació i components amb models limitats. Els **12 DIP genèrics** representen encapsulats sense funció assignada. Les 93 definicions internes també inclouen sis variants antigues per recuperar fitxers. Per simular els sensors antics de flama, so i línia, trieu els mòduls actuals de la paleta i reviseu-ne els terminals.
+De les **88 peces de la paleta**, sense comptar les plaques, **76** participen en almenys un muntatge simulat. Aquesta xifra inclou peces passives, alimentació i components amb models limitats. Els **12 DIP genèrics** representen encapsulats sense funció assignada. Les 94 definicions internes també inclouen sis variants antigues per recuperar fitxers. Per simular els sensors antics de flama, so i línia, trieu els mòduls actuals de la paleta i reviseu-ne els terminals.
 
 En mode lliure, proveu aquests muntatges amb l’Uno R3, el Nano clàssic o el Mega 2560. Podeu canviar D5 per una altra sortida i A0 per una altra entrada analògica si també adapteu el programa.
 
@@ -790,7 +808,7 @@ Per compilar els exemples, feu servir el paquet `@silinx/avr-gcc@0.1.0` de la ve
 | `node thosdruino/tests/uno-sync.cjs` | Sincronització tardana, primera petició perduda, signatura incorrecta i port sense resposta. |
 | `node thosdruino/tests/ldr.cjs` | Dibuix i connexions de la fotoresistència als muntatges que la fan servir. |
 
-A [tests](tests/) també hi ha proves específiques de les targetes. En el cas de `robots.cjs` executeu-lo una vegada sense opcions i una altra amb `--sonar`. La comprovació de les solucions dels 88 reptes s’ha fet per separat amb proves locals externes al repositori.
+A [tests](tests/) també hi ha proves específiques de les targetes. En el cas de `robots.cjs` executeu-lo una vegada sense opcions i una altra amb `--sonar`. La comprovació de les solucions dels 90 reptes s’ha fet per separat amb proves locals externes al repositori.
 
 **Antecedents de la prova física.** La prova física de comunicació amb un Uno amb CH340 a Windows va obtenir la signatura 1E 95 0F a 115200 bauds i la primera resposta uns 445 ms després del reinici per DTR. Aquesta prova no va escriure la memòria de programa. El docent ha confirmat la càrrega USB del programa de dues pampallugues a l’Uno original i a l’AZ-Delivery amb CH340. La prova del simulador comprova els intervals de 200, 200, 200 i 1500 ms. No s’han mesurat instrumentalment els temps de les plaques físiques.
 
@@ -841,7 +859,7 @@ Sota l’enunciat de cada repte, **💡 Necessito ajuda** mostra tres pistes d�
 
 Cada targeta activa acaba amb dos reptes. Per obrir-los cal superar totes les parts de la targeta, incloses les dues variants de cada activitat del polsador. Es poden resoldre en qualsevol ordre. El circuit està muntat i l’editor comença totalment buit. Cal escriure també `setup()` i `loop()`. No hi ha exemple per copiar. La simulació comprova el comportament del programa i admet solucions diferents.
 
-El quadern compta per separat les 258 parts guiades i els 88 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
+El quadern compta per separat les 263 parts guiades i els 90 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
 
 ## LABS II · Polsació i moviment
 
@@ -1223,7 +1241,7 @@ A **El carreró sense sortida** el robot ha de reconèixer que cap lectura later
 
 La prova física resta pendent. Cal ajustar la durada dels girs, els llindars de distància i la geometria de la cruïlla al xassís de l’aula. El model virtual utilitza un raig frontal ideal. Per provar la segona pista en una maqueta cal recol·locar el robot i els murs manualment.
 
-## Índex dels 88 reptes
+## Índex dels 90 reptes
 
 Els dos reptes de cada fila han superat la prova local de comportament.
 
@@ -1273,3 +1291,4 @@ Els dos reptes de cada fila han superat la prova local de comportament.
 | LABS V · 07 | De volts a bits i de bits a volts | Escala de quatre tensions | Regulador invertit |
 | LABS V · 08 | Un bit de memòria | Avís memoritzat | Divisor per dos |
 | LABS V · 09 | Triem una entrada | Selector de zones | Explorador d’entrades |
+| LABS V · 10 | Quan se supera el llindar | Alarma de llum | Detector de finestra |

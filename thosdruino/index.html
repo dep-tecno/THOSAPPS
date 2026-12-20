@@ -149,7 +149,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=avr-64">
+<link rel="stylesheet" href="lab/guided.css?v=avr-65">
 </head>
 <body>
 
@@ -496,6 +496,7 @@ const logicParts={
     ['74hc'+n,integratedCircuit('74HC'+n,gate,n==='02'?'1Y 1A 1B 2Y 2A 2B GND 3A 3B 3Y 4A 4B 4Y VCC':quad,
       '1Y 2Y 3Y 4Y',gate)])),
   '74hc04':integratedCircuit('74HC04','NOT','1A 1Y 2A 2Y 3A 3Y GND 4Y 4A 5Y 5A 6Y 6A VCC','1Y 2Y 3Y 4Y 5Y 6Y','NOT'),
+  lm393:integratedCircuit('LM393','Comparador doble','1OUT 1IN- 1IN+ GND 2IN+ 2IN- 2OUT VCC','1OUT 2OUT'),
   '74hc151':integratedCircuit('74HC151','Multiplexor 8 → 1','D3 D2 D1 D0 Y W /G GND C B A D7 D6 D5 D4 VCC','Y W'),
   '74hc74':integratedCircuit('74HC74','Dos biestables D','/1CLR 1D 1CLK /1PRE 1Q /1Q GND /2Q 2Q /2PRE 2CLK 2D /2CLR VCC','1Q /1Q 2Q /2Q'),
   '74hc595':integratedCircuit('74HC595','8 sortides','QB QC QD QE QF QG QH GND QH′ /SRCLR SRCLK RCLK /OE SER QA VCC',
@@ -2273,6 +2274,7 @@ function updatePropsPanel(){
       def.logic.gate?'A i B són entrades. Y és la sortida. El primer número identifica la porta.':
       'La barra / indica una funció activa a nivell baix.';
     if(c.type==='ne555')note.textContent='Uneix 2 i 6 per al mode astable. La sortida és la pota 3.';
+    if(c.type==='lm393')note.textContent='Connecta cada sortida utilitzada a 5 V amb una resistència de 10 kΩ. OUT val 1 quan IN+ supera IN−. Defineix els nivells de totes les entrades.';
     if(c.type==='74hc151')note.textContent='Amb /G a LOW, CBA tria una entrada D0–D7. Y en copia el nivell i W l’inverteix. Amb /G a HIGH, Y val 0 i W val 1.';
     if(c.type==='74hc74')note.textContent='Cada pujada de CLK desa D a Q. /PRE i /CLR són actius a LOW. Defineix les entrades de tots dos biestables.';
     if(c.type==='cd4017')note.textContent='Amb INH i RESET baixos, cada pols a CLK fa avançar una sortida.';
@@ -2411,6 +2413,7 @@ const paletteTerms={
   ky005:'infraroig',ky022:'infraroig',mic4:'sensor de so',ky038:'sensor de so',
   '5161as':'display LED set segments',lcd:'display 16x2',oled:'display I2C',mpu6050:'I2C',
   cd4511:'decoder',mcp3008:'ADC convertidor analogic digital',mcp4921:'DAC convertidor digital analogic',
+  lm393:'comparador doble llindar finestra comparator',
   '74hc151':'mux selector de dades multiplexer',
   '74hc74':'flip flop memoria flanc rellotge',ne555:'oscil·lador timer',transistor:'NPN',diode:'rectificador'
 };
@@ -4323,20 +4326,20 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=avr-53" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=avr-64" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=avr-65" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
 <script type="module">
-import {selectedBoard,freeCircuit} from './lab/circuit.js?v=avr-64';
+import {selectedBoard,freeCircuit} from './lab/circuit.js?v=avr-65';
 inspectUno=()=>{
   const board=selectedBoard();
   return board?freeCircuit(board).diagnostics:null;
 };
 </script>
-<script type="module" src="lab/lab.js?v=avr-64"></script>
+<script type="module" src="lab/lab.js?v=avr-65"></script>
 
 </body>
 </html>
