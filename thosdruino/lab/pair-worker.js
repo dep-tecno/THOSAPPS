@@ -1,3 +1,4 @@
+import {mqttNetwork} from './mqtt-model.js?v=avr-78';
 import {gpioADC} from './gpio-adc.js?v=avr-76';
 import {AVRADC} from './adc.js';
 // Independent AVR programs advance together on a single virtual clock.
@@ -58,8 +59,10 @@ onmessage=({data})=>{
       event(unit===a?'A':'B',String.fromCharCode(byte),sent);
     };
   }
-  let wifi,oled,soil;
-  if(c){
+  let wifi,oled,soil,mqtt;
+  if(data.mqtt){
+    mqtt=mqttNetwork(a,b,event,PinState);
+  }else if(c){
     oled=attachI2C(a.cpu,[data.display],true)(data.display.address);
     wifi=classroomNetwork(a,[b,c].map(unit=>{
       const pin=unit.pins[4];
@@ -76,11 +79,11 @@ onmessage=({data})=>{
     setup(b,a,1);
   }
   a.usb.onByteTransmit=value=>{tx.push(value);event('print',String.fromCharCode(value))};
-  if(!wifi)port.addListener((value,old)=>{if((value^old)&(1<<bit))event('led',led())});
+  if(!wifi&&!mqtt)port.addListener((value,old)=>{if((value^old)&(1<<bit))event('led',led())});
   function sample(){
     const pin=port.pinState(bit);
     const inbox=pir?{motion:!!motionUntil,loseReply,input:pir.port.pinState(pir.bit)===PinState.Input}:null;
-    const freeFrame={inbox,soil:soil?.read(),wifi:wifi?.sample(),oled:oled?.read(),events:events.splice(0),led:led(),output:pin===PinState.High||pin===PinState.Low,
+    const freeFrame={mqtt:mqtt?.sample(),inbox,soil:soil?.read(),wifi:wifi?.sample(),oled:oled?.read(),events:events.splice(0),led:led(),output:pin===PinState.High||pin===PinState.Low,
       a:a.valid,b:b.valid,online,side:focus===c?'C':focus===b?'B':'A'};
     postMessage({freeFrame,cycles:cycles(),mode,line:focus.row,trace:focus.trace,tx:tx.splice(0),rx:[],
       baud:a.usb.txEnable?a.usb.baudRate:0,mask:0});
@@ -123,6 +126,7 @@ onmessage=({data})=>{
       event('motion',true);
     }else if(data.loseReply&&pir)loseReply=true;
     else if(data.soil!=null)soil?.change(data.soil);
+    else if(data.mqtt)mqtt?.change(data.mqtt);
     else if(data.wifi)wifi?.change(data.wifi);
     else if(data.side)focus=units[data.side]||a;
     else if(typeof data.online==='boolean'){

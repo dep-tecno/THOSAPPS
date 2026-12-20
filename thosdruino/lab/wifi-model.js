@@ -2,6 +2,7 @@
 // registers in unused extended I/O, below SRAM. No browser network operations.
 const R={mode:0x140,join:0x141,link:0x142,autoJoin:0x143,ssid:0x144,key:0x165,
   port:0x1a5,dest:0x1a7,ip:0x1a9,tx:0x1aa,send:0x1ba,rx:0x1bb,size:0x1cb,read:0x1cc};
+export {R as netRegisters};
 const addresses=Object.entries(R).map(([k,v])=>'NET_'+k+'='+v).join(',');
 const wifi=`#pragma once
 #include <Arduino.h>

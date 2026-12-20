@@ -65,7 +65,7 @@ export function gpioCode({mode},explain){
   return lines.join('\n');
 }
 
-export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi,sleep,iot,grow,inbox}){
+export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi,sleep,iot,grow,inbox,mqtt}){
   const dhtOnly=logger||sleep;
   board.type=model==='esp32v1'?'esp32v1':'esp32';
   board.x=24;
@@ -79,9 +79,20 @@ export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi
     const a=state.boards[2]??{id:state.boardId++,x:12,y:board.y};
     a.type=board.type;
     state.boards=[board,proto,a];
-    state.texts=(inbox?['A · Bústia','B · Detector']:grow?['A · Central','B · Reg']:wifi?['A · Xarxa','B · DHT11']:['A · Monitor','B · LED']).map((text,i)=>({
+    state.texts=(mqtt?['A · Central','B · Sales']:inbox?['A · Bústia','B · Detector']:grow?['A · Central','B · Reg']:wifi?['A · Xarxa','B · DHT11']:['A · Monitor','B · LED']).map((text,i)=>({
       id:state.textId++,text,x:17+i*150,y:235,size:16,color:'#71f4d0'
     }));
+  }
+  if(mqtt){
+    // Left to right, each switch bridges the centre trench to ground.
+    [19,18,4].forEach((n,i)=>{
+      const col=6+i*8,edge=294+i*9,top=82+i*6;
+      mount('button',['U'+(col+1)+'_4','U'+col+'_4','L'+(col+1)+'_0','L'+col+'_0'],90);
+      wire('L'+col+'_4','P3_'+(4+i*7),'#252c39');
+      wire('@IO'+n,'U'+col+'_2',['#2580cb','#008d76','#da820b'][i],[[edge,y('IO'+n)],[edge,top],[30+col*8,top]]);
+    });
+    wire('@GND2','P3_23','#252c39',[[322,y('GND2')],[322,200]]);
+    return;
   }
   if(inbox){
     // Use the external supply for the PIR only. Both ESP32s use their own USB.

@@ -559,6 +559,16 @@ export const hints = {
     'Imagina dues persones que passen mentre no hi ha connexió. Quantes deteccions has de recordar? Quin número ha de sortir primer?',
     'Els números són consecutius. A B pots guardar el número més antic, el nombre d’avisos pendents i l’instant de l’últim intent. Continua llegint el PIR a cada volta.',
     'Incrementa el recompte només en una pujada del PIR. Reintenta el més antic cada segon. Quan arribi la seva confirmació, resta un pendent, avança el número i envia el següent si en queda cap. A confirma també les còpies.'
+  ],
+  423: [
+    'Com pot escoltar A totes les sales amb una sola subscripció? Fixa’t en la part que comparteixen els tres temes.',
+    'A B, configura els GPIO19, 18 i 4 com a entrades amb resistència interna. Cada lectura LOW representa una sala ocupada.',
+    'Dins del mateix interval d’un segon, publica tres missatges amb el seu tema i el seu valor. A la central, conserva el filtre edifici/+ i mostra el tema que reps, sense escriure’n el nom a mà.'
+  ],
+  424: [
+    'Si només el taller envia dades, quin rellotge ha de continuar avançant?',
+    'Guarda el temps amb millis() quan arribi edifici/aula. Per comparar el tema amb aquest text pots fer servir strcmp(). Un resultat zero indica que són iguals.',
+    'A loop(), comprova si han passat 3000 ms des de l’última lectura de l’aula. Utilitza una variable booleana per avisar una sola vegada. Reactiva la vigilància quan torni a arribar el tema de l’aula.'
   ]
 };
 

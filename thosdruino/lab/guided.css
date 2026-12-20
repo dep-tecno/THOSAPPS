@@ -643,6 +643,7 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
 #truth .pair-link button {width:auto;padding:5px 8px}
 #truth .pair-link output {white-space:nowrap}
 .pair-link output {margin-left:auto}
+#truth .pair-link [data-room][aria-pressed=true] {background:#0d645c;border-color:#59e8c6;color:white}
 .pair-meta {display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:12px}
 #truth .pair-meta button {width:auto;padding:5px}
 #pair-help {position:fixed;inset:0;margin:auto;max-width:min(440px,92vw);max-height:90dvh;overflow:auto;
