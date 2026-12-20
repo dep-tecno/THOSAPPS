@@ -36,7 +36,7 @@ for (const [id,label,unit,min,max,step] of fields) {
     <span class="field"><input id="${id}Value" inputmode="decimal" autocomplete="off"
       aria-label="${label} (${unit})" title="De ${min} a ${max} ${unit}">${unit}</span>
     </label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" aria-label="${label}">`;
-  $('settings').append(row);
+  $(id==='strain'?'testProgress':'settings').append(row);
   const input = $(id+'Value'), slider = $(id);
   function change(v) {
     if (id === 'strain') seek(v/100);
@@ -139,10 +139,8 @@ function drawChart() {
   $('chartTitle').textContent = forceMode ? 'Força – allargament' : 'Tensió – deformació';
   $('didactic').setAttribute('aria-pressed',!linear);
   $('linear').setAttribute('aria-pressed',linear);
-  $('graphHelp').textContent = 'Clica la corba o tria un punt. '+(linear
-    ? 'Escala lineal. Llegeix els valors simulats als eixos.' : 'Escala ampliada per trams.');
-  $('legend').innerHTML = m.stages.map(([label],i)=>
-    `<span style="--color:${colors[i]}">${label}</span>`).join('');
+  $('cpLegend').innerHTML = m.stages.map(([label],i)=>
+    `<span style="--phase:${colors[i]}">${label}</span>`).join('');
   let bands = '', marks = '';
   for (let i=0;i<5;i++) {
     const a=m.anchors[i], b=m.anchors[i+1];
@@ -192,7 +190,7 @@ function renderCursor(s,point,stage) {
     group.firstElementChild.setAttribute('fill-opacity',active ? .19 : .058);
     group.lastElementChild.setAttribute('stroke-width',active?5:3.5);
     group.lastElementChild.setAttribute('opacity',active||stage<0?1:.7);
-    $('legend').children[i].classList.toggle('active',active);
+    $('cpLegend').children[i].classList.toggle('cp-now',active);
   }
   for (let i=0;i<6;i++) {
     $('points').children[i].setAttribute('aria-pressed',i===point);
@@ -224,7 +222,10 @@ function cycleInProgress() {
 
 function showRecovery() {
   $('recovery').hidden=!release;
-  $('graphHelp').hidden=!!release || comparison.visible();
+  $('graphHelp').hidden=comparison.visible();
+  const help=release?'Si tries un altre punt de la corba, sortiràs del cicle.':
+    'Clica la corba o tria un punt. '+(linear?'Escala lineal. Llegeix els valors simulats als eixos.':'Escala ampliada per trams.');
+  if($('graphHelp').textContent!==help) $('graphHelp').textContent=help;
   if (!release) return;
   const {start,residual,position,phase}=release;
   const label={unloading:'Descàrrega',unloaded:'Sense càrrega',reloading:'Recàrrega',reloaded:'Càrrega recuperada'};
@@ -252,9 +253,8 @@ function update() {
   $('stressMetric').textContent=fmt(s,1)+' MPa';
   $('strainMetric').textContent=fmt(eps*100,eps<.01?4:2)+' %';
   $('extensionMetric').textContent=fmt(eps*length0,eps*length0<1?4:2)+' mm';
-  $('coords').textContent=forceMode
-    ? 'ΔL = '+$('extensionMetric').textContent+'  ·  F = '+$('forceMetric').textContent
-    : 'ε = '+$('strainMetric').textContent+'  ·  σ = '+$('stressMetric').textContent;
+  $('coordX').textContent=forceMode?'ΔL = '+$('extensionMetric').textContent:'ε = '+$('strainMetric').textContent;
+  $('coordY').textContent=forceMode?'F = '+$('forceMetric').textContent:'σ = '+$('stressMetric').textContent;
   let title, description;
   showRecovery();
   if (release) {
@@ -286,6 +286,7 @@ function update() {
     description=m.stages[stage][1];
   }
   $('zoneName').textContent=title;
+  $('cpPhase').textContent=title;
   $('zoneText').textContent=description;
   $('prev').disabled=eps<=1e-10;
   $('next').disabled=broken;
@@ -385,6 +386,6 @@ initSpecimen3D().then(()=>{
   $('loading').hidden=true;
   update();
 }).catch(()=>{
-  for(const id of ['whole','detail','marks3d','outline3d','forces3d']) $(id).disabled=true;
+  for(const button of document.querySelectorAll('#specimenViews button,.cp-layers button')) button.disabled=true;
   $('loading').textContent='La vista 3D no està disponible. Pots continuar treballant amb la gràfica.';
 });

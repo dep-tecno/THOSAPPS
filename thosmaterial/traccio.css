@@ -23,61 +23,72 @@ button.primary:hover:enabled,button[aria-pressed=true]:hover {background:#00869b
 :focus-visible {outline:3px solid #ffc05c;outline-offset:3px}
 select,.field {background:var(--ink);font-variant-numeric:tabular-nums}
 .sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.eyebrow,.metric,#selectedMaterial,.metrics strong,.info h2 {color:var(--cyan)}
+.metric,#selectedMaterial,.metrics strong,.info h2 {color:var(--cyan)}
 main {max-width:1780px;margin:auto;display:grid;grid-template-columns:252px minmax(0,1fr);gap:12px;padding:12px;align-items:start}
 .workspace,.pair,.metrics {display:grid;gap:12px;min-width:0}
 .pair {grid-template-columns:minmax(274px,.93fr) minmax(495px,1.7fr)}
 .card {padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0}
 h2 {font-size:18px;line-height:1.3}
-.eyebrow {display:flex;gap:9px;align-items:center;font-size:11px;text-transform:uppercase;letter-spacing:1.6px}
-.eyebrow span,.badge {border:1px solid #397282;color:var(--cyan);border-radius:6px;padding:3px 6px;font-size:11px;letter-spacing:.5px}
-#material {margin:12px 0;width:100%;padding:10px 6px}
-#properties {display:grid;grid-template-columns:1fr auto;gap:5px;font-size:12px;border-bottom:1px solid var(--line);padding-bottom:15px;margin-bottom:15px;color:var(--muted)}
+#material {width:100%;padding:8px 10px}
+#properties {display:grid;grid-template-columns:1fr auto;gap:6px;font-size:12px;border-bottom:1px solid var(--line);padding-bottom:14px;margin:12px 0;color:var(--muted)}
+#settings {border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}
 dd {text-align:right;color:white;font-variant-numeric:tabular-nums;font-weight:600}
-.setting label,.speed,.heading,.readout {display:flex;align-items:center;justify-content:space-between;gap:6px}
-.setting label,.speed {font-size:12px;font-weight:600;margin:12px 0 4px}
+.setting label,.heading {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.tensile-lab .setting label {font-size:12px;font-weight:600;margin:12px 0 3px}
+.cp-speed label {font-weight:600}
 .field {display:flex;align-items:center;gap:4px;padding:4px 6px;color:var(--cyan);font-size:12px}
 .field input {background:none;border:none;color:inherit;width:46px;padding:1px;text-align:right;font-size:13px;font-weight:650}
 #strainValue {width:68px}
 input[type=range] {display:block;width:100%;margin:0;cursor:pointer;height:22px}
-.speed {border-top:1px solid var(--line);padding-top:13px}
-.speed select {padding:5px 10px}
 .actions {margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .actions button {padding:8px 3px}
 .actions .primary {grid-column:span 2;font-size:14px;padding:10px}
-#message,.hint,.note {font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}
-.specimen,.chart {display:flex;flex-direction:column}
+#message,.note {font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}
+#message {min-height:4.5em}
+.specimen,.chart {display:flex;flex-direction:column;container-type:inline-size}
 .heading {min-height:34px;flex-wrap:wrap}
-#selectedMaterial {font-weight:600;font-size:13px}
-.specimen .switch button {padding:5px 8px}
-.view-options {display:flex;gap:5px;flex-wrap:wrap;margin-top:12px}
-.view-options button {padding:7px 5px;font-size:12px;flex:auto;white-space:nowrap}
-.view-options button[aria-pressed=true] {border-color:#4997a7;background:#155464;color:#b1f5ff}
+#specimenViews {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.specimen .cp-layers {display:grid;grid-template-columns:1fr 1.55fr 1fr}
+#specimenViews button {padding-inline:1px;white-space:nowrap}
 #forces3d[aria-pressed=true] {color:#ffd489;border-color:#a78c57;background:#354348}
 #specimen3d {position:relative;min-height:310px;flex:1;overflow:hidden;background:radial-gradient(ellipse at 48% 47%,#245065,#102d40 74%);border:1px solid #33586a;border-radius:9px;display:grid;place-items:center}
 #specimen3d:before {content:"";position:absolute;inset:0;background-image:linear-gradient(#aedaf009 1px,transparent 1px),linear-gradient(90deg,#aedaf009 1px,transparent 1px);background-size:22px 22px;background-position:center}
 #specimen3d canvas {position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #loading {color:var(--muted);font-size:13px;text-align:center;padding:12px}
-.hint {text-align:center}
 .switch {display:flex;border-radius:9px;background:var(--ink);padding:3px}
 .switch button {border:0;background:transparent;color:var(--muted);padding:5px 11px;font-size:12px;border-radius:6px}
 .switch button[aria-pressed=true] {color:white;background:var(--active)}
-.readout {margin:8px 0 10px;flex-wrap:wrap}
-#mode {padding:4px 7px;font-size:13px}
-#coords {font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;display:flex;gap:7px;align-items:center}
-#coords:before {content:'';border-radius:50%;width:9px;height:9px;background:#ff923c}
-.paper {background:#f6fafc;border-radius:9px;padding-top:12px;color:#234758}
-#legend {display:flex;align-items:center;justify-content:center;gap:6px 12px;flex-wrap:wrap;font-size:11px;padding:0 6px 6px;font-weight:550}
-#legend span {display:flex;align-items:center;gap:4px}
-#legend span:before {content:'';width:9px;height:9px;background:var(--color);border-radius:2px}
-#legend .active {color:#082839;text-decoration:underline;text-underline-offset:2px}
-#coords {min-width:230px;justify-content:flex-end}
+.chart .cp-compare-tools {min-height:38px}
+body.projecting.aula-settings main .lab-stage .chart #chartExplanation {display:grid}
+#coords {display:grid;grid-template-columns:11em 10em;align-items:center;font-variant-numeric:tabular-nums}
+#coords span {white-space:nowrap}
+#coordY:before {content:'·';margin-right:.65em}
+.paper {display:flex;flex:1;align-items:center;background:#f6fafc;border-radius:9px;color:#234758}
+#cpLegend span {white-space:nowrap}
+#graphHelp,#compareHelp {min-height:2.9em}
+/* Els canvis de fila depenen de l'amplada del panell, no del punt de la corba. */
+@container (max-width:480px) {
+  .chart #cpLegend {min-height:3.3em;align-content:center;column-gap:9px}
+}
+@container (max-width:360px) {
+  .chart .cp-heading {flex-direction:column;align-items:stretch}
+  .chart .cp-heading button {flex:1}
+  .chart #cpPhase {min-height:3.1em}
+  .chart #coords {grid-template-columns:1.15fr 1fr}
+  .chart #compareSwitch button {padding-inline:6px}
+}
+@container (max-width:265px) {
+  .chart #coords {grid-template-columns:1fr}
+  #coordY:before {content:none}
+}
+@container (max-width:230px) {
+  #specimenViews {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 #plot,#comparePlot {display:block;width:100%;overflow:visible;user-select:none;touch-action:pan-y;cursor:crosshair;font-variant-numeric:tabular-nums}
 #compareSwitch[hidden] {display:none}
 #saveTrial {padding:5px 10px;font-size:12px;border-color:#5099a9;color:#abf2f7;background:#144b5a}
 #saveTrial:hover {background:#206777}
-.trial-key,.trial-actions {display:flex;flex-wrap:wrap;gap:5px 12px}
-.trial-key {justify-content:center;padding:0 10px 4px;font-size:11px;font-weight:650}
+.trial-actions {display:flex;flex-wrap:wrap;gap:5px 12px}
 .reference-key:before,.current-key:before {content:'';display:inline-block;width:19px;border-top:3px dashed #ad3268;vertical-align:middle;margin-right:6px}
 .current-key:before {border-top:3px solid #00768d}
 .trial-actions button {font-size:12px;padding:6px 9px}
@@ -105,12 +116,11 @@ input[type=range] {display:block;width:100%;margin:0;cursor:pointer;height:22px}
   #trialTable tbody {gap:5px}
   #trialTable td {flex-direction:column;gap:1px;text-align:left}
   #trialTable td:nth-child(3) {min-height:66px}
-  .trial-key {justify-content:start;font-size:10px}
   .trial-actions {gap:5px}
 }
 #marks [data-point] {cursor:pointer}
 #marks [data-point]:hover circle {stroke:#ed791e;stroke-width:3}
-#recovery {margin-top:10px;padding:10px 14px;border:1px solid #716797;border-radius:9px;background:#1a3048;color:#cfdaee;font-size:12px}
+#recovery {border-color:#716797;background:#1a3048;color:#cfdaee;font-size:13px}
 #recovery .heading {min-height:0;color:#ddd2ff}
 .cycle-values {display:grid;grid-template-columns:repeat(3,1fr);margin:7px 0;text-align:center;gap:4px}
 .cycle-values span:first-child {text-align:left}
@@ -147,11 +157,8 @@ footer a {color:var(--cyan)}
   main{grid-template-columns:1fr;padding:8px}main,.workspace,.pair,.metrics{gap:8px}
   .card{padding:10px}.metrics .card{padding:10px}.heading h2{font-size:16px}
   .switch button{padding:5px 7px}.nav,#points{gap:4px}.nav>button{width:32px;padding:0}
-  .nav button{min-height:36px}#coords{font-size:12px}#legend{gap:4px 8px;font-size:10px}
+  .nav button{min-height:36px}
   #properties{gap:2px;padding-bottom:9px;margin-bottom:8px}
   #settings{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-  .setting:not(:last-child) label{flex-wrap:wrap}.setting:last-child{grid-column:span 2}
-  .actions{grid-template-columns:repeat(3,1fr)}.actions .primary{grid-column:auto}
-  .speed{margin-top:5px;padding-top:7px}.setting label{margin-top:6px}
-  .hint{font-size:11px}.actions button{font-size:12px}
+  #settings .setting label{flex-wrap:wrap;margin-top:6px}
 }

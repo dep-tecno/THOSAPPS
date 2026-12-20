@@ -38,8 +38,6 @@ async function initSpecimen3D() {
   orbit.maxZoom=5;
   orbit.minPolarAngle=.23;
   orbit.maxPolarAngle=Math.PI-.23;
-  const paint=()=>renderer.render(scene,camera);
-  orbit.addEventListener('change',paint);
 
   const metal=(color,shine=45,specular=0x465362)=>new T.MeshPhongMaterial({color,shininess:shine,specular});
   const dark=metal(0x1b2b39), casing=metal(0x456376), bright=metal(0xb7c9d1,66),
@@ -137,9 +135,23 @@ async function initSpecimen3D() {
     return {side,g,jaws};
   });
 
+  // Les referències giren al voltant de l'eix de tracció amb la càmera.
+  // Així la silueta i les fletxes es mantenen al costat de la proveta de perfil.
+  const guides=group(scene);
+  function paint() {
+    guides.rotation.y=orbit.getAzimuthalAngle();
+    // De perfil els dos muntants coincideixen. Deixem visible el del fons
+    // perquè el de davant no amagui el contorn de les provetes gruixudes.
+    for(const rail of rails) {
+      const profile=Math.abs(camera.position.z)<.01;
+      rail.visible=!profile || rail.position.x*camera.position.x<0;
+    }
+    renderer.render(scene,camera);
+  }
+  orbit.addEventListener('change',paint);
   // Dues fletxes axials de signe oposat. La longitud representa F/Fmàx.
   const arrows=[-1,1].map(side=>{
-    const g=group(scene);
+    const g=group(guides);
     if(side<0) g.rotation.z=Math.PI;
     const stem=cyl(g,.032,1,arrowInk,0);
     const tip=mesh(g,new T.ConeGeometry(.11,.205,32),arrowInk);
@@ -241,7 +253,7 @@ async function initSpecimen3D() {
     }
   }
 
-  const original=group(scene);
+  const original=group(guides);
   const reference=new T.LineDashedMaterial({color:0x75f4ff,dashSize:.083,gapSize:.05,
     transparent:true,opacity:.93,depthTest:false,depthWrite:false});
   function addReference(points) {
@@ -311,19 +323,20 @@ async function initSpecimen3D() {
     paint();
   }
 
-  function view(close) {
-    detail=close;
-    camera.position.set(close?0:2.5,close?0:2.2,12);
+  const views={whole:[2.5,2.2,12],front:[0,0,12],side:[12,0,0],detail:[0,0,12]};
+  function view(key) {
+    detail=key==='detail';
+    camera.position.set(...views[key]);
     camera.zoom=1;
     orbit.target.set(0,0,0);
-    el('whole').setAttribute('aria-pressed',!close);
-    el('detail').setAttribute('aria-pressed',close);
-    draw();
+    for(const id of Object.keys(views)) el(id).setAttribute('aria-pressed',id===key);
     orbit.update();
-    paint();
+    draw();
   }
-  el('whole').onclick=()=>view(false);
-  el('detail').onclick=()=>view(true);
+  for(const key of Object.keys(views)) {
+    el(key).onclick=()=>view(key);
+    el(key).disabled=false;
+  }
   for(const [id,set] of [
     ['marks3d',v=>marksOn=v],['outline3d',v=>outlineOn=v],['forces3d',v=>forcesOn=v]
   ]) {
@@ -349,7 +362,7 @@ async function initSpecimen3D() {
     draw();
   });
   observer.observe(host);
-  view(false);
+  view('whole');
   window.addEventListener('pagehide',e=>{
     if(e.persisted) return;
     observer.disconnect();

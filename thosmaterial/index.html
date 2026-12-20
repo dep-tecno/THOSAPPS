@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>THOSMATERIAL · Laboratori de materials</title><meta name="description" content="Laboratori virtual de materials: assaig de tracció, proveta i diagrama tensió-deformació.">
-<link rel="stylesheet" href="traccio.css?v=5">
+<link rel="stylesheet" href="compressio.css?v=4">
+<link rel="stylesheet" href="traccio.css?v=6">
 <link rel="stylesheet" href="quadern.css?v=4">
 <script defer src="practiques.js?v=aula-1"></script>
 <script defer src="quadern-fitxes.js?v=1"></script>
@@ -15,17 +16,19 @@
 <script defer src="formulari.js?v=1"></script>
 <script defer src="recursos.js?v=1"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script><link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
-</head><body>
+</head><body class="compression-lab tensile-lab">
 <header class="app-header"><a class="brand" href="https://tecno-apps.cat/" target="_top" aria-label="THOSMATERIAL · Tecno-Apps"><img src="logo.svg" alt=""><h1>THOS<span>MATERIAL</span></h1></a><nav class="test-nav" aria-label="Tipus d’assaig"><button type="button" class="test-active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4M5 10h14v4H5z"/></svg><span>Tracció</span></button><a class="test-link" href="other-tests.html?test=compressio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M8 7l4 4 4-4M8 17l4-4 4 4M5 10h14v4H5z"/></svg><span>Compressió</span></a><a class="test-link" href="other-tests.html?test=flexio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18M5 15V9m14 6V9M6 11q6-7 12 0M12 3v6m-3-3 3 3 3-3"/></svg><span>Flexió</span></a><a class="test-link" href="other-tests.html?test=torsio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6a8 8 0 0 1 14 4M19 18a8 8 0 0 1-14-4M19 5v5h-5M5 19v-5h5M9 12h6"/></svg><span>Torsió</span></a><a class="test-link" href="other-tests.html?test=duresa"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6m-4-3 4 4 4-4M5 15h14v6H5zM9 12l3-3 3 3-3 3z"/></svg><span>Duresa</span></a><a class="test-link" href="other-tests.html?test=impacte"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v8m0 0 6 6M6 11l-3-3m3 3 3-3M12 17l4-3 4 4-4 3z"/> </svg><span>Impacte</span></a></nav><div class="header-balance" aria-hidden="true"></div></header>
 
 <main>
   <aside class="card">
-    <h2 class="eyebrow"><span>01</span> Material</h2>
+    <h2 class="cp-title">01 · Material</h2>
     <select id="material" aria-label="Material seleccionat"></select>
     <dl id="properties"></dl>
-    <h2 class="eyebrow"><span>02</span> Configuració</h2>
+    <h2 class="cp-title">02 · Proveta circular</h2>
     <div id="settings"></div>
-    <div class="speed">
+    <h2 class="cp-title">03 · Assaig</h2>
+    <div id="testProgress"></div>
+    <div class="cp-speed">
       <label for="speed">Velocitat</label>
       <select id="speed">
         <option value=".25">×0,25</option><option value=".5">×0,5</option>
@@ -41,58 +44,61 @@
     <p id="cycleLimit" class="note" hidden></p>
   </aside>
   <div class="workspace">
-    <div class="pair">
+    <div class="pair twocol">
       <section class="card specimen">
-        <div class="heading"><h2>Proveta de tracció</h2><span class="badge">3D</span></div>
-        <div class="readout"><p id="selectedMaterial"></p>
-          <div class="switch" role="group" aria-label="Vista de la proveta">
-            <button id="whole" aria-pressed="true" title="Restableix la vista de tota la màquina">General</button>
-            <button id="detail" aria-pressed="false" title="Amplia el centre de la proveta">Detall</button>
-          </div>
+        <h2 id="sceneTitle">Màquina de tracció<span class="cp-3d-tag">3D</span></h2>
+        <p id="selectedMaterial" class="selected-material"></p>
+        <div class="cp-views" id="specimenViews" role="group" aria-label="Vista de la proveta">
+          <button id="whole" aria-pressed="true" title="Restableix la vista de tota la màquina" disabled>General</button>
+          <button id="front" aria-pressed="false" title="Mira la màquina de cara" disabled>Frontal</button>
+          <button id="side" aria-pressed="false" title="Mira la màquina de perfil" disabled>Lateral</button>
+          <button id="detail" aria-pressed="false" title="Amplia el centre de la proveta" disabled>Detall</button>
         </div>
         <div id="specimen3d" aria-label="Proveta de tracció tridimensional interactiva" aria-describedby="viewHelp">
           <span id="loading">Carregant la proveta…</span>
         </div>
-        <div class="view-options" role="group" aria-label="Elements de la vista 3D">
+        <div class="cp-layers" role="group" aria-label="Elements de la vista 3D">
           <button id="marks3d" aria-pressed="true" title="Marques transversals del tram de mesura">Marques</button>
           <button id="outline3d" aria-pressed="false" title="Contorn discontinu de la proveta sense càrrega">Contorn inicial</button>
           <button id="forces3d" aria-pressed="true" title="Fletxes de força axial">Forces</button>
         </div>
-        <p class="hint" id="viewHelp">Arrossega per girar · Roda per apropar</p>
+        <p class="cp-foot" id="viewHelp">Arrossega per girar · Roda per apropar<br>Deformació exagerada · Fletxes relatives al màxim de cada assaig.</p>
       </section>
       <section class="card chart">
-        <div class="heading">
+        <div class="cp-heading">
           <h2 id="chartTitle">Tensió – deformació</h2>
-          <div class="switch" role="group" aria-label="Escala horitzontal">
+          <div role="group" aria-label="Escala horitzontal">
             <button id="didactic" aria-pressed="true">Didàctica</button>
             <button id="linear" aria-pressed="false">Lineal</button>
           </div>
         </div>
-        <div class="readout">
+        <div class="cp-compare-tools">
           <label for="mode" class="sr">Tipus de gràfica</label>
           <select id="mode">
             <option value="stress">σ – ε</option>
             <option value="force">F – ΔL</option>
           </select>
-          <button id="saveTrial" title="Fixa la lectura dins del laboratori per comparar dues provetes" aria-controls="comparison">Desa l’assaig</button>
+          <button id="saveTrial" title="Fixa la lectura dins del laboratori per comparar dues provetes" aria-controls="comparison">Fixa la referència</button>
           <div class="switch" id="compareSwitch" role="group" aria-label="Corbes visibles" hidden>
-            <button id="singleTrial" aria-pressed="false">Individual</button>
+            <button id="singleTrial" aria-pressed="false">Actual</button>
             <button id="bothTrials" aria-pressed="true">Compara</button>
           </div>
-          <span id="coords"></span>
+        </div>
+        <div id="cpKeys" hidden>
+          <span class="cp-ref" id="refKey"></span>
+          <span class="cp-live" id="liveKey"></span>
+        </div>
+        <div id="chartExplanation">
+          <span id="cpPhase"></span>
+          <span id="coords"><span id="coordX"></span><span id="coordY"></span></span>
         </div>
         <div class="paper" id="singlePaper">
-          <div id="legend"></div>
           <svg id="plot" viewBox="0 0 640 314" role="group" aria-labelledby="chartTitle" aria-describedby="graphHelp">
             <g id="axes"></g><g id="bands"></g><g id="guides"></g><g id="marks"></g>
             <circle id="cursor" r="7" fill="#ed791e" stroke="white" stroke-width="2.5" pointer-events="none"/>
           </svg>
         </div>
         <div class="paper" id="comparePaper" hidden>
-          <div class="trial-key">
-            <span class="reference-key" id="refKey"></span>
-            <span class="current-key" id="liveKey"></span>
-          </div>
           <svg id="comparePlot" viewBox="0 0 640 314" role="img" aria-labelledby="chartTitle refKey liveKey" aria-describedby="compareHelp">
             <g id="compareAxes"></g><g id="comparePaths"></g>
             <g id="compareCycle"></g>
@@ -100,31 +106,31 @@
             <circle id="liveDot" r="6" fill="#ed791e" stroke="#fff" stroke-width="2"/>
           </svg>
         </div>
+        <div id="cpLegend"></div>
         <div class="nav" role="group" aria-label="Punts característics">
           <button id="prev" title="Punt anterior" aria-label="Punt anterior">‹</button>
           <div id="points"></div>
           <button id="next" title="Punt següent" aria-label="Punt següent">›</button>
         </div>
-        <p class="hint" id="graphHelp"></p>
-        <p class="hint" id="compareHelp" hidden></p>
-        <div id="recovery" hidden>
-          <div class="heading"><b id="cycleTitle"></b><span>Allargament · mm</span></div>
-          <div class="cycle-values">
-            <span>Permanent<strong id="permanent"></strong></span>
-            <span>Recuperable<strong id="recoverable"></strong></span>
-            <span>Total inicial<strong id="loaded"></strong></span>
-          </div>
-          <div class="cycle-track" aria-hidden="true"><i id="cycleDot"></i></div>
-          <p>Ampliació lineal del tram recuperable · El punt indica l’allargament actual.</p>
-          <p>Si tries un altre punt de la corba, sortiràs del cicle.</p>
-        </div>
+        <p class="cp-foot" id="graphHelp"></p>
+        <p class="cp-foot" id="compareHelp" hidden></p>
       </section>
     </div>
     <section class="metrics" aria-label="Lectures de l’assaig">
       <div class="card">Força axial <b>F</b><strong id="forceMetric"></strong></div>
       <div class="card">Tensió nominal <b>σ</b><strong id="stressMetric"></strong></div>
-      <div class="card">Deformació <b>ε</b><strong id="strainMetric"></strong></div>
       <div class="card">Allargament <b>ΔL</b><strong id="extensionMetric"></strong></div>
+      <div class="card">Deformació <b>ε</b><strong id="strainMetric"></strong></div>
+    </section>
+    <section class="card" id="recovery" aria-labelledby="cycleTitle" hidden>
+      <div class="heading"><h2 id="cycleTitle"></h2><span>Allargament · mm</span></div>
+      <div class="cycle-values">
+        <span>Permanent<strong id="permanent"></strong></span>
+        <span>Recuperable<strong id="recoverable"></strong></span>
+        <span>Total inicial<strong id="loaded"></strong></span>
+      </div>
+      <div class="cycle-track" aria-hidden="true"><i id="cycleDot"></i></div>
+      <p>Ampliació lineal del tram recuperable · El punt indica l’allargament actual.</p>
     </section>
     <section class="card comparison" id="comparison" aria-labelledby="compareTitle" hidden>
       <div class="heading">
@@ -151,7 +157,7 @@
 </main>
 <footer>THOSMATERIAL · <a href="https://tecno-apps.cat/" target="_top">tecno-apps.cat</a></footer>
 <script src="traccio-model.js?v=5"></script>
-<script src="specimen3d.js?v=traccio-3d"></script>
-<script src="comparador.js?v=1"></script>
-<script src="traccio.js?v=recursos-1"></script>
+<script src="specimen3d.js?v=traccio-3d-2"></script>
+<script src="comparador.js?v=2"></script>
+<script src="traccio.js?v=vistes-2"></script>
 </body></html>

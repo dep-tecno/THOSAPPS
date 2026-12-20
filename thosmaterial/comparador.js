@@ -74,6 +74,8 @@ function initTensileComparison() {
     $('singleTrial').setAttribute('aria-pressed',!on);
     $('bothTrials').setAttribute('aria-pressed',on);
     $('comparePaper').hidden=$('comparison').hidden=$('compareHelp').hidden=!on;
+    $('cpKeys').hidden=!on;
+    $('cpLegend').hidden=on;
     $('singlePaper').hidden=on;
     $('removeTrial').hidden=guided;
     if(!on) return;
