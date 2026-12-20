@@ -653,9 +653,19 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
 #truth .ble-remote button[disabled] {background:#18283a;color:#8596aa}
 #truth .ble-remote button[data-next] {background:#123d3b;color:#87f9d5;border-color:#51d9b2}
 #truth .ble-read output {font:600 14px Consolas,monospace}
-#ble-help {position:fixed;inset:0;margin:auto;max-width:min(440px,92vw);max-height:90dvh;overflow:auto;
+:is(#ble-help,#wifi-help) {position:fixed;inset:0;margin:auto;max-width:min(440px,92vw);max-height:90dvh;overflow:auto;
   padding:18px;border:1px solid #536b89;border-radius:12px;background:#182539;color:#e3edf8;box-shadow:0 10px 60px #0009}
-#ble-help::backdrop {background:#03091299}
-#truth #ble-help p {margin:9px 0;font-size:14px;color:#e3edf8}
-#ble-help dl {padding:8px 12px;border-radius:8px;background:#0b1523}
-#ble-help dd {margin:3px 0 7px;font:13px/1.4 Consolas,monospace;color:#9ff1df;overflow-wrap:anywhere}
+:is(#ble-help,#wifi-help)::backdrop {background:#03091299}
+#truth :is(#ble-help,#wifi-help) p {margin:9px 0;font-size:14px;color:#e3edf8}
+:is(#ble-help,#wifi-help) dl {padding:8px 12px;border-radius:8px;background:#0b1523}
+:is(#ble-help,#wifi-help) dd {margin:3px 0 7px;font:13px/1.4 Consolas,monospace;color:#9ff1df;overflow-wrap:anywhere}
+
+.wifi-meta,.wifi-network,.wifi-sensor {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.wifi-meta {font-size:12px;color:#b9c9dd}
+#truth .wifi-meta button {width:auto;padding:5px 8px}
+.wifi-network {background:#0b1523;border:1px solid #354c65;border-radius:8px;padding:6px 8px;font-size:12px}
+.wifi-network output {font:600 13px Consolas,monospace}
+.wifi-sensor input {min-width:40px;width:0;flex:1;accent-color:#6ce7c9}
+.wifi-sensor output {min-width:5ch;text-align:right}
+#truth #wifi-action {padding:5px;border-color:#51d9b2;background:#123d3b;color:#87f9d5}
+#truth #wifi-action:disabled {background:#18283a;color:#8596aa;border-color:#354c65}

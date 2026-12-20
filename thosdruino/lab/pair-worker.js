@@ -1,6 +1,8 @@
 // Two independent AVR programs advance together on a single virtual clock.
 import {CPU,avrInstruction,PinState} from './avr8js.js';
 import {megaPorts,megaTimers,megaSerial} from './mega.js?v=avr-53';
+import {localNetwork} from './wifi-model.js?v=avr-73';
+import {attachDHT} from './dht.js?v=uno-20261216-15';
 import {targetFor} from './targets.js?v=avr-53';
 
 function input(uart){
@@ -45,13 +47,19 @@ onmessage=({data})=>{
       event(unit===a?'A':'B',String.fromCharCode(byte),sent);
     };
   }
-  setup(a,b,2);
-  setup(b,a,1);
+  let wifi;
+  if(data.wifi){
+    const pin=b.pins[4];
+    wifi=localNetwork(a,b,attachDHT(b.cpu,pin.port,PinState,pin.bit),event);
+  }else{
+    setup(a,b,2);
+    setup(b,a,1);
+  }
   a.usb.onByteTransmit=value=>{tx.push(value);event('print',String.fromCharCode(value))};
-  port.addListener((value,old)=>{if((value^old)&(1<<bit))event('led',led())});
+  if(!wifi)port.addListener((value,old)=>{if((value^old)&(1<<bit))event('led',led())});
   function sample(){
     const pin=port.pinState(bit);
-    const freeFrame={events:events.splice(0),led:led(),output:pin===PinState.High||pin===PinState.Low,
+    const freeFrame={wifi:wifi?.sample(),events:events.splice(0),led:led(),output:pin===PinState.High||pin===PinState.Low,
       a:a.valid,b:b.valid,online,side:focus===b?'B':'A'};
     postMessage({freeFrame,cycles:cycles(),mode,line:focus.row,trace:focus.trace,tx:tx.splice(0),rx:[],
       baud:a.usb.txEnable?a.usb.baudRate:0,mask:0});
@@ -82,7 +90,8 @@ onmessage=({data})=>{
     if(data.rx){
       if(!a.send(data.rx))return postMessage({serialError:'El monitor d’A encara no està disponible.'});
       for(const byte of data.rx)event('input',String.fromCharCode(byte));
-    }else if(data.side)focus=data.side==='B'?b:a;
+    }else if(data.wifi)wifi?.change(data.wifi);
+    else if(data.side)focus=data.side==='B'?b:a;
     else if(typeof data.online==='boolean'){
       online=data.online;
       event('link',online);

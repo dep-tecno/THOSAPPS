@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {bleHeaders} from './ble-model.js?v=avr-72';
+import {wifiHeaders} from './wifi-model.js?v=avr-73';
 import {pairHeaders} from './pair-adapter.js?v=avr-71';
 import {dsHeader} from './ds18b20.js?v=uno-20261216-47';
 import {header} from './dht.js?v=uno-20261216-15';
@@ -104,7 +105,7 @@ async function compile(data) {
     const adapter=data.dimmer&&type==='mega'&&data.guided?
       {'00-gpio.ino':'#define analogRead(pin) ((pin) == 34 ? analogRead(A0) : 0)'}:{};
     if(data.ble&&data.guided&&type==='mega')Object.assign(adapter,bleHeaders);
-    if(data.pair&&data.guided&&type==='mega')Object.assign(adapter,pairHeaders);
+    if(data.pair&&data.guided&&type==='mega')Object.assign(adapter,data.wifi?wifiHeaders:pairHeaders);
     const libs=await libraries(source);
     // Compare the OLED RAM with the same classic ASCII glyphs used by GFX.
     const font=data.desktop&&libs['glcdfont.c']?

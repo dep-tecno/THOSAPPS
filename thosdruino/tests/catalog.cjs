@@ -90,8 +90,8 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
      }else if(!document.querySelector('#sample').textContent.trim())fail('sample');
      if(checkCompiler&&!task){
        const source=document.querySelector('#sample').textContent;
-       if(group===49)document.querySelector('[data-side=B]').click();
-       sketches.push([i,source,group,group===49?document.querySelector('#sample').textContent:null]);
+       if(group===49||group===51)document.querySelector('[data-side=B]').click();
+       sketches.push([i,source,group,group===49||group===51?document.querySelector('#sample').textContent:null]);
      }
      for(const c of state.components){
        types.add(c.type);
@@ -124,7 +124,7 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
          const t=setTimeout(()=>resolve({error:'timeout'}),30000);
          w.onmessage=e=>{clearTimeout(t);resolve(e.data)};
          w.onerror=e=>{clearTimeout(t);resolve({error:e.message})};
-         w.postMessage({source,ble:group===50,pair:group===49,codeB,dimmer:group===46,type:group>=45?'mega':'uno',trace:true,guided:true,serial:group>=3,sound:group===1,button:group===2});
+         w.postMessage({source,ble:group===50,wifi:group===51,pair:group===49||group===51,codeB,dimmer:group===46,type:group>=45?'mega':'uno',trace:true,guided:true,serial:group>=3,sound:group===1,button:group===2});
        });
        w.terminate();
        if(result.error||!decodeHex(result.hex,group>=45?'mega':'uno').size||codeB&&!decodeHex(result.peer.hex,'mega').size)issues.push([i,result.error]);

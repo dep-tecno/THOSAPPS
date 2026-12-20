@@ -65,12 +65,31 @@ export function gpioCode({mode},explain){
   return lines.join('\n');
 }
 
-export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble}){
+export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi}){
   board.type=model==='esp32v1'?'esp32v1':'esp32';
   board.x=24;
   const {mount,wire}=breadboard(board,proto);
   const y=id=>board.y+BOARDS[board.type].pins.find(p=>p.id===id).y;
   const left=board.type==='esp32',edge=left?4:296;
+  if(pair){
+    // B owns the components. A only connects through the wireless link.
+    board.x=160;
+    const a=state.boards[2]??{id:state.boardId++,x:12,y:board.y};
+    a.type=board.type;
+    state.boards=[board,proto,a];
+    state.texts=(wifi?['A · Xarxa','B · DHT11']:['A · Monitor','B · LED']).map((text,i)=>({
+      id:state.textId++,text,x:17+i*150,y:235,size:16,color:'#71f4d0'
+    }));
+  }
+  if(wifi){
+    mount('dht11',['U18_0','U19_0','U20_0']);
+    wire('@3V3',left?'P0_12':'P0_24','#dd4343',[[left?152:302,y('3V3')],[left?152:302,64]]);
+    wire('@GND2','P1_23','#46536b',[[314,y('GND2')],[314,72]]);
+    wire('U18_2','P0_13','#dd4343',[[162,104],[162,64]]);
+    wire('U20_2','P1_19','#46536b',[[214,104],[214,72]]);
+    wire('@IO4','U19_4','#2580cb',[[296,y('IO4')],[296,219],[186,219]]);
+    return;
+  }
   if(dimmer||desktop||logger)
     wire('@3V3',left?'P0_0':'P0_24','#dd4343',[[edge,y('3V3')],[edge,64]]);
   if(desktop||logger){
@@ -91,14 +110,6 @@ export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble}){
   mount('resistor',['U22_3','L22_1'],90,{value:'330Ω'});
   wire('U23_2','P1_19','#252c39');
   if(pair){
-    // Board B owns the lamp circuit. A is independent and only uses its serial port.
-    board.x=160;
-    const a=state.boards[2]??{id:state.boardId++,x:12,y:board.y};
-    a.type=board.type;
-    state.boards=[board,proto,a];
-    state.texts=['A · Monitor','B · LED'].map((text,i)=>({
-      id:state.textId++,text,x:17+i*150,y:235,size:16,color:'#71f4d0'
-    }));
     wire('@IO18','L22_4','#e24842',[[302,y('IO18')],[302,176],[210,176]]);
     wire('@GND2','P1_23','#252c39',[[314,y('GND2')],[314,72]]);
     return;

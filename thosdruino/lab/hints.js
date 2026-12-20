@@ -509,6 +509,16 @@ export const hints = {
     'Recorda la connexió de la volta anterior. En quin moment passa d’haver-hi un mòbil a no haver-n’hi cap?',
     'En perdre el mòbil cal actuar sobre dues coses diferents, la sortida física i la característica que llegirà el client següent.',
     'En detectar la desconnexió, apaga el GPIO18, publica 0 i buida l’ordre pendent. Espera mig segon i torna a iniciar l’anunci. Comprova que encara pots donar ordres.'
+  ],
+  393: [
+    'Dibuixa tres columnes. Si la humitat passa del 50 al 40 i després al 60, quin màxim has d’escriure a cada fila?',
+    'A la placa B utilitza readHumidity(). A la placa A conserva fora de loop l’últim número de mostra i el màxim d’humitat. Una lectura igual pot tenir un número nou.',
+    'Llegeix els dos bytes. Si el primer coincideix amb l’últim número, escriu REPETIT i surt de la volta. Si és nou, actualitza el màxim amb el segon byte i escriu els tres nombres.'
+  ],
+  394: [
+    'La placa A pot detectar el silenci mirant el rellotge encara que no arribi cap paquet. Què ha de recordar quan en rep un?',
+    'Desa a la placa A l’instant de l’última mostra amb millis() i una variable que indiqui si cal vigilar el temps. No surtis de loop abans de comprovar el rellotge.',
+    'Cada paquet nou activa la vigilància. Passats 4000 ms sense dades, escriu SENSE DADES i desactiva-la fins al proper paquet. A B comprova la connexió abans d’incrementar el número.'
   ]
 };
 

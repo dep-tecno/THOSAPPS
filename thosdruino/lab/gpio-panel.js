@@ -1,9 +1,10 @@
+import {wifiPanel} from './wifi-panel.js?v=avr-73';
 import {blePanel} from './ble-panel.js?v=avr-72';
 import {pairPanel} from './pair-panel.js?v=avr-71';
 import {loggerPanel} from './logger-panel.js?v=avr-70';
 import {desktopPanel} from './desktop-panel.js?v=avr-69';
 import {dimmerPanel} from './dimmer-panel.js?v=avr-68';
-import {mountGpio} from './gpio.js?v=avr-72';
+import {mountGpio} from './gpio.js?v=avr-73';
 
 // Each test starts released. Require a stable hold and a stable release,
 // counting all output transitions in the worker, even between two frames.
@@ -62,6 +63,7 @@ export function gpioPanel(task,invalidate){
     mountGpio(board,proto,select.value,task);
     renderAll();
   };
+  if(task.wifi)return wifiPanel(box,task);
   if(ble)return blePanel(box,task);
   if(pair)return pairPanel(box,task);
   if(logger)return loggerPanel(box,task);

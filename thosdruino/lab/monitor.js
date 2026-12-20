@@ -116,12 +116,12 @@ export function serialMonitor({supported,fit,storage,controls,worker}){
   rate.onchange=()=>{clear();update()};
   $('serial-clear').onclick=clear;
   const key='thosdruino.monitor.height';
-  let height=Number(storage(()=>localStorage.getItem(key)))||0,drag;
+  let height=Number(storage(()=>localStorage.getItem(key)))||0,drag,lessonHeight=0;
   function layout(){
     if(panel.hidden)return;
     const compact=panel.classList.contains('read-only');
     const max=Math.max(100,column.clientHeight-110),min=Math.min(compact?140:190,max);
-    const h=Math.round(Math.min(max,Math.max(min,height||(compact?min:Math.min(240,column.clientHeight*.38)))));
+    const h=Math.round(Math.min(max,Math.max(min,height||lessonHeight||(compact?min:Math.min(240,column.clientHeight*.38)))));
     panel.style.height=h+'px';
     grip.setAttribute('aria-valuemin',min);
     grip.setAttribute('aria-valuemax',max);
@@ -175,13 +175,15 @@ export function serialMonitor({supported,fit,storage,controls,worker}){
   return {
     locked:()=>!!session,
     uploading(value){if(uploading!==value){uploading=value;update()}},
-    openLesson(end,readOnly=false){
+    openLesson(end,readOnly=false,initialHeight=0){
+      lessonHeight=initialHeight;
       panel.classList.toggle('read-only',readOnly);
       $('serial-end').value=end||'';
       show(true);
     },
     practiceReady:()=>!usb() && rate.value==='9600',
     reset(){
+      lessonHeight=0;
       panel.classList.remove('read-only');
       if(!panel.hidden)show(false);
       source.value='sim';
