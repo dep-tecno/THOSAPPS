@@ -4,7 +4,7 @@ Obriu [l’entrada](../thosdruino.html) o [l’aplicació directa](index.html) e
 
 ## Estat del projecte
 
-El quadern té **57 targetes actives i 425 activitats**. LABS I–V utilitzen **Arduino Uno R3** i LABS VI i VII treballen amb **ESP32** en simulació. El mode lliure permet simular i carregar per USB a **Uno R3, Nano clàssic ATmega328P i Mega 2560**. Les altres plaques del catàleg es poden utilitzar per dibuixar.
+El quadern té **58 targetes actives i 431 activitats**. LABS I–V utilitzen **Arduino Uno R3** i LABS VI i VII treballen amb **ESP32** en simulació. El mode lliure permet simular i carregar per USB a **Uno R3, Nano clàssic ATmega328P i Mega 2560**. Les altres plaques del catàleg es poden utilitzar per dibuixar.
 
 | Família | Targetes actives | Parts guiades | Reptes | Total |
 | --- | ---: | ---: | ---: | ---: |
@@ -14,13 +14,13 @@ El quadern té **57 targetes actives i 425 activitats**. LABS I–V utilitzen **
 | LABS IV · Projectes guiats | 10 | 60 | 20 | 80 |
 | LABS V · Circuits integrats | 10 | 48 | 20 | 68 |
 | LABS VI · ESP32 | 8 | 32 | 16 | 48 |
-| LABS VII · Projectes IoT | 4 | 16 | 8 | 24 |
-| **Total** | **57** | **311** | **114** | **425** |
+| LABS VII · Projectes IoT | 5 | 20 | 10 | 30 |
+| **Total** | **58** | **315** | **116** | **431** |
 
 A LABS I, cada variant del polsador compta com una part. A LABS II, la targeta «Comandament a distància» està pendent i queda fora dels totals.
 
 - [Ús a l’aula](#a-laula) i [monitor sèrie](#monitor-sèrie)
-- [Funcionament dels reptes](#reptes-finals) i [índex dels 114 reptes](#índex-dels-114-reptes)
+- [Funcionament dels reptes](#reptes-finals) i [índex dels 116 reptes](#índex-dels-116-reptes)
 - [Revisió local](#revisió-local) i [proves reproduïbles](#proves-reproduïbles)
 
 ### LABS V · Circuits integrats
@@ -436,11 +436,35 @@ Cada polsador uneix el GPIO amb GND en prémer-lo. Un clic al circuit o al botó
 
 [Prova local](tests/mqtt.cjs) amb Chrome i AVR_TGZ. MQTT_SOLUTIONS pot apuntar a la carpeta privada dels quatre programes docents. La prova recupera un quadern de 419 activitats.
 
+**05 · Vehicle amb comandament.** Dues ESP32 de 30 o de 38 pins es comuniquen per ESP-NOW al canal 1. La placa A rep les ordres del monitor sèrie a 9600 bauds, sense final de línia. Envieu **F** per avançar i **P** per parar. A comença en P i repeteix l’ordre cada 200 ms. B controla les dues rodes en línia recta i respon a cada ordre.
+
+| Muntatge de B | Funció |
+| --- | --- |
+| GPIO18 → ENA i ENB · resistència de 10 kΩ entre aquesta unió i GND | Habilita els dos canals del L298N alhora. La resistència manté l’entrada baixa durant l’arrencada. |
+| IN1 i IN3 a 5 V · IN2 i IN4 a GND | Sentit fix. OUT1 i OUT2 al motor esquerre i OUT3 i OUT4 al dret. Comproveu la polaritat segons l’orientació física de les rodes. |
+| Font externa virtual de 5 V · GND comú amb B | Alimenta VS i la lògica del L298N i el sensor. El model representa els ponts ENA, ENB i 5V-EN retirats. |
+| HC-SR04 · TRIG al GPIO4 · ECHO → 1 kΩ → GPIO19 → 2 kΩ → GND | El divisor redueix la tensió d’ECHO. No connecteu la sortida de 5 V directament a l’ESP32. |
+
+| Part | Què cal observar |
+| --- | --- |
+| Del teclat al vehicle | B retorna la lletra rebuda. Les dues rodes queden aturades. |
+| Les dues rodes | El senyal del GPIO18 activa o desactiva els dos motors amb F o P. |
+| A quina distància? | Amb els motors aturats, B mesura després de cada ordre. El monitor passa de 80 a 35 cm i a 0 quan falta l’eco. |
+| Conducció amb telemetria | Amb F les rodes continuen girant quan l’obstacle passa a 25 cm. El conductor ha d’enviar P. |
+
+**Reptes.** A «Aturada davant d’un obstacle» cal una ordre F i més de 20 cm per activar els motors. Comproveu el límit exacte i què passa sense eco. A «Si es perd el comandament» s’afegeix una aturada quan passen 600 ms sense rebre ordres. Durant el tall, envieu P abans de restablir l’enllaç. Cada repte té tres pistes i les dues pestanyes buides.
+
+**Simulació.** Dos programes compilats amb AVR-GCC s’executen sobre dues Mega virtuals. El simulador comprova els bytes en tots dos sentits, els impulsos del sensor, el temps virtual, el GPIO18 i el monitor. La distància la canvia l’alumnat amb el botó sota el circuit. Les rodes mostren si els canals estan habilitats. El model no calcula el desplaçament del vehicle, la frenada, la inèrcia ni la cobertura real. La distància es comunica amb un byte, amb 0 per a una mesura sense eco i 255 com a màxim.
+
+**A l’aula.** Consulteu [el mòdul L298N](https://docs.sunfounder.com/projects/sf-components/en/latest/component_l298n_module.html) i [el divisor per a ECHO de l’HC-SR04](https://esp32.implrust.com/ultrasonic/circuit.html). El docent ha de verificar la font externa, la caiguda de tensió del controlador, el corrent dels motors, els ponts i les masses. Manteniu les rodes aixecades i el tall de l’alimentació dels motors a l’abast. Si es manté F, la maqueta pot reprendre la marxa quan desapareix l’obstacle o torna el senyal. Canvieu les adreces MAC a les còpies .ino i compileu externament amb Arduino-ESP32. Queden pendents la compilació nativa i les proves físiques. Els exemples són didàctics i no constitueixen un sistema de seguretat.
+
+[Prova local](tests/vehicle.cjs) amb Chrome i AVR_TGZ. VEHICLE_SOLUTIONS pot apuntar a la carpeta privada dels quatre programes docents. La prova recupera un quadern de 425 activitats.
+
 ### Pla de continuïtat de LABS VI i VII
 
-Les vuit targetes de LABS VI i els quatre primers projectes de LABS VII estan disponibles. La resta són propostes. Abans de provar ràdio o sensors caldrà validar els muntatges i el comportament amb el material de l’aula.
+Les vuit targetes de LABS VI i els cinc projectes de LABS VII estan disponibles. Abans de provar ràdio o sensors caldrà validar els muntatges i el comportament amb el material de l’aula.
 
-Totes les targetes, també els projectes, tindran el circuit preparat, exemples comentats línia per línia per escriure amb el teclat i dos reptes finals amb tres pistes. La proposta prioritza pràctiques sense comptes ni serveis al núvol. Les dades de prova seran locals i els quaderns no hauran de contenir credencials de la xarxa del centre.
+Totes les targetes, també els projectes, tenen el circuit preparat, exemples comentats línia per línia per escriure amb el teclat i dos reptes finals amb tres pistes. La proposta prioritza pràctiques sense comptes ni serveis al núvol. Les dades de prova seran locals i els quaderns no hauran de contenir credencials de la xarxa del centre.
 
 #### LABS VI · De la placa al missatge
 
@@ -457,13 +481,13 @@ Totes les targetes, també els projectes, tindran el circuit preparat, exemples 
 
 #### LABS VII · Projectes IoT guiats
 
-| Projecte | Què construeix l’alumnat | Dos reptes possibles |
+| Projecte | Què construeix l’alumnat | Reptes finals |
 | --- | --- | --- |
 | 01 · Estacions d’aula | Dos nodes envien mesures identificades a una central amb pantalla. | L’estació absent · El contrast entre zones |
 | 02 · Hivernacle autònom | Un sensor d’humitat governa un indicador de reg amb control local. | Reg sense oscil·lacions · Reg sense cobertura |
 | 03 · Bústia d’avisos | Un sensor de moviment envia avisos a un receptor amb confirmació. | Un avís, una línia · Dos avisos pendents |
 | 04 · Edifici connectat | Compartir l’estat de diverses sales amb un intermediari MQTT local preparat pel docent. | Una sala més · Una dada antiga |
-| 05 · Vehicle amb comandament | Enviar ordres a un robot i rebre la distància mesurada. | Aturar-se davant d’un obstacle · Aturar-se si deixa de rebre ordres |
+| 05 · Vehicle amb comandament | Enviar ordres a un robot i rebre la distància mesurada. | Aturada davant d’un obstacle · Si es perd el comandament |
 
 **Ampliació opcional** · Un panell web local pot mostrar les mateixes dades que la pantalla de la central. El primer projecte utilitza tres plaques i una pantalla. Per tancar el recorregut, cada equip podrà escollir un problema propi per al projecte final o el treball de recerca.
 
@@ -471,13 +495,13 @@ Totes les targetes, també els projectes, tindran el circuit preparat, exemples 
 
 | Comprovació | Resultat i abast |
 | --- | --- |
-| Muntatges | 425 activitats obertes. Extrems de cable vàlids, components de la pràctica reconeguts i cap conflicte d’alimentació detectat pel model. |
-| Exemples | 339 programes de 311 parts guiades compilats amb AVR-GCC al Worker. S’ha llegit el HEX de cadascun. Aquesta comprovació no executa totes les seqüències interactives guiades. |
-| Reptes | 114 de 114 superats en les revisions acumulades al simulador amb almenys una solució per repte. S’ha comprovat el registre de cada resultat al quadern de prova. |
+| Muntatges | 431 activitats obertes. Extrems de cable vàlids, components de la pràctica reconeguts i cap conflicte d’alimentació detectat pel model. |
+| Exemples | 347 programes de 315 parts guiades compilats amb AVR-GCC al Worker. S’ha llegit el HEX de cadascun. Aquesta comprovació no executa totes les seqüències interactives guiades. |
+| Reptes | 116 de 116 superats en les revisions acumulades al simulador amb almenys una solució per repte. S’ha comprovat el registre de cada resultat al quadern de prova. |
 | Catàleg | 94 definicions de components i 11 de plaques dibuixades. Inclou variants i referències antigues que es mantenen per poder recuperar muntatges. |
 | Desament i USB | Recuperació de codi i circuit en JSON, migració del quadern, monitor sèrie, càrrega a port simulat i errors de connexió o verificació. |
 
-Per comprovar els reptes s’han utilitzat quaderns de prova amb els requisits previs superats o s’han completat les parts guiades en la mateixa sessió. Cada solució s’ha compilat i executat a Chrome amb AVR8js, accionant els controls de la pràctica. Les proves han contrastat els identificadors desats amb els 114 reptes del catàleg. Les solucions de prova es mantenen fora de l’aplicació. Que una solució sigui acceptada demostra que el repte es pot completar, però no garanteix que el corrector reconegui totes les alternatives.
+Per comprovar els reptes s’han utilitzat quaderns de prova amb els requisits previs superats o s’han completat les parts guiades en la mateixa sessió. Cada solució s’ha compilat i executat a Chrome amb AVR8js, accionant els controls de la pràctica. Les proves han contrastat els identificadors desats amb els 116 reptes del catàleg. Les solucions de prova es mantenen fora de l’aplicació. Que una solució sigui acceptada demostra que el repte es pot completar, però no garanteix que el corrector reconegui totes les alternatives.
 
 **Pendent a l’aula.** Comproveu la correspondència entre les etiquetes virtuals i els mòduls disponibles, la polaritat i els llindars dels sensors, l’alimentació dels actuadors i la calibració dels desplaçaments i girs. La revisió actual s’ha fet en local, sense provar una placa física.
 
@@ -530,7 +554,7 @@ Al muntatge lliure, premeu **🔍 Verifica el circuit** al costat de **Codi**. S
 
 La verificació detallada comparteix amb el simulador de les tres plaques les connexions internes de la protoboard i del polsador, els camins dels LED i les regles dels components simulats. També comprova si prémer un polsador uniria dues alimentacions incompatibles. Les altres plaques mantenen la verificació bàsica. La lupa no analitza el codi, no calcula intensitats ni garanteix la correcció dels valors de les resistències.
 
-Des de la carpeta THOSAPPS, `node thosdruino/tests/verify.cjs` prova els diagnòstics i la localització. `node thosdruino/tests/catalog.cjs` revisa també els 425 muntatges del quadern.
+Des de la carpeta THOSAPPS, `node thosdruino/tests/verify.cjs` prova els diagnòstics i la localització. `node thosdruino/tests/catalog.cjs` revisa també els 431 muntatges del quadern.
 
 ### Tria dels pins al muntatge lliure
 
@@ -1009,7 +1033,7 @@ Per compilar els exemples, feu servir el paquet `@silinx/avr-gcc@0.1.0` de la ve
 | `node thosdruino/tests/uno-sync.cjs` | Sincronització tardana, primera petició perduda, signatura incorrecta i port sense resposta. |
 | `node thosdruino/tests/ldr.cjs` | Dibuix i connexions de la fotoresistència als muntatges que la fan servir. |
 
-A [tests](tests/) també hi ha proves específiques de les targetes. En el cas de `robots.cjs` executeu-lo una vegada sense opcions i una altra amb `--sonar`. La comprovació de les solucions dels 114 reptes s’ha fet per separat amb proves locals externes al repositori.
+A [tests](tests/) també hi ha proves específiques de les targetes. En el cas de `robots.cjs` executeu-lo una vegada sense opcions i una altra amb `--sonar`. La comprovació de les solucions dels 116 reptes s’ha fet per separat amb proves locals externes al repositori.
 
 **Antecedents de la prova física.** La prova física de comunicació amb un Uno amb CH340 a Windows va obtenir la signatura 1E 95 0F a 115200 bauds i la primera resposta uns 445 ms després del reinici per DTR. Aquesta prova no va escriure la memòria de programa. El docent ha confirmat la càrrega USB del programa de dues pampallugues a l’Uno original i a l’AZ-Delivery amb CH340. La prova del simulador comprova els intervals de 200, 200, 200 i 1500 ms. No s’han mesurat instrumentalment els temps de les plaques físiques.
 
@@ -1060,7 +1084,7 @@ Sota l’enunciat de cada repte, **💡 Necessito ajuda** mostra tres pistes d�
 
 Cada targeta activa acaba amb dos reptes. Per obrir-los cal superar totes les parts de la targeta, incloses les dues variants de cada activitat del polsador. Es poden resoldre en qualsevol ordre. El circuit està muntat i l’editor comença totalment buit. Cal escriure també `setup()` i `loop()`. No hi ha exemple per copiar. La simulació comprova el comportament del programa i admet solucions diferents.
 
-El quadern compta per separat les 311 parts guiades i els 114 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
+El quadern compta per separat les 315 parts guiades i els 116 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
 
 ## LABS II · Polsació i moviment
 
@@ -1442,7 +1466,7 @@ A **El carreró sense sortida** el robot ha de reconèixer que cap lectura later
 
 La prova física resta pendent. Cal ajustar la durada dels girs, els llindars de distància i la geometria de la cruïlla al xassís de l’aula. El model virtual utilitza un raig frontal ideal. Per provar la segona pista en una maqueta cal recol·locar el robot i els murs manualment.
 
-## Índex dels 114 reptes
+## Índex dels 116 reptes
 
 Els dos reptes de cada fila han superat la prova local de comportament.
 
@@ -1505,3 +1529,4 @@ Els dos reptes de cada fila han superat la prova local de comportament.
 | LABS VII · 02 | Hivernacle autònom | Reg sense oscil·lacions | Reg sense cobertura |
 | LABS VII · 03 | Bústia d’avisos | Un avís, una línia | Dos avisos pendents |
 | LABS VII · 04 | Edifici connectat | Una sala més | Una dada antiga |
+| LABS VII · 05 | Vehicle amb comandament | Aturada davant d’un obstacle | Si es perd el comandament |

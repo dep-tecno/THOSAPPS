@@ -569,6 +569,16 @@ export const hints = {
     'Si només el taller envia dades, quin rellotge ha de continuar avançant?',
     'Guarda el temps amb millis() quan arribi edifici/aula. Per comparar el tema amb aquest text pots fer servir strcmp(). Un resultat zero indica que són iguals.',
     'A loop(), comprova si han passat 3000 ms des de l’última lectura de l’aula. Utilitza una variable booleana per avisar una sola vegada. Reactiva la vigilància quan torni a arribar el tema de l’aula.'
+  ],
+  429: [
+    'Una ordre F expressa la intenció del conductor. Quina altra dada necessita B abans d’activar les rodes?',
+    'Fes una mesura nova per cada ordre rebuda. Una distància de zero indica que no ha arribat cap eco. Envia la lectura encara que les rodes estiguin aturades.',
+    'Activa el GPIO18 només si coincideixen dues condicions amb &&. L’ordre és F i la distància supera estrictament els 20 cm. Prova què passa just al límit.'
+  ],
+  430: [
+    'Quan desapareixen els missatges, quina part del programa de B deixa d’executar-se?',
+    'A B, guarda el valor de millis() quan rebis una ordre. A ha de continuar enviant l’última lletra cada 200 ms encara que ningú escrigui al teclat.',
+    'Fora del bloc de recepció, resta l’instant de l’última ordre al temps actual. Si han passat 600 ms, posa el GPIO18 a LOW. Conserva també la comprovació de la distància en rebre cada ordre.'
   ]
 };
 

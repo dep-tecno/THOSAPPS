@@ -65,7 +65,7 @@ export function gpioCode({mode},explain){
   return lines.join('\n');
 }
 
-export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi,sleep,iot,grow,inbox,mqtt}){
+export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi,sleep,iot,grow,inbox,mqtt,vehicle}){
   const dhtOnly=logger||sleep;
   board.type=model==='esp32v1'?'esp32v1':'esp32';
   board.x=24;
@@ -79,10 +79,11 @@ export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi
     const a=state.boards[2]??{id:state.boardId++,x:12,y:board.y};
     a.type=board.type;
     state.boards=[board,proto,a];
-    state.texts=(mqtt?['A · Central','B · Sales']:inbox?['A · Bústia','B · Detector']:grow?['A · Central','B · Reg']:wifi?['A · Xarxa','B · DHT11']:['A · Monitor','B · LED']).map((text,i)=>({
+    state.texts=(vehicle?['A · Comandament','B · Vehicle']:mqtt?['A · Central','B · Sales']:inbox?['A · Bústia','B · Detector']:grow?['A · Central','B · Reg']:wifi?['A · Xarxa','B · DHT11']:['A · Monitor','B · LED']).map((text,i)=>({
       id:state.textId++,text,x:17+i*150,y:235,size:16,color:'#71f4d0'
     }));
   }
+  if(vehicle)return mountVehicle(board,proto,state.boards[2],{mount,wire},y);
   if(mqtt){
     // Left to right, each switch bridges the centre trench to ground.
     [19,18,4].forEach((n,i)=>{
@@ -151,6 +152,49 @@ export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi
     wire('@IO18','L22_4','#e24842',[[210,y('IO18')]]);
   }
   wire('@GND2','P3_23','#252c39',[[260,y('GND2')]]);
+}
+
+// A communicates only by radio. B drives both enables together, with fixed
+// direction inputs. The 5 V rail is external and ECHO crosses a 1:2 divider.
+function mountVehicle(board,proto,a,{mount,wire},y){
+  board.y=a.y=380;
+  proto.y=184;
+  state.texts.forEach(t=>t.y=368);
+  const add=(type,x,y)=>{
+    const id=state.compId++;
+    state.components.push({id,type,x,y});
+    return pin=>({kind:'comp',id,pin});
+  };
+  const red='#e34444',gnd='#384960',go='#eb941b',blue='#2189d8',echo='#9553db';
+  const d=add('l298n2',78,19),l=add('motor',0,18),r=add('motor',224,18);
+  const sonar=add('hc-sr04',1,108),power=add('supply5',229,108);
+  wire(d('OUT1'),l('+'),red,[[76,40],[76,5],[24,5]]);
+  wire(d('OUT2'),l('-'),gnd,[[73,59],[73,12],[56,12]]);
+  wire(d('OUT3'),r('+'),red,[[229,40],[229,12],[248,12]]);
+  wire(d('OUT4'),r('-'),gnd,[[226,59],[226,5],[280,5]]);
+  wire(power('5V'),'P0_24',red);
+  wire(power('GND'),'P1_21',gnd);
+  for(const [pin,col] of [['VS',7],['GND',9],['5V',11],['ENA',13],['IN1',15],['IN2',17],['IN3',19],['IN4',21],['ENB',23]]){
+    const enable=pin.startsWith('EN'),low=['GND','IN2','IN4'].includes(pin);
+    const color=enable?go:low?gnd:red;
+    wire(d(pin),'U'+col+'_0',color,col<=9?[[col===7?112:117,106],[col===7?112:117,175]]:[]);
+    if(!enable)wire('U'+col+'_2','P'+(low?1:0)+'_'+(col-Math.floor(col/6)),color);
+  }
+  wire('U13_1','U23_1',go);
+  mount('resistor',['U13_3','L13_1'],90,{value:'10kΩ'});
+  wire('L13_3','P3_10',gnd);
+  wire('P1_24','P3_24',gnd,[[291,204],[291,332]]);
+  wire('@GND2','P3_23',gnd,[[318,y('GND2')],[318,332]]);
+  wire('@IO18','U23_4',go,[[310,y('IO18')],[310,272],[214,272]]);
+  for(const [p,col,color] of [['V',0,red],['T',2,blue],['E',4,echo],['G',6,gnd]])
+    wire(sonar(p),'U'+col+'_0',color);
+  wire('U0_2','P0_0',red);
+  wire('U6_2','P1_4',gnd);
+  mount('resistor',['U4_3','L4_1'],90,{value:'1kΩ'});
+  mount('resistor',['L4_2','L9_2'],0,{value:'2kΩ'});
+  wire('L9_4','P3_7',gnd);
+  wire('@IO19','L4_4',echo,[[302,y('IO19')],[302,344],[62,344]]);
+  wire('@IO4','U2_4',blue,[[326,y('IO4')],[326,351],[46,351]]);
 }
 
 function mountStation({mount,wire},y,sensor,screen){

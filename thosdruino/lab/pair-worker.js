@@ -1,3 +1,4 @@
+import {attachSonar} from './distance.js?v=uno-20261216-45';
 import {mqttNetwork} from './mqtt-model.js?v=avr-78';
 import {gpioADC} from './gpio-adc.js?v=avr-76';
 import {AVRADC} from './adc.js';
@@ -59,6 +60,14 @@ onmessage=({data})=>{
       event(unit===a?'A':'B',String.fromCharCode(byte),sent);
     };
   }
+  let distance=80;
+  if(data.vehicle){
+    const t=b.pins[4],e=b.pins[19];
+    attachSonar(b.cpu,t.port,PinState,()=>{
+      event('probe',distance);
+      return {cm:distance};
+    },t.bit,e.port,e.bit);
+  }
   let wifi,oled,soil,mqtt;
   if(data.mqtt){
     mqtt=mqttNetwork(a,b,event,PinState);
@@ -83,7 +92,7 @@ onmessage=({data})=>{
   function sample(){
     const pin=port.pinState(bit);
     const inbox=pir?{motion:!!motionUntil,loseReply,input:pir.port.pinState(pir.bit)===PinState.Input}:null;
-    const freeFrame={mqtt:mqtt?.sample(),inbox,soil:soil?.read(),wifi:wifi?.sample(),oled:oled?.read(),events:events.splice(0),led:led(),output:pin===PinState.High||pin===PinState.Low,
+    const freeFrame={distance,mqtt:mqtt?.sample(),inbox,soil:soil?.read(),wifi:wifi?.sample(),oled:oled?.read(),events:events.splice(0),led:led(),output:pin===PinState.High||pin===PinState.Low,
       a:a.valid,b:b.valid,online,side:focus===c?'C':focus===b?'B':'A'};
     postMessage({freeFrame,cycles:cycles(),mode,line:focus.row,trace:focus.trace,tx:tx.splice(0),rx:[],
       baud:a.usb.txEnable?a.usb.baudRate:0,mask:0});
@@ -126,6 +135,10 @@ onmessage=({data})=>{
       event('motion',true);
     }else if(data.loseReply&&pir)loseReply=true;
     else if(data.soil!=null)soil?.change(data.soil);
+    else if(data.vehicle){
+      distance=data.vehicle.cm;
+      event('obstacle',distance);
+    }
     else if(data.mqtt)mqtt?.change(data.mqtt);
     else if(data.wifi)wifi?.change(data.wifi);
     else if(data.side)focus=units[data.side]||a;

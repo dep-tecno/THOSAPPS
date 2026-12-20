@@ -1,4 +1,4 @@
-import {mountGpio} from './gpio.js?v=avr-78';
+import {mountGpio} from './gpio.js?v=avr-79';
 import {mountComparator} from './comparator.js?v=avr-65';
 import {mountMux} from './mux.js?v=avr-64';
 import {mountMemory} from './memory.js?v=avr-63';
@@ -114,7 +114,7 @@ function freeDevices(wiring,components) {
   const adc=(c,p)=>pinNumber(rail(c,p),target,true);
   const lightPin=(c,p)=>gpioNumber(single(through(pin(c,p))));
   const drivers=components.filter(c=>['l298n','l298n2'].includes(c.type) &&
-    external.has(pin(c,'VS')) && rail(c,'GND')==='GND' && rail(c,'5V')==='5V');
+    external.has(pin(c,'VS')) && rail(c,'GND')==='GND' && (rail(c,'5V')==='5V'||wiring.esp32&&external.has(pin(c,'5V'))));
   const label=c=>COMPS[c.type].label;
   const {routes,parts}=switchedLEDs(wiring,components,report);
   const logic=logicWiring(wiring,components,report,target);
@@ -332,7 +332,13 @@ function freeDevices(wiring,components) {
             const a=pin(driver,'OUT'+n),b=pin(driver,'OUT'+(n+1));
             const polarity=plus===a&&minus===b?1:plus===b&&minus===a?-1:0;
             if(!polarity)continue;
-            add({enable:gpio(driver,'EN'+channel),a:gpio(driver,'IN'+n),b:gpio(driver,'IN'+(n+1))},[],{channel,polarity});
+            if(wiring.esp32&&driver.type==='l298n2'){
+              const en=pin(driver,'EN'+channel);
+              const pull=components.some(r=>r.type==='resistor'&&r.value==='10kΩ'&&
+                [pin(r,'1'),pin(r,'2')].includes(en)&&[rail(r,'1'),rail(r,'2')].includes('GND'));
+              if(pull&&external.has(pin(driver,'IN'+n))&&rail(driver,'IN'+(n+1))==='GND')
+                add({enable:gpio(driver,'EN'+channel)},[],{channel,polarity});
+            }else add({enable:gpio(driver,'EN'+channel),a:gpio(driver,'IN'+n),b:gpio(driver,'IN'+(n+1))},[],{channel,polarity});
             if(devices.length>before)usedDrivers.add(driver.id);
           }
         }
@@ -391,7 +397,15 @@ function freeDevices(wiring,components) {
         break;
       case 'hc-sr04':
         hint='Connecta TRIG i ECHO a dos pins diferents, V a 5 V i G a GND.';
-        if(powered())add({trig:gpio(c,'T'),echo:gpio(c,'E')},['echo']);
+        if(wiring.esp32){
+          hint='Revisa el TRIG al GPIO4 i el divisor d’ECHO cap al GPIO19 (1 kΩ i 2 kΩ).';
+          const edge=(from,to,value)=>components.some(r=>r.type==='resistor'&&r.value===value&&
+            [['1','2'],['2','1']].some(([i,j])=>from(pin(r,i))&&to(pin(r,j))));
+          if(external.has(pin(c,'V'))&&rail(c,'G')==='GND'&&rail(c,'T')==='D4'&&
+            !terminals.has(pin(c,'E'))&&!external.has(pin(c,'E'))&&
+            edge(n=>n===pin(c,'E'),n=>single(n)==='D19','1kΩ')&&
+            edge(n=>single(n)==='D19',n=>single(n)==='GND','2kΩ'))add({trig:4,echo:19},['echo']);
+        }else if(powered())add({trig:gpio(c,'T'),echo:gpio(c,'E')},['echo']);
         break;
       case 'dht11':
         if(wiring.esp32){
