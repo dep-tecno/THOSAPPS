@@ -419,6 +419,16 @@ export const hints = {
     "Si el potenciòmetre és al mínim, la sortida ha de ser màxima. Què ha de passar a l’altre extrem?",
     "Llegeix CH0 amb el xip de D10. Amb map pots indicar els límits de sortida en ordre descendent, del 4095 fins al 0.",
     "Selecciona un sol xip cada vegada. Envia el codi invertit al D/A amb D9, desactiva’l i imprimeix analogRead(A0). Comprova els dos extrems i el centre."
+  ],
+  337: [
+    "D ja està connectada a 5 V. Què passa amb Q quan arriba una pujada a CLK? Què passa quan CLK torna a baixar?",
+    "Fes servir INPUT_PULLUP per als dos botons. Quan prems D7, llegeixes LOW i has d’enviar HIGH a D3. El botó de D8 governa directament /CLR.",
+    "Comença amb D3 i D4 a LOW. Després allibera D4. Al bucle, envia a D3 la lectura invertida de D7 i a D4 el nivell de D8. Deixa que el xip recordi l’avís."
+  ],
+  338: [
+    "Segueix el cable que va de /Q a D. Si Q val 0, quin valor desarà el xip a la pujada següent?",
+    "Un cicle complet de CLK ha de durar un segon. Reparteix aquest temps a parts iguals entre HIGH i LOW.",
+    "Posa D3 i D4 a LOW a l’inici. Allibera /CLR amb D4 a HIGH. Alterna els dos nivells de D3 amb una espera de 500 ms després de cada canvi. Observa dues pujades consecutives."
   ]
 };
 

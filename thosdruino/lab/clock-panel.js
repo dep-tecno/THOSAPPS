@@ -1,3 +1,4 @@
+import {bindButton} from './panel-button.js?v=avr-63';
 import {presets} from './clock.js?v=avr-61';
 
 const byId=id=>document.getElementById(id);
@@ -45,31 +46,6 @@ function readSerial(task,timing,reading,record){
     }
     if(correct<2)return message;
     return task.period?record(measured):true;
-  };
-}
-
-function bindButton(button,device,index,worker,signal){
-  const part=byId('comp-'+device.id);
-  let pressed=false,tap;
-  function toggle(){
-    pressed=!pressed;
-    worker.postMessage({control:{index,value:pressed}});
-  }
-  button.disabled=false;
-  button.addEventListener('click',toggle,{signal});
-  const surface=byId('pan-surface');
-  surface.addEventListener('pointerdown',e=>{tap=e.isPrimary&&e.button===0?e:null},{signal});
-  surface.addEventListener('pointerup',e=>{
-    if(!tap||tap.pointerId!==e.pointerId||Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>5)return;
-    tap=null;
-    const r=part.getBoundingClientRect();
-    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)toggle();
-  },{signal});
-  signal.addEventListener('abort',()=>part.classList.remove('pushed'));
-  return active=>{
-    part.classList.toggle('pushed',active);
-    button.setAttribute('aria-pressed',String(active));
-    text(button,active?'Deixa anar D7':'Prem D7');
   };
 }
 

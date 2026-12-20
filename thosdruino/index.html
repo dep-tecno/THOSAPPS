@@ -149,7 +149,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=avr-62">
+<link rel="stylesheet" href="lab/guided.css?v=avr-63">
 </head>
 <body>
 
@@ -496,6 +496,7 @@ const logicParts={
     ['74hc'+n,integratedCircuit('74HC'+n,gate,n==='02'?'1Y 1A 1B 2Y 2A 2B GND 3A 3B 3Y 4A 4B 4Y VCC':quad,
       '1Y 2Y 3Y 4Y',gate)])),
   '74hc04':integratedCircuit('74HC04','NOT','1A 1Y 2A 2Y 3A 3Y GND 4Y 4A 5Y 5A 6Y 6A VCC','1Y 2Y 3Y 4Y 5Y 6Y','NOT'),
+  '74hc74':integratedCircuit('74HC74','Dos biestables D','/1CLR 1D 1CLK /1PRE 1Q /1Q GND /2Q 2Q /2PRE 2CLK 2D /2CLR VCC','1Q /1Q 2Q /2Q'),
   '74hc595':integratedCircuit('74HC595','8 sortides','QB QC QD QE QF QG QH GND QH′ /SRCLR SRCLK RCLK /OE SER QA VCC',
     'QA QB QC QD QE QF QG QH QH′'),
   '74hc165':integratedCircuit('74HC165','8 entrades','/PL CLK E F G H /QH GND QH SER A B C D INH VCC','QH /QH'),
@@ -2271,6 +2272,7 @@ function updatePropsPanel(){
       def.logic.gate?'A i B són entrades. Y és la sortida. El primer número identifica la porta.':
       'La barra / indica una funció activa a nivell baix.';
     if(c.type==='ne555')note.textContent='Uneix 2 i 6 per al mode astable. La sortida és la pota 3.';
+    if(c.type==='74hc74')note.textContent='Cada pujada de CLK desa D a Q. /PRE i /CLR són actius a LOW. Defineix les entrades de tots dos biestables.';
     if(c.type==='cd4017')note.textContent='Amb INH i RESET baixos, cada pols a CLK fa avançar una sortida.';
     if(def.logic?.gate==='NOT')note.textContent='A és l’entrada i Y és la sortida. Cada número identifica un inversor.';
     body.append(note);
@@ -2407,7 +2409,7 @@ const paletteTerms={
   ky005:'infraroig',ky022:'infraroig',mic4:'sensor de so',ky038:'sensor de so',
   '5161as':'display LED set segments',lcd:'display 16x2',oled:'display I2C',mpu6050:'I2C',
   cd4511:'decoder',mcp3008:'ADC convertidor analogic digital',mcp4921:'DAC convertidor digital analogic',
-  ne555:'oscil·lador timer',transistor:'NPN',diode:'rectificador'
+  '74hc74':'flip flop memoria flanc rellotge',ne555:'oscil·lador timer',transistor:'NPN',diode:'rectificador'
 };
 const paletteIndex=new Map();
 function searchKey(value){
@@ -4318,20 +4320,20 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=avr-53" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=avr-62" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=avr-63" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
 <script type="module">
-import {selectedBoard,freeCircuit} from './lab/circuit.js?v=avr-62';
+import {selectedBoard,freeCircuit} from './lab/circuit.js?v=avr-63';
 inspectUno=()=>{
   const board=selectedBoard();
   return board?freeCircuit(board).diagnostics:null;
 };
 </script>
-<script type="module" src="lab/lab.js?v=avr-62"></script>
+<script type="module" src="lab/lab.js?v=avr-63"></script>
 
 </body>
 </html>

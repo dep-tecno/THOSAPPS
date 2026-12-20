@@ -642,6 +642,19 @@ const assert=require('node:assert/strict');
     await p.waitForFunction(()=>frame.freeFrame.values[1].count>1);await stop();
     assert.equal((await run(clockParts.slice(0,3))).devices.length,0);
     console.log('NE555 RC pulse width and CD4017 clock OK');
+    // With both clocks tied together, 2D must sample 1Q before 1Q changes.
+    const flip=['74hc74',{1:'D5',2:'D2',3:'D3',4:'D4',5:'D6',6:'D7',7:'GND',9:'D8',10:'5V',11:[0,'3'],12:[0,'5'],13:[0,'1'],14:'5V'}];
+    const sampleBits='void bits(){Serial.print(digitalRead(6));Serial.print(digitalRead(7));Serial.print(digitalRead(8));}';
+    await run([flip],sampleBits+sketch(
+      'digitalWrite(3,LOW);digitalWrite(5,LOW);bits();digitalWrite(5,HIGH);'+
+      'digitalWrite(2,HIGH);digitalWrite(3,HIGH);bits();digitalWrite(2,LOW);bits();'+
+      'digitalWrite(3,LOW);bits();digitalWrite(3,HIGH);bits();digitalWrite(4,LOW);bits();'+
+      'digitalWrite(5,LOW);bits();digitalWrite(4,HIGH);Serial.println();',
+      'for(int n=2;n<=5;n++)pinMode(n,OUTPUT);digitalWrite(4,HIGH);'));
+    await output('010'+'100'+'100'+'100'+'011'+'101'+'110');
+    await stop();
+    assert.equal((await run([['74hc74',{...flip[1],5:'5V'}]])).devices.length,0);
+    console.log('74HC74, shared rising edge, hold, preset, clear and conflicting outputs OK');
     const adcChip=['mcp3008',{1:[1,'W'],2:'5V',3:'GND',9:'GND',10:'D10',11:'D11',12:'D12',13:'D13',14:'GND',15:'5V',16:'5V'}];
     const dacChip=['mcp4921',{1:'5V',2:'D9',3:'D13',4:'D11',5:'GND',6:'5V',7:'GND',8:'A0'}];
     const spiCode='#include <SPI.h>\n'+sketch('digitalWrite(10,LOW);SPI.transfer(1);int v=SPI.transfer(128)&3; v=(v<<8)|SPI.transfer(0);digitalWrite(10,HIGH);Serial.println(v);digitalWrite(9,LOW);SPI.transfer16(0x3000|(v<<2));digitalWrite(9,HIGH);Serial.println(analogRead(A0));','pinMode(9,OUTPUT);pinMode(10,OUTPUT);digitalWrite(9,HIGH);digitalWrite(10,HIGH);SPI.begin();SPI.beginTransaction(SPISettings(1000000,MSBFIRST,SPI_MODE0));');

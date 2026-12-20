@@ -8,6 +8,32 @@ const gates={
 };
 const digits=[63,6,91,79,102,109,125,7,127,111];
 
+// SN74HC74, TI SCLS094F table 8-1. Both halves sample the old nets
+// before attachLogic publishes either output, including /Q fed back to D.
+function bistable(n,get,out,cpu){
+  const q=n+'Q',inv='/'+q;
+  let previous,bit,lastEdge,halfMs,edges=0,rises=0,invalid=false;
+  function sample(){
+    const clk=get(n+'CLK'),clear=get('/'+n+'CLR'),preset=get('/'+n+'PRE');
+    const rising=clk===true&&previous===false;
+    if(clk!==previous){
+      if(lastEdge!=null)halfMs=(cpu.cycles-lastEdge)/16000;
+      lastEdge=cpu.cycles;
+      previous=clk;
+      edges++;
+    }
+    invalid=clear===false&&preset===false;
+    if(invalid)bit=undefined;
+    else if(clear===false)bit=false;
+    else if(preset===false)bit=true;
+    else if(rising&&clear&&preset){bit=get(n+'D');rises++}
+    out[q]=invalid||bit;
+    out[inv]=invalid?true:bit==null?undefined:!bit;
+  }
+  return {sample,read:()=>({d:get(n+'D'),clk:previous,clear:get('/'+n+'CLR'),
+    preset:get('/'+n+'PRE'),invalid,rises,edges,halfMs})};
+}
+
 // One synchronous update per electrical event, including edges between UI frames.
 // Each pass samples the previous outputs before publishing the new ones, so
 // registers sharing a clock shift the old serial bit into the next stage.
@@ -66,6 +92,7 @@ export function attachLogic(cpu,adc,ports,devices,target){
     const {nets,gate,gates:units,timing,outputs:keys}=d.logic;
     const get=key=>levels.get(nets[key]);
     const out={};
+    const pair=d.type==='74hc74'?[1,2].map(n=>bistable(n,get,out,cpu)):null;
     const chip=d.type.startsWith('mcp')?converter(d,get,out,analog,adc):null;
     let clk=false,latch=false,shift=0,stored=0,count=0,enabled=false,pulse=false;
     let captured,readable,pulses=0;
@@ -76,7 +103,8 @@ export function attachLogic(cpu,adc,ports,devices,target){
       update();
     }
     function sample(){
-      if(chip)chip.sample();
+      if(pair){for(const half of pair)half.sample()}
+      else if(chip)chip.sample();
       else if(d.type==='74hc148'){
         const priority=get('/EI')?-1:[7,6,5,4,3,2,1,0].find(i=>!get('I'+i))??-1;
         for(let i=0;i<3;i++)out['/A'+i]=priority<0||!(priority&(1<<i));
@@ -136,6 +164,7 @@ export function attachLogic(cpu,adc,ports,devices,target){
     }
     stages.push({nets,out,sample});
     parts.set(d,{read:()=>({out,unstable,count,stored,shift,enabled,
+      memory:pair?.map(half=>half.read()),
       parallel:d.type==='74hc165'?{captured,readable}:undefined,conversion:chip?.read(),
       rows:units.map(({ins,out:key})=>[...ins.map(get),out[key]])})});
   }

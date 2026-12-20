@@ -517,3 +517,11 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
 #truth .conversion input {min-width:0;flex:1;accent-color:#81ebd2}
 #truth .positions button {font:600 12px Consolas,monospace}
 #truth .positions button.checked::before {content:'✓ '}
+
+#truth .memory-panel {font:12px Consolas,monospace}
+#truth .mem-head,#truth .mem-buttons {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#truth .mem-scope {display:grid;grid-template-columns:52px minmax(0,1fr);margin:5px 0;line-height:18px}
+#truth .mem-scope b {float:right;margin-right:8px;color:#81ebd2}
+#truth .mem-scope svg {width:100%;height:72px;background:linear-gradient(to right,#30445d 1px,transparent 1px) 0 0/11.111% 100% #0c192b}
+#truth .mem-scope path {fill:none;stroke-width:1.75;vector-effect:non-scaling-stroke}
+#truth .memory-panel p {min-height:2.7em}

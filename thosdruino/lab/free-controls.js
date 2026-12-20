@@ -210,9 +210,11 @@ export function freeControls({devices,issues,paths,relayPins,switchedPaths,targe
       bits.className='logic-bits';
       const text=v=>v==null?'–':v?'1':'0';
       const cells=(gate?gates:outputs.filter(k=>k!=='VOUT'&&k!=='DOUT')).map(()=>element(bits,'span'));
-      control.draw=({out,rows,count,shift,stored,enabled,unstable,conversion})=>{
+      control.draw=({out,rows,count,shift,stored,enabled,unstable,conversion,memory})=>{
         let info='';
         if(unstable)info='Senyal inestable. Revisa la realimentació.';
+        else if(memory)info=memory.some(h=>h.invalid)?'Evita /PRE i /CLR a LOW alhora.':
+          memory.map((h,i)=>(i+1)+'D '+text(h.d)+' · CLK '+text(h.clk)).join('  /  ');
         else if(gate)info='Entrades → sortida';
         else if(timing)info=enabled?(1/(timing.high+timing.low)).toFixed(2)+' Hz':'Aturat · RST baix';
         else if(type==='cd4017')info='Pas '+count;
