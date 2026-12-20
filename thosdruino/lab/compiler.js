@@ -1,3 +1,4 @@
+import {sleepHeaders} from './sleep-model.js?v=avr-74';
 // SPDX-License-Identifier: AGPL-3.0-only
 import {bleHeaders} from './ble-model.js?v=avr-72';
 import {wifiHeaders} from './wifi-model.js?v=avr-73';
@@ -104,6 +105,7 @@ async function compile(data) {
     // Only the guided GPIO34 circuit connects to the virtual 12-bit ADC.
     const adapter=data.dimmer&&type==='mega'&&data.guided?
       {'00-gpio.ino':'#define analogRead(pin) ((pin) == 34 ? analogRead(A0) : 0)'}:{};
+    if(data.sleep&&data.guided&&type==='mega')Object.assign(adapter,sleepHeaders);
     if(data.ble&&data.guided&&type==='mega')Object.assign(adapter,bleHeaders);
     if(data.pair&&data.guided&&type==='mega')Object.assign(adapter,data.wifi?wifiHeaders:pairHeaders);
     const libs=await libraries(source);

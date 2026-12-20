@@ -1,6 +1,7 @@
+import {attachSleep} from './sleep-model.js?v=avr-74';
 import {targetFor} from './targets.js?v=avr-53';
 import {megaPorts,megaTimers,megaADC,megaSerial} from './mega.js?v=avr-53';
-import {unoPorts,attachFree} from './free-simulation.js?v=avr-72';
+import {unoPorts,attachFree} from './free-simulation.js?v=avr-74';
 import {attachMotor,attachServo,attachBuzzer} from './outputs.js?v=uno-20261216-45';
 import {soilModel} from './valve.js?v=uno-20261216-35';
 import {gardenValues} from './garden.js?v=uno-20261216-35';
@@ -60,7 +61,8 @@ onmessage=({data})=>{
     extra.onRxComplete=send;
     serialPorts.push({uart:extra,rx:queue,feed:send});
   }
-  const free=data.free?attachFree(cpu,adc,ports,data.free,serialPorts,target):null;
+  const sleep=mega&&data.free?.sleep?attachSleep(cpu):null;
+  const free=data.free?attachFree(cpu,adc,ports,data.free,serialPorts,target,sleep?.clock):null;
   const {motor=null,sample:sampleMotor}=data.motor?
     attachMotor(cpu,[3,6,7].map(n=>ports[n]),data.motor):{};
   const {servo=null,sample:servoSample}=data.servo?
@@ -160,7 +162,9 @@ onmessage=({data})=>{
       shown=line;
       lastInput=cpu.cycles;
       lastBaud=baud;
-      postMessage({freeFrame:free?.sample(),rover,motor,servo,env,hits,mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid:valid&&(env?.flame==null||high.pinState(0)===PinState.Input),levels:cpu.data[portBConfig.PIN]&0x13,mask,line,cycles:cpu.cycles,mode,trace,hz});
+      const freeFrame=free?.sample();
+      if(sleep)freeFrame.sleep=sleep.sample();
+      postMessage({freeFrame,rover,motor,servo,env,hits,mic:mic?.sample(),garden,reading:sonar?.get()??dht?.get(),position,duty,baud,tx:tx.splice(0),rx:received.splice(0),held,valid:valid&&(env?.flame==null||high.pinState(0)===PinState.Input),levels:cpu.data[portBConfig.PIN]&0x13,mask,line,cycles:sleep?sleep.clock.cycles:cpu.cycles,mode,trace,hz});
     }
   }
   function resume() {
@@ -168,6 +172,15 @@ onmessage=({data})=>{
     tick();
   }
   function tick() {
+    // Only the timer advances during light sleep. Pause freezes both clocks,
+    // a single step finishes the sleep before continuing to the next line.
+    if(sleep?.pending){
+      sleep.advance(mode==='step');
+      sample(true);
+      if(!sleep.pending)start=performance.now()-cpu.cycles/16000;
+      timer=setTimeout(tick,sleep.pending?25:0);
+      return;
+    }
     if(motionUntil && cpu.cycles>=motionUntil){motionUntil=0;held&=~2;refresh()}
     const until=mode==='step' ? cpu.cycles+160000 :
       Math.min(cpu.cycles+320000,(performance.now()-start+4)*16000);
@@ -186,6 +199,17 @@ onmessage=({data})=>{
       skip=false;
       avrInstruction(cpu);
       cpu.tick();
+      if(sleep?.pending){
+        // Flush the awake frame first. A full UART line can fit in one CPU slice.
+        sample(true);
+        if(!sleep.start()){
+          postMessage({error:'Programa el temporitzador entre 1.000 i 60.000.000 de microsegons abans del repòs.'});
+          return;
+        }
+        sample(true);
+        timer=setTimeout(tick,mode==='step'?0:25);
+        return;
+      }
     }
     sample();
     timer=setTimeout(tick,mode==='step'?0:Math.max(0,cpu.cycles/16000-(performance.now()-start)));

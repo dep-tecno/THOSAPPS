@@ -1,10 +1,11 @@
+import {sleepPanel} from './sleep-panel.js?v=avr-74';
 import {wifiPanel} from './wifi-panel.js?v=avr-73';
 import {blePanel} from './ble-panel.js?v=avr-72';
 import {pairPanel} from './pair-panel.js?v=avr-71';
 import {loggerPanel} from './logger-panel.js?v=avr-70';
 import {desktopPanel} from './desktop-panel.js?v=avr-69';
 import {dimmerPanel} from './dimmer-panel.js?v=avr-68';
-import {mountGpio} from './gpio.js?v=avr-73';
+import {mountGpio} from './gpio.js?v=avr-74';
 
 // Each test starts released. Require a stable hold and a stable release,
 // counting all output transitions in the worker, even between two frames.
@@ -51,9 +52,9 @@ export function gpioPanel(task,invalidate){
   box.hidden=false;
   box.innerHTML='<div class="gpio-panel">'+
     '<select aria-label="Model ESP32"><option value="esp32">ESP32 DevKitC V4 · 38 pins</option><option value="esp32v1">ESP32 DevKit V1 · 30 pins</option></select>'+
-    (pair||ble?'':
+    (pair||ble||task.sleep?'':
     '<div>3,3 V · Simulació GPIO sobre AVR. Sense càrrega USB per a ESP32.</div>')+
-    (dimmer||desktop||logger||pair||ble?'':'<button type="button" disabled>Polsador · GPIO19</button><output></output><p role="status"></p>')+'</div>';
+    (dimmer||desktop||logger||pair||ble||task.sleep?'':'<button type="button" disabled>Polsador · GPIO19</button><output></output><p role="status"></p>')+'</div>';
   const select=box.querySelector('select'),push=box.querySelector('button');
   const status=box.querySelector('p'),output=box.querySelector('output');
   const [board,proto]=state.boards;
@@ -63,6 +64,7 @@ export function gpioPanel(task,invalidate){
     mountGpio(board,proto,select.value,task);
     renderAll();
   };
+  if(task.sleep)return sleepPanel(box,task);
   if(task.wifi)return wifiPanel(box,task);
   if(ble)return blePanel(box,task);
   if(pair)return pairPanel(box,task);

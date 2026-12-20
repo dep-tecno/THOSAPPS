@@ -598,6 +598,12 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
 #truth .gpio-panel output {font-weight:600;color:#6ce7c9}
 #truth .gpio-panel output:empty {display:none}
 #truth .gpio-panel p {margin:0}
+#truth .sleep-clock {display:grid;gap:4px;font-variant-numeric:tabular-nums}
+#truth .sleep-clock progress {width:100%;height:9px;accent-color:#6ce7c9}
+#truth .sleep-blocks {display:flex;flex-wrap:wrap;gap:5px}
+#truth .sleep-blocks span {flex:auto;text-align:center;padding:4px;background:#19364a;border-radius:4px;color:#8ff2dc}
+#truth .sleep-blocks span+span {color:#ffd58c}
+#truth .gpio-panel small {color:#b4c9d8}
 .logger-controls {display:flex;align-items:center;gap:8px}
 .logger-controls input[type=range] {flex:1;min-width:40px;width:0;accent-color:#6ce7c9}
 .logger-controls label {display:flex;align-items:center;gap:4px}

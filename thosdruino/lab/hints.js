@@ -519,6 +519,16 @@ export const hints = {
     'La placa A pot detectar el silenci mirant el rellotge encara que no arribi cap paquet. Què ha de recordar quan en rep un?',
     'Desa a la placa A l’instant de l’última mostra amb millis() i una variable que indiqui si cal vigilar el temps. No surtis de loop abans de comprovar el rellotge.',
     'Cada paquet nou activa la vigilància. Passats 4000 ms sense dades, escriu SENSE DADES i desactiva-la fins al proper paquet. A B comprova la connexió abans d’incrementar el número.'
+  ],
+  399: [
+    'Quins dos valors cal recordar quan el programa torna al principi de loop()?',
+    'Declara el comptador i el màxim fora de loop(). Programa 3.000.000 de microsegons de repòs i llegeix la humitat amb readHumidity() en despertar.',
+    'Si la lectura és vàlida, incrementa el comptador. Actualitza el màxim només si el valor nou el supera. Escriu els tres camps i acaba la transmissió abans de dormir.'
+  ],
+  400: [
+    'Dibuixa dues voltes de loop(). La lectura d’ara decideix quant dormiràs a la volta següent.',
+    'Guarda el temps en segons en una variable que comenci a 2. Multiplica per 1000000ULL quan programis el temporitzador.',
+    'Després del repòs llegeix la temperatura. Si és igual o superior a 28, guarda 2. En cas contrari, guarda 4. Escriu la temperatura i els segons que acabes de triar.'
   ]
 };
 

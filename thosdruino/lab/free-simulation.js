@@ -230,7 +230,7 @@ function attachDevice(cpu,adc,ports,device){
   };
 }
 
-export function attachFree(cpu,adc,ports,{devices,lights,gpioLab,ble},serialPorts,target){
+export function attachFree(cpu,adc,ports,{devices,lights,gpioLab,ble},serialPorts,target,dhtClock=cpu){
   const gatt=ble?attachBle(cpu):null;
   const ir=infrared(cpu,ports);
   const i2c=attachI2C(cpu,devices,target.base===54);
@@ -242,7 +242,7 @@ export function attachFree(cpu,adc,ports,{devices,lights,gpioLab,ble},serialPort
     if(d.type==='lcd')return attachLCD(cpu,ports,PinState,d);
     if(d.address!=null)return i2c(d.address);
     if(d.type==='pot'&&d.contrast)return {};
-    return attachDevice(cpu,adc,ports,d);
+    return attachDevice(d.type==='dht11'?dhtClock:cpu,adc,ports,d);
   });
   // These lines are driven by sensors. DHT11 and 1-Wire DATA are bidirectional.
   const inputs=devices.map(({pins,driven})=>(driven?driven.map(key=>pins[key]):[pins.analog,pins.digital,pins.echo,pins.x,pins.y,pins.sw,pins.clk,pins.dt,pins.TX])
