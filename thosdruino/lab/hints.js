@@ -529,6 +529,16 @@ export const hints = {
     'Dibuixa dues voltes de loop(). La lectura d’ara decideix quant dormiràs a la volta següent.',
     'Guarda el temps en segons en una variable que comenci a 2. Multiplica per 1000000ULL quan programis el temporitzador.',
     'Després del repòs llegeix la temperatura. Si és igual o superior a 28, guarda 2. En cas contrari, guarda 4. Escriu la temperatura i els segons que acabes de triar.'
+  ],
+  405: [
+    'Una temperatura constant pot ser correcta. Com pots saber si encara arriben paquets encara que el valor no canviï?',
+    'Guarda dos instants de tipus unsigned long. Cada cop que rebis un paquet, actualitza només el rellotge de l’estació identificada.',
+    'Comprova millis() menys el darrer instant de cada zona a cada volta, fins i tot sense paquets. A partir de 5000 ms escriu ABSENT a la seva fila. Torna a dibuixar les dues files després d’esborrar la pantalla.'
+  ],
+  406: [
+    'Si intercanvies les temperatures de la porta i de la finestra, ha de canviar la distància entre els valors?',
+    'A conserva un enter per zona. Espera que hagin arribat B i C abans de fer la resta. Pensa quin signe té si B és més freda.',
+    'Calcula el valor absolut de la resta amb abs(). Esborra la imatge anterior i escriu DIF i el resultat a x = 0, y = 48. Envia la pantalla sencera amb display().'
   ]
 };
 

@@ -1,3 +1,4 @@
+import {classroomParts,classroomFinals,classroomCode} from './classroom.js?v=avr-75';
 import {sleepParts,sleepFinals,sleepCode} from './sleep.js?v=avr-74';
 import {wifiParts,wifiFinals,wifiCode} from './wifi.js?v=avr-73';
 import {bleParts,bleFinals,bleCode} from './ble.js?v=avr-72';
@@ -5,8 +6,8 @@ import {pairParts,pairFinals,pairCode} from './pair.js?v=avr-71';
 import {loggerParts,loggerFinals,loggerCode} from './logger.js?v=avr-70';
 import {desktopParts,desktopFinals,desktopCode} from './desktop-station.js?v=avr-69';
 import {dimmerParts,dimmerFinals,dimmerCode} from './dimmer.js?v=avr-68';
-import {gpioParts,gpioFinals,gpioCode} from './gpio.js?v=avr-74';
-import {gpioPanel} from './gpio-panel.js?v=avr-74';
+import {gpioParts,gpioFinals,gpioCode} from './gpio.js?v=avr-75';
+import {gpioPanel} from './gpio-panel.js?v=avr-75';
 import {comparatorParts,comparatorFinals,comparatorCode} from './comparator.js?v=avr-65';
 import {comparatorPanel} from './comparator-panel.js?v=avr-65';
 import {muxParts,muxFinals,muxCode} from './mux.js?v=avr-64';
@@ -25,7 +26,7 @@ import {digitParts,digitFinals,digitCode} from './digits.js?v=avr-58';
 import {digitPanel} from './digit-panel.js?v=avr-58';
 import {gateParts,gateFinals,combinationParts,combinationFinals,gateCode} from './gates.js?v=avr-58';
 import {truthTable} from './truth-table.js?v=avr-57';
-import {prepareHints} from './hints.js?v=avr-74';
+import {prepareHints} from './hints.js?v=avr-75';
 import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-35';
 import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-35';
 import {bindInputs} from './press.js?v=uno-20261216-35';
@@ -35,10 +36,10 @@ import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=avr-73';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=avr-74';
+import {notebook} from './book.js?v=avr-75';
 import {freeControls} from './free-controls.js?v=avr-65';
 import {targetFor} from './targets.js?v=avr-53';
-import {uno,isGpioBoard,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-74';
+import {uno,isGpioBoard,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-75';
 import {decodeHex,upload} from './uno.js?v=avr-53';
 
 const $=id=>document.getElementById(id);
@@ -76,7 +77,7 @@ import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js
 import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-35';
 import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-35';
 import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-35";
-import {firstGpio,firstBle,firstSleep,sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=avr-74';
+import {firstGpio,firstBle,firstSleep,sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=avr-75';
 challenges.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i%2)+' · '+task.name)));
 motion.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i)+' · '+task.name)));
@@ -129,7 +130,7 @@ museumParts.forEach((task,i)=>stage.add(new Option('3.'+(i+1)+' · '+task.name))
 museumFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 stationParts.forEach((task,i)=>stage.add(new Option('4.'+(i+1)+' · '+task.name)));
 stationFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
-for(const [number,lessons,finals] of [[5,lineParts,lineFinals],[6,sonarParts,sonarFinals],[7,deliveryParts,deliveryFinals],[8,escortParts,escortFinals],[9,routeParts,routeFinals],[10,explorerParts,explorerFinals],[1,gateParts,gateFinals],[2,combinationParts,combinationFinals],[3,digitParts,digitFinals],[4,codingParts,codingFinals],[5,shiftParts,shiftFinals],[6,clockParts,clockFinals],[7,conversionParts,conversionFinals],[8,memoryParts,memoryFinals],[9,muxParts,muxFinals],[10,comparatorParts,comparatorFinals],[1,gpioParts,gpioFinals],[2,dimmerParts,dimmerFinals],[3,desktopParts,desktopFinals],[4,loggerParts,loggerFinals],[5,pairParts,pairFinals],[6,bleParts,bleFinals],[7,wifiParts,wifiFinals],[8,sleepParts,sleepFinals]]){
+for(const [number,lessons,finals] of [[5,lineParts,lineFinals],[6,sonarParts,sonarFinals],[7,deliveryParts,deliveryFinals],[8,escortParts,escortFinals],[9,routeParts,routeFinals],[10,explorerParts,explorerFinals],[1,gateParts,gateFinals],[2,combinationParts,combinationFinals],[3,digitParts,digitFinals],[4,codingParts,codingFinals],[5,shiftParts,shiftFinals],[6,clockParts,clockFinals],[7,conversionParts,conversionFinals],[8,memoryParts,memoryFinals],[9,muxParts,muxFinals],[10,comparatorParts,comparatorFinals],[1,gpioParts,gpioFinals],[2,dimmerParts,dimmerFinals],[3,desktopParts,desktopFinals],[4,loggerParts,loggerFinals],[5,pairParts,pairFinals],[6,bleParts,bleFinals],[7,wifiParts,wifiFinals],[8,sleepParts,sleepFinals],[1,classroomParts,classroomFinals]]){
   lessons.forEach((task,i)=>stage.add(new Option(number+'.'+(i+1)+' · '+task.name)));
   finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 }
@@ -148,6 +149,7 @@ const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:
 function starter(explain=false) {
   if(challenge())return "";
   if(sensor()?.sleep)return sleepCode(sensor(),explain);
+  if(sensor()?.iot)return classroomCode(sensor(),pairSide,explain);
   if(sensor()?.wifi)return wifiCode(sensor(),pairSide,explain);
   if(sensor()?.ble)return bleCode(sensor(),explain);
   if(sensor()?.pair)return pairCode(sensor(),pairSide,explain);
@@ -286,13 +288,20 @@ function mark(line=0) {
   box.style.setProperty('--mark',y+'px');
   if(y<editor.scrollTop || y+24>editor.scrollTop+editor.clientHeight)editor.scrollTop=y-editor.clientHeight/2;
 }
-function fit() {
+function fit(station=null) {
   if(!guided())return;
   const {width,height}=$('canvas').getBoundingClientRect();
   const area=height-$('guide-nav').offsetHeight-14;
   if(sensor()?.copyBits||sensor()?.decade){
     const scale=Math.max(.1,Math.min((width-20)/342,(area-8)/668));
     state.view={s:scale,x:(width-300*scale)/2,y:(area-668*scale)/2};
+    updateView();
+    return;
+  }
+  if(sensor()?.iot){
+    const focus=Number.isInteger(station),span=focus?330:1010;
+    const scale=Math.max(.1,Math.min((width-18)/span,(area-10)/470));
+    state.view={s:scale,x:(width-span*scale)/2-(focus?340*station*scale:0),y:(area-470*scale)/2};
     updateView();
     return;
   }
@@ -527,7 +536,7 @@ let pairSide='A',drafts;
 const pairButtons=[...$('pair-tabs').querySelectorAll('button')];
 function pairDraft(){
   drafts[pairSide]=editor.value;
-  return {code:drafts.A,codeB:drafts.B,side:pairSide};
+  return {code:drafts.A,codeB:drafts.B,codeC:drafts.C,side:pairSide};
 }
 function pairTab(side){
   pairSide=side;
@@ -554,17 +563,18 @@ function loadPart(code,prediction,clockExperiment,entry) {
   $('pair-tabs').hidden=!serialTask?.pair;
   drafts=null;
   if(serialTask?.pair){
-    const names=serialTask.wifi?['A · Xarxa','B · DHT11']:['A · Comandament','B · LED'];
-    pairButtons.forEach((button,i)=>button.textContent=names[i]);
+    const names=serialTask.iot?['A · Central','B · Finestra','C · Porta']:serialTask.wifi?['A · Xarxa','B · DHT11']:['A · Comandament','B · LED'];
+    pairButtons.forEach((button,i)=>{button.hidden=!names[i];button.textContent=names[i]??''});
     const empty=challenge()?'':template;
     drafts={A:code??empty,B:entry?.codeB??empty};
-    pairTab(entry?.side==='B'?'B':'A');
+    if(serialTask.iot)drafts.C=entry?.codeC??empty;
+    pairTab(entry?.side==='C'&&serialTask.iot?'C':entry?.side==='B'?'B':'A');
     code=drafts[pairSide];
   }else $('gpio-ino').title='Descarrega el codi font per a l’ESP32';
   const group=sensor()?familyOf(stage.selectedIndex):0;
   const motors=actuatorCards[group],project=projectCards[group];
   const electronics=serialTask?.gates||serialTask?.digit||serialTask?.coding||serialTask?.shiftLab||serialTask?.clockLab||serialTask?.conversionLab||serialTask?.memoryLab||serialTask?.muxLab||serialTask?.comparatorLab;
-  activityPanel=serialTask?.gpioLab?gpioPanel(serialTask,invalidate):serialTask?.comparatorLab?comparatorPanel(serialTask):
+  activityPanel=serialTask?.gpioLab?gpioPanel(serialTask,invalidate,fit):serialTask?.comparatorLab?comparatorPanel(serialTask):
     serialTask?.muxLab?muxPanel(serialTask):
     serialTask?.memoryLab?memoryPanel(serialTask):
     serialTask?.conversionLab?conversionPanel(serialTask):
@@ -573,8 +583,8 @@ function loadPart(code,prediction,clockExperiment,entry) {
   $('motor-note').hidden=!serialTask?.motor;
   $('robot-note').hidden=!serialTask?.robot;
   if(serialTask&&!electronics&&(!(motors||serialTask.gpioLab)||serialTask.serial))monitor.openLesson(serialTask.end,!!serialTask.sleep||!!serialTask.wifi||!!serialTask.dimmer||(serialTask.logger&&!serialTask.command),serialTask.wifi?190:serialTask.sleep?Math.min(230,Math.max(158,innerHeight-538)):0);
-  $('lesson-index').querySelector('span').textContent=project?'PROJECTE ':'PRÀCTICA ';
-  $('lesson-index').firstChild.textContent=serialTask?.gpioLab?'LABS VI · ':electronics?'LABS V · ':project?'LABS IV · ':motors?'LABS III · ':serialTask?'LABS II · ':'LABS I · ';
+  $('lesson-index').querySelector('span').textContent=project||serialTask?.iot?'PROJECTE ':'PRÀCTICA ';
+  $('lesson-index').firstChild.textContent=serialTask?.iot?'LABS VII · ':serialTask?.gpioLab?'LABS VI · ':electronics?'LABS V · ':project?'LABS IV · ':motors?'LABS III · ':serialTask?'LABS II · ':'LABS I · ';
   $('env-note').hidden=!sensor()?.environment;
   $('button-pins').hidden=!lesson && !serialTask;
   $('button-pins').textContent=sensor()?sensor().pins:serialTask?
@@ -583,9 +593,9 @@ function loadPart(code,prediction,clockExperiment,entry) {
   const task=challenge();
   const song=musical()?(task??music[stage.selectedIndex-firstSound]):null;
   $('goal').textContent=task?task.goal:serialTask?serialTask.goal:lesson?lesson.goal:song ? song.goal : parts[stage.selectedIndex][1];
-  const card=serialTask?.gpioLab?group-44:electronics?group-34:project?group-24:motors?group-12:group?group-2:0;
+  const card=serialTask?.iot?group-52:serialTask?.gpioLab?group-44:electronics?group-34:project?group-24:motors?group-12:group?group-2:0;
   const number=card?String(card).padStart(2,'0'):serialTask?'01':lesson?'03':song?'02':'01';
-  const [title,file]=serialTask?.sleep?['Mesurar i dormir','sleep']:serialTask?.wifi?['Xarxa local de pràctiques','wifi']:serialTask?.ble?['Un comandament de proximitat','ble']:serialTask?.pair?['Dues plaques es parlen','esp-now']:serialTask?.logger?['Un registre de mesures','registre-esp32']:serialTask?.desktop?['Estació de sobretaula','estacio-esp32']:serialTask?.dimmer?['Llum a mida','llum-esp32']:serialTask?.gpioLab?['Del pin de l’Uno al GPIO','gpio']:serialTask?.comparatorLab?['Quan se supera el llindar','comparador']:
+  const [title,file]=serialTask?.iot?['Estacions d’aula','aula-iot']:serialTask?.sleep?['Mesurar i dormir','sleep']:serialTask?.wifi?['Xarxa local de pràctiques','wifi']:serialTask?.ble?['Un comandament de proximitat','ble']:serialTask?.pair?['Dues plaques es parlen','esp-now']:serialTask?.logger?['Un registre de mesures','registre-esp32']:serialTask?.desktop?['Estació de sobretaula','estacio-esp32']:serialTask?.dimmer?['Llum a mida','llum-esp32']:serialTask?.gpioLab?['Del pin de l’Uno al GPIO','gpio']:serialTask?.comparatorLab?['Quan se supera el llindar','comparador']:
     serialTask?.muxLab?['Triem una entrada','multiplexor']:
     serialTask?.memoryLab?['Un bit de memòria','memoria']:
     serialTask?.conversionLab?['De volts a bits i de bits a volts','convertidors']:
@@ -766,6 +776,10 @@ function simulate(mode) {
   if(activityPanel&&!activityPanel.ready())return;
   const pair=sensor()?.pair?pairDraft():null;
   const source=pair?pair.code:editor.value, board=activeBoard();
+  if(sensor()?.iot&&(!pair.code.trim()||!pair.codeB.trim()||!pair.codeC.trim())){
+    showSide(!pair.code.trim()?'A':!pair.codeB.trim()?'B':'C');
+    return fail('Escriu els programes de les plaques A, B i C abans de simular.');
+  }
   if(pair&&(!pair.code.trim()||!pair.codeB.trim())){
     showSide(pair.code.trim()?'B':'A');
     return fail('Escriu els programes de les plaques A i B abans de simular.');
@@ -776,7 +790,7 @@ function simulate(mode) {
     const gpio=isGpioBoard(board),model=board.type;
     const type=gpio?'mega':model,target=targetFor(type);
     runMode=mode;
-    compiler=new Worker(new URL('./compiler.js?v=avr-74',import.meta.url),{type:'module'});
+    compiler=new Worker(new URL('./compiler.js?v=avr-75',import.meta.url),{type:'module'});
     status('build','Compilant…','Compilant al dispositiu… El primer cop es baixa AVR-GCC (9,8 MB).','','active');
     controls();
     timer=setTimeout(()=>fail('Temps de compilació exhaurit.'),90000);
@@ -839,7 +853,7 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL(pair?'./pair-worker.js?v=avr-73':'./simulator.js?v=avr-74',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL(pair?'./pair-worker.js?v=avr-75':'./simulator.js?v=avr-74',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
         if(free)freePanel=activityPanel?activityPanel.connect(free,emulator,data.font):freeControls(free,emulator);
         else releaseInputs=robot?null:bindInputs(inputs,emulator,task?.sorter);
@@ -1018,7 +1032,8 @@ function simulate(mode) {
         if(free){
           if(pair){
             const peer=decodeHex(data.peer.hex,type);
-            emulator.postMessage({mode,wifi:!!task?.wifi,side:pairSide,a:{flash:image.flash,lines:data.lines},b:{flash:peer.flash,lines:data.peer.lines}});
+            const c=task?.iot?{flash:decodeHex(data.third.hex,type).flash,lines:data.third.lines}:null;
+            emulator.postMessage({mode,c,display:task?.iot?free.devices.find(d=>d.type==='oled'):undefined,wifi:!!task?.wifi,side:pairSide,a:{flash:image.flash,lines:data.lines},b:{flash:peer.flash,lines:data.peer.lines}});
             return;
           }
           const lights=[...new Set([
@@ -1194,14 +1209,14 @@ function simulate(mode) {
         }
       } catch(e) {fail(e.message)}
     };
-    compiler.postMessage({source,type,sleep:!!sensor()?.sleep,wifi:!!sensor()?.wifi,ble:!!sensor()?.ble,pair:!!pair,codeB:pair?.codeB,trace:true,desktop:!!sensor()?.desktop,dimmer:!!sensor()?.dimmer,guided:guided(),sound:musical(),button:!!buttonLesson(),serial:!!serialPart()});
+    compiler.postMessage({source,type,sleep:!!sensor()?.sleep,wifi:!!sensor()?.wifi,ble:!!sensor()?.ble,pair:!!pair,codeB:pair?.codeB,codeC:pair?.codeC,iot:!!sensor()?.iot,trace:true,desktop:!!sensor()?.desktop||!!sensor()?.iot,dimmer:!!sensor()?.dimmer,guided:guided(),sound:musical(),button:!!buttonLesson(),serial:!!serialPart()});
   } catch(e) {fail(e.message)}
 };
 $('gpio-ino').onclick=()=>{
   if(!sensor()?.gpioLab)return;
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([editor.value],{type:'text/plain;charset=utf-8'}));
-  a.download=sensor()?.sleep?'ESP32_Sleep_'+(stage.selectedIndex+1-firstSleep)+'.ino':sensor()?.wifi?'WiFi_'+pairSide+'.ino':sensor()?.ble?'ESP32_BLE_'+(stage.selectedIndex+1-firstBle)+'.ino':sensor()?.pair?'ESP_NOW_'+pairSide+'.ino':'ESP32_GPIO_'+(stage.selectedIndex+1-firstGpio)+'.ino';
+  a.download=sensor()?.iot?'Aula_'+pairSide+'.ino':sensor()?.sleep?'ESP32_Sleep_'+(stage.selectedIndex+1-firstSleep)+'.ino':sensor()?.wifi?'WiFi_'+pairSide+'.ino':sensor()?.ble?'ESP32_BLE_'+(stage.selectedIndex+1-firstBle)+'.ino':sensor()?.pair?'ESP_NOW_'+pairSide+'.ino':'ESP32_GPIO_'+(stage.selectedIndex+1-firstGpio)+'.ino';
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 };

@@ -1,7 +1,7 @@
 import {sleepHeaders} from './sleep-model.js?v=avr-74';
 // SPDX-License-Identifier: AGPL-3.0-only
 import {bleHeaders} from './ble-model.js?v=avr-72';
-import {wifiHeaders} from './wifi-model.js?v=avr-73';
+import {wifiHeaders} from './wifi-model.js?v=avr-75';
 import {pairHeaders} from './pair-adapter.js?v=avr-71';
 import {dsHeader} from './ds18b20.js?v=uno-20261216-47';
 import {header} from './dht.js?v=uno-20261216-15';
@@ -135,6 +135,10 @@ onmessage = async ({data}) => {
     if(data.pair){
       side='B';
       result.peer=await compile({...data,source:data.codeB});
+      if(data.iot){
+        side='C';
+        result.third=await compile({...data,source:data.codeC});
+      }
     }
     postMessage(result);
   } catch (e) {

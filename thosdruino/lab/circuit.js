@@ -1,4 +1,4 @@
-import {mountGpio} from './gpio.js?v=avr-74';
+import {mountGpio} from './gpio.js?v=avr-75';
 import {mountComparator} from './comparator.js?v=avr-65';
 import {mountMux} from './mux.js?v=avr-64';
 import {mountMemory} from './memory.js?v=avr-63';
@@ -524,7 +524,17 @@ function checkLights({single,pin,through,net,target},paths,diagnostics,drivers,r
 
 export function freeCircuit(board) {
   const wiring=network(board);
-  const {devices,diagnostics,routes}=freeDevices(wiring,state.components);
+  // The guided classroom has three independent circuits and wireless data only.
+  const stations=isGpioBoard(board)&&state.boards.filter(isGpioBoard).length===3;
+  const parts=i=>state.components.filter(c=>c.mount?.boardId===state.boards[i+1]?.id);
+  const {devices,diagnostics,routes}=freeDevices(wiring,stations?parts(0):state.components);
+  if(stations){
+    for(const i of [2,4]){
+      const other=freeDevices(network(state.boards[i]),parts(i));
+      devices.push(...other.devices);
+      diagnostics.push(...other.diagnostics);
+    }
+  }
   for(const [key,terminals] of wiring.terminals){
     const signals=[...terminals].filter(t=>pinNumber(t,wiring.target)!==null);
     if(signals.length<2)continue;

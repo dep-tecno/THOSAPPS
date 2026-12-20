@@ -631,6 +631,12 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
 #truth .desktop-check p {min-height:auto}
 #truth .desktop-check button {width:auto;white-space:nowrap}
 
+#truth .classroom-view {display:flex;align-items:center;gap:5px;grid-column:1/-1}
+#truth .classroom-view button {flex:1}
+#truth .classroom > small {grid-column:1/-1;color:#b4c9d8}
+#truth .classroom label span {display:block;color:#9ebcd5;font-size:11px}
+#truth .classroom .desktop-check {min-height:32px}
+#lab #pair-tabs button[hidden] {display:none}
 #pair-tabs:not([hidden]),.pair-link {display:flex;align-items:center;gap:6px}
 #lab #pair-tabs button {flex:1;padding:6px;min-width:0;font-size:13px}
 #lab #pair-tabs button[aria-pressed=true] {border-color:#56dcbd;background:#103c3d;color:#81ffe2}

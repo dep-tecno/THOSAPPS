@@ -74,7 +74,7 @@ export const wifiHeaders={'WiFi.h':wifi,'WiFiUdp.h':udp};
 
 // The access point receives unicast datagrams from one station. Exchange
 // configuration locally and never include the passphrase in UI messages.
-export function localNetwork(ap,sta,sensor,event){
+export function localNetwork(ap,sta,sensor,event,enqueue){
   const a=ap.cpu.data,b=sta.cpu.data;
   const port=(m,addr)=>m[addr]+256*m[addr+1];
   function same(start,max){
@@ -105,6 +105,7 @@ export function localNetwork(ap,sta,sensor,event){
     }
   }
   function deliver(bytes,repeat){
+    if(enqueue)return enqueue(bytes);
     if(a[R.read]<a[R.size]){problem='A encara no ha llegit el paquet anterior.';return}
     a.set(bytes,R.rx);
     a[R.read]=0;
@@ -127,7 +128,7 @@ export function localNetwork(ap,sta,sensor,event){
     }
     if(b[R.send]){
       if(linked){
-        if(!b[R.ip])problem='Envia el paquet a la passarel·la de B.';
+        if(!b[R.ip])problem='Envia el paquet a la passarel·la de l’estació.';
         else if(port(a,R.port)!==4210||port(b,R.dest)!==4210)problem='Revisa el port UDP 4210 a les dues plaques.';
         else deliver(Array.from(b.subarray(R.tx,R.tx+Math.min(b[R.send],16))),false);
       }
@@ -136,4 +137,39 @@ export function localNetwork(ap,sta,sensor,event){
     return {online,linked,problem};
   }
   return {change,sample};
+}
+
+// A single access point, two independently programmed stations. Serialize
+// simultaneous UDP arrivals until the sketch has consumed the previous one.
+export function classroomNetwork(ap,stations,event){
+  const a=ap.cpu.data,queue=[],muted=[false,false];
+  let overflow=false;
+  const links=stations.map(({unit,sensor},index)=>{
+    sensor.set({temp:index?26:22,rh:50});
+    return localNetwork(ap,unit,sensor,()=>{},bytes=>{
+      if(muted[index])return;
+      if(queue.length>=8){overflow=true;return}
+      queue.push({index,bytes,reading:sensor.get()});
+    });
+  });
+  return {
+    change({index,temp,mute}){
+      if(temp!=null)links[index].change({climate:{temp,rh:50}});
+      if(mute!=null)muted[index]=mute;
+    },
+    sample(){
+      const states=links.map(link=>link.sample());
+      const linked=states.map(s=>s.linked);
+      a[R.link]=linked.filter(Boolean).length;
+      if(queue.length&&a[R.read]===a[R.size]){
+        const packet=queue.shift();
+        a.set(packet.bytes,R.rx);
+        a[R.read]=0;
+        a[R.size]=packet.bytes.length;
+        event('node',packet);
+      }
+      const errors=states.map((s,i)=>s.problem&&('BC'[i]+' · '+s.problem));
+      return {linked,muted,problem:errors.find(Boolean)||(overflow?'La central no buida els paquets. Revisa udp.read().':'')};
+    }
+  };
 }

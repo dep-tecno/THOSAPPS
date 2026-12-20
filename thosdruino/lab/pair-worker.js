@@ -1,7 +1,8 @@
-// Two independent AVR programs advance together on a single virtual clock.
+// Independent AVR programs advance together on a single virtual clock.
 import {CPU,avrInstruction,PinState} from './avr8js.js';
 import {megaPorts,megaTimers,megaSerial} from './mega.js?v=avr-53';
-import {localNetwork} from './wifi-model.js?v=avr-73';
+import {localNetwork,classroomNetwork} from './wifi-model.js?v=avr-75';
+import {attachI2C} from './displays.js?v=avr-53';
 import {attachDHT} from './dht.js?v=uno-20261216-15';
 import {targetFor} from './targets.js?v=avr-53';
 
@@ -28,10 +29,12 @@ function board({flash,lines}){
 
 onmessage=({data})=>{
   const a=board(data.a),b=board(data.b),tx=[],events=[];
+  const c=data.c?board(data.c):null;
+  const units={A:a,B:b,C:c};
   const {port,bit}=b.pins[18];
   const led=()=>port.pinState(bit)===PinState.High;
-  let mode=data.mode,focus=data.side==='B'?b:a,online=true,start=performance.now(),timer;
-  const cycles=()=>Math.min(a.cpu.cycles,b.cpu.cycles);
+  let mode=data.mode,focus=units[data.side]||a,online=true,start=performance.now(),timer;
+  const cycles=()=>Math.min(a.cpu.cycles,b.cpu.cycles,c?c.cpu.cycles:Infinity);
   const event=(kind,value,ok=true)=>events.push({kind,value,ok,at:cycles()/16000});
   function setup(unit,other,id){
     unit.radio.onByteTransmit=byte=>{
@@ -47,8 +50,14 @@ onmessage=({data})=>{
       event(unit===a?'A':'B',String.fromCharCode(byte),sent);
     };
   }
-  let wifi;
-  if(data.wifi){
+  let wifi,oled;
+  if(c){
+    oled=attachI2C(a.cpu,[data.display],true)(data.display.address);
+    wifi=classroomNetwork(a,[b,c].map(unit=>{
+      const pin=unit.pins[4];
+      return {unit,sensor:attachDHT(unit.cpu,pin.port,PinState,pin.bit)};
+    }),event);
+  }else if(data.wifi){
     const pin=b.pins[4];
     wifi=localNetwork(a,b,attachDHT(b.cpu,pin.port,PinState,pin.bit),event);
   }else{
@@ -59,15 +68,16 @@ onmessage=({data})=>{
   if(!wifi)port.addListener((value,old)=>{if((value^old)&(1<<bit))event('led',led())});
   function sample(){
     const pin=port.pinState(bit);
-    const freeFrame={wifi:wifi?.sample(),events:events.splice(0),led:led(),output:pin===PinState.High||pin===PinState.Low,
-      a:a.valid,b:b.valid,online,side:focus===b?'B':'A'};
+    const freeFrame={wifi:wifi?.sample(),oled:oled?.read(),events:events.splice(0),led:led(),output:pin===PinState.High||pin===PinState.Low,
+      a:a.valid,b:b.valid,online,side:focus===c?'C':focus===b?'B':'A'};
     postMessage({freeFrame,cycles:cycles(),mode,line:focus.row,trace:focus.trace,tx:tx.splice(0),rx:[],
       baud:a.usb.txEnable?a.usb.baudRate:0,mask:0});
   }
   function tick(){
     const until=mode==='step'?cycles()+160000:Math.min(cycles()+240000,(performance.now()-start+4)*16000);
     while(cycles()<until){
-      const unit=a.cpu.cycles<=b.cpu.cycles?a:b;
+      let unit=a.cpu.cycles<=b.cpu.cycles?a:b;
+      if(c&&c.cpu.cycles<unit.cpu.cycles)unit=c;
       const cpu=unit.cpu;
       const line=unit.lines?.[cpu.pc];
       if(line&&!unit.skip){
@@ -91,7 +101,7 @@ onmessage=({data})=>{
       if(!a.send(data.rx))return postMessage({serialError:'El monitor d’A encara no està disponible.'});
       for(const byte of data.rx)event('input',String.fromCharCode(byte));
     }else if(data.wifi)wifi?.change(data.wifi);
-    else if(data.side)focus=data.side==='B'?b:a;
+    else if(data.side)focus=units[data.side]||a;
     else if(typeof data.online==='boolean'){
       online=data.online;
       event('link',online);

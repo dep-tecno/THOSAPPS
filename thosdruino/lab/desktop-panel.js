@@ -22,7 +22,7 @@ function expected(mode,scene){
 
 // SSD1306 pages store each column in groups of eight pixels. Compare every
 // visible pixel, including the blank area after a shorter message or an error.
-function bitmap(lines,font){
+export function bitmap(lines,font){
   const ram=new Uint8Array(1024);
   lines.forEach((line,i)=>{
     for(let n=0;n<line.length;n++)for(let x=0;x<5;x++){

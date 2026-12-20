@@ -90,8 +90,10 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
      }else if(!document.querySelector('#sample').textContent.trim())fail('sample');
      if(checkCompiler&&!task){
        const source=document.querySelector('#sample').textContent;
-       if(group===49||group===51)document.querySelector('[data-side=B]').click();
-       sketches.push([i,source,group,group===49||group===51?document.querySelector('#sample').textContent:null]);
+       if(group===49||group===51||group===53)document.querySelector('[data-side=B]').click();
+       const codeB=group===49||group===51||group===53?document.querySelector('#sample').textContent:null;
+       if(group===53)document.querySelector('[data-side=C]').click();
+       sketches.push([i,source,group,codeB,group===53?document.querySelector('#sample').textContent:null]);
      }
      for(const c of state.components){
        types.add(c.type);
@@ -118,16 +120,16 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
    let passed=0;
    async function compile(){
      while(sketches.length){
-       const [i,source,group,codeB]=sketches.shift();
+       const [i,source,group,codeB,codeC]=sketches.shift();
        const w=new Worker('./lab/compiler.js',{type:'module'});
        const result=await new Promise(resolve=>{
          const t=setTimeout(()=>resolve({error:'timeout'}),30000);
          w.onmessage=e=>{clearTimeout(t);resolve(e.data)};
          w.onerror=e=>{clearTimeout(t);resolve({error:e.message})};
-         w.postMessage({source,sleep:group===52,ble:group===50,wifi:group===51,pair:group===49||group===51,codeB,dimmer:group===46,type:group>=45?'mega':'uno',trace:true,guided:true,serial:group>=3,sound:group===1,button:group===2});
+         w.postMessage({source,sleep:group===52,ble:group===50,wifi:group===51||group===53,iot:group===53,codeC,pair:group===49||group===51||group===53,codeB,dimmer:group===46,type:group>=45?'mega':'uno',trace:true,guided:true,serial:group>=3,sound:group===1,button:group===2});
        });
        w.terminate();
-       if(result.error||!decodeHex(result.hex,group>=45?'mega':'uno').size||codeB&&!decodeHex(result.peer.hex,'mega').size)issues.push([i,result.error]);
+       if(result.error||!decodeHex(result.hex,group>=45?'mega':'uno').size||codeB&&!decodeHex(result.peer.hex,'mega').size||codeC&&!decodeHex(result.third.hex,'mega').size)issues.push([i,result.error]);
        else passed++;
        if(passed%20===0)console.log(passed);
      }

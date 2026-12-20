@@ -65,10 +65,11 @@ export function gpioCode({mode},explain){
   return lines.join('\n');
 }
 
-export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi,sleep}){
+export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi,sleep,iot}){
   const dhtOnly=logger||sleep;
   board.type=model==='esp32v1'?'esp32v1':'esp32';
   board.x=24;
+  if(iot)return mountClassroom(board,proto);
   const {mount,wire}=breadboard(board,proto);
   const y=id=>board.y+BOARDS[board.type].pins.find(p=>p.id===id).y;
   const left=board.type==='esp32',edge=left?4:296;
@@ -94,17 +95,7 @@ export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi
   if(dimmer||desktop||dhtOnly)
     wire('@3V3',left?'P0_0':'P0_24','#dd4343',[[edge,y('3V3')],[edge,64]]);
   if(desktop||dhtOnly){
-    mount('dht11',['U6_0','U7_0','U8_0']);
-    wire('U6_2','P0_3','#dd4343',[[66,104],[66,64]]);
-    wire('U8_2','P1_7','#252c39',[[110,104],[110,72]]);
-    wire('@GND','P1_0','#252c39',[[14,y('GND')],[14,72]]);
-    wire('@IO4','U7_4','#2580cb',[[172,y('IO4')],[172,224],[90,224]]);
-    if(dhtOnly)return;
-    mount('oled',['U19_0','U20_0','U21_0','U22_0']);
-    wire('U19_2','P1_14','#252c39',[[174,104],[174,72]]);
-    wire('U20_2','P0_18','#dd4343',[[194,104],[194,64]]);
-    wire('@IO22','U21_4','#d97706',[[202,y('IO22')]]);
-    wire('@IO21','U22_4','#008d76',[[220,y('IO21')],[220,120]]);
+    mountStation({mount,wire},y,true,desktop);
     return;
   }
   mount('led',['U22_0','U23_0'],0,{ledColor:'red'});
@@ -131,4 +122,46 @@ export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi
     wire('@IO18','L22_4','#e24842',[[210,y('IO18')]]);
   }
   wire('@GND2','P3_23','#252c39',[[260,y('GND2')]]);
+}
+
+function mountStation({mount,wire},y,sensor,screen){
+  if(sensor){
+    mount('dht11',['U6_0','U7_0','U8_0']);
+    wire('U6_2','P0_3','#dd4343',[[66,104],[66,64]]);
+    wire('U8_2','P1_7','#252c39',[[110,104],[110,72]]);
+    wire('@GND','P1_0','#252c39',[[14,y('GND')],[14,72]]);
+    wire('@IO4','U7_4','#2580cb',[[172,y('IO4')],[172,224],[90,224]]);
+  }
+  if(screen){
+    mount('oled',['U19_0','U20_0','U21_0','U22_0']);
+    wire('U19_2','P1_14','#252c39',[[174,104],[174,72]]);
+    wire('U20_2','P0_18','#dd4343',[[194,104],[194,64]]);
+    wire('@IO22','U21_4','#d97706',[[202,y('IO22')]]);
+    wire('@IO21','U22_4','#008d76',[[220,y('IO21')],[220,120]]);
+  }
+}
+
+// Three isolated breadboards. Keep each board immediately before its own
+// breadboard so the verifier can resolve the duplicated GPIO4 independently.
+function mountClassroom(board,proto){
+  const boards=[board,proto];
+  state.texts=[];
+  for(let i=1;i<=2;i++){
+    const dx=i*340;
+    boards.push({...board,id:state.boardId++,x:board.x+dx},{...proto,id:state.boardId++,x:proto.x+dx});
+  }
+  state.boards=boards;
+  const left=board.type==='esp32';
+  for(let i=0;i<3;i++){
+    const dx=i*340,unit=boards[i*2],base=boards[i*2+1];
+    const y=id=>unit.y+BOARDS[unit.type].pins.find(p=>p.id===id).y;
+    const {mount,wire:connect}=breadboard(unit,base,i!==0);
+    const wire=(from,to,color,points=[])=>connect(from,to,color,points.map(([x,y])=>[x+dx,y]));
+    const edge=left?4:296;
+    wire('@3V3',left?'P0_0':'P0_24','#dd4343',[[edge,y('3V3')],[edge,64]]);
+    if(!i)wire('@GND','P1_0','#252c39',[[14,y('GND')],[14,72]]);
+    mountStation({mount,wire},y,i!==0,i===0);
+    state.texts.push({id:state.textId++,text:['A · Central','B · Finestra','C · Porta'][i],
+      x:dx+42,y:236,size:19,color:'#71f4d0'});
+  }
 }
