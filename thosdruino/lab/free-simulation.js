@@ -3,7 +3,7 @@ import {infrared,bluetooth} from './communications.js?v=avr-53';
 import {attachI2C,attachLCD} from './displays.js?v=avr-53';
 import {sensors,attachSensor} from './sensors.js?v=avr-53';
 import {attachDS18B20} from './ds18b20.js?v=uno-20261216-47';
-import {AVRIOPort,PinState} from './avr8js.js';
+import {AVRIOPort,PinState,timer0Config} from './avr8js.js';
 import {attachMotor,attachServo,attachBuzzer} from './outputs.js?v=uno-20261216-45';
 import {attachSonar} from './distance.js?v=uno-20261216-45';
 import {attachDHT} from './dht.js?v=uno-20261216-45';
@@ -133,7 +133,25 @@ function attachRC(cpu,adc,{port,bit},channel,tau){
   return {read(){advance();return {volts,drive}}};
 }
 
+// LABS VI uses A0 only as a transport for the GPIO34 sample. Keep the
+// conversion latency and return all 12 bits through the ADC register pair.
+function gpioPot(cpu,adc){
+  let raw=0,reads=0;
+  const normal=adc.onADCRead;
+  adc.onADCRead=input=>{
+    if(input.channel!==0)return normal(input);
+    const value=raw;
+    cpu.addClockEvent(()=>{
+      adc.completeADCRead(value);
+      cpu.data[adc.config.ADCH]=value>>8;
+      reads++;
+    },adc.sampleCycles);
+  };
+  return {change(value){raw=value},read:()=>({raw,reads})};
+}
+
 function attachDevice(cpu,adc,ports,device){
+  if(device.gpio34)return gpioPot(cpu,adc);
   const {type,pins}=device;
   // Plain output devices use the sampled GPIO mask and PWM in the renderer.
   if(['transistor','diode','ky008','ky009','ky011','ky012','ky016','ky019','ky034'].includes(type))return {};
@@ -231,7 +249,10 @@ export function attachFree(cpu,adc,ports,{devices,lights,gpioLab},serialPorts,ta
     .flatMap(d=>d.logic.inputs.map(key=>d.pins[key]).filter(n=>n!=null));
   // Count every transition, including rapid toggles between screen refreshes.
   let edges=0;
-  if(gpioLab){
+  const dimmer=gpioLab&&devices.some(d=>d.gpio34);
+  if(dimmer){
+    outputPins.push(4);
+  }else if(gpioLab){
     outputPins.push(18);
     const {port,bit}=ports[18];
     port.addListener((value,previous)=>{if((value^previous)&(1<<bit))edges++});
@@ -250,7 +271,10 @@ export function attachFree(cpu,adc,ports,{devices,lights,gpioLab},serialPorts,ta
         const mode=port.pinState(bit);
         return mode!==PinState.Low&&mode!==PinState.High;
       });
-      return {levels,blocked,floating,edges,values:parts.map(p=>p.read?.()),brightness:Object.fromEntries(pwm.map(([n,read])=>[n,read()]))};
+      // D4 on the virtual Mega is OC0B. Show the programmed setting separately
+      // from measured duty, which fluctuates by a fraction of a PWM period.
+      const pwm4=dimmer&&(cpu.data[timer0Config.TCCRA]&0x20)?cpu.data[timer0Config.OCRB]:null;
+      return {levels,blocked,floating,edges,pwm4,values:parts.map(p=>p.read?.()),brightness:Object.fromEntries(pwm.map(([n,read])=>[n,read()]))};
     }
   };
 }

@@ -1,6 +1,6 @@
 // Expected current catalogue. Historical notebook sizes and saved indices
 // stay in the individual migration fixtures.
-const guided=267, cards=46, challenges=cards*2;
+const guided=271, cards=47, challenges=cards*2;
 module.exports={
   guided,cards,challenges,activities:guided+challenges,
   partsLabel:n=>n+'/'+guided+' parts',

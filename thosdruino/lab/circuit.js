@@ -1,4 +1,4 @@
-import {mountGpio} from './gpio.js?v=avr-67';
+import {mountGpio} from './gpio.js?v=avr-68';
 import {mountComparator} from './comparator.js?v=avr-65';
 import {mountMux} from './mux.js?v=avr-64';
 import {mountMemory} from './memory.js?v=avr-63';
@@ -53,7 +53,7 @@ function network(board,contacts=[]) {
   for(const {id,net:alias} of BOARDS[board.type].pins) {
     const n=net({kind:'board',id:board.id,pin:id});
     const key=(alias||id).replace(/^~/,'');
-    const label=pinRole(key)==='gnd'?'GND':gpio?key.replace(/^IO(18|19)$/,'D$1'):serial[key]||key;
+    const label=pinRole(key)==='gnd'?'GND':gpio?key.replace(/^IO(4|18|19)$/,'D$1'):serial[key]||key;
     if(!terminals.has(n)) terminals.set(n,new Set());
     terminals.get(n).add(label);
   }
@@ -66,7 +66,7 @@ function network(board,contacts=[]) {
   }
   const external=new Set(state.components.filter(c=>c.type==='supply5'&&single(pin(c,'GND'))==='GND')
     .map(c=>pin(c,'5V')).filter(n=>!terminals.has(n)));
-  return {net,pin,single,terminals,resistors,through,external,target};
+  return {net,pin,single,terminals,resistors,through,external,target,esp32:gpio};
 }
 
 function lampPaths({pin,single,through,target},allowSupply=false,drivers=new Map(),routes=new Map()) {
@@ -355,6 +355,12 @@ function freeDevices(wiring,components) {
         if(rail(c,'-')==='GND')add({signal:gpio(c,'+')});
         break;
       case 'pot':
+        if(wiring.esp32){
+          hint='Connecta el cursor al GPIO34 i els extrems a GND i 3,3 V.';
+          if(rail(c,'W')==='IO34'&&rail(c,'G')==='GND'&&rail(c,'V')==='3V3')
+            add({analog:target.base},['analog'],{gpio34:true});
+          break;
+        }
         hint='Connecta el cursor a A0–A5 i els extrems a 5 V i GND.';
         if(powered()||powered('G','V')){
           const analog=adc(c,'W');
@@ -631,7 +637,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
   state.boards=[board,proto];
   state.texts=[];
   if(sensor?.gpioLab){
-    mountGpio(board,proto,sensor.model);
+    mountGpio(board,proto,sensor.model,sensor.dimmer);
   }else if(sensor?.comparatorLab){
     mountComparator(sensor,board,proto);
   }else if(sensor?.muxLab){

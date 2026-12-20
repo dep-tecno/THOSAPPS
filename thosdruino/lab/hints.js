@@ -459,6 +459,16 @@ export const hints = {
     'Una pulsació llarga ocupa moltes voltes de loop. Com sabràs si acaba de començar?',
     'Conserva la lectura anterior, un comptador i l’estat del LED entre voltes.',
     'Compta només quan passes de lliure a premut. Quan arribis a dos, inverteix el LED i torna el comptador a zero. Actualitza la lectura anterior a cada volta.'
+  ],
+  363: [
+    'Dibuixa dos extrems. Quina intensitat vols quan el cursor és al mínim? I al màxim?',
+    'Passa primer de 0–4095 a 0–255. Busca quin valor, sumat al que has obtingut, dona 255.',
+    'A cada volta llegeix el cursor, calcula el nivell invertit i envia’l al LED amb analogWrite.'
+  ],
+  364: [
+    'Divideix el recorregut en tres zones. Fixa’t en la primera lectura que pertany a cada nova zona.',
+    'Amb if, else if i else pots triar una única intensitat per lectura. Prova què passa just abans de cada límit.',
+    'Llegeix una vegada per volta. Tria primer la zona inferior, després la central i deixa la superior per al final. Aplica la intensitat al GPIO4.'
   ]
 };
 

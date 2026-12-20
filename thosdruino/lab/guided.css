@@ -598,3 +598,13 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
 #truth .gpio-panel output {font-weight:600;color:#6ce7c9}
 #truth .gpio-panel output:empty {display:none}
 #truth .gpio-panel p {margin:0}
+
+#truth .dimmer {display:grid;gap:4px}
+#truth .dimmer > div {display:flex;align-items:center;justify-content:space-between;gap:4px}
+#truth .dimmer input {width:100%;margin:1px 0;accent-color:#58dfbf}
+#truth .dimmer button {padding:4px 2px;font-size:12px}
+#truth .dimmer-state {font-variant-numeric:tabular-nums;color:#c7daf2}
+#truth .dimmer-state span {color:#ffd78a}
+#truth .dimmer-test p {min-height:auto}
+#truth .dimmer-test button {width:auto;padding-inline:8px;white-space:nowrap}
+#monitor.read-only #serial-form {display:none}

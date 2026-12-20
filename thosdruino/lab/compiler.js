@@ -97,8 +97,12 @@ onmessage = async ({data}) => {
     const source=typeof data==='string'?data:data?.source;
     if(typeof source!=='string')throw Error('No s’ha rebut el codi. Torna a obrir l’editor.');
     const type=data.type??'uno',target=targetFor(type);
+    // A separate first tab keeps the student's .ino and its line numbers intact.
+    // Only the guided GPIO34 circuit connects to the virtual 12-bit ADC.
+    const adapter=data.dimmer&&type==='mega'&&data.guided?
+      {'00-gpio.ino':'#define analogRead(pin) ((pin) == 34 ? analogRead(A0) : 0)'}:{};
     const result = await (await toolchain(type)).buildSketch({
-      board:'arduino-'+type, trace:!!data.trace, files:{...await libraries(source),'THOSDHT.h':header,'THOSDS18B20.h':dsHeader,[data.serial?'serie.ino':data.button?'polsador.ino':data.sound?'melodia.ino':data.guided?'semafor.ino':'muntatge.ino']:source}
+      board:'arduino-'+type, trace:!!data.trace, files:{...adapter,...await libraries(source),'THOSDHT.h':header,'THOSDS18B20.h':dsHeader,[data.serial?'serie.ino':data.button?'polsador.ino':data.sound?'melodia.ino':data.guided?'semafor.ino':'muntatge.ino']:source}
     });
     if (!result.ok) throw Error(result.log || 'Error de compilació');
     if(!result.hex)throw Error('No s’ha generat el HEX. Torna a compilar el programa.');

@@ -1,5 +1,5 @@
 // Group the existing teaching materials by what students do with the circuit.
-import {familyOf,partsOf,challengeAt,unlocked} from './challenges.js?v=avr-67';
+import {familyOf,partsOf,challengeAt,unlocked} from './challenges.js?v=avr-68';
 const families=[
   [
     ['El semàfor','Del LED vermell al semàfor doble',['traffic-light','traffic-light']],
@@ -58,7 +58,8 @@ const families=[
     ['Quan se supera el llindar','Ajusta el límit de llum amb un potenciòmetre i compara dues tensions amb l’LM393.',['ldr','pot','lm393','led-green']]
   ],
   [
-    ['Del pin de l’Uno al GPIO','Programa un LED i un polsador a 3,3 V. Fes que cada pulsació canviï el LED una sola vegada.',['esp32','button','led-red']]
+    ['Del pin de l’Uno al GPIO','Programa un LED i un polsador a 3,3 V. Fes que cada pulsació canviï el LED una sola vegada.',['esp32','button','led-red']],
+    ['Llum a mida','Gira el potenciòmetre i regula el LED. Passa de la lectura de 12 bits al control de la brillantor amb PWM.',['esp32','pot','led-red']]
   ]
 ];
 
@@ -91,7 +92,7 @@ export function catalog() {
   let family=0, progress=[], expanded=-1;
   const tabs=[$('labs-one'),$('labs-two'),$('labs-three'),$('labs-four'),$('labs-five'),$('labs-six')];
   // Pending cards do not occupy a group in the saved notebook.
-  const groups=[[0,1,2],[3,4,5,6,7,8,9,10,11,12,null],[13,14,15,16,17,18,19,20,21,22,23,24],[25,26,27,28,29,30,31,32,33,34],[35,36,37,38,39,40,41,42,43,44],[45]];
+  const groups=[[0,1,2],[3,4,5,6,7,8,9,10,11,12,null],[13,14,15,16,17,18,19,20,21,22,23,24],[25,26,27,28,29,30,31,32,33,34],[35,36,37,38,39,40,41,42,43,44],[45,46]];
   function render() {
     tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===family)));
     $('cards').replaceChildren();
@@ -123,7 +124,7 @@ export function catalog() {
       status.textContent=ready ? (done.length-finals)+' / '+partsOf(group).length+' parts · '+finals+' / 2 reptes' : 'Pròximament';
       card.append(image,title,detail,status);
       if(ready) {
-        card.id=['traffic-card','music-card','button-card','serial-card','motion-card','analog-card','weather-card','distance-card','garden-card','mic-card','balance-card','ir-card','env-card','servo-card','motor-card','parking-card','awning-card','door-card','scan-card','arm-card','box-card','irrigation-card','sorter-card','reflex-card','lift-card','house-card','home-card','museum-card','station-card','linebot-card','sonarbot-card','delivery-card','escort-card','route-card','explorer-card','gates-card','combination-card','digit-card','coding-card','shift-card','clock-card','conversion-card','memory-card','mux-card','comparator-card','gpio-card'][group];
+        card.id=['traffic-card','music-card','button-card','serial-card','motion-card','analog-card','weather-card','distance-card','garden-card','mic-card','balance-card','ir-card','env-card','servo-card','motor-card','parking-card','awning-card','door-card','scan-card','arm-card','box-card','irrigation-card','sorter-card','reflex-card','lift-card','house-card','home-card','museum-card','station-card','linebot-card','sonarbot-card','delivery-card','escort-card','route-card','explorer-card','gates-card','combination-card','digit-card','coding-card','shift-card','clock-card','conversion-card','memory-card','mux-card','comparator-card','gpio-card','dimmer-card'][group];
         card.setAttribute('aria-controls','parts-panel');
         card.setAttribute('aria-expanded',String(expanded===i));
         card.onclick=()=>{

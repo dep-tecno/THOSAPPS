@@ -65,18 +65,29 @@ export function gpioCode({mode},explain){
   return lines.join('\n');
 }
 
-export function mountGpio(board,proto,model){
+export function mountGpio(board,proto,model,dimmer=false){
   board.type=model==='esp32v1'?'esp32v1':'esp32';
   board.x=24;
   const {mount,wire}=breadboard(board,proto);
-  mount('button',['U7_4','U6_4','L7_0','L6_0'],90);
   mount('led',['U22_0','U23_0'],0,{ledColor:'red'});
   mount('resistor',['U22_3','L22_1'],90,{value:'330Ω'});
   wire('U23_2','P1_19','#252c39');
   wire('P1_0','P3_0','#252c39',[[24,72],[24,200]]);
-  wire('L6_4','P3_4','#252c39');
   const y=id=>board.y+BOARDS[board.type].pins.find(p=>p.id===id).y;
-  wire('@IO19','U6_1','#2580cb',[[174,y('IO19')],[174,228],[64,228],[64,96]]);
-  wire('@IO18','L22_4','#e24842',[[210,y('IO18')]]);
+  if(dimmer){
+    mount('pot',['U7_0','U8_0','U9_0'],0,{value:'10kΩ'});
+    wire('U7_2','P1_4','#252c39',[[78,104],[78,72]]);
+    wire('U9_2','P0_8','#dd4343',[[126,104],[126,64]]);
+    const left=board.type==='esp32';
+    const edge=left?4:296;
+    wire('@3V3',left?'P0_0':'P0_24','#dd4343',[[edge,y('3V3')],[edge,64]]);
+    wire('@IO34','U8_4','#2580cb',[[14,y('IO34')],[14,120]]);
+    wire('@IO4','L22_4','#e39327',[[210,y('IO4')]]);
+  }else{
+    mount('button',['U7_4','U6_4','L7_0','L6_0'],90);
+    wire('L6_4','P3_4','#252c39');
+    wire('@IO19','U6_1','#2580cb',[[174,y('IO19')],[174,228],[64,228],[64,96]]);
+    wire('@IO18','L22_4','#e24842',[[210,y('IO18')]]);
+  }
   wire('@GND2','P3_23','#252c39',[[260,y('GND2')]]);
 }
