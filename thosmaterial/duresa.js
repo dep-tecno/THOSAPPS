@@ -41,7 +41,8 @@ function initHardness(models) {
   $('sceneTitle').innerHTML='Duròmetre <span class="cp-3d-tag">3D</span>';
   $('selectedMaterial').insertAdjacentHTML('afterend',`
     <div class="cp-views" role="group" aria-label="Vista del duròmetre">
-      <button data-view="general">General</button><button data-view="front">Frontal</button><button data-view="detail">Detall</button>
+      <button data-view="general">General</button><button data-view="front">Frontal</button>
+      <button data-view="side">Lateral</button><button data-view="detail">Detall</button>
     </div>`);
   $('scene3d').innerHTML='<span id="cpWaiting">Carregant la vista 3D…</span>';
   $('scene3d').insertAdjacentHTML('afterend',`
@@ -263,7 +264,7 @@ function initHardness(models) {
   input.onblur=()=>input.value=input.defaultValue;
   chooseMethod();configure();syncLayers();
   const waiting=setTimeout(()=>$('cpWaiting').textContent='La vista 3D triga a carregar. Pots continuar amb les lectures.',8000);
-  import('./duresa3d.js?v=1').then(({createHardnessMachine})=>{
+  import('./duresa3d.js?v=lateral-1').then(({createHardnessMachine})=>{
     machine=createHardnessMachine($('scene3d'));machine.view(view);syncLayers();$('cpWaiting').hidden=true;
   }).catch(()=>{
     machine=null;$('scene3d').querySelector('canvas')?.remove();

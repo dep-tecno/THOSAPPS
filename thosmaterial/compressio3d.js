@@ -44,7 +44,13 @@ export function createCompressionMachine(host) {
   orbit.maxPolarAngle=pi-.25;
   orbit.minZoom=.72;
   orbit.maxZoom=5;
-  const paint=()=>renderer.render(scene,camera);
+  function paint() {
+    // De perfil els dos muntants se superposen. El de davant taparia la proveta.
+    for(const rod of guides) {
+      rod.visible=Math.abs(camera.position.z-orbit.target.z)>.01 || rod.position.x*camera.position.x<0;
+    }
+    renderer.render(scene,camera);
+  }
   const $=key=>document.getElementById(key);
   const metal=(color,shininess=48)=>new T.MeshPhongMaterial({color,shininess,specular:0x54616c});
   const ink=color=>new T.MeshBasicMaterial({color,side:T.DoubleSide});
@@ -255,7 +261,7 @@ export function createCompressionMachine(host) {
     });
   }
 
-  const outline=group(),axis=group();
+  const references=group(),outline=group(references),axis=group();
   function dashed(points,parent,color) {
     const mat=new T.LineDashedMaterial({color,dashSize:.083,gapSize:.055,transparent:true,
       opacity:.9,depthWrite:false,depthTest:false});
@@ -269,12 +275,12 @@ export function createCompressionMachine(host) {
   const outlines=[-1,1].map(side=>vertical(side,outline,0x68f3ff));
   const centre=vertical(0,axis,0xffe69b);
   // Pla de contacte en començar la descàrrega. Queda fix mentre puja el plat.
-  const loadMark=dashed([new T.Vector3(-1.07,0,0),new T.Vector3(1.07,0,0)],scene,0xd3a8ff);
+  const loadMark=dashed([new T.Vector3(-1.07,0,0),new T.Vector3(1.07,0,0)],references,0xd3a8ff);
   loadMark.renderOrder=6;
   for(const sign of [-1,1]) dashed(Array.from({length:65},(_,j)=>
     new T.Vector3(Math.sin(j*pi/32),sign*.5,Math.cos(j*pi/32))),outline,0x68f3ff);
   const arrows=[-1,1].map(sign=>{
-    const g=group();
+    const g=group(references);
     if(sign>0) g.rotation.z=pi;
     const stem=cyl(g,.032,1,arrow,0);
     const tip=mesh(g,new T.ConeGeometry(.105,.18,24),arrow);
@@ -307,7 +313,7 @@ export function createCompressionMachine(host) {
     const {h0,h,r0,bow,low,high,ratio}=shape;
     const close=view==='cpDetail',aspect=width/height;
     const half=close ? Math.max(.62,.34*h,1.43*r0,(r0*1.65+bow*.65)/aspect) :
-      Math.max(h0/2+1.7,2.25/aspect);
+      Math.max(h0/2+1.7,(view==='cpSide'?1.55:2.25)/aspect);
     const mid=(low+high)/2;
     const target=new T.Vector3(close?bow*.45:0,close?mid:.28,0);
     camera.position.add(target).sub(orbit.target);
@@ -332,12 +338,14 @@ export function createCompressionMachine(host) {
     orbit.update();
     paint();
   }
-  const views=['cpWhole','cpFront','cpDetail'];
+  const views=['cpWhole','cpFront','cpSide','cpDetail'];
   function selectView(key) {
     view=key;
     camera.zoom=1;
     orbit.target.set(0,0,0);
-    camera.position.set(view==='cpWhole'?3:0,view==='cpWhole'?2.15:0,13);
+    const side=key==='cpSide';
+    references.rotation.y=side?pi/2:0;
+    camera.position.set(...(side?[13,0,0]:key==='cpWhole'?[3,2.15,13]:[0,0,13]));
     for(const id of views) $(id).setAttribute('aria-pressed',id===view);
     frame();
   }
@@ -347,7 +355,7 @@ export function createCompressionMachine(host) {
     options.cpAxis=name==='axis';
     options.cpForces=true;
     for(const key of Object.keys(options)) $(key).setAttribute('aria-pressed',options[key]);
-    selectView(name==='damage'?'cpDetail':'cpFront');
+    selectView(name==='damage'?'cpDetail':name==='side'?'cpSide':'cpFront');
   }
   function resize() {
     width=Math.max(1,host.clientWidth);

@@ -163,6 +163,7 @@ function initCompression(models) {
     <div class="cp-views" role="group" aria-label="Vista de la premsa">
       <button id="cpWhole" aria-pressed="true" disabled>General</button>
       <button id="cpFront" aria-pressed="false" disabled>Frontal</button>
+      <button id="cpSide" aria-pressed="false" disabled>Lateral</button>
       <button id="cpDetail" aria-pressed="false" disabled>Detall</button>
     </div>`);
   $('scene3d').innerHTML='<span id="cpWaiting">Carregant la vista 3D…</span>';
@@ -505,7 +506,7 @@ function initCompression(models) {
   const delayed=setTimeout(()=>{
     $('cpWaiting').textContent='La vista 3D triga a carregar. Pots continuar amb la gràfica i les lectures.';
   },8000);
-  import('./compressio3d.js?v=2').then(({createCompressionMachine})=>{
+  import('./compressio3d.js?v=lateral-1').then(({createCompressionMachine})=>{
     const press=createCompressionMachine($('scene3d'));
     press.update(model,p,model.reading(p,cycle));
     if(pendingView) press.prepareView(pendingView);

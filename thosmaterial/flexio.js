@@ -42,7 +42,8 @@ function initFlexion(models) {
   $('sceneTitle').innerHTML='Flexió en tres punts <span class="cp-3d-tag">3D</span>';
   $('selectedMaterial').insertAdjacentHTML('afterend',`
     <div class="cp-views" role="group" aria-label="Vista de la màquina">
-      <button data-view="general">General</button><button data-view="front">Frontal</button><button data-view="detail">Detall</button>
+      <button data-view="general">General</button><button data-view="front">Frontal</button>
+      <button data-view="side">Lateral</button><button data-view="detail">Detall</button>
     </div>`);
   $('scene3d').innerHTML='<span id="cpWaiting">Carregant la vista 3D…</span>';
   $('scene3d').insertAdjacentHTML('afterend',`
@@ -276,7 +277,7 @@ function initFlexion(models) {
   $('reset').onclick=()=>seek(0);
   configure();syncLayers();
   const waiting=setTimeout(()=>$('cpWaiting').textContent='La vista 3D triga a carregar. Pots continuar amb les lectures.',8000);
-  import('./flexio3d.js?v=1').then(({createBendingMachine})=>{
+  import('./flexio3d.js?v=lateral-1').then(({createBendingMachine})=>{
     machine=createBendingMachine($('scene3d'));
     machine.view(view);updateMachine();$('cpWaiting').hidden=true;
   }).catch(()=>{

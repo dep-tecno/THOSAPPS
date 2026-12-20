@@ -53,7 +53,8 @@ function initImpact() {
   $('sceneTitle').innerHTML='Pèndol de Charpy <span class="cp-3d-tag">3D</span>';
   $('selectedMaterial').insertAdjacentHTML('afterend',`
     <div class="cp-views" role="group" aria-label="Vista de la màquina">
-      <button data-view="general">General</button><button data-view="front">Frontal</button><button data-view="detail">Detall del cop</button>
+      <button data-view="general">General</button><button data-view="front">Frontal</button>
+      <button data-view="side">Lateral</button><button data-view="detail" aria-label="Detall del cop" title="Detall del cop">Detall<span class="view-extra"> del cop</span></button>
     </div>`);
   $('scene3d').innerHTML='<span id="cpWaiting">Carregant la vista 3D…</span>';
   $('scene3d').insertAdjacentHTML('afterend',`
@@ -234,7 +235,7 @@ function initImpact() {
   $('ipNext').onclick=()=>seek(impactPoints.find(v=>v.p>p)?.p);
   prepareView(view);prepareTask(['steel']);
   const waiting=setTimeout(()=>$('cpWaiting').textContent='La vista 3D triga a carregar. Pots continuar amb les lectures.',8000);
-  import('./other-tests3d.js?v=impacte-1').then(({createImpactMachine})=>{
+  import('./other-tests3d.js?v=lateral-1').then(({createImpactMachine})=>{
     machine=createImpactMachine($('scene3d'));machine.view(view);machine.update(get(),layers);$('cpWaiting').hidden=true;
   }).catch(()=>{
     machine=null;$('scene3d').querySelector('canvas')?.remove();

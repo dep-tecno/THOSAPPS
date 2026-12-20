@@ -38,10 +38,17 @@
 .compression-lab .scene {min-height:315px;display:grid;place-items:center;border:1px solid #33586a;background:radial-gradient(ellipse at 48% 47%,#245065,#102d40 74%)}
 .compression-lab .scene:before {content:"";position:absolute;inset:0;background-image:linear-gradient(#aedaf009 1px,transparent 1px),linear-gradient(90deg,#aedaf009 1px,transparent 1px);background-size:22px 22px;background-position:center}
 .cp-3d-tag {border:1px solid #397282;border-radius:6px;color:#62dce9;font-size:11px;padding:3px 6px;float:right}
-.cp-views,.cp-layers {display:flex;gap:4px;flex-wrap:wrap}
-.cp-views {background:#102b3d;padding:3px;border-radius:9px;margin-bottom:9px}
-.cp-layers {margin-top:10px}
+.cp-views {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;container-type:inline-size;
+  background:#102b3d;padding:3px;border-radius:9px;margin-bottom:9px}
+.cp-layers {display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}
 .compression-lab .cp-views button,.compression-lab .cp-layers button {font-size:12px;padding:5px 4px;flex:1;background:transparent;color:#bad7e5}
+.compression-lab .cp-views button {padding-inline:1px;white-space:nowrap}
+@container (max-width:430px) {
+  .cp-views .view-extra {display:none}
+}
+@container (max-width:224px) {
+  .cp-views button {grid-column:span 2}
+}
 .compression-lab .cp-layers button {border:1px solid #44697b;background:#214555}
 .cp-views button[aria-pressed=true] {background:#007a91;color:white}
 .cp-layers button[aria-pressed=true] {border-color:#4997a7;background:#155464;color:#b1f5ff}

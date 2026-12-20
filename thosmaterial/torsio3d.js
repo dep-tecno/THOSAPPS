@@ -124,18 +124,20 @@ export function createTorsionMachine(host) {
   function aim() {
     const axial=viewName==='end',cx=axial?span/2+.5:0;
     orbit.target.set(cx,axial?0:-.32,0);
-    camera.position.set(...(axial?[12,0,0]:viewName==='front'?[0,-.32,12]:[6,4.2,12]));
+    // Lateral inclou la bancada. Axial amplia la mordassa mòbil i el seu índex.
+    camera.position.set(...(axial?[12,0,0]:viewName==='side'?[12,-.32,0]:
+      viewName==='front'?[0,-.32,12]:[6,4.2,12]));
     camera.zoom=axial?2.05:1;
     camera.updateProjectionMatrix();orbit.update();
   }
-  function view(name) {viewName=name;aim();draw();}
+  function view(name) {viewName=name;aim();resize();}
   function update({model:m,r,cycle},layers) {
     if(current!==m) configure(m);
     const maxTurn=(layers.zoom?135:m.maxAngle)*Math.PI/180;
     const angle=r.p*maxTurn;
     for(const {side,rotor,arrow,initial,peak} of ends) {
       rotor.rotation.x=side>0?angle:0;
-      arrow.visible=layers.arrows && r.T>0 && (viewName!=='end' || side>0);
+      arrow.visible=layers.arrows && r.T>0 && (side>0 || (viewName!=='end' && viewName!=='side'));
       initial.visible=layers.initial;
       peak.visible=!!cycle && side>0;
       if(cycle) peak.rotation.x=cycle.start*maxTurn;
@@ -159,7 +161,8 @@ export function createTorsionMachine(host) {
   }
   const resize=()=>{
     const w=Math.max(host.clientWidth,1),h=Math.max(host.clientHeight,1);
-    const half=Math.max(2.85,4.98*h/w);
+    const width=viewName==='side'?2.25:viewName==='end'?3.2:4.98;
+    const half=Math.max(2.85,width*h/w);
     Object.assign(camera,{top:half,bottom:-half,left:-half*w/h,right:half*w/h});
     camera.updateProjectionMatrix();renderer.setSize(w,h,false);draw();
   };

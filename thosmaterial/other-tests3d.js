@@ -151,16 +151,22 @@ export function createImpactMachine(host) {
     draw();
   }
   function aim() {
-    const detail=viewName==='detail',front=viewName==='front';
+    const detail=viewName==='detail',front=viewName==='front',side=viewName==='side';
     const center=radius*.69;
-    camera.position.set(...(detail?[-2.2,12,4.35]:front?[0,center,14]:[4,center+3.1,14]));
+    camera.position.set(...(detail?[-2.2,12,4.35]:side?[14,center,0]:front?[0,center,14]:[4,center+3.1,14]));
     orbit.target.set(...(detail?[.25,0,0]:[0,center,0]));
+    // Només canviem l'orientació de les guies horitzontals. La trajectòria
+    // i la velocitat mantenen la direcció física del moviment del pèndol.
+    for(const level of [startLine,endLine]) {
+      level.rotation.y=side?Math.PI/2:0;
+      level.scale.x=side?.57:1;
+    }
     camera.zoom=detail?3.12:1;
     camera.updateProjectionMatrix();orbit.update();
   }
-  function view(name){viewName=name;aim();draw();}
+  function view(name){viewName=name;aim();resize();}
   const resize=()=>{
-    const w=Math.max(host.clientWidth,1),h=Math.max(host.clientHeight,1),half=Math.max(5.85,5.25*h/w);
+    const w=Math.max(host.clientWidth,1),h=Math.max(host.clientHeight,1),half=Math.max(5.85,(viewName==='side'?2.75:5.25)*h/w);
     Object.assign(camera,{top:half,bottom:-half,left:-half*w/h,right:half*w/h});
     camera.updateProjectionMatrix();renderer.setSize(w,h,false);draw();
   };

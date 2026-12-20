@@ -39,7 +39,8 @@ function initTorsion(models) {
   $('sceneTitle').innerHTML='Banc de torsió <span class="cp-3d-tag">3D</span>';
   $('selectedMaterial').insertAdjacentHTML('afterend',`
     <div class="cp-views" role="group" aria-label="Vista del banc">
-      <button data-view="general">General</button><button data-view="front">Frontal</button><button data-view="end">Axial</button>
+      <button data-view="general">General</button><button data-view="front">Frontal</button>
+      <button data-view="side">Lateral</button><button data-view="end">Axial</button>
     </div>`);
   $('scene3d').innerHTML='<span id="cpWaiting">Carregant la vista 3D…</span>';
   $('scene3d').insertAdjacentHTML('afterend',`
@@ -111,7 +112,8 @@ function initTorsion(models) {
   const layers={marks:true,initial:true,arrows:true,zoom:true};
   let view='general';
   function prepareView(name) {
-    view=name;layers.marks=layers.initial=true;
+    view=name;
+    if(name!=='side') layers.marks=layers.initial=true;
     machine?.view(view);syncLayers();
   }
   function syncLayers() {
@@ -303,7 +305,7 @@ function initTorsion(models) {
   $('reset').onclick=()=>seek(0);
   configure();syncLayers();
   const waiting=setTimeout(()=>$('cpWaiting').textContent='La vista 3D triga a carregar. Pots continuar amb les lectures.',8000);
-  import('./torsio3d.js?v=1').then(({createTorsionMachine})=>{
+  import('./torsio3d.js?v=lateral-1').then(({createTorsionMachine})=>{
     machine=createTorsionMachine($('scene3d'));
     machine.view(view);updateMachine();$('cpWaiting').hidden=true;
   }).catch(()=>{

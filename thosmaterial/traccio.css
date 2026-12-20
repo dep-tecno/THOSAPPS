@@ -47,9 +47,7 @@ input[type=range] {display:block;width:100%;margin:0;cursor:pointer;height:22px}
 #message {min-height:4.5em}
 .specimen,.chart {display:flex;flex-direction:column;container-type:inline-size}
 .heading {min-height:34px;flex-wrap:wrap}
-#specimenViews {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .specimen .cp-layers {display:grid;grid-template-columns:1fr 1.55fr 1fr}
-#specimenViews button {padding-inline:1px;white-space:nowrap}
 #forces3d[aria-pressed=true] {color:#ffd489;border-color:#a78c57;background:#354348}
 #specimen3d {position:relative;min-height:310px;flex:1;overflow:hidden;background:radial-gradient(ellipse at 48% 47%,#245065,#102d40 74%);border:1px solid #33586a;border-radius:9px;display:grid;place-items:center}
 #specimen3d:before {content:"";position:absolute;inset:0;background-image:linear-gradient(#aedaf009 1px,transparent 1px),linear-gradient(90deg,#aedaf009 1px,transparent 1px);background-size:22px 22px;background-position:center}
@@ -80,9 +78,6 @@ body.projecting.aula-settings main .lab-stage .chart #chartExplanation {display:
 @container (max-width:265px) {
   .chart #coords {grid-template-columns:1fr}
   #coordY:before {content:none}
-}
-@container (max-width:230px) {
-  #specimenViews {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 #plot,#comparePlot {display:block;width:100%;overflow:visible;user-select:none;touch-action:pan-y;cursor:crosshair;font-variant-numeric:tabular-nums}
 #compareSwitch[hidden] {display:none}

@@ -93,9 +93,10 @@ export function createBendingMachine(host) {
   let selected='general',lastState=null;
   function view(name) {
     selected=name;
-    camera.position.set(...(name==='general'?[4.4,4.5,12]:name==='detail'?[2,1.25,12]:[0,.62,12]));
+    camera.position.set(...(name==='general'?[4.4,4.5,12]:name==='detail'?[2,1.25,12]:
+      name==='side'?[12,.62,0]:[0,.62,12]));
     controls.target.set(0,name==='detail'?.25:.62,0);
-    camera.zoom=name==='detail'?1.68:1;camera.updateProjectionMatrix();controls.update();
+    camera.zoom=name==='detail'?1.68:1;controls.update();resize();
     if(lastState) update(...lastState);
     draw();
   }
@@ -144,7 +145,8 @@ export function createBendingMachine(host) {
     rod.position.y=(end+2.36)/2;rod.scale.y=2.36-end;
     const amplitude=r.F/m.maxF;
     load.visible=layers.forces && r.F>0;
-    load.position.set(0,nose.position.y+.1,.93);load.scale.y=.35+.95*amplitude;
+    // De perfil les dues reaccions coincideixen. Separem la càrrega de la seva projecció.
+    load.position.set(0,nose.position.y+.1,selected==='side'?-1.07:.93);load.scale.y=.35+.95*amplitude;
     supports.forEach(({side,g},i)=>{
       const x=side*span/2;
       g.position.x=x;const arrow=reactions[i];arrow.visible=load.visible;
@@ -155,7 +157,7 @@ export function createBendingMachine(host) {
   }
   const resize=()=>{
     const w=Math.max(host.clientWidth,1),h=Math.max(host.clientHeight,1);
-    const half=Math.max(3.14,4.75*h/w);
+    const half=Math.max(3.14,(selected==='side'?1.55:4.75)*h/w);
     Object.assign(camera,{top:half,bottom:-half,left:-half*w/h,right:half*w/h});
     camera.updateProjectionMatrix();renderer.setSize(w,h,false);draw();
   };

@@ -56,7 +56,7 @@ export function createHardnessMachine(host) {
   cylinder(mount,gold,.52,.16,0,.08);
   cylinder(mount,navy,.56,.27,0,.295);
   cylinder(mount,steel,.45,.15,0,.50);
-  const arrow=group();
+  const references=group(),arrow=group(references);
   const amber=flat(0xffb453);
   cylinder(arrow,amber,.038,.72,0,.65);
   const arrowhead=mesh(arrow,new THREE.ConeGeometry(.13,.3,18),amber,0,.15);
@@ -64,9 +64,9 @@ export function createHardnessMachine(host) {
   const datum=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-1.92,0,0),new THREE.Vector3(1.92,0,0)]),
     new THREE.LineDashedMaterial({color:0xffe6aa,dashSize:.14,gapSize:.07,depthTest:false}));
   datum.computeLineDistances();datum.renderOrder=5;
-  const level=box(scene,flat(0xffb659),.68,.016,.02,0,0,1.24);
-  const zero=box(scene,flat(0xd5a3ff),1,.018,.02,0,0,1.25);
-  scene.add(datum);
+  const level=box(references,flat(0xffb659),.68,.016,.02,0,0,1.24);
+  const zero=box(references,flat(0xd5a3ff),1,.018,.02,0,0,1.25);
+  references.add(datum);
   // Malla de la placa. El primer tram descriu la cavitat i el segon
   // uneix la seva vora amb el perímetre rectangular. El tall tanca la cara.
   const plate=group(),surface=metal(0xb3cad5,.35),inside=metal(0x7895a4,.25);
@@ -112,7 +112,7 @@ export function createHardnessMachine(host) {
       front.needsUpdate=true;face.geometry.computeVertexNormals();
     }
   }
-  let current=null;
+  let current=null,side=false;
   function update({model:m,r},layers) {
     if(current!==m) {
       current=m;
@@ -135,12 +135,15 @@ export function createHardnessMachine(host) {
   }
   function view(name) {
     const detail=name==='detail',front=name==='front';
-    camera.position.set(...(front?[0,.42,12]:detail?[3,3.4,11]:[5,4.45,12]));
+    side=name==='side';
+    // El pla de tall ha de passar pel penetrador i mirar cap a la càmera.
+    plate.rotation.y=references.rotation.y=side?Math.PI/2:0;
+    camera.position.set(...(side?[12,.42,0]:front?[0,.42,12]:detail?[3,3.4,11]:[5,4.45,12]));
     orbit.target.set(0,detail?.1:.42,0);camera.zoom=detail?2:1;
-    camera.updateProjectionMatrix();orbit.update();draw();
+    orbit.update();resize();
   }
   const resize=()=>{
-    const w=Math.max(host.clientWidth,1),h=Math.max(host.clientHeight,1),half=Math.max(3.58,3.64*h/w);
+    const w=Math.max(host.clientWidth,1),h=Math.max(host.clientHeight,1),half=Math.max(3.58,(side?2.58:3.64)*h/w);
     Object.assign(camera,{top:half,bottom:-half,left:-half*w/h,right:half*w/h});
     camera.updateProjectionMatrix();renderer.setSize(w,h,false);draw();
   };
