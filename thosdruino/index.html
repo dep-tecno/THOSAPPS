@@ -149,7 +149,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=avr-70">
+<link rel="stylesheet" href="lab/guided.css?v=avr-71">
 </head>
 <body>
 
@@ -3838,6 +3838,10 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <button id="upload" aria-label="Carrega a l’Arduino" title="Carrega a l’Arduino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M6 10L12 4L18 10M4 16V20H20V16"/></svg><span>Arduino</span></button>
         <button id="expand-code" aria-label="Amplia el codi" title="Amplia el codi" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14"/></svg></button>
       </div>
+      <div id="pair-tabs" role="group" aria-label="Programa de cada ESP32" hidden>
+        <button type="button" data-side="A">A · Comandament</button>
+        <button type="button" data-side="B">B · LED</button>
+      </div>
       <div id="codebox"><pre id="numbers" aria-hidden="true"></pre>
       <textarea id="sketch" aria-label="Codi Arduino" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
       <button type="button" id="advice" title="Ves a la línia" hidden></button>
@@ -4350,20 +4354,20 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=avr-53" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=avr-70" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=avr-71" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
 <script type="module">
-import {selectedBoard,freeCircuit,isGpioBoard} from './lab/circuit.js?v=avr-70';
+import {selectedBoard,freeCircuit,isGpioBoard} from './lab/circuit.js?v=avr-71';
 inspectUno=()=>{
   const board=selectedBoard()||(document.body.dataset.notebook&&state.boards.find(isGpioBoard));
   return board?freeCircuit(board).diagnostics:null;
 };
 </script>
-<script type="module" src="lab/lab.js?v=avr-70"></script>
+<script type="module" src="lab/lab.js?v=avr-71"></script>
 
 </body>
 </html>

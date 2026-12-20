@@ -1,23 +1,23 @@
 import {firstSerial,serialLessons} from './serial-lessons.js?v=uno-20261216-35';
 import {firstButton,switches} from './buttons.js?v=uno-20261216-35';
 import {firstSound} from './music.js?v=uno-20261216-35';
-import {catalog} from './catalog.js?v=avr-70';
-import {sensorAt,firstCombination,firstDigit,firstCoding,firstShift,firstClock,firstConversion,firstMemory,firstMux,firstComparator,firstGpio,firstDimmer,firstDesktop,firstLogger,firstGates,firstExplorer,firstRoute,firstEscort,firstDelivery,firstLineBot,firstSonarBot,firstStation,firstMuseum,firstHome,firstHouse,firstLift,firstReflex,firstSorter,firstIrrigation,firstBox,firstArm,firstScan,firstDoor,firstAwning,firstParking,firstMotor,firstServo,firstEnvironment,firstInfrared,firstBalance,firstMic,firstGarden,firstDistance,firstWeather,firstAnalog,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=avr-70';
+import {catalog} from './catalog.js?v=avr-71';
+import {sensorAt,firstCombination,firstDigit,firstCoding,firstShift,firstClock,firstConversion,firstMemory,firstMux,firstComparator,firstGpio,firstDimmer,firstDesktop,firstLogger,firstPair,firstGates,firstExplorer,firstRoute,firstEscort,firstDelivery,firstLineBot,firstSonarBot,firstStation,firstMuseum,firstHome,firstHouse,firstLift,firstReflex,firstSorter,firstIrrigation,firstBox,firstArm,firstScan,firstDoor,firstAwning,firstParking,firstMotor,firstServo,firstEnvironment,firstInfrared,firstBalance,firstMic,firstGarden,firstDistance,firstWeather,firstAnalog,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=avr-71';
 const $=id=>document.getElementById(id);
 const sessionKey='THOSDRUINO-QUADERN';
-import {prepare} from './circuit.js?v=avr-70';
+import {prepare} from './circuit.js?v=avr-71';
 const empty=()=>({boards:[],components:[],texts:[],wires:[]});
 function validate(book) {
   const check=ok=>{if(!ok) throw Error('Format de quadern no vàlid.')};
   const size=book?.parts?.length;
   const index=i=>Number.isInteger(i)&&i>=0&&i<size;
   check(book?.format===sessionKey && book.version===1 && typeof book.owner==='string' &&
-    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,firstMotion,firstAnalog,firstWeather,firstDistance,firstGarden,firstMic,firstBalance,firstInfrared,firstEnvironment,firstServo,firstMotor,firstParking,firstAwning,firstDoor,firstScan,firstArm,firstBox,firstIrrigation,firstSorter,firstReflex,firstLift,firstHouse,firstHome,firstMuseum,firstStation,firstLineBot,firstSonarBot,firstDelivery,firstEscort,firstRoute,firstExplorer,firstGates,firstCombination,firstDigit,firstCoding,firstShift,firstClock,firstConversion,firstMemory,firstMux,firstComparator,firstGpio,firstDimmer,firstDesktop,firstLogger,$('stage').length].includes(size) &&
+    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,firstMotion,firstAnalog,firstWeather,firstDistance,firstGarden,firstMic,firstBalance,firstInfrared,firstEnvironment,firstServo,firstMotor,firstParking,firstAwning,firstDoor,firstScan,firstArm,firstBox,firstIrrigation,firstSorter,firstReflex,firstLift,firstHouse,firstHome,firstMuseum,firstStation,firstLineBot,firstSonarBot,firstDelivery,firstEscort,firstRoute,firstExplorer,firstGates,firstCombination,firstDigit,firstCoding,firstShift,firstClock,firstConversion,firstMemory,firstMux,firstComparator,firstGpio,firstDimmer,firstDesktop,firstLogger,firstPair,$('stage').length].includes(size) &&
     index(book.current) && Array.isArray(book.passed) && book.passed.every(index) &&
     new Set(book.passed).size===book.passed.length);
   for(const entry of book.parts) {
     if(entry===null) continue;
-    check(typeof entry.code==='string');
+    check(typeof entry.code==='string' && (entry.codeB==null||typeof entry.codeB==='string'));
     const d=entry.circuit;
     for(const key of Object.keys(empty())) {
       check(Array.isArray(d[key]) && d[key].length<=5000);
@@ -55,7 +55,7 @@ function restore(circuit) {
   renderAll();
   snapshot();
 }
-export function notebook({loadPart,open,stop,restorePanels}) {
+export function notebook({loadPart,open,stop,restorePanels,pairDraft}) {
   const modal=$('book'), stage=$('stage');
   const showFamilies=catalog();
   let book=null, free, switching=false;
@@ -64,6 +64,7 @@ export function notebook({loadPart,open,stop,restorePanels}) {
     if(!book || switching) return;
     const previous=book.parts[book.current];
     book.parts[book.current]={code:$('sketch').value,circuit:previous?.circuit??capture()};
+    if(sensorAt(book.current)?.pair)Object.assign(book.parts[book.current],pairDraft());
     if(sensorAt(book.current)?.gpioLab){
       book.gpioModel=state.boards[0].type;
       book.parts[book.current].circuit=capture();
@@ -155,7 +156,7 @@ export function notebook({loadPart,open,stop,restorePanels}) {
       restore(empty());
       prepare(sensor?'R':serial?(serial.led?'R':''):'RYG',true,true,double,sound,lesson,sensor?.gpioLab?{...sensor,model:book.gpioModel}:sensor);
     }
-    loadPart(entry?.code ?? null,entry?.prediction,entry?.clockExperiment);
+    loadPart(entry?.code ?? null,entry?.prediction,entry?.clockExperiment,entry);
     switching=false;
     save();
     display();

@@ -489,6 +489,16 @@ export const hints = {
     'Imagina tres caselles. Quan arriba la quarta humitat, quina en surt? Suma les tres que queden i divideix per tres descartant els decimals.',
     'Utilitza readHumidity() i conserva els tres enters entre voltes. Desplaça els valors començant per la casella més antiga.',
     'Separa la presa de dades amb millis() de la consulta amb Serial.available() i Serial.read(). Quan rebis H, escriu la lletra, les tres caselles i la suma entre parèntesis dividida per 3.'
+  ],
+  381: [
+    'Si sempre arriba C, quina placa ha de recordar si el LED està encès? Prova de dibuixar els tres canvis.',
+    'A només retransmet la C i mostra la resposta. B pot tenir una variable booleana fora de loop que comenci amb false.',
+    'Inverteix la variable només quan B llegeixi C. Actualitza el GPIO18 i envia el caràcter corresponent al nou estat. A ha de llegir-lo com a caràcter.'
+  ],
+  382: [
+    'Separa les dues accions de B. Què ha de passar just quan arriba P i què ha de passar dos segons més tard?',
+    'A ha de seguir escoltant fins i tot quan no escrius al monitor. A B pots recordar l’instant en què has encès el LED amb millis().',
+    'A B, envia el caràcter 1 després d’encendre. Quan hagin passat 2000 ms, apaga el LED, envia el caràcter 0 una sola vegada i queda a punt per a una altra P.'
   ]
 };
 

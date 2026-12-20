@@ -88,7 +88,11 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
        if(!unlocked(i,parts)||parts.some(j=>unlocked(i,parts.filter(k=>j!==k))))fail('lock');
        if(document.querySelector('#sketch').value||document.querySelector('#sample').textContent)fail('blank');
      }else if(!document.querySelector('#sample').textContent.trim())fail('sample');
-     if(checkCompiler&&!task)sketches.push([i,document.querySelector('#sample').textContent,group]);
+     if(checkCompiler&&!task){
+       const source=document.querySelector('#sample').textContent;
+       if(group===49)document.querySelector('[data-side=B]').click();
+       sketches.push([i,source,group,group===49?document.querySelector('#sample').textContent:null]);
+     }
      for(const c of state.components){
        types.add(c.type);
        if(!document.querySelector('#comp-'+c.id))fail(c.type);
@@ -114,16 +118,16 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
    let passed=0;
    async function compile(){
      while(sketches.length){
-       const [i,source,group]=sketches.shift();
+       const [i,source,group,codeB]=sketches.shift();
        const w=new Worker('./lab/compiler.js',{type:'module'});
        const result=await new Promise(resolve=>{
          const t=setTimeout(()=>resolve({error:'timeout'}),30000);
          w.onmessage=e=>{clearTimeout(t);resolve(e.data)};
          w.onerror=e=>{clearTimeout(t);resolve({error:e.message})};
-         w.postMessage({source,dimmer:group===46,type:group>=45?'mega':'uno',trace:true,guided:true,serial:group>=3,sound:group===1,button:group===2});
+         w.postMessage({source,pair:group===49,codeB,dimmer:group===46,type:group>=45?'mega':'uno',trace:true,guided:true,serial:group>=3,sound:group===1,button:group===2});
        });
        w.terminate();
-       if(result.error||!decodeHex(result.hex,group>=45?'mega':'uno').size)issues.push([i,result.error]);
+       if(result.error||!decodeHex(result.hex,group>=45?'mega':'uno').size||codeB&&!decodeHex(result.peer.hex,'mega').size)issues.push([i,result.error]);
        else passed++;
        if(passed%20===0)console.log(passed);
      }

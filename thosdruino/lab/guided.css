@@ -624,3 +624,17 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
 #truth .desktop-check {grid-column:1/-1;display:flex;gap:6px;align-items:center;justify-content:space-between}
 #truth .desktop-check p {min-height:auto}
 #truth .desktop-check button {width:auto;white-space:nowrap}
+
+#pair-tabs:not([hidden]),.pair-link {display:flex;align-items:center;gap:6px}
+#lab #pair-tabs button {flex:1;padding:6px;min-width:0;font-size:13px}
+#lab #pair-tabs button[aria-pressed=true] {border-color:#56dcbd;background:#103c3d;color:#81ffe2}
+#truth .pair-link button {width:auto;padding:5px 8px}
+#truth .pair-link output {white-space:nowrap}
+.pair-link output {margin-left:auto}
+.pair-meta {display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:12px}
+#truth .pair-meta button {width:auto;padding:5px}
+#pair-help {position:fixed;inset:0;margin:auto;max-width:min(440px,92vw);max-height:90dvh;overflow:auto;
+  padding:18px;border:1px solid #536b89;border-radius:12px;background:#182539;color:#e3edf8;box-shadow:0 10px 60px #0009}
+#pair-help::backdrop {background:#03091299}
+#truth #pair-help p {margin:9px 0;font-size:14px;color:#e3edf8}
+#pair-help pre {padding:10px;border-radius:6px;background:#0b1523;color:#9ff1df;font:13px/1.5 Consolas,monospace;overflow:auto}

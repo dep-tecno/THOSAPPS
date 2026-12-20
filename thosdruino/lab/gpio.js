@@ -65,7 +65,7 @@ export function gpioCode({mode},explain){
   return lines.join('\n');
 }
 
-export function mountGpio(board,proto,model,{dimmer,desktop,logger}){
+export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair}){
   board.type=model==='esp32v1'?'esp32v1':'esp32';
   board.x=24;
   const {mount,wire}=breadboard(board,proto);
@@ -90,6 +90,19 @@ export function mountGpio(board,proto,model,{dimmer,desktop,logger}){
   mount('led',['U22_0','U23_0'],0,{ledColor:'red'});
   mount('resistor',['U22_3','L22_1'],90,{value:'330Ω'});
   wire('U23_2','P1_19','#252c39');
+  if(pair){
+    // Board B owns the lamp circuit. A is independent and only uses its serial port.
+    board.x=160;
+    const a=state.boards[2]??{id:state.boardId++,x:12,y:board.y};
+    a.type=board.type;
+    state.boards=[board,proto,a];
+    state.texts=['A · Monitor','B · LED'].map((text,i)=>({
+      id:state.textId++,text,x:17+i*150,y:235,size:16,color:'#71f4d0'
+    }));
+    wire('@IO18','L22_4','#e24842',[[302,y('IO18')],[302,176],[210,176]]);
+    wire('@GND2','P1_23','#252c39',[[314,y('GND2')],[314,72]]);
+    return;
+  }
   wire('P1_0','P3_0','#252c39',[[24,72],[24,200]]);
   if(dimmer){
     mount('pot',['U7_0','U8_0','U9_0'],0,{value:'10kΩ'});

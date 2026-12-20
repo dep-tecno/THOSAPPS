@@ -1,8 +1,9 @@
+import {pairParts,pairFinals,pairCode} from './pair.js?v=avr-71';
 import {loggerParts,loggerFinals,loggerCode} from './logger.js?v=avr-70';
 import {desktopParts,desktopFinals,desktopCode} from './desktop-station.js?v=avr-69';
 import {dimmerParts,dimmerFinals,dimmerCode} from './dimmer.js?v=avr-68';
-import {gpioParts,gpioFinals,gpioCode} from './gpio.js?v=avr-70';
-import {gpioPanel} from './gpio-panel.js?v=avr-70';
+import {gpioParts,gpioFinals,gpioCode} from './gpio.js?v=avr-71';
+import {gpioPanel} from './gpio-panel.js?v=avr-71';
 import {comparatorParts,comparatorFinals,comparatorCode} from './comparator.js?v=avr-65';
 import {comparatorPanel} from './comparator-panel.js?v=avr-65';
 import {muxParts,muxFinals,muxCode} from './mux.js?v=avr-64';
@@ -21,7 +22,7 @@ import {digitParts,digitFinals,digitCode} from './digits.js?v=avr-58';
 import {digitPanel} from './digit-panel.js?v=avr-58';
 import {gateParts,gateFinals,combinationParts,combinationFinals,gateCode} from './gates.js?v=avr-58';
 import {truthTable} from './truth-table.js?v=avr-57';
-import {prepareHints} from './hints.js?v=avr-70';
+import {prepareHints} from './hints.js?v=avr-71';
 import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-35';
 import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-35';
 import {bindInputs} from './press.js?v=uno-20261216-35';
@@ -31,10 +32,10 @@ import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=avr-68';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=avr-70';
+import {notebook} from './book.js?v=avr-71';
 import {freeControls} from './free-controls.js?v=avr-65';
 import {targetFor} from './targets.js?v=avr-53';
-import {uno,isGpioBoard,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-70';
+import {uno,isGpioBoard,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-71';
 import {decodeHex,upload} from './uno.js?v=avr-53';
 
 const $=id=>document.getElementById(id);
@@ -72,7 +73,7 @@ import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js
 import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-35';
 import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-35';
 import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-35";
-import {firstGpio,sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=avr-70';
+import {firstGpio,sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=avr-71';
 challenges.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i%2)+' · '+task.name)));
 motion.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i)+' · '+task.name)));
@@ -125,7 +126,7 @@ museumParts.forEach((task,i)=>stage.add(new Option('3.'+(i+1)+' · '+task.name))
 museumFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 stationParts.forEach((task,i)=>stage.add(new Option('4.'+(i+1)+' · '+task.name)));
 stationFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
-for(const [number,lessons,finals] of [[5,lineParts,lineFinals],[6,sonarParts,sonarFinals],[7,deliveryParts,deliveryFinals],[8,escortParts,escortFinals],[9,routeParts,routeFinals],[10,explorerParts,explorerFinals],[1,gateParts,gateFinals],[2,combinationParts,combinationFinals],[3,digitParts,digitFinals],[4,codingParts,codingFinals],[5,shiftParts,shiftFinals],[6,clockParts,clockFinals],[7,conversionParts,conversionFinals],[8,memoryParts,memoryFinals],[9,muxParts,muxFinals],[10,comparatorParts,comparatorFinals],[1,gpioParts,gpioFinals],[2,dimmerParts,dimmerFinals],[3,desktopParts,desktopFinals],[4,loggerParts,loggerFinals]]){
+for(const [number,lessons,finals] of [[5,lineParts,lineFinals],[6,sonarParts,sonarFinals],[7,deliveryParts,deliveryFinals],[8,escortParts,escortFinals],[9,routeParts,routeFinals],[10,explorerParts,explorerFinals],[1,gateParts,gateFinals],[2,combinationParts,combinationFinals],[3,digitParts,digitFinals],[4,codingParts,codingFinals],[5,shiftParts,shiftFinals],[6,clockParts,clockFinals],[7,conversionParts,conversionFinals],[8,memoryParts,memoryFinals],[9,muxParts,muxFinals],[10,comparatorParts,comparatorFinals],[1,gpioParts,gpioFinals],[2,dimmerParts,dimmerFinals],[3,desktopParts,desktopFinals],[4,loggerParts,loggerFinals],[5,pairParts,pairFinals]]){
   lessons.forEach((task,i)=>stage.add(new Option(number+'.'+(i+1)+' · '+task.name)));
   finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 }
@@ -143,6 +144,7 @@ const parts=[
 const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:3,G:4,P:6,V:7};
 function starter(explain=false) {
   if(challenge())return "";
+  if(sensor()?.pair)return pairCode(sensor(),pairSide,explain);
   if(sensor()?.logger)return loggerCode(sensor(),explain);
   if(sensor()?.desktop)return desktopCode(sensor(),explain);
   if(sensor()?.dimmer)return dimmerCode(sensor(),explain);
@@ -285,6 +287,12 @@ function fit() {
   if(sensor()?.copyBits||sensor()?.decade){
     const scale=Math.max(.1,Math.min((width-20)/342,(area-8)/668));
     state.view={s:scale,x:(width-300*scale)/2,y:(area-668*scale)/2};
+    updateView();
+    return;
+  }
+  if(sensor()?.pair){
+    const scale=Math.max(.1,Math.min((width-18)/326,(area-10)/448));
+    state.view={s:scale,x:(width-326*scale)/2,y:(area-448*scale)/2-28*scale};
     updateView();
     return;
   }
@@ -509,9 +517,42 @@ function placeActivityPanel(){
 }
 narrow.addEventListener('change',placeActivityPanel);
 placeActivityPanel();
-function loadPart(code,prediction,clockExperiment) {
+let pairSide='A',drafts;
+const pairButtons=[...$('pair-tabs').querySelectorAll('button')];
+function pairDraft(){
+  drafts[pairSide]=editor.value;
+  return {code:drafts.A,codeB:drafts.B,side:pairSide};
+}
+function pairTab(side){
+  pairSide=side;
+  for(const btn of pairButtons)btn.setAttribute('aria-pressed',String(btn.dataset.side===side));
+  $('gpio-ino').title='Descarrega el programa de la placa '+side;
+}
+function showSide(side){
+  if(!drafts||side===pairSide)return;
+  pairDraft();
+  pairTab(side);
+  editor.value=drafts[side];
+  editor.scrollTop=editor.scrollLeft=0;
+  if(!challenge())reference();
+  numbers();
+  mark();
+  emulator?.postMessage({side});
+  controls();
+  book.save();
+}
+for(const btn of pairButtons)btn.onclick=()=>showSide(btn.dataset.side);
+function loadPart(code,prediction,clockExperiment,entry) {
   monitor.reset();
   const lesson=buttonLesson(),serialTask=serialPart();
+  $('pair-tabs').hidden=!serialTask?.pair;
+  drafts=null;
+  if(serialTask?.pair){
+    const empty=challenge()?'':template;
+    drafts={A:code??empty,B:entry?.codeB??empty};
+    pairTab(entry?.side==='B'?'B':'A');
+    code=drafts[pairSide];
+  }else $('gpio-ino').title='Descarrega el codi font per a l’ESP32';
   const group=sensor()?familyOf(stage.selectedIndex):0;
   const motors=actuatorCards[group],project=projectCards[group];
   const electronics=serialTask?.gates||serialTask?.digit||serialTask?.coding||serialTask?.shiftLab||serialTask?.clockLab||serialTask?.conversionLab||serialTask?.memoryLab||serialTask?.muxLab||serialTask?.comparatorLab;
@@ -536,7 +577,7 @@ function loadPart(code,prediction,clockExperiment) {
   $('goal').textContent=task?task.goal:serialTask?serialTask.goal:lesson?lesson.goal:song ? song.goal : parts[stage.selectedIndex][1];
   const card=serialTask?.gpioLab?group-44:electronics?group-34:project?group-24:motors?group-12:group?group-2:0;
   const number=card?String(card).padStart(2,'0'):serialTask?'01':lesson?'03':song?'02':'01';
-  const [title,file]=serialTask?.logger?['Un registre de mesures','registre-esp32']:serialTask?.desktop?['Estació de sobretaula','estacio-esp32']:serialTask?.dimmer?['Llum a mida','llum-esp32']:serialTask?.gpioLab?['Del pin de l’Uno al GPIO','gpio']:serialTask?.comparatorLab?['Quan se supera el llindar','comparador']:
+  const [title,file]=serialTask?.pair?['Dues plaques es parlen','esp-now']:serialTask?.logger?['Un registre de mesures','registre-esp32']:serialTask?.desktop?['Estació de sobretaula','estacio-esp32']:serialTask?.dimmer?['Llum a mida','llum-esp32']:serialTask?.gpioLab?['Del pin de l’Uno al GPIO','gpio']:serialTask?.comparatorLab?['Quan se supera el llindar','comparador']:
     serialTask?.muxLab?['Triem una entrada','multiplexor']:
     serialTask?.memoryLab?['Un bit de memòria','memoria']:
     serialTask?.conversionLab?['De volts a bits i de bits a volts','convertidors']:
@@ -608,7 +649,7 @@ stage.onchange=()=>{
 stage.selectedIndex=Number(storage(()=>localStorage.getItem('thosdruino.01.stage')))||0;
 if(stage.selectedIndex<0) stage.selectedIndex=0;
 loadPart();
-const book=notebook({loadPart,open,stop,restorePanels:divider.restore});
+const book=notebook({loadPart,open,stop,restorePanels:divider.restore,pairDraft});
 window.addEventListener('circuitchange',()=>{
   if(book.active())book.save();
   else storage(saveCircuit);
@@ -715,27 +756,33 @@ $('restart').onclick=()=>simulate('run');
 function simulate(mode) {
   invalidate();
   if(activityPanel&&!activityPanel.ready())return;
-  const source=editor.value, board=activeBoard();
+  const pair=sensor()?.pair?pairDraft():null;
+  const source=pair?pair.code:editor.value, board=activeBoard();
+  if(pair&&(!pair.code.trim()||!pair.codeB.trim())){
+    showSide(pair.code.trim()?'B':'A');
+    return fail('Escriu els programes de les plaques A i B abans de simular.');
+  }
   if(!board) return;
   if(!$('sound').hidden)enableSound();
   try {
     const gpio=isGpioBoard(board),model=board.type;
     const type=gpio?'mega':model,target=targetFor(type);
     runMode=mode;
-    compiler=new Worker(new URL('./compiler.js?v=avr-69',import.meta.url),{type:'module'});
+    compiler=new Worker(new URL('./compiler.js?v=avr-71',import.meta.url),{type:'module'});
     status('build','Compilant…','Compilant al dispositiu… El primer cop es baixa AVR-GCC (9,8 MB).','','active');
     controls();
     timer=setTimeout(()=>fail('Temps de compilació exhaurit.'),90000);
     compiler.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR-GCC.');
     compiler.onmessage=({data})=>{
       if(data.error) {
-        fail(data.error);
+        if(data.side)showSide(data.side);
+        fail(data.side?'Placa '+data.side+' · '+data.error:data.error);
         review.diagnostic(data.error);
         status('build','! No compila','No compila','','warn');
         return;
       }
       try {
-        if(board!==activeBoard()||board.type!==model||source!==editor.value)return invalidate();
+        if(board!==activeBoard()||board.type!==model||(!pair&&source!==editor.value))return invalidate();
         if((data.type??'uno')!==type)throw Error('El binari no correspon a la placa seleccionada.');
         const image=decodeHex(data.hex,type);
         $('advice').hidden=true;
@@ -784,7 +831,7 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=avr-69',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL(pair?'./pair-worker.js?v=avr-71':'./simulator.js?v=avr-69',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
         if(free)freePanel=activityPanel?activityPanel.connect(free,emulator,data.font):freeControls(free,emulator);
         else releaseInputs=robot?null:bindInputs(inputs,emulator,task?.sorter);
@@ -961,6 +1008,11 @@ function simulate(mode) {
           paint();
         };
         if(free){
+          if(pair){
+            const peer=decodeHex(data.peer.hex,type);
+            emulator.postMessage({mode,side:pairSide,a:{flash:image.flash,lines:data.lines},b:{flash:peer.flash,lines:data.peer.lines}});
+            return;
+          }
           const lights=[...new Set([
             ...paths.map(p=>p.number),
             ...free.devices.flatMap(d=>['ky009','ky011','ky016','ky027'].includes(d.type)?Object.values(d.pins):[]),
@@ -1134,14 +1186,14 @@ function simulate(mode) {
         }
       } catch(e) {fail(e.message)}
     };
-    compiler.postMessage({source,type,trace:true,desktop:!!sensor()?.desktop,dimmer:!!sensor()?.dimmer,guided:guided(),sound:musical(),button:!!buttonLesson(),serial:!!serialPart()});
+    compiler.postMessage({source,type,pair:!!pair,codeB:pair?.codeB,trace:true,desktop:!!sensor()?.desktop,dimmer:!!sensor()?.dimmer,guided:guided(),sound:musical(),button:!!buttonLesson(),serial:!!serialPart()});
   } catch(e) {fail(e.message)}
 };
 $('gpio-ino').onclick=()=>{
   if(!sensor()?.gpioLab)return;
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([editor.value],{type:'text/plain;charset=utf-8'}));
-  a.download='ESP32_GPIO_'+(stage.selectedIndex+1-firstGpio)+'.ino';
+  a.download=sensor()?.pair?'ESP_NOW_'+pairSide+'.ino':'ESP32_GPIO_'+(stage.selectedIndex+1-firstGpio)+'.ino';
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 };

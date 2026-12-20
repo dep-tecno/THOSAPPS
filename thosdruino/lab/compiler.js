@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import {pairHeaders} from './pair-adapter.js?v=avr-71';
 import {dsHeader} from './ds18b20.js?v=uno-20261216-47';
 import {header} from './dht.js?v=uno-20261216-15';
 import {targetFor} from './targets.js?v=avr-53';
@@ -92,8 +93,7 @@ async function libraries(source) {
   })));
 }
 
-onmessage = async ({data}) => {
-  try {
+async function compile(data) {
     // A tab opened before the guided editor sent the sketch as plain text.
     const source=typeof data==='string'?data:data?.source;
     if(typeof source!=='string')throw Error('No s’ha rebut el codi. Torna a obrir l’editor.');
@@ -102,6 +102,7 @@ onmessage = async ({data}) => {
     // Only the guided GPIO34 circuit connects to the virtual 12-bit ADC.
     const adapter=data.dimmer&&type==='mega'&&data.guided?
       {'00-gpio.ino':'#define analogRead(pin) ((pin) == 34 ? analogRead(A0) : 0)'}:{};
+    if(data.pair&&data.guided&&type==='mega')Object.assign(adapter,pairHeaders);
     const libs=await libraries(source);
     // Compare the OLED RAM with the same classic ASCII glyphs used by GFX.
     const font=data.desktop&&libs['glcdfont.c']?
@@ -118,8 +119,20 @@ onmessage = async ({data}) => {
       try {lines=sketchLines(result.elf,target.flash)}
       catch { /* Missing or unsupported debug sections disable stepping only. */ }
     }
-    postMessage({hex:result.hex,lines,type,font});
+    return {hex:result.hex,lines,type,font};
+}
+
+onmessage = async ({data}) => {
+  let side;
+  try {
+    if(data.pair)side='A';
+    const result=await compile(data);
+    if(data.pair){
+      side='B';
+      result.peer=await compile({...data,source:data.codeB});
+    }
+    postMessage(result);
   } catch (e) {
-    postMessage({error: e.message});
+    postMessage({side,error: e.message});
   }
 };
