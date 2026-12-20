@@ -1,5 +1,6 @@
+import {desktopParts,desktopFinals} from './desktop-station.js?v=avr-69';
 import {dimmerParts,dimmerFinals} from './dimmer.js?v=avr-68';
-import {gpioParts,gpioFinals} from './gpio.js?v=avr-68';
+import {gpioParts,gpioFinals} from './gpio.js?v=avr-69';
 import {motion,finals} from './motion.js?v=uno-20261216-35';
 import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-35';
 import {switches} from './buttons.js?v=uno-20261216-35';
@@ -114,6 +115,7 @@ export const firstMux=firstMemory+memoryParts.length+memoryFinals.length;
 export const firstComparator=firstMux+muxParts.length+muxFinals.length;
 export const firstGpio=firstComparator+comparatorParts.length+comparatorFinals.length;
 export const firstDimmer=firstGpio+gpioParts.length+gpioFinals.length;
+export const firstDesktop=firstDimmer+dimmerParts.length+dimmerFinals.length;
 const cards=[
   {start:firstMotion,parts:motion,tasks:finals},
   {start:firstAnalog,parts:analog,tasks:lightFinals},
@@ -157,7 +159,8 @@ const cards=[
   {start:firstMux,parts:muxParts,tasks:muxFinals},
   {start:firstComparator,parts:comparatorParts,tasks:comparatorFinals},
   {start:firstGpio,parts:gpioParts,tasks:gpioFinals},
-  {start:firstDimmer,parts:dimmerParts,tasks:dimmerFinals}
+  {start:firstDimmer,parts:dimmerParts,tasks:dimmerFinals},
+  {start:firstDesktop,parts:desktopParts,tasks:desktopFinals}
 ];
 const cardAt=i=>cards.findLast(card=>i>=card.start);
 export const guidedCount=cards.reduce((total,card)=>total+card.parts.length,firstChallenge);

@@ -1,5 +1,6 @@
+import {desktopPanel} from './desktop-panel.js?v=avr-69';
 import {dimmerPanel} from './dimmer-panel.js?v=avr-68';
-import {mountGpio} from './gpio.js?v=avr-68';
+import {mountGpio} from './gpio.js?v=avr-69';
 
 // Each test starts released. Require a stable hold and a stable release,
 // counting all output transitions in the worker, even between two frames.
@@ -40,22 +41,24 @@ function sequence(mode){
   };
 }
 
-export function gpioPanel({mode,dimmer},invalidate){
+export function gpioPanel(task,invalidate){
+  const {mode,dimmer,desktop}=task;
   const box=document.getElementById('truth');
   box.hidden=false;
   box.innerHTML='<div class="gpio-panel">'+
     '<select aria-label="Model ESP32"><option value="esp32">ESP32 DevKitC V4 · 38 pins</option><option value="esp32v1">ESP32 DevKit V1 · 30 pins</option></select>'+
     '<div>3,3 V · Simulació GPIO sobre AVR. Sense càrrega USB per a ESP32.</div>'+
-    (dimmer?'':'<button type="button" disabled>Polsador · GPIO19</button><output></output><p role="status"></p>')+'</div>';
+    (dimmer||desktop?'':'<button type="button" disabled>Polsador · GPIO19</button><output></output><p role="status"></p>')+'</div>';
   const select=box.querySelector('select'),push=box.querySelector('button');
   const status=box.querySelector('p'),output=box.querySelector('output');
   const [board,proto]=state.boards;
   select.value=board.type;
   select.onchange=()=>{
     invalidate();
-    mountGpio(board,proto,select.value,dimmer);
+    mountGpio(board,proto,select.value,task);
     renderAll();
   };
+  if(desktop)return desktopPanel(box,mode);
   if(dimmer)return dimmerPanel(box,mode);
   function reset(){
     push.disabled=true;

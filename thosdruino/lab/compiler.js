@@ -61,6 +61,7 @@ async function libraries(source) {
   const includes=new Set([...source.matchAll(/^\s*#\s*include\s*[<"]([^>"]+)[>"]/gm)].map(m=>m[1]));
   const files=[];
   const add=(folder,names)=>names.forEach(name=>files.push([folder,name]));
+  if(includes.has('DHT.h'))add('DHT_sensor_library-1.4.7',['DHT.h','DHT.cpp']);
   if(includes.has('Servo.h'))add('servo-1.3.0',['Servo.h','avr/ServoTimers.h','avr/Servo.cpp']);
   if(includes.has('SoftwareSerial.h'))
     add('communications/SoftwareSerial-1.0',['SoftwareSerial.h','SoftwareSerial.cpp']);
@@ -101,8 +102,12 @@ onmessage = async ({data}) => {
     // Only the guided GPIO34 circuit connects to the virtual 12-bit ADC.
     const adapter=data.dimmer&&type==='mega'&&data.guided?
       {'00-gpio.ino':'#define analogRead(pin) ((pin) == 34 ? analogRead(A0) : 0)'}:{};
+    const libs=await libraries(source);
+    // Compare the OLED RAM with the same classic ASCII glyphs used by GFX.
+    const font=data.desktop&&libs['glcdfont.c']?
+      Uint8Array.from(libs['glcdfont.c'].split('PROGMEM = {')[1].match(/0x[0-9a-f]{2}/gi).slice(0,640),Number):null;
     const result = await (await toolchain(type)).buildSketch({
-      board:'arduino-'+type, trace:!!data.trace, files:{...adapter,...await libraries(source),'THOSDHT.h':header,'THOSDS18B20.h':dsHeader,[data.serial?'serie.ino':data.button?'polsador.ino':data.sound?'melodia.ino':data.guided?'semafor.ino':'muntatge.ino']:source}
+      board:'arduino-'+type, trace:!!data.trace, files:{...adapter,...libs,'THOSDHT.h':header,'THOSDS18B20.h':dsHeader,[data.serial?'serie.ino':data.button?'polsador.ino':data.sound?'melodia.ino':data.guided?'semafor.ino':'muntatge.ino']:source}
     });
     if (!result.ok) throw Error(result.log || 'Error de compilació');
     if(!result.hex)throw Error('No s’ha generat el HEX. Torna a compilar el programa.');
@@ -113,7 +118,7 @@ onmessage = async ({data}) => {
       try {lines=sketchLines(result.elf,target.flash)}
       catch { /* Missing or unsupported debug sections disable stepping only. */ }
     }
-    postMessage({hex:result.hex,lines,type});
+    postMessage({hex:result.hex,lines,type,font});
   } catch (e) {
     postMessage({error: e.message});
   }

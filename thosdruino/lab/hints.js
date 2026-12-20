@@ -469,6 +469,16 @@ export const hints = {
     'Divideix el recorregut en tres zones. Fixa’t en la primera lectura que pertany a cada nova zona.',
     'Amb if, else if i else pots triar una única intensitat per lectura. Prova què passa just abans de cada límit.',
     'Llegeix una vegada per volta. Tria primer la zona inferior, després la central i deixa la superior per al final. Aplica la intensitat al GPIO4.'
+  ],
+  369: [
+    'Fes una taula amb quatre casos. Què ha de passar a 27, a 28, sense sensor i quan es recupera?',
+    'Comprova la lectura amb isnan abans de comparar-la. Recorda que 28 ja ha de donar l’avís.',
+    'Esborra la imatge. Si falla la lectura, escriu només l’error. Si és bona, escriu la temperatura i mou el cursor per posar l’avís. Envia la imatge i espera.'
+  ],
+  370: [
+    'Dibuixa les tres zones. Decideix on pertanyen exactament 40 i 60 abans d’escriure les condicions.',
+    'Comprova isnan abans de classificar. Pots separar primer els dos extrems i reservar el cas restant per a la zona central.',
+    'Esborra la pantalla a cada volta. Amb una lectura vàlida, posa la humitat a la primera línia i una sola etiqueta a la segona. Envia també la imatge quan hi hagi un error.'
   ]
 };
 

@@ -608,3 +608,15 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
 #truth .dimmer-test p {min-height:auto}
 #truth .dimmer-test button {width:auto;padding-inline:8px;white-space:nowrap}
 #monitor.read-only #serial-form {display:none}
+
+#truth .desktop-station {display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;align-items:center}
+#truth .desktop-screen {min-width:0;text-align:center}
+#truth .desktop-screen svg {display:block;width:100%;margin-top:4px;background:#04080e;border:1px solid #334760;border-radius:4px;shape-rendering:crispEdges}
+#truth .desktop-sensor {display:grid;gap:5px;min-width:0}
+#truth .desktop-sensor label {font-size:12px}
+#truth .desktop-sensor output {float:right}
+#truth .desktop-sensor input {display:block;width:100%;margin:1px 0;accent-color:#58dfbf}
+#truth .desktop-station button {padding:4px;font-size:12px}
+#truth .desktop-check {grid-column:1/-1;display:flex;gap:6px;align-items:center;justify-content:space-between}
+#truth .desktop-check p {min-height:auto}
+#truth .desktop-check button {width:auto;white-space:nowrap}

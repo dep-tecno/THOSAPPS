@@ -1,6 +1,7 @@
+import {desktopParts,desktopFinals,desktopCode} from './desktop-station.js?v=avr-69';
 import {dimmerParts,dimmerFinals,dimmerCode} from './dimmer.js?v=avr-68';
-import {gpioParts,gpioFinals,gpioCode} from './gpio.js?v=avr-68';
-import {gpioPanel} from './gpio-panel.js?v=avr-68';
+import {gpioParts,gpioFinals,gpioCode} from './gpio.js?v=avr-69';
+import {gpioPanel} from './gpio-panel.js?v=avr-69';
 import {comparatorParts,comparatorFinals,comparatorCode} from './comparator.js?v=avr-65';
 import {comparatorPanel} from './comparator-panel.js?v=avr-65';
 import {muxParts,muxFinals,muxCode} from './mux.js?v=avr-64';
@@ -19,7 +20,7 @@ import {digitParts,digitFinals,digitCode} from './digits.js?v=avr-58';
 import {digitPanel} from './digit-panel.js?v=avr-58';
 import {gateParts,gateFinals,combinationParts,combinationFinals,gateCode} from './gates.js?v=avr-58';
 import {truthTable} from './truth-table.js?v=avr-57';
-import {prepareHints} from './hints.js?v=avr-68';
+import {prepareHints} from './hints.js?v=avr-69';
 import {serialLessons,firstSerial,serialCode,checkSerial} from './serial-lessons.js?v=uno-20261216-35';
 import {switches,firstButton,buttonCode,checkButtons} from './buttons.js?v=uno-20261216-35';
 import {bindInputs} from './press.js?v=uno-20261216-35';
@@ -29,10 +30,10 @@ import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=avr-68';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=avr-68';
+import {notebook} from './book.js?v=avr-69';
 import {freeControls} from './free-controls.js?v=avr-65';
 import {targetFor} from './targets.js?v=avr-53';
-import {uno,isGpioBoard,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-68';
+import {uno,isGpioBoard,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-69';
 import {decodeHex,upload} from './uno.js?v=avr-53';
 
 const $=id=>document.getElementById(id);
@@ -70,7 +71,7 @@ import {distances,distanceFinals,distanceCode,checkDistance} from './distance.js
 import {weather,weatherFinals,weatherCode,checkWeather} from './weather.js?v=uno-20261216-35';
 import {analog,lightFinals,analogCode,voltage,checkAnalog} from './analog.js?v=uno-20261216-35';
 import {motion,finals,motionCode,checkMotion} from "./motion.js?v=uno-20261216-35";
-import {firstGpio,sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=avr-68';
+import {firstGpio,sensorAt,challengeAt,challenges,familyOf} from './challenges.js?v=avr-69';
 challenges.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i%2)+' · '+task.name)));
 motion.forEach((task,i)=>stage.add(new Option('2.'+(i+1)+' · '+task.name)));
 finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(1+i)+' · '+task.name)));
@@ -123,7 +124,7 @@ museumParts.forEach((task,i)=>stage.add(new Option('3.'+(i+1)+' · '+task.name))
 museumFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 stationParts.forEach((task,i)=>stage.add(new Option('4.'+(i+1)+' · '+task.name)));
 stationFinals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
-for(const [number,lessons,finals] of [[5,lineParts,lineFinals],[6,sonarParts,sonarFinals],[7,deliveryParts,deliveryFinals],[8,escortParts,escortFinals],[9,routeParts,routeFinals],[10,explorerParts,explorerFinals],[1,gateParts,gateFinals],[2,combinationParts,combinationFinals],[3,digitParts,digitFinals],[4,codingParts,codingFinals],[5,shiftParts,shiftFinals],[6,clockParts,clockFinals],[7,conversionParts,conversionFinals],[8,memoryParts,memoryFinals],[9,muxParts,muxFinals],[10,comparatorParts,comparatorFinals],[1,gpioParts,gpioFinals],[2,dimmerParts,dimmerFinals]]){
+for(const [number,lessons,finals] of [[5,lineParts,lineFinals],[6,sonarParts,sonarFinals],[7,deliveryParts,deliveryFinals],[8,escortParts,escortFinals],[9,routeParts,routeFinals],[10,explorerParts,explorerFinals],[1,gateParts,gateFinals],[2,combinationParts,combinationFinals],[3,digitParts,digitFinals],[4,codingParts,codingFinals],[5,shiftParts,shiftFinals],[6,clockParts,clockFinals],[7,conversionParts,conversionFinals],[8,memoryParts,memoryFinals],[9,muxParts,muxFinals],[10,comparatorParts,comparatorFinals],[1,gpioParts,gpioFinals],[2,dimmerParts,dimmerFinals],[3,desktopParts,desktopFinals]]){
   lessons.forEach((task,i)=>stage.add(new Option(number+'.'+(i+1)+' · '+task.name)));
   finals.forEach((task,i)=>stage.add(new Option('★ Repte '+(i+1)+' · '+task.name)));
 }
@@ -141,6 +142,7 @@ const parts=[
 const names={R:'vermell',Y:'groc',G:'verd',P:'vermellV',V:'verdV'}, pins={R:2,Y:3,G:4,P:6,V:7};
 function starter(explain=false) {
   if(challenge())return "";
+  if(sensor()?.desktop)return desktopCode(sensor(),explain);
   if(sensor()?.dimmer)return dimmerCode(sensor(),explain);
   if(sensor()?.gpioLab)return gpioCode(sensor(),explain);
   if(sensor()?.comparatorLab)return comparatorCode(sensor(),explain);
@@ -532,7 +534,7 @@ function loadPart(code,prediction,clockExperiment) {
   $('goal').textContent=task?task.goal:serialTask?serialTask.goal:lesson?lesson.goal:song ? song.goal : parts[stage.selectedIndex][1];
   const card=serialTask?.gpioLab?group-44:electronics?group-34:project?group-24:motors?group-12:group?group-2:0;
   const number=card?String(card).padStart(2,'0'):serialTask?'01':lesson?'03':song?'02':'01';
-  const [title,file]=serialTask?.dimmer?['Llum a mida','llum-esp32']:serialTask?.gpioLab?['Del pin de l’Uno al GPIO','gpio']:serialTask?.comparatorLab?['Quan se supera el llindar','comparador']:
+  const [title,file]=serialTask?.desktop?['Estació de sobretaula','estacio-esp32']:serialTask?.dimmer?['Llum a mida','llum-esp32']:serialTask?.gpioLab?['Del pin de l’Uno al GPIO','gpio']:serialTask?.comparatorLab?['Quan se supera el llindar','comparador']:
     serialTask?.muxLab?['Triem una entrada','multiplexor']:
     serialTask?.memoryLab?['Un bit de memòria','memoria']:
     serialTask?.conversionLab?['De volts a bits i de bits a volts','convertidors']:
@@ -718,7 +720,7 @@ function simulate(mode) {
     const gpio=isGpioBoard(board),model=board.type;
     const type=gpio?'mega':model,target=targetFor(type);
     runMode=mode;
-    compiler=new Worker(new URL('./compiler.js?v=avr-68',import.meta.url),{type:'module'});
+    compiler=new Worker(new URL('./compiler.js?v=avr-69',import.meta.url),{type:'module'});
     status('build','Compilant…','Compilant al dispositiu… El primer cop es baixa AVR-GCC (9,8 MB).','','active');
     controls();
     timer=setTimeout(()=>fail('Temps de compilació exhaurit.'),90000);
@@ -780,9 +782,9 @@ function simulate(mode) {
         passed=false;
         const listen=musical() && buzzers.length?checkMusic(stage.selectedIndex,challenge()):null;
         const check=guided()&&!musical()&&!lesson&&!task?assess(stage.selectedIndex):()=>{};
-        emulator=new Worker(new URL('./simulator.js?v=avr-68',import.meta.url),{type:'module'});
+        emulator=new Worker(new URL('./simulator.js?v=avr-69',import.meta.url),{type:'module'});
         emulator.onerror=e=>fail(e.message||'No s’ha pogut iniciar AVR8js.');
-        if(free)freePanel=activityPanel?activityPanel.connect(free,emulator):freeControls(free,emulator);
+        if(free)freePanel=activityPanel?activityPanel.connect(free,emulator,data.font):freeControls(free,emulator);
         else releaseInputs=robot?null:bindInputs(inputs,emulator,task?.sorter);
         const displayDoor=task?.door?doorDisplay(task):null;
         let lastLevels;
@@ -1130,7 +1132,7 @@ function simulate(mode) {
         }
       } catch(e) {fail(e.message)}
     };
-    compiler.postMessage({source,type,trace:true,dimmer:!!sensor()?.dimmer,guided:guided(),sound:musical(),button:!!buttonLesson(),serial:!!serialPart()});
+    compiler.postMessage({source,type,trace:true,desktop:!!sensor()?.desktop,dimmer:!!sensor()?.dimmer,guided:guided(),sound:musical(),button:!!buttonLesson(),serial:!!serialPart()});
   } catch(e) {fail(e.message)}
 };
 $('gpio-ino').onclick=()=>{

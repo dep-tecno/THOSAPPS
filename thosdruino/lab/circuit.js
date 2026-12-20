@@ -1,4 +1,4 @@
-import {mountGpio} from './gpio.js?v=avr-68';
+import {mountGpio} from './gpio.js?v=avr-69';
 import {mountComparator} from './comparator.js?v=avr-65';
 import {mountMux} from './mux.js?v=avr-64';
 import {mountMemory} from './memory.js?v=avr-63';
@@ -53,7 +53,9 @@ function network(board,contacts=[]) {
   for(const {id,net:alias} of BOARDS[board.type].pins) {
     const n=net({kind:'board',id:board.id,pin:id});
     const key=(alias||id).replace(/^~/,'');
-    const label=pinRole(key)==='gnd'?'GND':gpio?key.replace(/^IO(4|18|19)$/,'D$1'):serial[key]||key;
+    // ESP32 Wire defaults (21/22) feed the emulated Mega's SDA/SCL (20/21).
+    const signal=gpio?(key==='IO21'?'D20':key==='IO22'?'D21':key.replace(/^IO(4|18|19)$/,'D$1')):serial[key]||key;
+    const label=pinRole(key)==='gnd'?'GND':signal;
     if(!terminals.has(n)) terminals.set(n,new Set());
     terminals.get(n).add(label);
   }
@@ -251,11 +253,11 @@ function freeDevices(wiring,components) {
           report(c,'Polaritat invertida. Revisa VCC i GND.','err');
           break;
         }
-        if(!['5V','3V3'].includes(v)||g!=='GND'){
+        if(!(wiring.esp32?v==='3V3':['5V','3V3'].includes(v))||g!=='GND'){
           hint='Falta alimentació. Revisa VCC i GND del mòdul.';
           break;
         }
-        hint='Connecta SDA a '+pinName(target.sda,target)+' i SCL a '+pinName(target.scl,target)+'.';
+        hint=wiring.esp32?'Connecta SDA a GPIO21 i SCL a GPIO22.':'Connecta SDA a '+pinName(target.sda,target)+' i SCL a '+pinName(target.scl,target)+'.';
         if(gpio(c,'SDA')!==target.sda||gpio(c,'SCL')!==target.scl)break;
         if(type==='oled')add({SDA:target.sda,SCL:target.scl},[],{address:0x3c});
         else{
@@ -388,7 +390,10 @@ function freeDevices(wiring,components) {
         if(powered())add({trig:gpio(c,'T'),echo:gpio(c,'E')},['echo']);
         break;
       case 'dht11':
-        if(powered())add({data:gpio(c,'D')},['data']);
+        if(wiring.esp32){
+          hint='Connecta el DHT11 a 3,3 V, GPIO4 i GND.';
+          if(rail(c,'V')==='3V3'&&rail(c,'G')==='GND'&&gpio(c,'D')===4)add({data:4},['data']);
+        }else if(powered())add({data:gpio(c,'D')},['data']);
         break;
       case 'yl-69': case 'rain': case 'mq2':
         hint='Connecta AO a A0–A5, VCC a 5 V i GND a GND.';
@@ -637,7 +642,7 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
   state.boards=[board,proto];
   state.texts=[];
   if(sensor?.gpioLab){
-    mountGpio(board,proto,sensor.model,sensor.dimmer);
+    mountGpio(board,proto,sensor.model,sensor);
   }else if(sensor?.comparatorLab){
     mountComparator(sensor,board,proto);
   }else if(sensor?.muxLab){

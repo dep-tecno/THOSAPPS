@@ -175,7 +175,8 @@ function attachDevice(cpu,adc,ports,device){
   }
   if(type==='dht11'){
     const pin=ports[pins.data];
-    return {change:attachDHT(cpu,pin.port,PinState,pin.bit).set};
+    const sensor=attachDHT(cpu,pin.port,PinState,pin.bit);
+    return {change:sensor.set,read:sensor.get};
   }
   if(type==='mic4'||type==='ky038'){
     const mic=microphone(cpu,adc,digital?.port,{ao:pins.analog!=null,digital:!!digital},channel,digital?.bit);
@@ -252,7 +253,7 @@ export function attachFree(cpu,adc,ports,{devices,lights,gpioLab},serialPorts,ta
   const dimmer=gpioLab&&devices.some(d=>d.gpio34);
   if(dimmer){
     outputPins.push(4);
-  }else if(gpioLab){
+  }else if(gpioLab&&devices.some(d=>d.type==='button')){
     outputPins.push(18);
     const {port,bit}=ports[18];
     port.addListener((value,previous)=>{if((value^previous)&(1<<bit))edges++});
