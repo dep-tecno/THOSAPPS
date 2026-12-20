@@ -104,7 +104,7 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
      const electronics=state.components.some(c=>COMPS[c.type].logic||c.type==='5161as');
      const free=electronics?freeCircuit(uno()):null;
      if(free?.issues.length)fail(free.issues.join(' '));
-     if(free)groups.push(free.devices);
+     if(free)groups.push(free.devices,free.devices.flatMap(d=>d.logic?.timing?.capacitors??[]));
      const paths=free?free.paths:lamps(uno(),...groups);
      const detected=new Set([...paths,...groups.flat()].map(p=>p.component?.id??p.id??p));
      for(const c of state.components)if(!['supply5','resistor','l298n','l298n2'].includes(c.type)&&!detected.has(c.id))fail('detection '+c.type);

@@ -91,6 +91,7 @@ export const firstEscort=firstDelivery+deliveryParts.length+deliveryFinals.lengt
 import {explorerParts,explorerFinals} from './explorer.js?v=uno-20261216-42';
 export const firstRoute=firstEscort+escortParts.length+escortFinals.length;
 export const firstExplorer=firstRoute+routeParts.length+routeFinals.length;
+import {clockParts,clockFinals} from './clock.js?v=avr-61';
 import {shiftParts,shiftFinals} from './shift.js?v=avr-60';
 import {codingParts,codingFinals} from './coding.js?v=avr-59';
 import {digitParts,digitFinals} from './digits.js?v=avr-58';
@@ -100,6 +101,7 @@ export const firstCombination=firstGates+gateParts.length+gateFinals.length;
 export const firstDigit=firstCombination+combinationParts.length+combinationFinals.length;
 export const firstCoding=firstDigit+digitParts.length+digitFinals.length;
 export const firstShift=firstCoding+codingParts.length+codingFinals.length;
+export const firstClock=firstShift+shiftParts.length+shiftFinals.length;
 const cards=[
   {start:firstMotion,parts:motion,tasks:finals},
   {start:firstAnalog,parts:analog,tasks:lightFinals},
@@ -136,7 +138,8 @@ const cards=[
   {start:firstCombination,parts:combinationParts,tasks:combinationFinals},
   {start:firstDigit,parts:digitParts,tasks:digitFinals},
   {start:firstCoding,parts:codingParts,tasks:codingFinals},
-  {start:firstShift,parts:shiftParts,tasks:shiftFinals}
+  {start:firstShift,parts:shiftParts,tasks:shiftFinals},
+  {start:firstClock,parts:clockParts,tasks:clockFinals}
 ];
 const cardAt=i=>cards.findLast(card=>i>=card.start);
 export const guidedCount=cards.reduce((total,card)=>total+card.parts.length,firstChallenge);

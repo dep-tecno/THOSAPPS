@@ -1,18 +1,18 @@
 import {firstSerial,serialLessons} from './serial-lessons.js?v=uno-20261216-35';
 import {firstButton,switches} from './buttons.js?v=uno-20261216-35';
 import {firstSound} from './music.js?v=uno-20261216-35';
-import {catalog} from './catalog.js?v=avr-60';
-import {sensorAt,firstCombination,firstDigit,firstCoding,firstShift,firstGates,firstExplorer,firstRoute,firstEscort,firstDelivery,firstLineBot,firstSonarBot,firstStation,firstMuseum,firstHome,firstHouse,firstLift,firstReflex,firstSorter,firstIrrigation,firstBox,firstArm,firstScan,firstDoor,firstAwning,firstParking,firstMotor,firstServo,firstEnvironment,firstInfrared,firstBalance,firstMic,firstGarden,firstDistance,firstWeather,firstAnalog,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=avr-60';
+import {catalog} from './catalog.js?v=avr-61';
+import {sensorAt,firstCombination,firstDigit,firstCoding,firstShift,firstClock,firstGates,firstExplorer,firstRoute,firstEscort,firstDelivery,firstLineBot,firstSonarBot,firstStation,firstMuseum,firstHome,firstHouse,firstLift,firstReflex,firstSorter,firstIrrigation,firstBox,firstArm,firstScan,firstDoor,firstAwning,firstParking,firstMotor,firstServo,firstEnvironment,firstInfrared,firstBalance,firstMic,firstGarden,firstDistance,firstWeather,firstAnalog,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=avr-61';
 const $=id=>document.getElementById(id);
 const sessionKey='THOSDRUINO-QUADERN';
-import {prepare} from './circuit.js?v=avr-60';
+import {prepare} from './circuit.js?v=avr-61';
 const empty=()=>({boards:[],components:[],texts:[],wires:[]});
 function validate(book) {
   const check=ok=>{if(!ok) throw Error('Format de quadern no vàlid.')};
   const size=book?.parts?.length;
   const index=i=>Number.isInteger(i)&&i>=0&&i<size;
   check(book?.format===sessionKey && book.version===1 && typeof book.owner==='string' &&
-    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,firstMotion,firstAnalog,firstWeather,firstDistance,firstGarden,firstMic,firstBalance,firstInfrared,firstEnvironment,firstServo,firstMotor,firstParking,firstAwning,firstDoor,firstScan,firstArm,firstBox,firstIrrigation,firstSorter,firstReflex,firstLift,firstHouse,firstHome,firstMuseum,firstStation,firstLineBot,firstSonarBot,firstDelivery,firstEscort,firstRoute,firstExplorer,firstGates,firstCombination,firstDigit,firstCoding,firstShift,$('stage').length].includes(size) &&
+    typeof book.group==='string' && Array.isArray(book.parts) && [4,firstSound,firstButton,firstSerial,firstChallenge,firstMotion,firstAnalog,firstWeather,firstDistance,firstGarden,firstMic,firstBalance,firstInfrared,firstEnvironment,firstServo,firstMotor,firstParking,firstAwning,firstDoor,firstScan,firstArm,firstBox,firstIrrigation,firstSorter,firstReflex,firstLift,firstHouse,firstHome,firstMuseum,firstStation,firstLineBot,firstSonarBot,firstDelivery,firstEscort,firstRoute,firstExplorer,firstGates,firstCombination,firstDigit,firstCoding,firstShift,firstClock,$('stage').length].includes(size) &&
     index(book.current) && Array.isArray(book.passed) && book.passed.every(index) &&
     new Set(book.passed).size===book.passed.length);
   for(const entry of book.parts) {
@@ -64,6 +64,21 @@ export function notebook({loadPart,open,stop,restorePanels}) {
     if(!book || switching) return;
     const previous=book.parts[book.current];
     book.parts[book.current]={code:$('sketch').value,circuit:previous?.circuit??capture()};
+    if(sensorAt(book.current)?.period){
+      const choices=Array.from($('truth').querySelectorAll('.clock-experiment button'));
+      // A comparison should only combine measurements from the same sketch.
+      if(previous&&previous.code!==$('sketch').value){
+        for(const b of choices){
+          delete b.dataset.ms;
+          b.lastChild.textContent='–';
+        }
+      }
+      book.parts[book.current].clockExperiment={
+        selected:choices.findIndex(b=>b.getAttribute('aria-pressed')==='true'),
+        readings:choices.map(b=>b.dataset.ms?Number(b.dataset.ms):null)
+      };
+      book.parts[book.current].circuit=capture();
+    }
     if(sensorAt(book.current)?.gates){
       book.parts[book.current].prediction=Array.from($('truth').querySelectorAll('select'),s=>s.value).join('');
     }
@@ -133,7 +148,7 @@ export function notebook({loadPart,open,stop,restorePanels}) {
       restore(empty());
       prepare(sensor?'R':serial?(serial.led?'R':''):'RYG',true,true,double,sound,lesson,sensor);
     }
-    loadPart(entry?.code ?? null,entry?.prediction);
+    loadPart(entry?.code ?? null,entry?.prediction,entry?.clockExperiment);
     switching=false;
     save();
     display();

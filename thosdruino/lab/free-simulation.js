@@ -226,8 +226,8 @@ export function attachFree(cpu,adc,ports,{devices,lights},serialPorts,target){
   // These lines are driven by sensors. DHT11 and 1-Wire DATA are bidirectional.
   const inputs=devices.map(({pins,driven})=>(driven?driven.map(key=>pins[key]):[pins.analog,pins.digital,pins.echo,pins.x,pins.y,pins.sw,pins.clk,pins.dt,pins.TX])
     .filter(n=>n!=null&&ports[n]?.port).map(n=>ports[n]));
-  // The register and BCD exercises need to distinguish LOW outputs from floating inputs.
-  const outputPins=devices.filter(d=>['cd4511','74hc595','74hc165'].includes(d.type))
+  // The chip exercises need to distinguish LOW outputs from floating inputs.
+  const outputPins=devices.filter(d=>['cd4511','74hc595','74hc165','ne555','cd4017'].includes(d.type))
     .flatMap(d=>d.logic.inputs.map(key=>d.pins[key]).filter(n=>n!=null));
   const pwm=lights.filter(n=>target.pwm.includes(n)).map(n=>[n,measurePWM(cpu,ports[n])]);
   return {

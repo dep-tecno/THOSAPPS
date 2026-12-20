@@ -1,10 +1,11 @@
+import {mountClock} from './clock.js?v=avr-61';
 import {mountShift} from './shift.js?v=avr-60';
 import {mountCoding} from './coding.js?v=avr-59';
 import {mountDigit} from './digits.js?v=avr-58';
 import {mountGates} from './gates.js?v=avr-58';
 import {switchedLEDs,rcCircuit} from './discretes.js?v=avr-54';
 import {targets,targetFor,pinName,pinNumber} from './targets.js?v=avr-53';
-import {logicWiring,logicOutputs} from './ic-wiring.js?v=avr-54';
+import {logicWiring,logicOutputs} from './ic-wiring.js?v=avr-61';
 import {sensors} from './sensors.js?v=avr-53';
 
 export function selectedBoard() {
@@ -620,7 +621,9 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
   const proto={id:state.boardId++,type:'proto400',x:16,y:52};
   state.boards=[board,proto];
   state.texts=[];
-  if(sensor?.shiftLab){
+  if(sensor?.clockLab){
+    mountClock(sensor,board,proto);
+  }else if(sensor?.shiftLab){
     mountShift(sensor,board,proto);
   }else if(sensor?.coding){
     mountCoding(sensor,board,proto);

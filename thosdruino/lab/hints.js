@@ -399,6 +399,16 @@ export const hints = {
     "El 74HC165 captura els polsadors i el 74HC595 governa els LED. Separa la lectura i l’escriptura en dues funcions.",
     "Fes un pols baix a /PL. Llegeix QH abans de cada flanc de CLK, començant per H. Desplaça l’acumulador un lloc i afegeix el bit llegit.",
     "Passa el byte llegit a shiftOut amb MSBFIRST. Puja RCLK quan hagis enviat els vuit bits. Prova A i H per comprovar que l’ordre sigui correcte."
+  ],
+  323: [
+    "Quin pin del CD4017 permet ignorar els polsos sense esborrar el compte? El NE555 ha de continuar oscil·lant.",
+    "Mantén RESET a LOW després d’inicialitzar-lo. Copia sempre D2 a D3. El polsador de D7 amb INPUT_PULLUP dona LOW quan està premut.",
+    "Calcula si el botó està premut i envia aquest valor a D5, l’entrada INH. Un HIGH conserva el pas actual i un LOW permet continuar."
+  ],
+  324: [
+    "Compara pausa i reinici. El reinici ha de portar la llum a Q0 encara que el comptador sigui a mig recorregut.",
+    "Mantén INH a LOW i envia el rellotge de D2 a D3. Amb INPUT_PULLUP, prémer el polsador fa baixar D7 a LOW.",
+    "Posa D4 a HIGH mentre D7 sigui LOW. En deixar anar el polsador, abaixa D4 perquè el següent flanc de pujada activi Q1."
   ]
 };
 

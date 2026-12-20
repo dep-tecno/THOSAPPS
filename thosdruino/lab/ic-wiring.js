@@ -25,7 +25,8 @@ function timer(c,{pin,single,terminals},components,report,used){
     return fail('Augmenta R o C. La simulació necessita almenys 10 µs per nivell.');
   used.add(matches[0]);
   if(bypass)used.add(bypass);
-  return {high,low};
+  // Both capacitors belong to this timer, not to independent peripherals.
+  return {high,low,capacitors:[matches[0].id,...(bypass?[bypass.id]:[])]};
 }
 
 export function logicWiring(wiring,components,report,target){
