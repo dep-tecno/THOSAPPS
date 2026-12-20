@@ -65,7 +65,7 @@ export function gpioCode({mode},explain){
   return lines.join('\n');
 }
 
-export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair}){
+export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble}){
   board.type=model==='esp32v1'?'esp32v1':'esp32';
   board.x=24;
   const {mount,wire}=breadboard(board,proto);
@@ -111,9 +111,11 @@ export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair}){
     wire('@IO34','U8_4','#2580cb',[[14,y('IO34')],[14,120]]);
     wire('@IO4','L22_4','#e39327',[[210,y('IO4')]]);
   }else{
-    mount('button',['U7_4','U6_4','L7_0','L6_0'],90);
-    wire('L6_4','P3_4','#252c39');
-    wire('@IO19','U6_1','#2580cb',[[174,y('IO19')],[174,228],[64,228],[64,96]]);
+    if(!ble){
+      mount('button',['U7_4','U6_4','L7_0','L6_0'],90);
+      wire('L6_4','P3_4','#252c39');
+      wire('@IO19','U6_1','#2580cb',[[174,y('IO19')],[174,228],[64,228],[64,96]]);
+    }
     wire('@IO18','L22_4','#e24842',[[210,y('IO18')]]);
   }
   wire('@GND2','P3_23','#252c39',[[260,y('GND2')]]);

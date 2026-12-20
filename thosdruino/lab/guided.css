@@ -638,3 +638,24 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
 #pair-help::backdrop {background:#03091299}
 #truth #pair-help p {margin:9px 0;font-size:14px;color:#e3edf8}
 #pair-help pre {padding:10px;border-radius:6px;background:#0b1523;color:#9ff1df;font:13px/1.5 Consolas,monospace;overflow:auto}
+
+.ble-meta,.ble-device,.ble-send,.ble-read {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.ble-meta {font-size:12px;color:#b9c9dd}
+#truth .ble-meta button,#truth .ble-device button {width:auto;padding:5px 9px}
+.ble-remote {display:grid;gap:7px;padding:9px;border-radius:12px;border:1px solid #354c65;background:#0b1523}
+.ble-device span {font-weight:600;overflow-wrap:anywhere}
+.ble-device span::before {content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#8294a8}
+.ble-remote[data-state=found] .ble-device span::before {background:#ffc862}
+.ble-remote[data-state=linked] .ble-device span::before {background:#53e6bc}
+#truth .ble-send button {flex:1;padding:6px 2px}
+#truth .ble-send button[data-ble=X] {flex:.42}
+#truth .ble-read button {width:auto;padding:6px 12px}
+#truth .ble-remote button[disabled] {background:#18283a;color:#8596aa}
+#truth .ble-remote button[data-next] {background:#123d3b;color:#87f9d5;border-color:#51d9b2}
+#truth .ble-read output {font:600 14px Consolas,monospace}
+#ble-help {position:fixed;inset:0;margin:auto;max-width:min(440px,92vw);max-height:90dvh;overflow:auto;
+  padding:18px;border:1px solid #536b89;border-radius:12px;background:#182539;color:#e3edf8;box-shadow:0 10px 60px #0009}
+#ble-help::backdrop {background:#03091299}
+#truth #ble-help p {margin:9px 0;font-size:14px;color:#e3edf8}
+#ble-help dl {padding:8px 12px;border-radius:8px;background:#0b1523}
+#ble-help dd {margin:3px 0 7px;font:13px/1.4 Consolas,monospace;color:#9ff1df;overflow-wrap:anywhere}

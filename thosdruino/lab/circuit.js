@@ -1,4 +1,4 @@
-import {mountGpio} from './gpio.js?v=avr-71';
+import {mountGpio} from './gpio.js?v=avr-72';
 import {mountComparator} from './comparator.js?v=avr-65';
 import {mountMux} from './mux.js?v=avr-64';
 import {mountMemory} from './memory.js?v=avr-63';

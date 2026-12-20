@@ -499,6 +499,16 @@ export const hints = {
     'Separa les dues accions de B. Què ha de passar just quan arriba P i què ha de passar dos segons més tard?',
     'A ha de seguir escoltant fins i tot quan no escrius al monitor. A B pots recordar l’instant en què has encès el LED amb millis().',
     'A B, envia el caràcter 1 després d’encendre. Quan hagin passat 2000 ms, apaga el LED, envia el caràcter 0 una sola vegada i queda a punt per a una altra P.'
+  ],
+  387: [
+    'Fes dues columnes, una per al LED i l’altra per a ESTAT. Què ha de canviar quan arriba X amb el LED encès?',
+    'Separa els textos 1 i 0 de l’ordre desconeguda. Una casella buida significa que no ha arribat cap ordre.',
+    'Si hi ha text, comprova si és vàlid. Només en aquest cas modifica el GPIO18 i publica el text. En l’altre cas publica E. Després buida ORDRE.'
+  ],
+  388: [
+    'Recorda la connexió de la volta anterior. En quin moment passa d’haver-hi un mòbil a no haver-n’hi cap?',
+    'En perdre el mòbil cal actuar sobre dues coses diferents, la sortida física i la característica que llegirà el client següent.',
+    'En detectar la desconnexió, apaga el GPIO18, publica 0 i buida l’ordre pendent. Espera mig segon i torna a iniciar l’anunci. Comprova que encara pots donar ordres.'
   ]
 };
 

@@ -4,7 +4,7 @@ Obriu [l’entrada](../thosdruino.html) o [l’aplicació directa](index.html) e
 
 ## Estat del projecte
 
-El quadern té **50 targetes actives i 383 activitats**. LABS I–V utilitzen **Arduino Uno R3** i LABS VI comença amb una simulació de lògica GPIO per a **ESP32**. El mode lliure permet simular i carregar per USB a **Uno R3, Nano clàssic ATmega328P i Mega 2560**. Les altres plaques del catàleg es poden utilitzar per dibuixar.
+El quadern té **51 targetes actives i 389 activitats**. LABS I–V utilitzen **Arduino Uno R3** i LABS VI comença amb una simulació de lògica GPIO per a **ESP32**. El mode lliure permet simular i carregar per USB a **Uno R3, Nano clàssic ATmega328P i Mega 2560**. Les altres plaques del catàleg es poden utilitzar per dibuixar.
 
 | Família | Targetes actives | Parts guiades | Reptes | Total |
 | --- | ---: | ---: | ---: | ---: |
@@ -13,13 +13,13 @@ El quadern té **50 targetes actives i 383 activitats**. LABS I–V utilitzen **
 | LABS III · Motors i moviment | 12 | 72 | 24 | 96 |
 | LABS IV · Projectes guiats | 10 | 60 | 20 | 80 |
 | LABS V · Circuits integrats | 10 | 48 | 20 | 68 |
-| LABS VI · ESP32 | 5 | 20 | 10 | 30 |
-| **Total** | **50** | **283** | **100** | **383** |
+| LABS VI · ESP32 | 6 | 24 | 12 | 36 |
+| **Total** | **51** | **287** | **102** | **389** |
 
 A LABS I, cada variant del polsador compta com una part. A LABS II, la targeta «Comandament a distància» està pendent i queda fora dels totals.
 
 - [Ús a l’aula](#a-laula) i [monitor sèrie](#monitor-sèrie)
-- [Funcionament dels reptes](#reptes-finals) i [índex dels 100 reptes](#índex-dels-100-reptes)
+- [Funcionament dels reptes](#reptes-finals) i [índex dels 102 reptes](#índex-dels-102-reptes)
 - [Revisió local](#revisió-local) i [proves reproduïbles](#proves-reproduïbles)
 
 ### LABS V · Circuits integrats
@@ -302,6 +302,21 @@ Els reptes **Un sol botó** i **Llum de pas** comencen amb les dues pestanyes bu
 
 [Prova local](tests/pair.cjs) amb Chrome i AVR_TGZ. PAIR_SOLUTIONS permet executar els dos reptes a partir dels quatre programes privats. La prova recupera un quadern de 377 activitats.
 
+**06 · Un comandament de proximitat.** Una ESP32 de 30 o 38 pins controla un LED extern amb resistència de 330 Ω al GPIO18. La placa és el servidor BLE. El mòbil virtual sota el circuit fa de client. **Guia BLE** mostra els identificadors i com fer la prova amb material físic. Cada part comença amb el muntatge preparat i un exemple comentat per escriure amb el teclat.
+
+1. Descobriu THOS-LED, connecteu el mòbil i llegiu 0 a ESTAT.
+2. Escriviu 1 i 0 a ORDRE i observeu el LED. Aquesta part només ofereix escriptura.
+3. Demaneu la lectura d’ESTAT després de cada ordre. La pantalla del mòbil conserva l’última lectura fins a la consulta següent.
+4. Enceneu el LED, desconnecteu el mòbil i espereu un nou anunci. Torneu a connectar i llegiu 1 sense reenviar cap ordre. Després apagueu i llegiu 0.
+
+A les tres primeres parts, reinicieu el programa si desconnecteu abans d’acabar. La quarta introdueix la detecció d’una desconnexió i la represa dels anuncis. Els reptes **Filtra les ordres** i **Apagada per desconnexió** demanen, respectivament, comunicar un error conservant el LED i recuperar la connexió amb la llum apagada. Cada repte té tres pistes.
+
+**Abast de la simulació.** El Worker compila el codi amb AVR-GCC per a una Mega virtual. Un adaptador didàctic propi implementa el subconjunt de BLEDevice.h dels exemples. El model local admet un client, un servei i dues característiques de text d’un caràcter. El mòbil comprova l’anunci, els UUID i els permisos de lectura i escriptura. El corrector observa els canvis del GPIO18 i la resposta llegida durant la seqüència. El navegador no accedeix al Bluetooth físic. Queden fora del model la distància, la cobertura, l’aparellament, les notificacions i la seguretat del protocol.
+
+**Per a l’aula.** Descarregueu el .ino, assigneu un nom curt diferent per grup i compileu-lo externament per a la placa corresponent amb Arduino-ESP32. Feu servir un client BLE de mòbil que permeti escriure i llegir en UTF-8. Els identificadors comparteixen el sufix `-2a14-4b79-860b-54484f534c45`. El servei comença per `b1000001`, ORDRE per `b1000002` i ESTAT per `b1000003`. Escriviu text sense salt de línia. Els exemples són per a una pràctica de LED sense dades personals. Referències de l’API Arduino-ESP32 3.3.7 d’Espressif [servidor BLE](https://github.com/espressif/arduino-esp32/blob/3.3.7/libraries/BLE/examples/Server/Server.ino), [característiques](https://github.com/espressif/arduino-esp32/blob/3.3.7/libraries/BLE/src/BLECharacteristic.h) i [represa dels anuncis](https://github.com/espressif/arduino-esp32/blob/3.3.7/libraries/BLE/examples/Notify/Notify.ino). Queden pendents la compilació nativa i les proves físiques.
+
+[Prova local](tests/ble.cjs) amb Chrome i AVR_TGZ. BLE_SOLUTIONS permet executar els dos programes docents externs. La prova recupera un quadern de 383 activitats.
+
 ### Pla de continuïtat de LABS VI i VII
 
 La resta de targetes són propostes. Abans de provar ràdio o sensors caldrà validar els muntatges i el comportament amb el material de l’aula.
@@ -337,13 +352,13 @@ Totes les targetes, també els projectes, tindran el circuit preparat, exemples 
 
 | Comprovació | Resultat i abast |
 | --- | --- |
-| Muntatges | 383 activitats obertes. Extrems de cable vàlids, components de la pràctica reconeguts i cap conflicte d’alimentació detectat pel model. |
-| Exemples | 287 programes de 283 parts guiades compilats amb AVR-GCC al Worker. S’ha llegit el HEX de cadascun. Aquesta comprovació no executa totes les seqüències interactives guiades. |
-| Reptes | 100 de 100 superats en les revisions acumulades al simulador amb almenys una solució per repte. S’ha comprovat el registre de cada resultat al quadern de prova. |
+| Muntatges | 389 activitats obertes. Extrems de cable vàlids, components de la pràctica reconeguts i cap conflicte d’alimentació detectat pel model. |
+| Exemples | 291 programes de 287 parts guiades compilats amb AVR-GCC al Worker. S’ha llegit el HEX de cadascun. Aquesta comprovació no executa totes les seqüències interactives guiades. |
+| Reptes | 102 de 102 superats en les revisions acumulades al simulador amb almenys una solució per repte. S’ha comprovat el registre de cada resultat al quadern de prova. |
 | Catàleg | 94 definicions de components i 11 de plaques dibuixades. Inclou variants i referències antigues que es mantenen per poder recuperar muntatges. |
 | Desament i USB | Recuperació de codi i circuit en JSON, migració del quadern, monitor sèrie, càrrega a port simulat i errors de connexió o verificació. |
 
-Per comprovar els reptes s’han utilitzat quaderns de prova amb els requisits previs superats o s’han completat les parts guiades en la mateixa sessió. Cada solució s’ha compilat i executat a Chrome amb AVR8js, accionant els controls de la pràctica. Les proves han contrastat els identificadors desats amb els 100 reptes del catàleg. Les solucions de prova es mantenen fora de l’aplicació. Que una solució sigui acceptada demostra que el repte es pot completar, però no garanteix que el corrector reconegui totes les alternatives.
+Per comprovar els reptes s’han utilitzat quaderns de prova amb els requisits previs superats o s’han completat les parts guiades en la mateixa sessió. Cada solució s’ha compilat i executat a Chrome amb AVR8js, accionant els controls de la pràctica. Les proves han contrastat els identificadors desats amb els 102 reptes del catàleg. Les solucions de prova es mantenen fora de l’aplicació. Que una solució sigui acceptada demostra que el repte es pot completar, però no garanteix que el corrector reconegui totes les alternatives.
 
 **Pendent a l’aula.** Comproveu la correspondència entre les etiquetes virtuals i els mòduls disponibles, la polaritat i els llindars dels sensors, l’alimentació dels actuadors i la calibració dels desplaçaments i girs. La revisió actual s’ha fet en local, sense provar una placa física.
 
@@ -396,7 +411,7 @@ Al muntatge lliure, premeu **🔍 Verifica el circuit** al costat de **Codi**. S
 
 La verificació detallada comparteix amb el simulador de les tres plaques les connexions internes de la protoboard i del polsador, els camins dels LED i les regles dels components simulats. També comprova si prémer un polsador uniria dues alimentacions incompatibles. Les altres plaques mantenen la verificació bàsica. La lupa no analitza el codi, no calcula intensitats ni garanteix la correcció dels valors de les resistències.
 
-Des de la carpeta THOSAPPS, `node thosdruino/tests/verify.cjs` prova els diagnòstics i la localització. `node thosdruino/tests/catalog.cjs` revisa també els 383 muntatges del quadern.
+Des de la carpeta THOSAPPS, `node thosdruino/tests/verify.cjs` prova els diagnòstics i la localització. `node thosdruino/tests/catalog.cjs` revisa també els 389 muntatges del quadern.
 
 ### Tria dels pins al muntatge lliure
 
@@ -875,7 +890,7 @@ Per compilar els exemples, feu servir el paquet `@silinx/avr-gcc@0.1.0` de la ve
 | `node thosdruino/tests/uno-sync.cjs` | Sincronització tardana, primera petició perduda, signatura incorrecta i port sense resposta. |
 | `node thosdruino/tests/ldr.cjs` | Dibuix i connexions de la fotoresistència als muntatges que la fan servir. |
 
-A [tests](tests/) també hi ha proves específiques de les targetes. En el cas de `robots.cjs` executeu-lo una vegada sense opcions i una altra amb `--sonar`. La comprovació de les solucions dels 100 reptes s’ha fet per separat amb proves locals externes al repositori.
+A [tests](tests/) també hi ha proves específiques de les targetes. En el cas de `robots.cjs` executeu-lo una vegada sense opcions i una altra amb `--sonar`. La comprovació de les solucions dels 102 reptes s’ha fet per separat amb proves locals externes al repositori.
 
 **Antecedents de la prova física.** La prova física de comunicació amb un Uno amb CH340 a Windows va obtenir la signatura 1E 95 0F a 115200 bauds i la primera resposta uns 445 ms després del reinici per DTR. Aquesta prova no va escriure la memòria de programa. El docent ha confirmat la càrrega USB del programa de dues pampallugues a l’Uno original i a l’AZ-Delivery amb CH340. La prova del simulador comprova els intervals de 200, 200, 200 i 1500 ms. No s’han mesurat instrumentalment els temps de les plaques físiques.
 
@@ -926,7 +941,7 @@ Sota l’enunciat de cada repte, **💡 Necessito ajuda** mostra tres pistes d�
 
 Cada targeta activa acaba amb dos reptes. Per obrir-los cal superar totes les parts de la targeta, incloses les dues variants de cada activitat del polsador. Es poden resoldre en qualsevol ordre. El circuit està muntat i l’editor comença totalment buit. Cal escriure també `setup()` i `loop()`. No hi ha exemple per copiar. La simulació comprova el comportament del programa i admet solucions diferents.
 
-El quadern compta per separat les 283 parts guiades i els 100 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
+El quadern compta per separat les 287 parts guiades i els 102 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
 
 ## LABS II · Polsació i moviment
 
@@ -1308,7 +1323,7 @@ A **El carreró sense sortida** el robot ha de reconèixer que cap lectura later
 
 La prova física resta pendent. Cal ajustar la durada dels girs, els llindars de distància i la geometria de la cruïlla al xassís de l’aula. El model virtual utilitza un raig frontal ideal. Per provar la segona pista en una maqueta cal recol·locar el robot i els murs manualment.
 
-## Índex dels 100 reptes
+## Índex dels 102 reptes
 
 Els dos reptes de cada fila han superat la prova local de comportament.
 
@@ -1364,3 +1379,4 @@ Els dos reptes de cada fila han superat la prova local de comportament.
 | LABS VI · 03 | Estació de sobretaula | Avís de calor | Tres zones d’humitat |
 | LABS VI · 04 | Un registre de mesures | Amplitud tèrmica | Historial d’humitat |
 | LABS VI · 05 | Dues plaques es parlen | Un sol botó | Llum de pas |
+| LABS VI · 06 | Un comandament de proximitat | Filtra les ordres | Apagada per desconnexió |

@@ -1,3 +1,4 @@
+import {attachBle} from './ble-model.js?v=avr-72';
 import {attachLogic} from './logic.js?v=avr-65';
 import {infrared,bluetooth} from './communications.js?v=avr-53';
 import {attachI2C,attachLCD} from './displays.js?v=avr-53';
@@ -229,7 +230,8 @@ function attachDevice(cpu,adc,ports,device){
   };
 }
 
-export function attachFree(cpu,adc,ports,{devices,lights,gpioLab},serialPorts,target){
+export function attachFree(cpu,adc,ports,{devices,lights,gpioLab,ble},serialPorts,target){
+  const gatt=ble?attachBle(cpu):null;
   const ir=infrared(cpu,ports);
   const i2c=attachI2C(cpu,devices,target.base===54);
   const logic=attachLogic(cpu,adc,ports,devices,target);
@@ -253,14 +255,17 @@ export function attachFree(cpu,adc,ports,{devices,lights,gpioLab},serialPorts,ta
   const dimmer=gpioLab&&devices.some(d=>d.gpio34);
   if(dimmer){
     outputPins.push(4);
-  }else if(gpioLab&&devices.some(d=>d.type==='button')){
+  }else if(gpioLab&&(ble||devices.some(d=>d.type==='button'))){
     outputPins.push(18);
     const {port,bit}=ports[18];
     port.addListener((value,previous)=>{if((value^previous)&(1<<bit))edges++});
   }
   const pwm=lights.filter(n=>target.pwm.includes(n)).map(n=>[n,measurePWM(cpu,ports[n])]);
   return {
-    change({index,value}){parts[index]?.change?.(value)},
+    change({index,value}){
+      if(index==='ble')gatt?.change(value);
+      else parts[index]?.change?.(value);
+    },
     sample(){
       const blocked=inputs.map(group=>group.find(({port,bit})=>{
         const mode=port.pinState(bit);
@@ -275,7 +280,7 @@ export function attachFree(cpu,adc,ports,{devices,lights,gpioLab},serialPorts,ta
       // D4 on the virtual Mega is OC0B. Show the programmed setting separately
       // from measured duty, which fluctuates by a fraction of a PWM period.
       const pwm4=dimmer&&(cpu.data[timer0Config.TCCRA]&0x20)?cpu.data[timer0Config.OCRB]:null;
-      return {levels,blocked,floating,edges,pwm4,values:parts.map(p=>p.read?.()),brightness:Object.fromEntries(pwm.map(([n,read])=>[n,read()]))};
+      return {levels,blocked,floating,edges,pwm4,ble:gatt?.sample(),values:parts.map(p=>p.read?.()),brightness:Object.fromEntries(pwm.map(([n,read])=>[n,read()]))};
     }
   };
 }
