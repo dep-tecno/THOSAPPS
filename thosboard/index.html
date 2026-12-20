@@ -6,7 +6,7 @@
   <title>THOSBOARD · Pissarra d’aula</title>
   <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
   <link rel="stylesheet" href="style.css?v=pptx">
-  <script type="module" src="app.mjs?v=pptx"></script>
+  <script type="module" src="app.mjs?v=office97"></script>
 </head>
 <body>
   <header class="top">
@@ -25,8 +25,8 @@
           <svg class="compact-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 5 0 0 1 14 0v2m0-17a4 4 0 0 1 0 8m2 3q4 1 4 5v1"/></svg>
           <span>Connexions</span><strong id="count">0</strong>
         </span>
-        <button id="choose-file" class="primary" type="button" title="Obre un PDF, un Word o un PowerPoint">Obre PDF, DOCX o PPTX</button>
-        <input id="file" type="file" accept=".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
+        <button id="choose-file" class="primary" type="button" title="PDF, Word (.doc i .docx) i PowerPoint (.ppt i .pptx)">Obre PDF, Word o PowerPoint</button>
+        <input id="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,application/pdf,application/msword,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
         <div class="row pagination">
           <button id="previous" class="primary" aria-label="Pàgina anterior" disabled>←</button>
           <output class="page-counter" aria-live="polite" aria-atomic="true">
@@ -67,7 +67,7 @@
       <div class="choices">
         <section class="panel">
           <h2>Professorat</h2>
-          <p>Comparteix un PDF, un Word (.docx) o un PowerPoint (.pptx) pas a pas amb l’aula.</p>
+          <p>Comparteix un PDF, un Word (.doc o .docx) o un PowerPoint (.ppt o .pptx) pas a pas amb l’aula.</p>
           <button id="host" class="primary">Crea una sessió</button>
         </section>
         <form id="join" class="panel">

@@ -1,8 +1,8 @@
 import { pageScale } from './page-image.mjs';
 
 const errors = {
-  invalid: 'No s’ha pogut obrir el PowerPoint. Comprova que sigui un .pptx vàlid.',
-  protected: 'Desa la presentació com a .pptx sense contrasenya abans d’obrir-la.',
+  invalid: 'No s’ha pogut obrir el PowerPoint. Comprova que sigui un .ppt o .pptx vàlid.',
+  protected: 'Aquest PowerPoint està protegit. Obre’n una còpia sense contrasenya.',
   empty: 'Aquest PowerPoint no té cap diapositiva visible.',
   render: 'No s’ha pogut mostrar aquesta diapositiva. Prova d’exportar la presentació a PDF.',
   worker: 'No s’ha pogut iniciar el lector de PowerPoint. Torna-ho a provar.',
@@ -47,7 +47,7 @@ export async function openPowerPoint(file, signal) {
   signal.throwIfAborted();
   let worker;
   try {
-    worker = new Worker(new URL('./vendor/pptx/worker.js', import.meta.url));
+    worker = new Worker(new URL('./vendor/pptx/worker.js?v=office97', import.meta.url));
   } catch {
     throw new Error(errors.worker);
   }

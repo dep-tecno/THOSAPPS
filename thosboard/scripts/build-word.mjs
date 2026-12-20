@@ -1,9 +1,15 @@
 import { build } from 'esbuild';
 import { copyFile, readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 
 const output = 'vendor/word';
 const { metafile } = await build({
   entryPoints: ['word-worker.mjs'],
+  // Reamkit 1.38 only exposes the binary reader through its full converter.
+  // Bundle just that reader, without the spreadsheet, slides and PDF readers.
+  alias: {
+    'legacy-doc-reader': fileURLToPath(new URL('word/doc/doc-reader.js', import.meta.resolve('reamkit'))),
+  },
   outfile: `${output}/worker.js`,
   bundle: true,
   minify: true,

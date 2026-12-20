@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveObjectURL } from 'node:buffer';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { createCanvas, Image, loadImage } from '@napi-rs/canvas';
 import { zipSync, strToU8 } from 'fflate';
@@ -112,6 +114,21 @@ async function lines(canvas) {
 }
 
 if (isMainThread) {
+  const samples = process.env.THOSBOARD_OFFICE97;
+  if (samples) test('PPT binari amb text del tema i resposta al primer clic', async t => {
+    const file = new Blob([await readFile(join(samples, 'prova.ppt'))]);
+    const { deck, first } = await openPowerPoint(file, new AbortController().signal);
+    t.after(deck.close);
+    assert.deepEqual(deck.clicks, [1, 0]);
+    const initial = await lines(first);
+    assert.equal(initial.length, 1);
+    const revealed = await lines(await deck.draw(1, 1));
+    assert.equal(revealed.length, 2);
+    assert.equal((await lines(await deck.draw(2, 0))).length, 1);
+    assert.deepEqual(await lines(await deck.draw(1, 1)), revealed);
+    assert.deepEqual(await lines(await deck.draw(1, 0)), initial);
+  });
+
   test('Passos, grups, desaparicions, llistes, diapositives ocultes i marxa enrere', async t => {
     const title = box(2, 200000, 'Circuit');
     const file = fixture([
@@ -164,10 +181,10 @@ if (isMainThread) {
     assert.equal(pixel[0], 0);
   });
 
-  test('Fitxers protegits, malmesos, ocults i cancel·lació', async () => {
+  test('PowerPoint malmès, capçalera OLE truncada, diapositives ocultes i cancel·lació', async () => {
     const controller = new AbortController();
     await assert.rejects(openPowerPoint(new Blob(['bad']), controller.signal), /pptx vàlid/);
-    await assert.rejects(openPowerPoint(new Blob([Uint8Array.of(0xd0,0xcf)]), controller.signal), /contrasenya/);
+    await assert.rejects(openPowerPoint(new Blob([Uint8Array.of(0xd0,0xcf)]), controller.signal), /pptx vàlid/);
     await assert.rejects(openPowerPoint(fixture([slide('', [], true)]), controller.signal), /cap diapositiva/);
     const opening = openPowerPoint(fixture([slide('')]), controller.signal);
     controller.abort();

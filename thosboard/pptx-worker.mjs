@@ -1,4 +1,4 @@
-import { groupSteps, parse, renderSlideToSvg } from '@web-ppt/core';
+import { groupSteps, parse, PasswordRequiredError, renderSlideToSvg } from '@web-ppt/core';
 
 // Batch zero is the initial frame. With/after-previous effects settle on
 // the same click. Ignore effects without a supported, visible end state.
@@ -100,8 +100,7 @@ self.onmessage = async ({ data }) => {
   try {
     if (data.file) {
       const bytes = new Uint8Array(await data.file.arrayBuffer());
-      if (bytes[0] === 0xd0 && bytes[1] === 0xcf) return self.postMessage({ error: 'protected' });
-      if (bytes[0] !== 80 || bytes[1] !== 75) return self.postMessage({ error: 'invalid' });
+      // Web-PPT distinguishes binary PPT, zipped PPTX and protected files.
       deck = await parse(bytes, { lazy: false });
       plans = deck.slides.filter(slide => !slide.hidden).map(planSlide);
       if (!plans.length) return self.postMessage({ error: 'empty' });
@@ -116,7 +115,8 @@ self.onmessage = async ({ data }) => {
       measureText: context ? measureText : undefined,
     });
     self.postMessage({ svg: await inlineAssets(svg) });
-  } catch {
+  } catch (error) {
+    if (error instanceof PasswordRequiredError) return self.postMessage({ error: 'protected' });
     self.postMessage({ error: data.file ? 'invalid' : 'render' });
   }
 };

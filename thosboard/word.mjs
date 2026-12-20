@@ -1,6 +1,6 @@
 const messages = {
-  invalid: 'No s’ha pogut llegir el Word. Comprova que sigui un fitxer .docx vàlid.',
-  protected: 'Si el Word té contrasenya o és un .doc antic, desa’n una còpia .docx sense contrasenya.',
+  invalid: 'No s’ha pogut llegir el Word. Comprova que sigui un .doc o .docx vàlid.',
+  protected: 'Aquest Word està protegit. Obre’n una còpia sense contrasenya.',
   size: 'Aquest Word és massa gran per al conversor. Exporta’l a PDF i obre el PDF.',
   fonts: 'No s’han pogut carregar les tipografies de THOSBOARD. Torna-ho a provar.',
   layout: 'No s’ha pogut preparar aquest Word. Prova d’exportar-lo a PDF.',
@@ -11,7 +11,7 @@ export async function convertWord(file, signal) {
   signal.throwIfAborted();
   let worker;
   try {
-    worker = new Worker(new URL('./vendor/word/worker.js', import.meta.url));
+    worker = new Worker(new URL('./vendor/word/worker.js?v=office97', import.meta.url));
   } catch {
     throw new Error(messages.worker);
   }

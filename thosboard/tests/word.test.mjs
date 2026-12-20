@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { createCanvas } from '@napi-rs/canvas';
 import { zipSync, strToU8 } from 'fflate';
 import { convertWord } from '../word.mjs';
@@ -68,6 +69,17 @@ async function textOf(page) {
 }
 
 if (isMainThread) {
+  const samples = process.env.THOSBOARD_OFFICE97;
+  if (samples) test('DOC binari amb salt de pàgina', async t => {
+    const file = new Blob([await readFile(join(samples, 'prova.doc'))]);
+    const source = openPdf(await convertWord(file, new AbortController().signal));
+    t.after(() => source.close());
+    const pdf = await source.document;
+    assert.equal(pdf.numPages, 2);
+    assert.match(await textOf(await pdf.getPage(1)), /Prova DOC/);
+    assert.match(await textOf(await pdf.getPage(2)), /Energia/);
+  });
+
   test('DOCX → PDF.js → imatge comprimida de la pàgina actual', async t => {
     const word = fixture(`
       <w:p><w:commentRangeStart w:id="0"/><w:r><w:rPr><w:b/><w:rFonts w:ascii="Calibri"/></w:rPr>
@@ -118,10 +130,10 @@ if (isMainThread) {
     assert.match(await textOf(await doc.getPage(doc.numPages)), /Final/);
   });
 
-  test('Fitxers invàlids, protegits i cancel·lació durant la conversió', async () => {
+  test('Word invàlid, capçalera OLE truncada i cancel·lació durant la conversió', async () => {
     const controller = new AbortController();
     await assert.rejects(convertWord(new Blob(['incorrecte']), controller.signal), /docx vàlid/);
-    await assert.rejects(convertWord(new Blob([Uint8Array.of(0xd0, 0xcf, 0x11, 0xe0)]), controller.signal), /contrasenya/);
+    await assert.rejects(convertWord(new Blob([Uint8Array.of(0xd0, 0xcf, 0x11, 0xe0)]), controller.signal), /docx vàlid/);
     const conversion = convertWord(fixture('<w:p/>'), controller.signal);
     controller.abort();
     await assert.rejects(conversion, { name: 'AbortError' });

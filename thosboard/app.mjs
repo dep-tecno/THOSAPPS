@@ -1,8 +1,8 @@
 import { openSession, randomCode } from './session.mjs';
 import { createPageView } from './page-view.mjs?v=single-bar';
 import { createInk } from './ink.mjs?v=toolbar';
-import { convertWord } from './word.mjs';
-import { moveSlide, openPowerPoint } from './pptx.mjs';
+import { convertWord } from './word.mjs?v=office97';
+import { moveSlide, openPowerPoint } from './pptx.mjs?v=office97';
 import { compressPage } from './page-image.mjs';
 
 const el = id => document.getElementById(id);
@@ -228,9 +228,9 @@ el('file').onchange = async () => {
   el('file').value = '';
   filePreparation?.abort();
   filePreparation = undefined;
-  const word = /\.docx$/i.test(file.name) ||
+  const word = /\.docx?$/i.test(file.name) || file.type === 'application/msword' ||
     file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-  const powerpoint = /\.pptx$/i.test(file.name) ||
+  const powerpoint = /\.pptx?$/i.test(file.name) || file.type === 'application/vnd.ms-powerpoint' ||
     file.type === 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
   let prepared;
   if (word || powerpoint) {
@@ -253,7 +253,7 @@ el('file').onchange = async () => {
     }
   } else if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
     status('');
-    warning('Tria un PDF, un Word (.docx) o un PowerPoint (.pptx).');
+    warning('Tria un PDF, un Word (.doc o .docx) o un PowerPoint (.ppt o .pptx).');
     return;
   }
   pageInk.clear();

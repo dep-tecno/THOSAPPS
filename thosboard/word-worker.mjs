@@ -1,4 +1,5 @@
-import { docxReader, FontRegistry, renderStyledPdf } from 'reamkit';
+import { docxReader, FontRegistry, isEncryptedPackage, renderStyledPdf } from 'reamkit';
+import { docReader } from 'legacy-doc-reader';
 
 async function loadFamily(name) {
   const faces = ['400Regular', '700Bold', '400Regular_Italic', '700Bold_Italic'];
@@ -16,9 +17,15 @@ self.onmessage = async ({ data: file }) => {
     // Same compressed package limit as Reamkit's OPC reader, before allocating the buffer.
     if (file.size > 128 * 1024 * 1024) return self.postMessage({ error: 'size' });
     const bytes = new Uint8Array(await file.arrayBuffer());
-    if (bytes[0] === 0xd0 && bytes[1] === 0xcf) return self.postMessage({ error: 'protected' });
-    if (!docxReader.sniff(bytes)) return self.postMessage({ error });
-    const { doc } = docxReader.read(bytes);
+    // A binary Word file and an encrypted DOCX both use an OLE container.
+    const reader = docxReader.sniff(bytes) ? docxReader : docReader;
+    if (reader === docReader && !docReader.sniff(bytes)) {
+      return self.postMessage({ error: isEncryptedPackage(bytes) ? 'protected' : 'invalid' });
+    }
+    const { doc, losses } = reader.read(bytes);
+    if (reader === docReader && losses.some(loss => loss.feature === 'text' && loss.severity === 'dropped')) {
+      return self.postMessage({ error: 'protected' });
+    }
 
     error = 'fonts';
     const [sans, serif] = await Promise.all([loadFamily('Carlito'), loadFamily('Tinos')]);
