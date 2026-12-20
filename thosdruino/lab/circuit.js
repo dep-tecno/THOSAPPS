@@ -1,4 +1,4 @@
-import {mountGpio} from './gpio.js?v=avr-76';
+import {mountGpio} from './gpio.js?v=avr-77';
 import {mountComparator} from './comparator.js?v=avr-65';
 import {mountMux} from './mux.js?v=avr-64';
 import {mountMemory} from './memory.js?v=avr-63';
@@ -380,7 +380,11 @@ function freeDevices(wiring,components) {
         }
         break;
       case 'ky032': case 'pir':
-        if(powered())add({digital:gpio(c,'O')},['digital']);
+        if(wiring.esp32&&type==='pir'){
+          hint='Revisa la font de 5 V del PIR, el GND comú i OUT al GPIO19.';
+          if(external.has(pin(c,'V'))&&rail(c,'G')==='GND'&&rail(c,'O')==='D19')
+            add({digital:19},['digital']);
+        }else if(powered())add({digital:gpio(c,'O')},['digital']);
         break;
       case 'line-ir': case 'ky020': case 'ky002':
         if(powered('+','-'))add({digital:gpio(c,'S')},['digital']);

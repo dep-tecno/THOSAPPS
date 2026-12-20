@@ -1,3 +1,4 @@
+import {inboxParts,inboxFinals} from './inbox.js?v=avr-77';
 import {growParts,growFinals} from './grow.js?v=avr-76';
 import {classroomParts,classroomFinals} from './classroom.js?v=avr-75';
 import {sleepParts,sleepFinals} from './sleep.js?v=avr-74';
@@ -7,7 +8,7 @@ import {pairParts,pairFinals} from './pair.js?v=avr-71';
 import {loggerParts,loggerFinals} from './logger.js?v=avr-70';
 import {desktopParts,desktopFinals} from './desktop-station.js?v=avr-69';
 import {dimmerParts,dimmerFinals} from './dimmer.js?v=avr-68';
-import {gpioParts,gpioFinals} from './gpio.js?v=avr-76';
+import {gpioParts,gpioFinals} from './gpio.js?v=avr-77';
 import {motion,finals} from './motion.js?v=uno-20261216-35';
 import {firstSerial,serialLessons,familyOf as guidedFamily} from './serial-lessons.js?v=uno-20261216-35';
 import {switches} from './buttons.js?v=uno-20261216-35';
@@ -130,6 +131,7 @@ export const firstWifi=firstBle+bleParts.length+bleFinals.length;
 export const firstSleep=firstWifi+wifiParts.length+wifiFinals.length;
 export const firstClassroom=firstSleep+sleepParts.length+sleepFinals.length;
 export const firstGrow=firstClassroom+classroomParts.length+classroomFinals.length;
+export const firstInbox=firstGrow+growParts.length+growFinals.length;
 const cards=[
   {start:firstMotion,parts:motion,tasks:finals},
   {start:firstAnalog,parts:analog,tasks:lightFinals},
@@ -181,7 +183,8 @@ const cards=[
   {start:firstWifi,parts:wifiParts,tasks:wifiFinals},
   {start:firstSleep,parts:sleepParts,tasks:sleepFinals},
   {start:firstClassroom,parts:classroomParts,tasks:classroomFinals},
-  {start:firstGrow,parts:growParts,tasks:growFinals}
+  {start:firstGrow,parts:growParts,tasks:growFinals},
+  {start:firstInbox,parts:inboxParts,tasks:inboxFinals}
 ];
 const cardAt=i=>cards.findLast(card=>i>=card.start);
 export const guidedCount=cards.reduce((total,card)=>total+card.parts.length,firstChallenge);

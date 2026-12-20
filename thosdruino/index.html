@@ -149,7 +149,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=avr-76">
+<link rel="stylesheet" href="lab/guided.css?v=avr-77">
 </head>
 <body>
 
@@ -4355,20 +4355,20 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=avr-53" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=avr-76" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=avr-77" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
 </dialog>
 <div id="running" hidden><span></span><button id="reopen">Torna al codi</button><button id="halt">Atura</button></div>
 <script type="module">
-import {selectedBoard,freeCircuit,isGpioBoard} from './lab/circuit.js?v=avr-76';
+import {selectedBoard,freeCircuit,isGpioBoard} from './lab/circuit.js?v=avr-77';
 inspectUno=()=>{
   const board=selectedBoard()||(document.body.dataset.notebook&&state.boards.find(isGpioBoard));
   return board?freeCircuit(board).diagnostics:null;
 };
 </script>
-<script type="module" src="lab/lab.js?v=avr-76"></script>
+<script type="module" src="lab/lab.js?v=avr-77"></script>
 
 </body>
 </html>

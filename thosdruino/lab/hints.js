@@ -549,6 +549,16 @@ export const hints = {
     'Separa les dues feines de B. Quina pot continuar encara que la central quedi fora de cobertura?',
     'Llegeix la sonda i actualitza el LED abans de comprovar WiFi.status(). A la central recorda l’instant de l’últim paquet amb millis().',
     'Si falla la xarxa, intenta reconnectar B i torna a començar la volta. A ha d’avisar al cap de 3000 ms i desactivar l’avís fins a rebre un paquet nou. En recuperar la connexió envia la lectura actual.'
+  ],
+  417: [
+    'Un número repetit pot indicar que l’avís ja ha arribat però s’ha perdut la resposta. Què ha de tornar a fer A?',
+    'A ha de recordar l’últim identificador que ha escrit. B manté el mateix número fins a rebre la confirmació i mesura un segon amb millis().',
+    'A només escriu i actualitza l’últim número si el rebut és diferent. Posa l’enviament de la confirmació fora d’aquesta condició. Així B deixarà de repetir fins i tot si la primera resposta es perd.'
+  ],
+  418: [
+    'Imagina dues persones que passen mentre no hi ha connexió. Quantes deteccions has de recordar? Quin número ha de sortir primer?',
+    'Els números són consecutius. A B pots guardar el número més antic, el nombre d’avisos pendents i l’instant de l’últim intent. Continua llegint el PIR a cada volta.',
+    'Incrementa el recompte només en una pujada del PIR. Reintenta el més antic cada segon. Quan arribi la seva confirmació, resta un pendent, avança el número i envia el següent si en queda cap. A confirma també les còpies.'
   ]
 };
 

@@ -1,13 +1,14 @@
+import {inboxPanel} from './inbox-panel.js?v=avr-77';
 import {growPanel} from './grow-panel.js?v=avr-76';
 import {classroomPanel} from './classroom-panel.js?v=avr-75';
 import {sleepPanel} from './sleep-panel.js?v=avr-74';
 import {wifiPanel} from './wifi-panel.js?v=avr-73';
 import {blePanel} from './ble-panel.js?v=avr-72';
-import {pairPanel} from './pair-panel.js?v=avr-71';
+import {pairPanel} from './pair-panel.js?v=avr-77';
 import {loggerPanel} from './logger-panel.js?v=avr-70';
 import {desktopPanel} from './desktop-panel.js?v=avr-75';
 import {dimmerPanel} from './dimmer-panel.js?v=avr-68';
-import {mountGpio} from './gpio.js?v=avr-76';
+import {mountGpio} from './gpio.js?v=avr-77';
 
 // Each test starts released. Require a stable hold and a stable release,
 // counting all output transitions in the worker, even between two frames.
@@ -68,6 +69,7 @@ export function gpioPanel(task,invalidate,fit){
   };
   if(task.sleep)return sleepPanel(box,task);
   if(task.iot)return classroomPanel(box,task,fit);
+  if(task.inbox)return inboxPanel(box,task);
   if(task.grow)return growPanel(box,task);
   if(task.wifi)return wifiPanel(box,task);
   if(ble)return blePanel(box,task);

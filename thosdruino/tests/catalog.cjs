@@ -90,8 +90,8 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
      }else if(!document.querySelector('#sample').textContent.trim())fail('sample');
      if(checkCompiler&&!task){
        const source=document.querySelector('#sample').textContent;
-       if(group===49||group===51||group===53||group===54)document.querySelector('[data-side=B]').click();
-       const codeB=group===49||group===51||group===53||group===54?document.querySelector('#sample').textContent:null;
+       if([49,51,53,54,55].includes(group))document.querySelector('[data-side=B]').click();
+       const codeB=[49,51,53,54,55].includes(group)?document.querySelector('#sample').textContent:null;
        if(group===53)document.querySelector('[data-side=C]').click();
        sketches.push([i,source,group,codeB,group===53?document.querySelector('#sample').textContent:null]);
      }
@@ -126,7 +126,7 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
          const t=setTimeout(()=>resolve({error:'timeout'}),30000);
          w.onmessage=e=>{clearTimeout(t);resolve(e.data)};
          w.onerror=e=>{clearTimeout(t);resolve({error:e.message})};
-         w.postMessage({source,grow:group===54,sleep:group===52,ble:group===50,wifi:group===51||group===53||group===54,iot:group===53,codeC,pair:group===49||group===51||group===53||group===54,codeB,dimmer:group===46,type:group>=45?'mega':'uno',trace:true,guided:true,serial:group>=3,sound:group===1,button:group===2});
+         w.postMessage({source,grow:group===54,sleep:group===52,ble:group===50,wifi:group===51||group===53||group===54,iot:group===53,codeC,pair:[49,51,53,54,55].includes(group),codeB,dimmer:group===46,type:group>=45?'mega':'uno',trace:true,guided:true,serial:group>=3,sound:group===1,button:group===2});
        });
        w.terminate();
        if(result.error||!decodeHex(result.hex,group>=45?'mega':'uno').size||codeB&&!decodeHex(result.peer.hex,'mega').size||codeC&&!decodeHex(result.third.hex,'mega').size)issues.push([i,result.error]);

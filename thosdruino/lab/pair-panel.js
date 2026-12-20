@@ -76,19 +76,24 @@ function checkPair(mode){
   };
 }
 
-export function pairPanel(box,{mode}){
+export function pairGuide(box){
   box.querySelector('.gpio-panel').insertAdjacentHTML('beforeend',
     '<div class="pair-meta"><div>MAC A · 2,0,0,0,0,1　 B · 2,0,0,0,0,2<br>ESP-NOW simulat · AVR · Sense USB</div>'+
     '<button type="button" popovertarget="pair-help" aria-label="Com trobo la MAC de la meva placa?">MAC?</button></div>'+
     '<div id="pair-help" popover>'+
-    '<strong>Com sap A on enviar l’ordre?</strong>'+
+    '<strong>Com sap cada placa on enviar el missatge?</strong>'+
     '<p>Cada ràdio té una adreça de sis bytes, la MAC. A <code>desti</code> escriu l’adreça de <b>l’altra placa</b>. Al simulador, A envia a {2,0,0,0,0,2} i B envia a {2,0,0,0,0,1}.</p>'+
     '<strong>Amb dues ESP32 físiques</strong>'+
     '<p>Compila aquest programa auxiliar per a cada placa amb Arduino-ESP32. Obre el monitor a 9600 bauds i prem EN per llegir la MAC en mode estació.</p>'+
     '<pre>#include &lt;WiFi.h&gt;\nvoid setup() {\n  Serial.begin(9600);\n  WiFi.mode(WIFI_STA);\n  while (!WiFi.STA.started()) delay(10);\n  Serial.println(WiFi.macAddress());\n}\nvoid loop() {}</pre>'+
     '<p>Per exemple, si B indica <code>02:12:34:56:78:AB</code>, escriu a A <code>{0x02,0x12,0x34,0x56,0x78,0xAB}</code>. Fes el mateix a B amb la MAC d’A.</p>'+
     '<p>Descarrega el .ino de cada pestanya, canvia les adreces a les còpies i compila-les externament per a cada ESP32.</p>'+
-    '<button type="button" popovertarget="pair-help" popovertargetaction="hide">Tanca</button></div>'+
+    '<button type="button" popovertarget="pair-help" popovertargetaction="hide">Tanca</button></div>');
+}
+
+export function pairPanel(box,{mode}){
+  pairGuide(box);
+  box.querySelector('.gpio-panel').insertAdjacentHTML('beforeend',
     '<div class="pair-link"><button type="button" disabled>Talla l’enllaç</button><output></output></div><p role="status"></p>');
   const button=box.querySelector('.pair-link button'),status=box.querySelector('[role=status]'),output=box.querySelector('output');
   function reset(){

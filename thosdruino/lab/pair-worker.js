@@ -35,6 +35,9 @@ onmessage=({data})=>{
   const units={A:a,B:b,C:c};
   const {port,bit}=b.pins[18];
   const led=()=>port.pinState(bit)===PinState.High;
+  const pir=data.inbox?b.pins[19]:null;
+  let motionUntil=0,loseReply=false;
+  pir?.port.setPin(pir.bit,false);
   let mode=data.mode,focus=units[data.side]||a,online=true,start=performance.now(),timer;
   const cycles=()=>Math.min(a.cpu.cycles,b.cpu.cycles,c?c.cpu.cycles:Infinity);
   const event=(kind,value,ok=true)=>events.push({kind,value,ok,at:cycles()/16000});
@@ -48,7 +51,10 @@ onmessage=({data})=>{
         }
         return;
       }
-      const sent=!!(unit.valid&&other.valid&&online&&other.receive([byte]));
+      // A deliberately lost confirmation never enters B's receive buffer.
+      const lost=unit===a&&loseReply;
+      if(lost)loseReply=false;
+      const sent=!!(unit.valid&&other.valid&&online&&!lost&&other.receive([byte]));
       event(unit===a?'A':'B',String.fromCharCode(byte),sent);
     };
   }
@@ -73,12 +79,18 @@ onmessage=({data})=>{
   if(!wifi)port.addListener((value,old)=>{if((value^old)&(1<<bit))event('led',led())});
   function sample(){
     const pin=port.pinState(bit);
-    const freeFrame={soil:soil?.read(),wifi:wifi?.sample(),oled:oled?.read(),events:events.splice(0),led:led(),output:pin===PinState.High||pin===PinState.Low,
+    const inbox=pir?{motion:!!motionUntil,loseReply,input:pir.port.pinState(pir.bit)===PinState.Input}:null;
+    const freeFrame={inbox,soil:soil?.read(),wifi:wifi?.sample(),oled:oled?.read(),events:events.splice(0),led:led(),output:pin===PinState.High||pin===PinState.Low,
       a:a.valid,b:b.valid,online,side:focus===c?'C':focus===b?'B':'A'};
     postMessage({freeFrame,cycles:cycles(),mode,line:focus.row,trace:focus.trace,tx:tx.splice(0),rx:[],
       baud:a.usb.txEnable?a.usb.baudRate:0,mask:0});
   }
   function tick(){
+    if(motionUntil&&cycles()>=motionUntil){
+      motionUntil=0;
+      pir.port.setPin(pir.bit,false);
+      event('motion',false);
+    }
     const until=mode==='step'?cycles()+160000:Math.min(cycles()+240000,(performance.now()-start+4)*16000);
     while(cycles()<until){
       let unit=a.cpu.cycles<=b.cpu.cycles?a:b;
@@ -105,7 +117,12 @@ onmessage=({data})=>{
     if(data.rx){
       if(!a.send(data.rx))return postMessage({serialError:'El monitor d’A encara no està disponible.'});
       for(const byte of data.rx)event('input',String.fromCharCode(byte));
-    }else if(data.soil!=null)soil?.change(data.soil);
+    }else if(data.motion&&pir&&!motionUntil){
+      motionUntil=cycles()+48000000;
+      pir.port.setPin(pir.bit,true);
+      event('motion',true);
+    }else if(data.loseReply&&pir)loseReply=true;
+    else if(data.soil!=null)soil?.change(data.soil);
     else if(data.wifi)wifi?.change(data.wifi);
     else if(data.side)focus=units[data.side]||a;
     else if(typeof data.online==='boolean'){

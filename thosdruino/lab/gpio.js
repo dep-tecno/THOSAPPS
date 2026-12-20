@@ -65,7 +65,7 @@ export function gpioCode({mode},explain){
   return lines.join('\n');
 }
 
-export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi,sleep,iot,grow}){
+export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi,sleep,iot,grow,inbox}){
   const dhtOnly=logger||sleep;
   board.type=model==='esp32v1'?'esp32v1':'esp32';
   board.x=24;
@@ -79,11 +79,23 @@ export function mountGpio(board,proto,model,{dimmer,desktop,logger,pair,ble,wifi
     const a=state.boards[2]??{id:state.boardId++,x:12,y:board.y};
     a.type=board.type;
     state.boards=[board,proto,a];
-    state.texts=(grow?['A · Central','B · Reg']:wifi?['A · Xarxa','B · DHT11']:['A · Monitor','B · LED']).map((text,i)=>({
+    state.texts=(inbox?['A · Bústia','B · Detector']:grow?['A · Central','B · Reg']:wifi?['A · Xarxa','B · DHT11']:['A · Monitor','B · LED']).map((text,i)=>({
       id:state.textId++,text,x:17+i*150,y:235,size:16,color:'#71f4d0'
     }));
   }
-  if(grow){
+  if(inbox){
+    // Use the external supply for the PIR only. Both ESP32s use their own USB.
+    const supply={id:state.compId++,type:'supply5',x:14,y:6};
+    const pir={id:state.compId++,type:'pir',x:92,y:4};
+    state.components.push(supply,pir);
+    const pin=(part,pin)=>({kind:'comp',id:part.id,pin});
+    wire(pin(supply,'5V'),'P0_4','#dd4343');
+    wire(pin(supply,'GND'),'P1_0','#46536b');
+    wire(pin(pir,'V'),'P0_8','#dd4343');
+    wire(pin(pir,'G'),'P1_11','#46536b');
+    wire(pin(pir,'O'),'U12_0','#2580cb');
+    wire('@IO19','U12_4','#2580cb',[[310,y('IO19')],[310,213],[130,213]]);
+  }else if(grow){
     mount('yl-69',['U6_0','U7_0','U8_0','U9_0']);
     wire('@3V3',left?'P0_12':'P0_24','#dd4343',[[left?152:302,y('3V3')],[left?152:302,64]]);
     wire('U6_2','P0_3','#dd4343',[[60,104],[60,64]]);
