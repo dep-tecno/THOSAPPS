@@ -54,7 +54,8 @@ button:disabled { opacity: .5; cursor: default; }
 #teacher > :is(.session-details, #connections, #choose-file, #view-tools) { margin-inline-start: auto; }
 #teacher > #view-tools { margin-inline-end: auto; }
 #write { margin-inline-start: clamp(.25rem, .8vw, 1rem); }
-#teacher-page { min-width: 10.5ch; text-align: center; font-variant-numeric: tabular-nums; }
+.page-counter { min-width: 10.5ch; text-align: center; font-variant-numeric: tabular-nums; line-height: 1.15; }
+#teacher-step:not(:empty) { display: block; color: var(--accent); font-size: .75rem; }
 #view-tools:disabled button { opacity: .6; }
 #student-page { margin: 0; }
 #leave { margin-inline-start: auto; }
@@ -113,5 +114,5 @@ body.presenting { height: 100dvh; display: flex; flex-direction: column; }
 @media (max-width: 52rem) {
   .presenting #toolbar, #teacher, #view-tools, .pagination { gap: 2px; }
   .presenting .top button { padding-inline: 3px; min-width: clamp(2rem, 5vw, 44px); }
-  #teacher-page { font-size: .875rem; }
+  .page-counter { font-size: .875rem; }
 }

@@ -3,11 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild transport.mjs --bundle --format=esm --minify --legal-comments=external --outfile=transport.bundle.mjs && npm run build:word",
+    "build": "esbuild transport.mjs --bundle --format=esm --minify --legal-comments=external --outfile=transport.bundle.mjs && npm run build:word && npm run build:pptx",
+    "build:pptx": "node scripts/build-pptx.mjs",
     "build:word": "node scripts/build-word.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
+    "@web-ppt/core": "0.8.0",
     "reamkit": "1.38.0",
     "trystero": "0.27.0"
   },

@@ -1,6 +1,16 @@
 # THOSBOARD
 
-El professor crea una sessió, mostra el codi de sis xifres a la pissarra i prem **Obre PDF o Word** per triar un `.pdf` o un `.docx`. L’alumne entra automàticament amb aquest codi. La pàgina actual s’envia també als alumnes que arriben tard.
+El professor crea una sessió, mostra el codi de sis xifres a la pissarra i prem **Obre PDF, DOCX o PPTX**. L’alumnat entra automàticament amb aquest codi. Qui arriba tard veu la pàgina o el pas actual.
+
+## PowerPoint pas a pas
+
+Obre una presentació `.pptx` sense contrasenya. La fletxa **→** mostra el pas següent i, quan s’acaben els passos, obre la diapositiva següent. La fletxa **←** desfà un pas i, des de l’inici, torna a l’últim pas de la diapositiva anterior. El comptador del professor indica la diapositiva i, quan té animacions compatibles, el pas. «Pas 0» és la vista inicial.
+
+Els efectes automàtics de l’inici s’apliquen en entrar. Els efectes configurats amb l’anterior o després de l’anterior s’agrupen amb el mateix clic. El zoom, el desplaçament, el gir i les anotacions es mantenen entre passos. Cada diapositiva conserva els seus traços quan hi tornes. Les diapositives ocultes queden fora de la numeració.
+
+El lector [Web-PPT](https://github.com/unStone/web-ppt) s’executa en un procés local en segon pla. Es dibuixa el resultat de cada clic, incloses les entrades, les sortides i les revelacions per paràgraf compatibles. L’alumnat rep una imatge comprimida de cada pas compartit, amb la mateixa despesa de trànsit que un canvi de pàgina de mida equivalent. El fitxer, les notes del presentador i els comentaris no s’envien.
+
+Els moviments es representen pel seu resultat final quan és possible. No es reprodueixen les transicions contínues, l’àudio, els vídeos ni els clics sobre objectes interactius. Les fonts, les llistes i els efectes complexos poden variar. Si hi ha respostes ocultes, revisa els passos abans de fer la classe. El lector no admet el format antic `.ppt`.
 
 ## Documents de Word
 
@@ -26,9 +36,9 @@ Una aula de 30 alumnes és la referència per a les proves de rendiment. Es pode
 
 ## Compilació
 
-El transport i el lector de Word ja estan inclosos per servir el repositori com a web estàtica amb HTTPS o localhost. Per reconstruir-los, executa `npm ci` i `npm run build` dins de `thosboard/`. Per reconstruir només el lector i les seves llicències a `vendor/word/`, executa `npm run build:word`.
+El transport i els lectors de Word i PowerPoint ja estan inclosos per servir el repositori com a web estàtica amb HTTPS o localhost. Per reconstruir-los, executa `npm ci` i `npm run build` dins de `thosboard/`. Per reconstruir un sol lector i les seves llicències, executa `npm run build:word` o `npm run build:pptx`.
 
-Amb `npm test` pots provar la conversió de documents de mostra, la paginació, el dibuix amb PDF.js, la compressió i la cancel·lació en Node, sense navegador ni connexió a Firebase.
+Amb `npm test` pots provar documents de mostra, la paginació, el dibuix amb PDF.js, els passos de PowerPoint en ambdues direccions, la compressió i la cancel·lació en Node, sense navegador ni connexió a Firebase.
 
 ## Connexió per defecte amb Firebase
 

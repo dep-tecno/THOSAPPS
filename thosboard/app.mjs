@@ -2,6 +2,8 @@ import { openSession, randomCode } from './session.mjs';
 import { createPageView } from './page-view.mjs?v=single-bar';
 import { createInk } from './ink.mjs?v=toolbar';
 import { convertWord } from './word.mjs';
+import { moveSlide, openPowerPoint } from './pptx.mjs';
+import { compressPage } from './page-image.mjs';
 
 const el = id => document.getElementById(id);
 // After compacting labels, fit even very narrow windows without a second row.
@@ -36,7 +38,10 @@ let session;
 let mode;
 let imageUrl;
 let pdf;
-let wordConversion;
+let filePreparation;
+let slides;
+let slideStep = 0;
+let displayedStep = 0;
 let documentProxy;
 let pageNumber = 1;
 let renderTask;
@@ -137,49 +142,79 @@ async function enter(code, teacher) {
 }
 
 function updateNavigation() {
-  el('previous').disabled = !documentProxy || pageNumber <= 1;
-  el('next').disabled = !documentProxy || pageNumber >= documentProxy.numPages;
-  el('teacher-page').textContent = documentProxy
-    ? `${pageNumber} / ${documentProxy.numPages}`
-    : '— / —';
+  const total = slides?.clicks.length ?? documentProxy?.numPages;
+  const steps = slides?.clicks[pageNumber - 1] ?? 0;
+  el('previous').disabled = !total || (pageNumber <= 1 && !slideStep);
+  el('next').disabled = !total || (pageNumber >= total && slideStep >= steps);
+  el('previous').setAttribute('aria-label', slides ? 'Pas anterior' : 'Pàgina anterior');
+  el('next').setAttribute('aria-label', slides ? 'Pas següent' : 'Pàgina següent');
+  el('teacher-page').textContent = total ? `${pageNumber} / ${total}` : '— / —';
+  el('teacher-step').textContent = steps ? `Pas ${slideStep} de ${steps}` : '';
 }
 
-function changePage(number, pdfModule) {
-  if (!documentProxy || number < 1 || number > documentProxy.numPages) return;
+function move(direction) {
+  if (!slides) return changePage(pageNumber + direction);
+  const target = moveSlide(slides.clicks, pageNumber, slideStep, direction);
+  if (target) changePage(...target);
+}
+
+function changePage(number, step = 0, firstFrame) {
+  const deck = slides;
+  const total = deck?.clicks.length ?? documentProxy?.numPages;
+  if (!total || number < 1 || number > total) return;
   pageNumber = number;
+  slideStep = step;
   updateNavigation();
   renderTask?.cancel();
   const current = ++generation;
   const source = pdf;
   const proxy = documentProxy;
-  status('Preparant la pàgina…');
+  status(deck ? '' : 'Preparant la pàgina…');
   warning('');
   renderQueue = renderQueue.then(async () => {
     if (current !== generation) return;
-    const page = await source.withReadErrors(proxy.getPage(number));
-    if (current !== generation) return;
+    let page;
     try {
-      renderTask = pdfModule.drawPage(page, canvas);
-      await source.withReadErrors(renderTask.promise);
+      if (deck) {
+        const frame = firstFrame ?? await deck.draw(number, step);
+        if (current !== generation) return;
+        canvas.width = frame.width;
+        canvas.height = frame.height;
+        canvas.getContext('2d', { alpha: false }).drawImage(frame, 0, 0);
+      } else {
+        page = await source.withReadErrors(proxy.getPage(number));
+        if (current !== generation) return;
+        renderTask = pdfModule.drawPage(page, canvas);
+        await source.withReadErrors(renderTask.promise);
+      }
       if (current !== generation) return;
       canvas.hidden = el('stage').hidden = false;
       latestPage = undefined;
-      currentView = { zoom: 1, rotation: 0, x: 0, y: 0 };
-      inkPage = number;
-      ink.show(pageInk.get(number));
-      view.show(canvas);
-      const blob = await pdfModule.compressPage(canvas);
+      displayedStep = step;
+      // The canvas and its overlay keep the same coordinates within a slide.
+      if (!deck || inkPage !== number) {
+        currentView = { zoom: 1, rotation: 0, x: 0, y: 0 };
+        inkPage = number;
+        ink.show(pageInk.get(number));
+        view.show(canvas);
+      }
+      const blob = await compressPage(canvas);
       if (current !== generation) return;
-      latestPage = [blob, number, proxy.numPages];
+      latestPage = [blob, number, total];
       session?.publish(...latestPage, currentView, pageInk.get(number));
       status('');
     } finally {
       renderTask = undefined;
-      page.cleanup();
+      page?.cleanup();
     }
   }).catch(error => {
     if (current !== generation) return;
-    console.error('THOSBOARD · PDF', error);
+    console.error('THOSBOARD · Document', error);
+    if (deck && inkPage !== undefined) {
+      pageNumber = inkPage;
+      slideStep = displayedStep;
+      updateNavigation();
+    }
     status('');
     warning('No s’ha pogut preparar aquesta pàgina del document.');
   });
@@ -191,30 +226,34 @@ el('file').onchange = async () => {
   let file = el('file').files[0];
   if (!file || !session) return;
   el('file').value = '';
-  wordConversion?.abort();
-  wordConversion = undefined;
+  filePreparation?.abort();
+  filePreparation = undefined;
   const word = /\.docx$/i.test(file.name) ||
     file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-  if (word) {
-    // Keep the current presentation and ink if conversion fails.
+  const powerpoint = /\.pptx$/i.test(file.name) ||
+    file.type === 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  let prepared;
+  if (word || powerpoint) {
+    // Keep the current presentation and ink if preparation fails.
     const controller = new AbortController();
-    wordConversion = controller;
-    status('Preparant el Word en aquest dispositiu…');
+    filePreparation = controller;
+    status(powerpoint ? 'Preparant el PowerPoint en aquest dispositiu…' : 'Preparant el Word en aquest dispositiu…');
     warning('');
     try {
-      file = await convertWord(file, controller.signal);
-      if (controller.signal.aborted) return;
+      if (powerpoint) prepared = await openPowerPoint(file, controller.signal);
+      else file = await convertWord(file, controller.signal);
+      if (controller.signal.aborted) return prepared?.deck.close();
     } catch (error) {
       if (controller.signal.aborted) return;
       status('');
       warning(error.message);
       return;
     } finally {
-      if (wordConversion === controller) wordConversion = undefined;
+      if (filePreparation === controller) filePreparation = undefined;
     }
   } else if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
     status('');
-    warning('Tria un PDF o un Word en format .docx.');
+    warning('Tria un PDF, un Word (.docx) o un PowerPoint (.pptx).');
     return;
   }
   pageInk.clear();
@@ -223,21 +262,30 @@ el('file').onchange = async () => {
   const current = ++generation;
   renderTask?.cancel();
   const previous = pdf;
+  slides?.close();
+  slides = undefined;
+  slideStep = 0;
   pdf = documentProxy = undefined;
   clearPage();
   canvas.hidden = true;
   updateNavigation();
-  status(word ? 'Obrint el Word…' : 'Obrint el PDF…');
+  status(powerpoint ? 'Obrint el PowerPoint…' : word ? 'Obrint el Word…' : 'Obrint el PDF…');
   warning('');
   try {
-    await previous?.close();
+    if (previous) await Promise.allSettled([previous.close()]);
+    if (current !== generation) return prepared?.deck.close();
+    if (prepared) {
+      slides = prepared.deck;
+      changePage(1, 0, prepared.first);
+      return;
+    }
     pdfModule ??= await import('./pdf.mjs');
     if (current !== generation) return;
     pdf = pdfModule.openPdf(file);
     const loaded = await pdf.document;
     if (current !== generation) return;
     documentProxy = loaded;
-    changePage(1, pdfModule);
+    changePage(1);
   } catch (error) {
     if (current !== generation) return;
     status('');
@@ -248,8 +296,8 @@ el('file').onchange = async () => {
   }
 };
 
-el('previous').onclick = () => changePage(pageNumber - 1, pdfModule);
-el('next').onclick = () => changePage(pageNumber + 1, pdfModule);
+el('previous').onclick = () => move(-1);
+el('next').onclick = () => move(1);
 el('host').onclick = () => void enter(randomCode(), true);
 el('join').onsubmit = event => {
   event.preventDefault();
@@ -284,7 +332,10 @@ el('leave').onclick = async () => {
   const current = session;
   if (!current) return;
   session = undefined;
-  wordConversion?.abort();
+  filePreparation?.abort();
+  slides?.close();
+  slides = undefined;
+  slideStep = 0;
   ++generation;
   clearTimeout(connectionTimer);
   renderTask?.cancel();
