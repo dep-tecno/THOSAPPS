@@ -26,7 +26,7 @@ import {feedback} from './feedback.js?v=uno-20261216-9';
 import {serialMonitor} from './monitor.js?v=avr-53';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=avr-65';
+import {notebook} from './book.js?v=avr-66';
 import {freeControls} from './free-controls.js?v=avr-65';
 import {targetFor} from './targets.js?v=avr-53';
 import {uno,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-65';

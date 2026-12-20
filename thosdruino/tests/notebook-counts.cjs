@@ -3,6 +3,6 @@
 const guided=263, cards=45, challenges=cards*2;
 module.exports={
   guided,cards,challenges,activities:guided+challenges,
-  partsLabel:n=>n+' de '+guided+' parts superades',
-  challengesLabel:n=>n+' de '+challenges+' reptes superats'
+  partsLabel:n=>n+'/'+guided+' parts',
+  challengesLabel:n=>n+'/'+challenges+' reptes'
 };

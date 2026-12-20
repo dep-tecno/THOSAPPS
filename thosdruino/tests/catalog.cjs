@@ -65,7 +65,7 @@ if(checkCompiler)assert.ok(process.env.AVR_TGZ,'Set AVR_TGZ to the local AVR-GCC
    return q;
  });
  await p.setInputFiles('#book-file',{name:'test.thosdruino',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(book))});
- await p.waitForFunction(count=>document.querySelector('#total').textContent.startsWith(count+' de '),book.passed.length);
+ await p.waitForFunction(label=>document.querySelector('#total').textContent===label,totals.partsLabel(book.passed.length));
  await click('book-back');
  p.on('console',m=>{if(/^\d+$/.test(m.text()))console.log(m.text())});
  const report=await p.evaluate(async checkCompiler=>{

@@ -107,9 +107,12 @@ export function notebook({loadPart,open,stop,restorePanels}) {
     $('notebook').textContent=book?'Quadern · '+parts+'/' +guidedCount+' · ★ '+done+'/'+(stage.length-guidedCount):'Quadern';
     $('from-code').textContent=$('notebook').textContent;
     if(book) {
-      $('identity').textContent=[book.owner,book.group].filter(Boolean).join(' · ');
-      $('total').textContent=parts+' de ' +guidedCount+' parts superades';
-      $('total-challenges').textContent=done+' de '+(stage.length-guidedCount)+' reptes superats';
+      $('identity').textContent=book.owner+(book.group?' ('+book.group+')':'');
+      $('identity').title=$('identity').textContent;
+      $('total').textContent=parts+'/'+guidedCount+' parts';
+      $('total').title=parts+' de '+guidedCount+' parts superades';
+      $('total-challenges').textContent=done+'/'+(stage.length-guidedCount)+' reptes';
+      $('total-challenges').title=done+' de '+(stage.length-guidedCount)+' reptes superats';
       $('meter').max=guidedCount;
       $('meter').value=parts;
       $('resume').disabled=!book.passed.length;

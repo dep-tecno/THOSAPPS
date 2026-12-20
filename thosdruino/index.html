@@ -149,7 +149,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
 <link rel="stylesheet" href="lab/monitor.css">
-<link rel="stylesheet" href="lab/guided.css?v=avr-65">
+<link rel="stylesheet" href="lab/guided.css?v=avr-66">
 </head>
 <body>
 
@@ -3746,7 +3746,19 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
 <div id="sound-pins" hidden>Brunzidor passiu · + a D3 · − a GND</div>
 <div class="guided-only" id="guide-pins"><span>GND · Comú</span><span>D2 · Vermell</span><span>D3 · Groc</span><span>D4 · Verd</span><strong id="pedestrian-pins" hidden>Vianants · D6 vermell · D7 verd · Y lliure</strong></div>
 <dialog id="book" aria-labelledby="book-title">
-  <header><h2 id="book-title">Quadern de pràctiques</h2><button id="book-back" aria-label="Torna">×</button></header>
+  <header>
+    <h2 id="book-title">Quadern<span> de pràctiques</span></h2>
+    <div id="active" hidden>
+      <strong id="identity"></strong>
+      <div class="book-counts">
+        <span id="total"></span>
+        <span id="total-challenges"></span>
+      </div>
+      <progress id="meter" aria-label="Parts superades"></progress>
+      <button id="resume" title="Última activitat superada" aria-label="Última activitat superada">Última superada →</button>
+    </div>
+    <button id="book-back" aria-label="Torna">×</button>
+  </header>
   <section>
     <form id="create">
       <p>Guarda el codi i el muntatge de cada part i segueix el teu progrés.</p>
@@ -3754,18 +3766,15 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
       <label>Grup (opcional)<input id="group" maxlength="30" placeholder="1r ESO A" autocomplete="off"></label>
       <button>Crea el quadern</button>
     </form>
-    <div id="active" hidden>
-      <strong id="identity"></strong>
-      <div><span id="total"></span> · <span id="total-challenges"></span></div><progress id="meter" max="197" aria-label="Parts superades"></progress>
-      <button id="resume">Última activitat superada →</button>
-    </div>
     <div id="families" hidden>
       <div class="row" role="group" aria-label="Famílies de pràctiques">
-        <button id="labs-one" aria-pressed="true"><b>LABS I</b> <span>Llums, sons i polsadors</span></button>
-        <button id="labs-two" aria-pressed="false"><b>LABS II</b> <span>Sensors i comunicació</span></button>
-        <button id="labs-three" aria-pressed="false"><b>LABS III</b> <span>Motors i moviment</span></button>
-        <button id="labs-four" aria-pressed="false"><b>LABS IV</b> <span>Projectes guiats</span></button>
+        <button id="labs-one" aria-pressed="true"><b>LABS I</b> <span>Iniciació</span></button>
+        <button id="labs-two" aria-pressed="false"><b>LABS II</b> <span>Sensors</span></button>
+        <button id="labs-three" aria-pressed="false"><b>LABS III</b> <span>Motors</span></button>
+        <button id="labs-four" aria-pressed="false"><b>LABS IV</b> <span>Projectes</span></button>
         <button id="labs-five" aria-pressed="false"><b>LABS V</b> <span>Circuits integrats</span></button>
+        <button disabled title="LABS VI · ESP32 · Pendent"><b>LABS VI</b> <span>ESP32 · Pendent</span></button>
+        <button disabled title="LABS VII · IoT · Pendent"><b>LABS VII</b> <span>IoT · Pendent</span></button>
       </div>
       <div id="cards"></div>
       <div id="parts-panel" hidden><h3 id="parts-heading">El semàfor · Tria una activitat</h3><p id="challenge-note"></p><div id="catalog"></div></div>
@@ -4326,7 +4335,7 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
         <p id="build"></p><p id="virtual"></p><p id="usb"></p><p id="trace-status"></p>
         <p>La càrrega no comprova el muntatge físic.</p>
         <a href="lab/compiler.js?v=avr-53" target="_blank" rel="noopener">Font del compilador</a>
-        <a href="./index.html?v=avr-65" target="_top" id="direct">Obre l’app directament</a>
+        <a href="./index.html?v=avr-66" target="_top" id="direct">Obre l’app directament</a>
       </div>
     </section>
   </div>
@@ -4339,7 +4348,7 @@ inspectUno=()=>{
   return board?freeCircuit(board).diagnostics:null;
 };
 </script>
-<script type="module" src="lab/lab.js?v=avr-65"></script>
+<script type="module" src="lab/lab.js?v=avr-66"></script>
 
 </body>
 </html>

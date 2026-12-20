@@ -1,3 +1,4 @@
+const totals=require('./notebook-counts.cjs');
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 (async()=>{
@@ -22,7 +23,7 @@ const assert=require('node:assert/strict');
  book.current=49;
  book.passed=[45,46,47,48,49,50,133,134,135,136,137,138,213,214,215,216,217,218];
  await p.setInputFiles('#book-file',{name:'llum.thosdruino',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(book))});
- await p.waitForFunction(()=>document.querySelector('#total').textContent.startsWith('18 de '));
+ await p.waitForFunction(label=>document.querySelector('#total').textContent===label,totals.partsLabel(18));
  await click('book-back');
  const activities=await p.evaluate(async()=>{
    const {sensorAt}=await import('./lab/challenges.js');
