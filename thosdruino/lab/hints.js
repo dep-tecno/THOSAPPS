@@ -479,6 +479,16 @@ export const hints = {
     'Dibuixa les tres zones. Decideix on pertanyen exactament 40 i 60 abans d’escriure les condicions.',
     'Comprova isnan abans de classificar. Pots separar primer els dos extrems i reservar el cas restant per a la zona central.',
     'Esborra la pantalla a cada volta. Amb una lectura vàlida, posa la humitat a la primera línia i una sola etiqueta a la segona. Envia també la imatge quan hi hagi un error.'
+  ],
+  375: [
+    'Dibuixa cinc columnes. Si passes de 20 a 16 i després a 19 graus, quins extrems has vist? Quina distància hi ha entre ells?',
+    'Desa els dos extrems fora de loop perquè es conservin. Actualitza’ls només quan arribi una lectura vàlida.',
+    'Quan hagin passat 2000 ms, pren la mostra, actualitza els dos límits i després resta el mínim al màxim. Acaba la línia després del cinquè nombre.'
+  ],
+  376: [
+    'Imagina tres caselles. Quan arriba la quarta humitat, quina en surt? Suma les tres que queden i divideix per tres descartant els decimals.',
+    'Utilitza readHumidity() i conserva els tres enters entre voltes. Desplaça els valors començant per la casella més antiga.',
+    'Separa la presa de dades amb millis() de la consulta amb Serial.available() i Serial.read(). Quan rebis H, escriu la lletra, les tres caselles i la suma entre parèntesis dividida per 3.'
   ]
 };
 
