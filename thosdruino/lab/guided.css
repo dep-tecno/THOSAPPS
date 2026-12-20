@@ -525,3 +525,13 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
 #truth .mem-scope svg {width:100%;height:72px;background:linear-gradient(to right,#30445d 1px,transparent 1px) 0 0/11.111% 100% #0c192b}
 #truth .mem-scope path {fill:none;stroke-width:1.75;vector-effect:non-scaling-stroke}
 #truth .memory-panel p {min-height:2.7em}
+
+#truth .mux-panel {font:12px Consolas,monospace}
+#truth .mux-head,#truth .mux-values,#truth .mux-tools {display:flex;align-items:center;justify-content:space-between;gap:4px}
+#truth .mux-values {margin:8px 0;white-space:pre}
+#truth .mux-values b {color:#81ebd2;font-size:13px}
+#truth .mux-inputs {display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:9px 0}
+#truth .mux-inputs button {font:600 13px Consolas,monospace;padding:5px 0}
+#truth .mux-inputs .routed {outline:2px solid #ffc966;outline-offset:1px}
+#truth .mux-tools button {width:auto;padding:4px 7px;font:600 12px Consolas,monospace}
+#truth .mux-panel p {min-height:2.7em}

@@ -642,6 +642,21 @@ const assert=require('node:assert/strict');
     await p.waitForFunction(()=>frame.freeFrame.values[1].count>1);await stop();
     assert.equal((await run(clockParts.slice(0,3))).devices.length,0);
     console.log('NE555 RC pulse width and CD4017 clock OK');
+    // Drive each physical data pin separately, walk all eight addresses,
+    // then block the chip and verify the complementary outputs again.
+    const mux=['74hc151',{1:'D5',2:'D4',3:'D3',4:'D2',5:'D10',6:'D11',7:'A3',8:'GND',
+      9:'A2',10:'A1',11:'A0',12:'D9',13:'D8',14:'D7',15:'D6',16:'5V'}];
+    await run([mux],sketch(
+      'int errors=0;for(int g=0;g<2;g++){digitalWrite(A3,g);'+
+      'for(int d=0;d<8;d++){digitalWrite(2+d,HIGH);'+
+      'for(int i=0;i<8;i++){for(int k=0;k<3;k++)digitalWrite(A0+k,bitRead(i,k));'+
+      'bool y=!g&&d==i;if(digitalRead(10)!=y||digitalRead(11)==y)errors++;}'+
+      'digitalWrite(2+d,LOW);}}Serial.print("MUX:");Serial.println(errors);',
+      'for(int n=2;n<=9;n++)pinMode(n,OUTPUT);for(int n=A0;n<=A3;n++)pinMode(n,OUTPUT);'));
+    await output('MUX:0');
+    await stop();
+    assert.equal((await run([['74hc151',{...mux[1],5:'GND'}]])).devices.length,0);
+    console.log('74HC151, 128 input/address/enable cases and output conflict OK');
     // With both clocks tied together, 2D must sample 1Q before 1Q changes.
     const flip=['74hc74',{1:'D5',2:'D2',3:'D3',4:'D4',5:'D6',6:'D7',7:'GND',9:'D8',10:'5V',11:[0,'3'],12:[0,'5'],13:[0,'1'],14:'5V'}];
     const sampleBits='void bits(){Serial.print(digitalRead(6));Serial.print(digitalRead(7));Serial.print(digitalRead(8));}';

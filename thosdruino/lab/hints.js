@@ -429,6 +429,16 @@ export const hints = {
     "Segueix el cable que va de /Q a D. Si Q val 0, quin valor desarà el xip a la pujada següent?",
     "Un cicle complet de CLK ha de durar un segon. Reparteix aquest temps a parts iguals entre HIGH i LOW.",
     "Posa D3 i D4 a LOW a l’inici. Allibera /CLR amb D4 a HIGH. Alterna els dos nivells de D3 amb una espera de 500 ms després de cada canvi. Observa dues pujades consecutives."
+  ],
+  344: [
+    "Escriu en binari els números 1, 4 i 7 amb tres xifres. Quin bit correspon a cadascuna de les entrades C, B i A?",
+    "Fes una funció que triï el canal i crida-la tres vegades dins de loop, una per zona. Deixa /G a LOW.",
+    "Després de triar cada zona, llegeix Y a D6, copia el nivell al LED de D8 i espera 1000 ms. Després d’E7 torna a E1."
+  ],
+  345: [
+    "Comença cada volta amb el resultat −1. Així pots distingir cap polsador premut del primer canal, que té el número 0.",
+    "Recorre els canals del 0 al 7. Quan trobis un 1 a Y, desa el número del canal només si encara no n’havies trobat cap.",
+    "Fes una sola impressió amb Serial.println després del recorregut. Encén D8 si el resultat és més gran o igual que zero. Prova què passa amb E0 i E7 premuts alhora."
   ]
 };
 

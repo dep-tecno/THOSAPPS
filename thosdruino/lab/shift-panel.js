@@ -1,3 +1,4 @@
+import {buttonBank} from './button-bank.js?v=avr-64';
 const letters='HGFEDCBA';
 const bits=value=>value.toString(2).padStart(8,'0');
 const byId=id=>document.getElementById(id);
@@ -44,22 +45,9 @@ function inputControls(task,ui,free,worker){
   const cases=task.copyBits?[0,1,2,4,8,16,32,64,128,165,255]:
     task.mode==='first'?[0,128,64,192]:[0,133,5,129,132,197,161];
   const checked=new Set();
-  const indices=[...letters].map(key=>free.devices.findIndex(d=>d.logicButton?.key===key));
-  if(indices.includes(-1))throw Error('Revisa els polsadors A–H.');
-  const parts=indices.map(i=>byId('comp-'+free.devices[i].id));
-  const events=new AbortController();
-  const options={signal:events.signal};
-  let selected=0,since,last;
-  function choose(mask){
-    selected=mask;
-    since=undefined;
-    indices.forEach((index,i)=>worker.postMessage({control:{index,value:!!(mask&(128>>i))}}));
-  }
-  function toggle(i){choose(selected^(128>>i))}
-  ui.inputs.forEach((b,i)=>{
-    b.disabled=false;
-    b.addEventListener('click',()=>toggle(i),options);
-  });
+  let since,last;
+  const bank=buttonBank([...letters],ui.inputs,free,worker,()=>{since=undefined});
+  const {choose,options}=bank;
   const upcoming=()=>cases.find(value=>!checked.has(value));
   function update(){
     text(ui.value,checked.size+' / '+cases.length);
@@ -69,28 +57,10 @@ function inputControls(task,ui,free,worker){
   }
   update();
   ui.next.addEventListener('click',()=>choose(upcoming()),options);
-  const surface=byId('pan-surface');
-  let tap;
-  surface.addEventListener('pointerdown',e=>{tap=e.isPrimary&&e.button===0?e:null},options);
-  surface.addEventListener('pointerup',e=>{
-    if(!tap||tap.pointerId!==e.pointerId||Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>5)return;
-    tap=null;
-    const i=parts.findIndex(part=>{
-      const r=part.querySelector('[data-switch]').getBoundingClientRect();
-      return Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<Math.max(9,r.height);
-    });
-    if(i>=0)toggle(i);
-  },options);
   function sample(frame,parallel,lit,ms){
-    let actual=0;
-    indices.forEach((index,i)=>{
-      const active=frame.values[index].active;
-      if(active)actual|=128>>i;
-      parts[i].classList.toggle('pushed',active);
-      ui.inputs[i].setAttribute('aria-pressed',String(active));
-    });
+    const actual=bank.read(frame);
     text(ui.reading,'Captura · '+(parallel.captured==null?'–':bits(parallel.captured)));
-    if(actual!==selected)return 'Esperant els polsadors…';
+    if(actual!==bank.selected)return 'Esperant els polsadors…';
     const first=task.mode==='first';
     const expected=task.copyBits?actual:Number(first?!!(actual&128):actual===133);
     const issue=parallel.captured!==actual?'Fes un pols baix a /PL i torna a HIGH.':
@@ -106,7 +76,7 @@ function inputControls(task,ui,free,worker){
     if(cases.includes(actual)&&!checked.has(actual)){checked.add(actual);update()}
     return checked.size===cases.length||'✓ Lectura correcta. Prova la combinació següent.';
   }
-  return {sample,close(){events.abort();parts.forEach(p=>p.classList.remove('pushed'))}};
+  return {sample,close:bank.close};
 }
 
 export function shiftPanel(task){

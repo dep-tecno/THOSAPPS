@@ -96,6 +96,8 @@ export function attachLogic(cpu,adc,ports,devices,target){
     const chip=d.type.startsWith('mcp')?converter(d,get,out,analog,adc):null;
     let clk=false,latch=false,shift=0,stored=0,count=0,enabled=false,pulse=false;
     let captured,readable,pulses=0;
+    let visited,inputs;
+    const channels=d.type==='74hc151'?Array.from({length:8},(_,i)=>'D'+i):null;
     const byte=keys=>[...keys].reduce((n,k,i)=>n|(Number(!!get(k))<<i),0);
     function tick(){
       pulse=!pulse;
@@ -105,7 +107,17 @@ export function attachLogic(cpu,adc,ports,devices,target){
     function sample(){
       if(pair){for(const half of pair)half.sample()}
       else if(chip)chip.sample();
-      else if(d.type==='74hc148'){
+      else if(d.type==='74hc151'){
+        enabled=!get('/G');
+        stored=byte('ABC');
+        // Fast scans finish between two UI frames. Track channels selected
+        // since the last change of the eight input levels.
+        const current=byte(channels);
+        if(current!==inputs){inputs=current;visited=0}
+        if(enabled)visited|=1<<stored;
+        out.Y=enabled&&get('D'+stored);
+        out.W=out.Y==null?undefined:!out.Y;
+      }else if(d.type==='74hc148'){
         const priority=get('/EI')?-1:[7,6,5,4,3,2,1,0].find(i=>!get('I'+i))??-1;
         for(let i=0;i<3;i++)out['/A'+i]=priority<0||!(priority&(1<<i));
         out['/GS']=priority<0;
@@ -163,7 +175,7 @@ export function attachLogic(cpu,adc,ports,devices,target){
       }
     }
     stages.push({nets,out,sample});
-    parts.set(d,{read:()=>({out,unstable,count,stored,shift,enabled,
+    parts.set(d,{read:()=>({out,unstable,count,stored,shift,enabled,visited,
       memory:pair?.map(half=>half.read()),
       parallel:d.type==='74hc165'?{captured,readable}:undefined,conversion:chip?.read(),
       rows:units.map(({ins,out:key})=>[...ins.map(get),out[key]])})});

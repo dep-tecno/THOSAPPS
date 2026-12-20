@@ -20,12 +20,12 @@ const assert=require('node:assert/strict');
     const parts=p.locator('#pal-list [data-type]');
     const types=items=>items.evaluateAll(nodes=>nodes.map(el=>el.dataset.type));
     const expected=await p.evaluate(()=>Object.keys(COMPS).filter(t=>!['led-red','led-blue','led-green','ky026','ky033','ky037'].includes(t)));
-    assert.equal(expected.length,86);
+    assert.equal(expected.length,87);
     assert.deepEqual((await types(parts)).sort(),expected.sort());
     assert.match(await generic.locator('summary').innerText(),/Només dibuix/);
     assert.equal(await generic.locator('[data-type^="dip-"]').count(),12);
     assert.equal(await p.locator('#pal-list [data-type^="dip-"]').count(),12);
-    assert.equal(await groups.filter({hasText:'Circuits integrats'}).locator('[data-type]').count(),15);
+    assert.equal(await groups.filter({hasText:'Circuits integrats'}).locator('[data-type]').count(),16);
     assert.equal(await p.locator('#pal-list [data-type]:visible').count(),0);
     await groups.first().locator('summary').click();
     await p.keyboard.press('Control+f');
@@ -37,7 +37,7 @@ const assert=require('node:assert/strict');
     for(const [term,type] of Object.entries({
       'KY037':'mic4','ky-037':'mic4','ky 037':'mic4',semafor:'traffic-light',
       'humitat sol':'yl-69','DIP 8':'dip-8',OR:'74hc32','A/D':'mcp3008','D/A':'mcp4921',
-      'biestables':'74hc74','flip flop':'74hc74','servo SG90':'servo','100uf':'cap-elec'
+      'mux':'74hc151','multiplexor':'74hc151','biestables':'74hc74','flip flop':'74hc74','servo SG90':'servo','100uf':'cap-elec'
     }))assert.deepEqual(await search(term),[type],term);
     assert.equal((await search('porta logica')).length,6);
     assert.equal((await search('so')).length,4);

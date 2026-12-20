@@ -1,7 +1,8 @@
+import {mountMux} from './mux.js?v=avr-64';
 import {mountMemory} from './memory.js?v=avr-63';
 import {mountConversion} from './conversion.js?v=avr-62';
 import {mountClock} from './clock.js?v=avr-61';
-import {mountShift} from './shift.js?v=avr-60';
+import {mountShift} from './shift.js?v=avr-64';
 import {mountCoding} from './coding.js?v=avr-59';
 import {mountDigit} from './digits.js?v=avr-58';
 import {mountGates} from './gates.js?v=avr-58';
@@ -623,7 +624,9 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
   const proto={id:state.boardId++,type:'proto400',x:16,y:52};
   state.boards=[board,proto];
   state.texts=[];
-  if(sensor?.memoryLab){
+  if(sensor?.muxLab){
+    mountMux(sensor,board,proto);
+  }else if(sensor?.memoryLab){
     mountMemory(sensor,board,proto);
   }else if(sensor?.conversionLab){
     mountConversion(sensor,board,proto);

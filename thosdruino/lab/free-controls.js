@@ -215,6 +215,7 @@ export function freeControls({devices,issues,paths,relayPins,switchedPaths,targe
         if(unstable)info='Senyal inestable. Revisa la realimentació.';
         else if(memory)info=memory.some(h=>h.invalid)?'Evita /PRE i /CLR a LOW alhora.':
           memory.map((h,i)=>(i+1)+'D '+text(h.d)+' · CLK '+text(h.clk)).join('  /  ');
+        else if(type==='74hc151')info=enabled?'CBA '+stored.toString(2).padStart(3,'0')+' → D'+stored:'/G a HIGH · bloquejat';
         else if(gate)info='Entrades → sortida';
         else if(timing)info=enabled?(1/(timing.high+timing.low)).toFixed(2)+' Hz':'Aturat · RST baix';
         else if(type==='cd4017')info='Pas '+count;
