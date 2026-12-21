@@ -579,6 +579,16 @@ export const hints = {
     'Quan desapareixen els missatges, quina part del programa de B deixa d’executar-se?',
     'A B, guarda el valor de millis() quan rebis una ordre. A ha de continuar enviant l’última lletra cada 200 ms encara que ningú escrigui al teclat.',
     'Fora del bloc de recepció, resta l’instant de l’última ordre al temps actual. Si han passat 600 ms, posa el GPIO18 a LOW. Conserva també la comprovació de la distància en rebre cada ordre.'
+  ],
+  437: [
+    'Representa el vermell, el groc i el verd amb els nombres 0, 1 i 2. Quin color hi ha abans del vermell?',
+    'Per avançar, suma 1 i calcula el residu de dividir per 3. Per retrocedir, pensa quants passos endavant equivalen a un pas enrere.',
+    'A suma 1 i B suma 2 abans de fer % 3. C torna a 0. Actualitza les tres sortides després de decidir el color. Descarta els indicadors IRDATA_FLAGS_IS_REPEAT.'
+  ],
+  438: [
+    'El pany ha de recordar quantes tecles de la combinació s’han encertat. No n’hi ha prou de saber quina tecla acaba d’arribar.',
+    'Guarda el progrés fora de loop(). Amb 0 encerts espera A, amb 1 espera C i amb 2 espera B. Si arriba una tecla incorrecta, torna a 0.',
+    'Mostra vermell amb 0 encerts, groc amb 1 o 2 i verd amb 3. Després d’obrir, posa el comptador a 0 just abans de processar la tecla nova. Ignora les repeticions de tecla.'
   ]
 };
 

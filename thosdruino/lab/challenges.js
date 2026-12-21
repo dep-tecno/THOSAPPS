@@ -1,3 +1,4 @@
+import {remoteParts,remoteFinals} from './remote.js?v=avr-81';
 import {vehicleParts,vehicleFinals} from './vehicle.js?v=avr-79';
 import {mqttParts,mqttFinals} from './mqtt.js?v=avr-79';
 import {inboxParts,inboxFinals} from './inbox.js?v=avr-79';
@@ -136,6 +137,8 @@ export const firstGrow=firstClassroom+classroomParts.length+classroomFinals.leng
 export const firstInbox=firstGrow+growParts.length+growFinals.length;
 export const firstMqtt=firstInbox+inboxParts.length+inboxFinals.length;
 export const firstVehicle=firstMqtt+mqttParts.length+mqttFinals.length;
+// Append storage indices, even when adding to an earlier LABS family.
+export const firstRemote=firstVehicle+vehicleParts.length+vehicleFinals.length;
 const cards=[
   {start:firstMotion,parts:motion,tasks:finals},
   {start:firstAnalog,parts:analog,tasks:lightFinals},
@@ -190,7 +193,8 @@ const cards=[
   {start:firstGrow,parts:growParts,tasks:growFinals},
   {start:firstInbox,parts:inboxParts,tasks:inboxFinals},
   {start:firstMqtt,parts:mqttParts,tasks:mqttFinals},
-  {start:firstVehicle,parts:vehicleParts,tasks:vehicleFinals}
+  {start:firstVehicle,parts:vehicleParts,tasks:vehicleFinals},
+  {start:firstRemote,parts:remoteParts,tasks:remoteFinals}
 ];
 const cardAt=i=>cards.findLast(card=>i>=card.start);
 export const guidedCount=cards.reduce((total,card)=>total+card.parts.length,firstChallenge);

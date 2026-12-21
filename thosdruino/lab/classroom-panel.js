@@ -1,3 +1,4 @@
+import {classroomDashboard} from './classroom-dashboard.js?v=avr-80';
 import {bitmap} from './desktop-panel.js?v=avr-75';
 import {displayView} from './display-view.js?v=uno-20261216-50';
 
@@ -36,7 +37,9 @@ export function classroomPanel(box,{mode},fit){
     btn.onclick=()=>fit(i?i-1:null);
     btn.title=i?'Enquadra la placa '+btn.textContent:'Enquadra les tres plaques';
   });
+  const dashboard=measure?classroomDashboard(panel,screen):null;
   function reset(){
+    dashboard?.clear();
     inputs.forEach((input,i)=>{
       input.disabled=true;
       input.hidden=!measure;
@@ -47,7 +50,7 @@ export function classroomPanel(box,{mode},fit){
     });
     next.hidden=true;
     next.onclick=null;
-    get('svg')?.remove();
+    screen.querySelector('svg')?.remove();
     text(get('small'),'128 × 64');
     text(status,'Escriu el codi d’A, B i C i prem Simula.');
   }
@@ -138,8 +141,9 @@ export function classroomPanel(box,{mode},fit){
     }
     return {
       connected:true,issues:[],get verdict(){return verdict},
-      draw(frame,paths,mask,cycles){
+      draw(frame,paths,mask,cycles,tx,baud,rx,active,runMode){
         view.draw(frame.oled);
+        dashboard?.update(frame,cycles,runMode);
         const {wifi}=frame;
         for(const e of frame.events)if(e.kind==='node')packet(e.value,e.at*16000);
         wifi.linked.forEach((online,i)=>{

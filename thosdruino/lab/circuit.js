@@ -982,6 +982,18 @@ export function prepare(channels, wired, guided=false, double=false, sound=false
       link('D8','U7_4','#0284c7',[{x:90,y:206}]);
       state.wires.push({id:state.wireId++,from:{kind:'board',id:proto.id,pin:'U8_2'},to:{kind:'board',id:proto.id,pin:'U21_2'},points:[],color:'#111827'});
       if(sensor.led){mount('traffic-light',[21,22,23,24]);link('D2','U22_4','#ef4444')}
+    }else if(sensor.remote){
+      const id=state.compId++;
+      state.components.push({id,type:'ky022',x:59,y:0});
+      for(const [pin,col,color] of [['S',5,'#2684ca'],['+',7,'#e85648'],['-',9,'#111827']])
+        state.wires.push({id:state.wireId++,from:{kind:'comp',id,pin},to:hole('U'+col+'_0'),color,points:[]});
+      mount('traffic-light',[21,22,23,24]);
+      link('5V','U7_4','#e85648',[{x:66,y:470},{x:-6,y:470},{x:-6,y:190},{x:86,y:190}]);
+      bridge('U9_2','U21_2','#111827');
+      link('D2','U5_4','#2684ca',[{x:253,y:224},{x:70,y:224}]);
+      link('D4','U22_4','#ef4444');
+      link('~D5','U23_4','#eab308');
+      link('~D6','U24_4','#21a962');
     }else if(sensor.analog||sensor.awning||sensor.box){
       wireAnalog();
     }else if(sensor.led){

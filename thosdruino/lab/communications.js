@@ -54,7 +54,9 @@ export function infrared(cpu,ports){
     receivers.push({refresh});
     refresh();
     return {
-      change(command){
+      change(value){
+        const held=value?.held===true;
+        const command=held?value.command:value;
         if(busy||!Number.isInteger(command)||command<0||command>255)return;
         busy=true;
         let time=0;
@@ -71,7 +73,12 @@ export function infrared(cpu,ports){
           }
         }
         pulse(true,560);pulse(false,0);
-        cpu.addClockEvent(()=>{busy=false},us(110000));
+        // A held NEC key sends short repeats, not a second full command.
+        if(held)for(const start of [110000,220000]){
+          time=start;
+          pulse(true,9000);pulse(false,2250);pulse(true,560);pulse(false,0);
+        }
+        cpu.addClockEvent(()=>{busy=false},us(held?330000:110000));
       },
       read:()=>({active:low||cpu.cycles-last<us(90000),bursts,busy})
     };

@@ -4,23 +4,23 @@ Obriu [l’entrada](../thosdruino.html) o [l’aplicació directa](index.html) e
 
 ## Estat del projecte
 
-El quadern té **58 targetes actives i 431 activitats**. LABS I–V utilitzen **Arduino Uno R3** i LABS VI i VII treballen amb **ESP32** en simulació. El mode lliure permet simular i carregar per USB a **Uno R3, Nano clàssic ATmega328P i Mega 2560**. Les altres plaques del catàleg es poden utilitzar per dibuixar.
+El quadern té **59 targetes actives i 439 activitats**. LABS I–V utilitzen **Arduino Uno R3** i LABS VI i VII treballen amb **ESP32** en simulació. El mode lliure permet simular i carregar per USB a **Uno R3, Nano clàssic ATmega328P i Mega 2560**. Les altres plaques del catàleg es poden utilitzar per dibuixar.
 
 | Família | Targetes actives | Parts guiades | Reptes | Total |
 | --- | ---: | ---: | ---: | ---: |
 | LABS I · Llums, sons i polsadors | 3 | 23 | 6 | 29 |
-| LABS II · Sensors i comunicació | 10 | 60 | 20 | 80 |
+| LABS II · Sensors i comunicació | 11 | 66 | 22 | 88 |
 | LABS III · Motors i moviment | 12 | 72 | 24 | 96 |
 | LABS IV · Projectes guiats | 10 | 60 | 20 | 80 |
 | LABS V · Circuits integrats | 10 | 48 | 20 | 68 |
 | LABS VI · ESP32 | 8 | 32 | 16 | 48 |
 | LABS VII · Projectes IoT | 5 | 20 | 10 | 30 |
-| **Total** | **58** | **315** | **116** | **431** |
+| **Total** | **59** | **321** | **118** | **439** |
 
-A LABS I, cada variant del polsador compta com una part. A LABS II, la targeta «Comandament a distància» està pendent i queda fora dels totals.
+A LABS I, cada variant del polsador compta com una part.
 
 - [Ús a l’aula](#a-laula) i [monitor sèrie](#monitor-sèrie)
-- [Funcionament dels reptes](#reptes-finals) i [índex dels 116 reptes](#índex-dels-116-reptes)
+- [Funcionament dels reptes](#reptes-finals) i [índex dels 118 reptes](#índex-dels-118-reptes)
 - [Revisió local](#revisió-local) i [proves reproduïbles](#proves-reproduïbles)
 
 ### LABS V · Circuits integrats
@@ -489,19 +489,21 @@ Totes les targetes, també els projectes, tenen el circuit preparat, exemples co
 | 04 · Edifici connectat | Compartir l’estat de diverses sales amb un intermediari MQTT local preparat pel docent. | Una sala més · Una dada antiga |
 | 05 · Vehicle amb comandament | Enviar ordres a un robot i rebre la distància mesurada. | Aturada davant d’un obstacle · Si es perd el comandament |
 
-**Ampliació opcional** · Un panell web local pot mostrar les mateixes dades que la pantalla de la central. El primer projecte utilitza tres plaques i una pantalla. Per tancar el recorregut, cada equip podrà escollir un problema propi per al projecte final o el treball de recerca.
+**Panell d’Estacions d’aula** · A les parts 1.3 i 1.4 i als dos reptes, inicia la simulació i prem **Panell** al costat dels botons de muntatge. Hi veuràs les lectures que rep la central de la finestra i la porta, l’evolució de les temperatures i els talls de comunicació. Tot funciona localment amb les tres plaques simulades.
+
+Per tancar el recorregut, cada equip podrà escollir un problema propi per al projecte final o el treball de recerca.
 
 ### Revisió local
 
 | Comprovació | Resultat i abast |
 | --- | --- |
-| Muntatges | 431 activitats obertes. Extrems de cable vàlids, components de la pràctica reconeguts i cap conflicte d’alimentació detectat pel model. |
-| Exemples | 347 programes de 315 parts guiades compilats amb AVR-GCC al Worker. S’ha llegit el HEX de cadascun. Aquesta comprovació no executa totes les seqüències interactives guiades. |
-| Reptes | 116 de 116 superats en les revisions acumulades al simulador amb almenys una solució per repte. S’ha comprovat el registre de cada resultat al quadern de prova. |
+| Muntatges | 439 activitats obertes. Extrems de cable vàlids, components de la pràctica reconeguts i cap conflicte d’alimentació detectat pel model. |
+| Exemples | 353 programes de 321 parts guiades compilats amb AVR-GCC al Worker. S’ha llegit el HEX de cadascun. Aquesta comprovació no executa totes les seqüències interactives guiades. |
+| Reptes | 118 de 118 superats en les revisions acumulades al simulador amb almenys una solució per repte. S’ha comprovat el registre de cada resultat al quadern de prova. |
 | Catàleg | 94 definicions de components i 11 de plaques dibuixades. Inclou variants i referències antigues que es mantenen per poder recuperar muntatges. |
 | Desament i USB | Recuperació de codi i circuit en JSON, migració del quadern, monitor sèrie, càrrega a port simulat i errors de connexió o verificació. |
 
-Per comprovar els reptes s’han utilitzat quaderns de prova amb els requisits previs superats o s’han completat les parts guiades en la mateixa sessió. Cada solució s’ha compilat i executat a Chrome amb AVR8js, accionant els controls de la pràctica. Les proves han contrastat els identificadors desats amb els 116 reptes del catàleg. Les solucions de prova es mantenen fora de l’aplicació. Que una solució sigui acceptada demostra que el repte es pot completar, però no garanteix que el corrector reconegui totes les alternatives.
+Per comprovar els reptes s’han utilitzat quaderns de prova amb els requisits previs superats o s’han completat les parts guiades en la mateixa sessió. Cada solució s’ha compilat i executat a Chrome amb AVR8js, accionant els controls de la pràctica. Les proves han contrastat els identificadors desats amb els 118 reptes del catàleg. Les solucions de prova es mantenen fora de l’aplicació. Que una solució sigui acceptada demostra que el repte es pot completar, però no garanteix que el corrector reconegui totes les alternatives.
 
 **Pendent a l’aula.** Comproveu la correspondència entre les etiquetes virtuals i els mòduls disponibles, la polaritat i els llindars dels sensors, l’alimentació dels actuadors i la calibració dels desplaçaments i girs. La revisió actual s’ha fet en local, sense provar una placa física.
 
@@ -554,7 +556,7 @@ Al muntatge lliure, premeu **🔍 Verifica el circuit** al costat de **Codi**. S
 
 La verificació detallada comparteix amb el simulador de les tres plaques les connexions internes de la protoboard i del polsador, els camins dels LED i les regles dels components simulats. També comprova si prémer un polsador uniria dues alimentacions incompatibles. Les altres plaques mantenen la verificació bàsica. La lupa no analitza el codi, no calcula intensitats ni garanteix la correcció dels valors de les resistències.
 
-Des de la carpeta THOSAPPS, `node thosdruino/tests/verify.cjs` prova els diagnòstics i la localització. `node thosdruino/tests/catalog.cjs` revisa també els 431 muntatges del quadern.
+Des de la carpeta THOSAPPS, `node thosdruino/tests/verify.cjs` prova els diagnòstics i la localització. `node thosdruino/tests/catalog.cjs` revisa també els 439 muntatges del quadern.
 
 ### Tria dels pins al muntatge lliure
 
@@ -1033,7 +1035,7 @@ Per compilar els exemples, feu servir el paquet `@silinx/avr-gcc@0.1.0` de la ve
 | `node thosdruino/tests/uno-sync.cjs` | Sincronització tardana, primera petició perduda, signatura incorrecta i port sense resposta. |
 | `node thosdruino/tests/ldr.cjs` | Dibuix i connexions de la fotoresistència als muntatges que la fan servir. |
 
-A [tests](tests/) també hi ha proves específiques de les targetes. En el cas de `robots.cjs` executeu-lo una vegada sense opcions i una altra amb `--sonar`. La comprovació de les solucions dels 116 reptes s’ha fet per separat amb proves locals externes al repositori.
+A [tests](tests/) també hi ha proves específiques de les targetes. En el cas de `robots.cjs` executeu-lo una vegada sense opcions i una altra amb `--sonar`. La comprovació de les solucions dels 118 reptes s’ha fet per separat amb proves locals externes al repositori.
 
 **Antecedents de la prova física.** La prova física de comunicació amb un Uno amb CH340 a Windows va obtenir la signatura 1E 95 0F a 115200 bauds i la primera resposta uns 445 ms després del reinici per DTR. Aquesta prova no va escriure la memòria de programa. El docent ha confirmat la càrrega USB del programa de dues pampallugues a l’Uno original i a l’AZ-Delivery amb CH340. La prova del simulador comprova els intervals de 200, 200, 200 i 1500 ms. No s’han mesurat instrumentalment els temps de les plaques físiques.
 
@@ -1084,7 +1086,7 @@ Sota l’enunciat de cada repte, **💡 Necessito ajuda** mostra tres pistes d�
 
 Cada targeta activa acaba amb dos reptes. Per obrir-los cal superar totes les parts de la targeta, incloses les dues variants de cada activitat del polsador. Es poden resoldre en qualsevol ordre. El circuit està muntat i l’editor comença totalment buit. Cal escriure també `setup()` i `loop()`. No hi ha exemple per copiar. La simulació comprova el comportament del programa i admet solucions diferents.
 
-El quadern compta per separat les 315 parts guiades i els 116 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
+El quadern compta per separat les 321 parts guiades i els 118 reptes. Cada repte conserva el seu propi esborrany. Els quaderns anteriors mantenen els índexs de les parts i incorporen els reptes pendents. Descarregueu el quadern per continuar en una altra sessió.
 
 ## LABS II · Polsació i moviment
 
@@ -1149,6 +1151,27 @@ En prémer **Simula**, moveu el regulador o escriviu el valor d’A0 i premeu Re
 - El mòdul [MQ-2](https://www.winsen-sensor.com/d/files/PDF/Semiconductor%20Gas%20Sensor/MQ-2%20%28Ver1.4%29%20-%20Manual.pdf) porta AO a A0. Abans d’alimentar el mòdul físic, comproveu l’alimentació de 5 V, el consum de l’escalfador i les condicions de preescalfament del fabricant. La simulació omet l’escalfament i el calibratge.
 - El [KY-026 de quatre pins](https://www.sensorkit.joy-it.net/en/sensors/ky-026) porta DO a D8. La simulació utilitza HIGH per indicar detecció. Comproveu el nivell de repòs i la polaritat del mòdul de classe abans de comparar-lo amb la simulació.
 - Seguiu les marques impreses de cada mòdul per a 5 V i GND, perquè l’ordre físic dels pins pot variar. Al semàfor, R va a D2, Y a D3 i G a D4. Al segon repte només es connecta el vermell i D3 queda per al brunzidor passiu.
+
+## LABS II · 11 · Comandament a distància
+
+Connecteu **S del KY-022 a D2**, + a 5 V i − a GND. El mòdul de semàfor comparteix GND i té R a D4, Y a D5 i G a D6. El circuit està preparat en les vuit activitats. Escriviu l’exemple línia per línia i premeu **Simula**. Sota el monitor sèrie trobareu el comandament virtual. Cada tecla transmet una trama NEC d’adreça 0.
+
+| Part | Què cal observar |
+| --- | --- |
+| 11.1 · Quin codi té cada tecla? | A, B i C envien 0x45, 0x46 i 0x47. Al monitor a 9600 bauds apareixen 45, 46 i 47 en hexadecimal. |
+| 11.2 · Del codi a la lletra | El programa tradueix cada ordre en una lletra. |
+| 11.3 · Encén i apaga el vermell | A encén el vermell, B l’apaga i C conserva l’estat. |
+| 11.4 · Un color per tecla | Cada tecla selecciona un color i apaga els altres dos. |
+| 11.5 · Tres interruptors | Cada tecla inverteix el seu llum sense modificar els altres. |
+| 11.6 · Un pas per pulsació | A avança un color, B torna al vermell i C manté el color. **Mantén A** simula una pulsació llarga que ha de comptar una sola vegada. |
+
+**Reptes.** A «El semàfor reversible» les tecles permeten avançar, retrocedir i tornar al vermell. A «La clau de tres tecles» un pany de llum comprova una combinació, rebutja errors i permet tornar-ho a provar. Tots dos reptes comencen amb l’editor buit i disposen de tres pistes.
+
+**Simulació.** El comandament genera els polsos que lliuraria el receptor a l’Uno. Una pulsació llarga incorpora dues trames curtes de repetició, separades 110 ms. El programa compilat amb IRremote 4.6.1 descodifica el senyal. El corrector observa les línies del monitor i les sortides reals de l’Uno virtual. En aquesta pràctica la càrrega USB utilitza el mateix HEX de la simulació.
+
+**A l’aula.** Comproveu les marques del [KY-022](https://sensorkit.joy-it.net/en/sensors/ky-022) abans de cablejar-lo. Utilitzeu un comandament NEC. La primera part permet descobrir els codis del comandament físic, que poden diferir dels de la simulació. Si cal, adapteu els valors del programa i torneu a simular abans de carregar. Queden pendents les proves amb el material de classe.
+
+[Prova local](tests/remote.cjs) amb Chrome i AVR_TGZ. REMOTE_SOLUTIONS pot apuntar a la carpeta privada dels dos programes docents. Les vuit activitats s’afegeixen al final del fitxer del quadern per preservar els índexs de les 431 activitats anteriors.
 
 ## LABS III · 01 · El servomotor
 
@@ -1466,7 +1489,7 @@ A **El carreró sense sortida** el robot ha de reconèixer que cap lectura later
 
 La prova física resta pendent. Cal ajustar la durada dels girs, els llindars de distància i la geometria de la cruïlla al xassís de l’aula. El model virtual utilitza un raig frontal ideal. Per provar la segona pista en una maqueta cal recol·locar el robot i els murs manualment.
 
-## Índex dels 116 reptes
+## Índex dels 118 reptes
 
 Els dos reptes de cada fila han superat la prova local de comportament.
 
@@ -1485,6 +1508,7 @@ Els dos reptes de cada fila han superat la prova local de comportament.
 | LABS II · 08 | Moviment i equilibri | Un llum a cops | Caixa amb memòria |
 | LABS II · 09 | Obstacles i línies | La meta | Ruta amb avís acústic |
 | LABS II · 10 | Detecció ambiental | Un avís amb memòria | Dos tons d’avís |
+| LABS II · 11 | Comandament a distància | El semàfor reversible | La clau de tres tecles |
 | LABS III · 01 | El servomotor | El pèndol amb pausa | El comandament invers |
 | LABS III · 02 | El motor de corrent continu | Arrencada en tres passos | El trepant de banc |
 | LABS III · 03 | L’aparcament automàtic | La zona d’aproximació | Passos complets |

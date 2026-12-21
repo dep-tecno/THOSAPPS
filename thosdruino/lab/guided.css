@@ -631,8 +631,9 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
 #truth .desktop-check p {min-height:auto}
 #truth .desktop-check button {width:auto;white-space:nowrap}
 
-#truth .classroom-view {display:flex;align-items:center;gap:5px;grid-column:1/-1}
-#truth .classroom-view button {flex:1}
+#truth .classroom-view {display:flex;flex-wrap:wrap;align-items:center;gap:5px;grid-column:1/-1}
+#truth .classroom-view button {flex:1;min-width:24px;width:auto}
+#truth .classroom-view button:first-child {min-width:38px}
 #truth .classroom > small {grid-column:1/-1;color:#b4c9d8}
 #truth .classroom label span {display:block;color:#9ebcd5;font-size:11px}
 #truth .classroom .desktop-check {min-height:32px}
@@ -682,3 +683,54 @@ body[data-notebook]:has(#truth:not([hidden])) #guide-board {display:none}
 .wifi-sensor output {min-width:5ch;text-align:right}
 #truth #wifi-action {padding:5px;border-color:#51d9b2;background:#123d3b;color:#87f9d5}
 #truth #wifi-action:disabled {background:#18283a;color:#8596aa;border-color:#354c65}
+
+/* LABS VII · 01. The dashboard floats beside the circuit so the learner can
+   keep changing either DHT11 and operating the simulation. */
+#truth .classroom-view #show-climate {flex:0 0 auto;width:auto;padding-inline:8px;color:#8ff6df;border-color:#358579}
+#truth .classroom-view #show-climate:disabled {color:#92a9ba;cursor:default}
+#truth #show-climate[aria-expanded=true] {background:#47e4ba;color:#092a28}
+#climate-board {
+  position:fixed;inset:clamp(86px,16vh,142px) 2vw auto auto;margin:0;
+  width:min(550px,61vw);max-height:calc(100dvh - clamp(86px,16vh,142px) - 12px);
+  box-sizing:border-box;overflow:auto;padding:clamp(12px,1.7vw,22px);border:1px solid #536e8b;
+  border-radius:16px;background:#101d2e;color:#edf5ff;box-shadow:0 14px 48px #020711a6;
+  font:14px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+#climate-board :is(.climate-heading,.climate-caption,.climate-base) {display:flex;align-items:center;gap:12px}
+#climate-board .climate-heading strong {font-size:clamp(16px,1.8vw,22px)}
+#climate-board .climate-heading span {margin-left:auto;color:#8ff6df}
+#truth #climate-board button {width:auto;padding:6px 10px}
+#climate-board .climate-cards {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+#climate-board .climate-cards>div {display:grid;gap:3px;padding:10px 14px;background:#192d42;border-radius:10px;border-top:3px solid currentColor}
+#climate-board :is(.climate-cards>div:first-child,.climate-plot g:first-of-type) {color:#58ead3}
+#climate-board :is(.climate-cards>div:last-child,.climate-plot g:last-of-type) {color:#ffb962}
+#climate-board .climate-cards strong {font-size:clamp(24px,2.7vw,36px);line-height:1.15;color:white}
+#climate-board span,#climate-board .climate-base div div {color:#c3d4e5;font-size:13px}
+#climate-board .climate-alert span {color:#ffb4a1}
+#climate-board .climate-caption {justify-content:space-between}
+#climate-board .climate-plot {display:block;width:100%;margin:4px 0 12px}
+#climate-board .climate-plot text {fill:#b3cadd;font-size:12px}
+#climate-board .climate-plot>path {stroke:#30465d}
+#climate-board .climate-plot g {fill:currentColor}
+#climate-board .climate-plot g path {stroke:currentColor;stroke-width:2}
+#climate-board .climate-plot g:last-of-type path {stroke-dasharray:6 3}
+#climate-board .climate-base {border-top:1px solid #31495f;padding-top:12px}
+#climate-board .climate-base>div:first-child {flex:0 0 33%}
+#climate-board .climate-base svg {display:block;width:100%;background:#030813;border:1px solid #354c65;border-radius:5px;shape-rendering:crispEdges}
+@media (max-height:660px) {
+  #climate-board {padding:10px 14px}
+  #climate-board .climate-cards {margin:8px 0}
+  #climate-board .climate-plot {max-height:23vh}
+}
+@media (max-width:720px) {
+  #climate-board {width:96vw}
+  #climate-board .climate-heading {gap:6px;flex-wrap:wrap}
+}
+
+#truth .ir-caption {display:flex;justify-content:space-between;align-items:center;font-size:12px}
+#truth .ir-caption span {color:#b4cadf}
+#truth .ir-keys {display:grid;grid-template-columns:repeat(3,1fr) 1.65fr;gap:5px;margin:6px 0}
+#truth .ir-keys button {padding:5px 1px;border-radius:8px;font-size:14px}
+#truth .ir-keys small {display:block;font:11px/1.4 system-ui;color:#b5cbe1}
+#truth .ir-keys button.sending {background:#0d645c;color:#fff;border-color:#56e6c6}
+#truth .ir-remote p {min-height:17px;margin:0;color:#ffdc81}
