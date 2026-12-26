@@ -110,7 +110,7 @@ En mode lliure, **Desa** conserva al JSON els grups, els bloquejos i les cotes. 
 1. Obre el llibre de la barra superior. Pots escriure el nom o un àlies i el grup. Tria un bloc, consulta el model i prem **Comença la pràctica**.
 2. Modifica el muntatge inicial. A l’esquerra pots consultar el model, demanar dues pistes i seleccionar peces superposades. Per enllaçar dues peces, selecciona la primera, activa la connexió a les propietats i tria la segona al llenç o al desplegable. La fletxa lateral plega l’enunciat.
 3. Simula el mecanisme i escriu la resposta numèrica amb el signe indicat i sense unitats. S’admeten coma i punt decimal. Arrodoneix a dos decimals si cal. **Comprova** concedeix dues estrelles al muntatge i una a la resposta. Les pistes no resten punts. **Següent** busca la propera pràctica pendent i torna al principi si cal.
-4. **Desa** descarrega un fitxer local `.thosmotion` amb el darrer muntatge, les respostes, els intents, les pistes consultades i el millor intent de cada pràctica. **Obre un quadern** restaura el fitxer i torna a calcular els punts del millor intent. Els instruments i les traces són temporals. El progrés es conserva a la pestanya amb `sessionStorage`. Desa el fitxer abans de tancar-la o canviar de dispositiu.
+4. **Desa** descarrega un fitxer local `.thosmotion` amb el darrer muntatge, les respostes, els intents, les pistes consultades, el millor intent i l’informe de cada pràctica. **Obre un quadern** restaura el fitxer i torna a calcular els punts del millor intent. Els instruments i les traces del llenç de pràctiques són temporals. La còpia de l’informe es conserva. El progrés es guarda a la pestanya amb `sessionStorage`. Desa el fitxer abans de tancar-la o canviar de dispositiu.
 5. **Mode lliure** recupera el projecte anterior en pausa. El quadern no substitueix la còpia de recuperació del mode lliure ni el seu historial. En un ordinador compartit, després de desar el fitxer, tria **Tanca el quadern** i confirma per esborrar la còpia temporal. El projecte lliure continua utilitzant fitxers JSON.
 
 | Pràctiques | Contingut |
@@ -128,9 +128,19 @@ En mode lliure, **Desa** conserva al JSON els grups, els bloquejos i les cotes. 
 
 `practices.js` defineix el catàleg i comprova les propietats, les connexions revalidades i els objectius de cada muntatge. La comparació admet canvis de posició, d’identificador i d’ordre de les peces. Les pràctiques 19 i 20 accepten parelles de rodes alternatives amb la mateixa relació. `notebook.js` gestiona el progrés, la correcció, les miniatures SVG i els fitxers del quadern. La puntuació local és una ajuda per a l’autoavaluació.
 
+## Informes de pràctiques
+
+1. Obre una pràctica. Fes el muntatge, escriu la resposta i prem **Comprova** per registrar l’intent. Pots crear l’informe abans de resoldre el repte.
+2. Col·loca els instruments que t’interessin. Si vols incloure una gràfica, obre el laboratori, tria una o dues sèries i simula fins a veure el tram que vols estudiar.
+3. Prem **Informe**. La primera vegada es pausa la simulació i es captura la pràctica. Si no has col·locat cap instrument, es mostren els valors instantanis que calcula el simulador. La millor puntuació fins a la captura pot correspondre a un intent anterior. Crear un informe no puntua.
+4. Escriu el procediment, els càlculs i les conclusions. El nom o àlies i el grup són opcionals i comuns al quadern. **Actualitza la captura** permet substituir les dades d’una pràctica sense perdre els textos. Si continues experimentant sense actualitzar-la, l’informe no canvia.
+5. **Desa** conserva les dades i els textos dins del quadern editable. **Descarrega HTML** crea un document autònom per lliurar. Amb **Imprimeix / PDF** es pot triar l’opció de desar com a PDF del navegador. A la portada del quadern, **Informes** permet triar diverses pràctiques per obtenir un sol document.
+
+El procés és local. L’HTML inclou els dibuixos i les gràfiques en format SVG i no necessita connexió. Cada pràctica admet una captura. La gràfica resumeix l’interval visible amb un màxim de 360 mostres i preserva els extrems de cada sèrie. Les traces també se simplifiquen. Exporta el CSV del laboratori per conservar les mostres originals.
+
 ## Verificació
 
-Executa `node --test thosmotion/solver.test.cjs thosmotion/education.test.cjs thosmotion/families.test.cjs thosmotion/drives.test.cjs thosmotion/notebook.test.cjs thosmotion/workbench.test.cjs` des de la carpeta del repositori. Les proves cobreixen els mecanismes, la resolució de les 100 pràctiques, les respostes incorrectes, els muntatges incomplets i la recuperació del progrés.
+Executa `node --test thosmotion/*.test.cjs` des de la carpeta del repositori. Les proves cobreixen els mecanismes, la resolució de les 100 pràctiques, les respostes incorrectes, els muntatges incomplets, la recuperació del progrés i la captura i importació d’informes.
 
 Comprovació manual: carrega el reductor, simula, observa 120 i −60 rpm; pausa; separa Z40 (0 rpm); desfés; canvia les dents; desa i torna a obrir. Roda per fer zoom, arrossega el fons per fer pan i prem Ajusta. Navega als components amb Tab i usa fletxes o Supr.
 

@@ -158,19 +158,13 @@
 
  function point(e){const box=canvas.getBoundingClientRect();return {x:(e.clientX-box.left-view.x)/view.scale,y:(e.clientY-box.top-view.y)/view.scale};}
  const current=()=>project.components.find(c=>c.id===selected);
- function linearPosition(c){const angle=angles.get(c.id)||0;return T.families.linearTypes.includes(c.type)?M.familyLinearPosition(c,angle):c.type==='rack'?angle:c.type==='crankSlider'?M.sliderDisplacement(c,angle):c.type==='camFollower'?M.camLift(c,-angle):0;}
- function linearVelocity(c){const s=solution.states.get(c.id),angle=angles.get(c.id)||0,omega=M.rpmToRad(s.rpm||0);return T.families.linearTypes.includes(c.type)?M.familyLinearVelocity(c,angle,omega):c.type==='rack'?(s.linearSpeed||0):c.type==='crankSlider'?M.sliderVelocity(c,angle,omega):c.type==='camFollower'?M.camLiftVelocity(c,angle,omega):0;}
- function probePosition(kind,c){if(kind==='outputAngle')return D.output(c,angles.get(c.id)||0).angle;return kind==='fourBarOutputAngle'?(M.fourBarState(c,angles.get(c.id)||0)?.outputAngle||0):kind==='displacement'?linearPosition(c):['turns','angle'].includes(kind)?angles.get(c.id)||0:0;}
+ const readings=()=>T.measurements.forState({project,angles,solution,simTime});
+ const probePosition=(kind,c)=>readings().position(kind,c);
  function probeCompatible(kind,c){return X.compatible(kind,c);}
- function probeTitle(kind){return {outputSpeed:'Velocitat de sortida',outputAngle:'Angle de sortida',tachometer:'Tacòmetre',tachometerA:'Tacòmetre sortida A',tachometerB:'Tacòmetre sortida B',turns:'Comptador de voltes',angle:'Mesurador angular',linearSpeed:'Velocitat lineal',displacement:'Desplaçament',time:'Cronòmetre',fourBarOutputAngle:'Angle del balancí',fourBarOutputSpeed:'Velocitat del balancí'}[kind];}
+ const probeTitle=T.measurements.title;
  function probeFamily(kind){return ['tachometer','tachometerA','tachometerB','fourBarOutputSpeed','outputSpeed','turns'].includes(kind)?'rotation':['angle','fourBarOutputAngle','outputAngle'].includes(kind)?'angle':['linearSpeed','displacement'].includes(kind)?'linear':'time';}
  function probeIcon(kind){return {rotation:'⟳',angle:'∠',linear:'↔',time:'⏱'}[probeFamily(kind)];}
- function probeText(probe){if(probe.kind==='time')return `t = ${(simTime-(probe.zero||0)).toLocaleString('ca',{minimumFractionDigits:2,maximumFractionDigits:2})} s`;const c=project.components.find(x=>x.id===probe.componentId);if(!c)return 'Component no disponible';const s=solution.states.get(c.id),angle=(angles.get(c.id)||0)-(probe.zero||0);if(!M.familyMeasurementValid(c,probe.kind,angles.get(c.id)||0))return 'Geometria no vàlida';if(probe.kind==='outputAngle')return 'θ = '+((probePosition(probe.kind,c)-(probe.zero||0))*180/Math.PI).toLocaleString('ca',{maximumFractionDigits:2})+'°';
-  if(probe.kind==='outputSpeed'){
-   const {rpm}=D.output(c,angles.get(c.id)||0,s.rpm||0);
-   return 'n = '+rpm.toLocaleString('ca',{maximumFractionDigits:2})+' rpm\n'+(rpm>0?'Antihorari':rpm<0?'Horari':'Aturat');
-  }
-  if(probe.kind==='fourBarOutputAngle'){const value=(M.fourBarState(c,angles.get(c.id)||0)?.outputAngle||0)-(probe.zero||0);return `θ balancí = ${(value*180/Math.PI).toLocaleString('ca',{maximumFractionDigits:1})}°`;}if(probe.kind==='fourBarOutputSpeed'){const omega=M.fourBarOutputVelocity(c,angles.get(c.id)||0,M.rpmToRad(s.rpm||0));return `ω balancí = ${omega.toLocaleString('ca',{maximumFractionDigits:3})} rad/s\nn balancí = ${(omega*30/Math.PI).toLocaleString('ca',{maximumFractionDigits:2})} rpm`;}if(['tachometerA','tachometerB'].includes(probe.kind)){const speeds=M.differentialSpeeds(c,s.rpm||0),rpm=speeds[probe.kind==='tachometerA'?'a':'b'];return `n = ${rpm.toLocaleString('ca',{maximumFractionDigits:2})} rpm\n${rpm>0?'Antihorari':rpm<0?'Horari':'Aturat'}`;}if(probe.kind==='tachometer'){const rpm=s.rpm||0,omega=M.rpmToRad(rpm);return `n = ${rpm.toLocaleString('ca',{maximumFractionDigits:2})} rpm\nω = ${omega.toLocaleString('ca',{maximumFractionDigits:3})} rad/s\n${rpm>0?'Antihorari':rpm<0?'Horari':'Aturat'}`;}if(probe.kind==='turns')return `N = ${(angle/(Math.PI*2)).toLocaleString('ca',{maximumFractionDigits:2})} voltes`;if(probe.kind==='angle')return `θ = ${(angle*180/Math.PI).toLocaleString('ca',{maximumFractionDigits:1})}°\nθ = ${angle.toLocaleString('ca',{maximumFractionDigits:3})} rad`;if(probe.kind==='linearSpeed')return `v = ${linearVelocity(c).toLocaleString('ca',{maximumFractionDigits:2})} mm/s`;return `s = ${(linearPosition(c)-(probe.zero||0)).toLocaleString('ca',{maximumFractionDigits:2})} mm`;}
+ const probeText=probe=>readings().text(probe);
  function addProbe(kind,c){if(!probeCompatible(kind,c))return false;const existing=kind==='time'?probes.some(p=>p.kind==='time'):probes.some(p=>p.kind===kind&&p.componentId===c.id);if(!existing){const offset=probes.length%7*18;probes.push({id:crypto.randomUUID(),kind,componentId:kind==='time'?undefined:c.id,zero:kind==='time'?simTime:probePosition(kind,c),x:16+offset,y:16+offset});renderMeasurementCards();remember();}return !existing;}
  function updateMeasurements(){for(const node of document.querySelectorAll('[data-probe-value]')){const probe=probes.find(p=>p.id===node.dataset.probeValue);if(probe)node.textContent=probeText(probe);}}
  function makeProbeDraggable(card,probe,overlay){card.title='Arrossega per moure l’instrument';card.onpointerdown=e=>{if(e.button!==0||e.target.closest('button'))return;e.preventDefault();e.stopPropagation();const pointerId=e.pointerId,startX=e.clientX,startY=e.clientY,originX=probe.x||0,originY=probe.y||0;card.classList.add('dragging');const move=event=>{if(event.pointerId!==pointerId)return;event.preventDefault();const maxX=Math.max(0,overlay.clientWidth-card.offsetWidth),maxY=Math.max(0,overlay.clientHeight-card.offsetHeight);probe.x=Math.max(0,Math.min(maxX,originX+event.clientX-startX));probe.y=Math.max(0,Math.min(maxY,originY+event.clientY-startY));card.style.left=`${probe.x}px`;card.style.top=`${probe.y}px`;};const end=event=>{if(event.pointerId!==pointerId)return;card.classList.remove('dragging');remember();window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);};window.addEventListener('pointermove',move,{passive:false});window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);};}
@@ -372,6 +366,10 @@
  }
  const notebook=T.notebook.init({
   pause,fit,
+  captureReport(){
+   pause();
+   return T.reports.capture({project,angles,simTime,probes,traces,graph:lab.session()});
+  },
   enter(first,p,focus){
    pause();finish(true);
    if(first)freeState={project,selected,extras,multi,clip,angles,view,past,future,probes,traces,traceRecording,simTime,panMode,panelCollapsed,showMovement,speed:$('speed').value,graph:lab.session()};

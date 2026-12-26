@@ -106,11 +106,11 @@
   return settings;
  }
  M.validateSettings=validateSettings;
- function snapshot(project,probes,traces,recording,angles,clock){
+ function snapshot(project,probes,traces,recording,angles,clock,includePhase=false){
   const settings={...project.settings};
   if(probes.length)settings.probes=probes.map(({kind,componentId,x,y,zero})=>({kind,componentId,x,y,zero}));
   if(traces.length)settings.traces=traces.map(({componentId,kind,color,points})=>({componentId,kind,color,points}));
-  if(probes.length||traces.length){
+  if(includePhase||probes.length||traces.length){
    settings.clock=clock;
    if(!recording)settings.recording=false;
    settings.phases=project.components.map(c=>({id:c.id,a:angles.get(c.id)||0,...(c.type==='ratchet'?{turn:T.drives.output(c,0).angle}:{})}));

@@ -40,6 +40,7 @@
     clean.evidence=pair(r.evidence);
     clean.best=P.grade(item,clean.evidence.project,clean.evidence.answer).points;
    }
+   if(r.report!==undefined)clean.report=T.reports.restore(r.report,clean,fail);
    book.records[id]=clean;
   }
   if(book.current&&!book.records[book.current])fail();
@@ -155,11 +156,114 @@
     });
    }catch{notice='No s’ha pogut obrir el quadern. Tria un fitxer .thosmotion vàlid de fins a 32 MB. El quadern actual es conserva.';home();}
   };
+  const reported=()=>items.filter(x=>book.records[x.id]?.report);
+  function viewer(page,list){
+   const frame=node('iframe','nb-paper');
+   frame.title='Previsualització de l’informe';
+   const single=list.length===1;
+   const print=button('Imprimeix / PDF',()=>frame.contentWindow.print(),'primary');
+   let timer;
+   function render(){
+    clearTimeout(timer);
+    if(!frame.isConnected)return;
+    print.disabled=true;
+    const scroll=frame.contentWindow.scrollY;
+    frame.onload=()=>{frame.contentWindow.scrollTo(0,scroll);print.disabled=false;};
+    frame.srcdoc=T.reports.build(book,list);
+   }
+   function refresh(){
+    clearTimeout(timer);print.disabled=true;
+    timer=setTimeout(render,300);
+   }
+   const download=button('Descarrega HTML',()=>{
+    const blob=new Blob([T.reports.build(book,list)],{type:'text/html;charset=utf-8'});
+    const a=node('a');a.download='THOSMOTION-'+(single?'practica-'+num(list[0].id):'informes')+'.html';
+    a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+   });
+   const tools=row(print,download);
+   const preview=node('div','nb-preview-page');
+   preview.append(tools,frame);
+   page.append(preview);render();
+   return refresh;
+  }
+  function report(item,back){
+   editor.pause();
+   const r=record(book,item);
+   if(!r.report){
+    if(item!==active)return;
+    r.report=T.reports.create(editor.captureReport(),r);persist();
+   }
+   const data=r.report,page=show('Informe · '+num(item.id)+' · '+item.title,back);
+   const layout=node('div','nb-report'),form=node('div','nb-report-form');
+   page.append(layout);layout.append(form);
+   const refresh=viewer(layout,[item]);
+   const change=(obj,k,v)=>{obj[k]=v;persist();refresh();};
+   const name=input('Nom o àlies',book.name,60,s=>change(book,'name',s));
+   const group=input('Grup',book.group,24,s=>change(book,'group',s));
+   form.append(node('b','nb-num','Dades del quadern'),row(name,group),
+    node('p','nb-muted','Captura del '+new Date(data.date).toLocaleString('ca')+' · '+data.project.components.length+(data.project.components.length===1?' peça':' peces')+' · '+(data.graph?'Amb gràfica':'Sense gràfica')));
+   if(item===active){
+    const box=node('div');
+    const capture=button('Actualitza la captura',()=>{
+     const prompt=node('p','nb-note','Se substituiran el muntatge, les lectures, la gràfica i la resposta per les dades actuals. Els textos es conservaran.');
+     box.replaceChildren(prompt,row(button('Cancel·la',()=>box.replaceChildren(capture)),button('Substitueix',()=>{
+      r.report=T.reports.create(editor.captureReport(),r);persist();report(item,back);
+     },'primary')));
+    });
+    box.append(capture);form.append(box);
+    form.append(node('small','nb-muted',data.graph?'La gràfica recull l’interval visible del laboratori. Actualitza la captura si canvies el muntatge o la resposta.':'Per afegir una gràfica, torna a la pràctica, obre el laboratori i simula. Després actualitza la captura.'));
+   }else form.append(button('Ves a la pràctica',()=>start(item)));
+   const notes=(title,k,hint)=>{
+    const label=node('label','',title),area=node('textarea');
+    area.rows=4;area.maxLength=1600;area.placeholder=hint;area.value=data[k];
+    area.setAttribute('aria-label',title);
+    area.oninput=()=>change(data,k,area.value);
+    label.append(area);form.append(label);
+   };
+   notes('Procediment i càlculs','method','Què has fet? Escriu els passos, les fórmules i els càlculs amb unitats.');
+   notes('Conclusions','conclusion','Què mostren les dades? Compara el resultat amb la teva previsió.');
+   form.append(node('small','nb-muted','Desa el quadern per continuar editant un altre dia. Per lliurar l’informe, descarrega l’HTML o tria Desa com a PDF al diàleg d’impressió.'),
+    button('Tots els informes',reportsHome,'nb-back'));
+  }
+  function reportsHome(){
+   const page=show('Informes de pràctiques',home),list=reported();
+   if(!list.length){
+    page.append(node('p','','Obre una pràctica i prem «Informe» per capturar el muntatge, les lectures i la resposta. Si vols incloure la gràfica, inicia la simulació amb el laboratori obert abans de fer la captura.'));
+    if(active)page.append(button('Crea l’informe actual',()=>report(active,reportsHome),'primary'));
+    else if(resume())page.append(button('Reprèn la pràctica '+num(book.current),()=>start(resume()),'primary'));
+    return;
+   }
+   const chosen=new Set(list),grid=node('div','nb-reports');
+   const batch=button('',()=>{
+    const selected=list.filter(item=>chosen.has(item));
+    const page=show('Entrega · '+selected.length+(selected.length===1?' informe':' informes'),reportsHome);
+    viewer(page,selected);
+   },'primary');
+   function update(){
+    batch.disabled=!chosen.size;
+    batch.textContent='Previsualitza la selecció ('+chosen.size+')';
+   }
+   function toggle(all){
+    chosen.clear();if(all)for(const item of list)chosen.add(item);
+    for(const box of grid.querySelectorAll('input'))box.checked=all;
+    update();
+   }
+   page.append(node('p','nb-muted','Tria els informes que vols reunir en un document. Cada informe conserva les dades de la seva última captura.'),
+    row(button('Tots',()=>toggle(true)),button('Cap',()=>toggle(false)),batch),grid);
+   for(const item of list){
+    const box=node('input');box.type='checkbox';box.checked=true;
+    box.onchange=()=>{if(box.checked)chosen.add(item);else chosen.delete(item);update();};
+    const label=node('label');label.append(box,document.createTextNode(num(item.id)+' · '+item.title));
+    const r=book.records[item.id].report;
+    grid.append(row(label,node('small','nb-muted',r.conclusion.trim()?'Amb conclusions':'Sense conclusions'),button('Edita',()=>report(item,reportsHome),'','Edita l’informe '+num(item.id))));
+   }
+   update();
+  }
   function home(){
    const page=show('Quadern de pràctiques');
    const name=input('Nom o àlies',book.name,60,s=>{book.name=s;persist();});
    const group=input('Grup',book.group,24,s=>{book.group=s;persist();});
-   const tools=row(name,group,button('Obre un quadern',()=>file.click()));
+   const tools=row(name,group,button('Obre un quadern',()=>file.click()),button('Informes ('+reported().length+')',reportsHome));
    if(resume())tools.append(button('Reprèn · '+num(book.current),()=>start(resume()),'primary'));
    tools.append(button('Mode lliure',()=>{leave();dialog.close();}));
    page.append(tools,node('p','nb-muted','100 pràctiques · 2 estrelles pel muntatge i 1 per la resposta. Es conserva la millor puntuació de cada repte.'));
@@ -196,6 +300,7 @@
    box.append(node('strong','nb-num','Muntatge'),node('p','',item.task),node('strong','nb-num','Material'),node('p','',materials(item)),
     node('strong','nb-num','Pregunta'),node('p','',item.question+' ('+item.unit+')'),
     button(book.records[item.id]?'Continua la pràctica':'Comença la pràctica',()=>start(item),'primary'));
+   if(book.records[item.id]?.report)box.append(button('Obre l’informe',()=>report(item,()=>detail(item))));
    layout.append(image,box);page.append(layout);
   }
   function start(item){
@@ -250,7 +355,7 @@
    restart.title='Restaura les peces inicials. Pots desfer el canvi.';
    const partsHelp=node('small','nb-muted','Pots triar aquí la segona peça d’una unió si queda tapada.');
    partsHelp.hidden=item.block!==9;
-   body.append(tools,title,score,node('p','',item.task),
+   body.append(tools,button('Informe',()=>report(item,()=>dialog.close()),'nb-make-report','Informe de la pràctica'),title,score,node('p','',item.task),
     row(button('Model',()=>detail(item)),hintButton),hint,pieces,partsHelp,
     node('p','',item.question),row(answer,node('span','',item.unit)),node('small','nb-muted','Arrodoneix a dos decimals si cal.'),
     check,result,restart,button('Mode lliure',leave,'nb-back'),warning());
