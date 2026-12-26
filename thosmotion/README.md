@@ -26,9 +26,9 @@ La lleva-seguidor utilitza una lleva circular excèntrica connectable a motor o 
 
 La biblioteca de components ocupa un panell dret plegable, agrupat per famílies. En seleccionar una peça, el mateix panell mostra les propietats contextuals; «← Components» torna al catàleg. En pantalles estretes el panell se superposa al llenç.
 
-La barra superior agrupa els instruments en quatre icones amb submenús: rotació (tacòmetre i comptador de voltes), angle (mesurador angular), moviment lineal (velocitat i desplaçament) i temps (cronòmetre). Cal seleccionar un component compatible abans d’afegir una mesura, excepte el cronòmetre. Les lectures s’actualitzen en targetes compactes superposades al llenç que es poden arrossegar des de qualsevol zona lliure de botons sense moure el mecanisme. Cada família té una forma pròpia: circular per a rotació, falca per a angle, rectangular allargada per a moviment lineal i silueta de cronòmetre per a temps. Els instruments són estat temporal de la interfície i no formen part del JSON del projecte.
+La barra superior agrupa els instruments en quatre icones amb submenús: rotació (tacòmetre i comptador de voltes), angle (mesurador angular), moviment lineal (velocitat i desplaçament) i temps (cronòmetre). Cal seleccionar un component compatible abans d’afegir una mesura, excepte el cronòmetre. Les lectures s’actualitzen en targetes compactes superposades al llenç que es poden arrossegar des de qualsevol zona lliure de botons sense moure el mecanisme. Cada família té una forma pròpia: circular per a rotació, falca per a angle, rectangular allargada per a moviment lineal i silueta de cronòmetre per a temps. El projecte lliure conserva les targetes, les posicions i els zeros de mesura.
 
-«Traça de moviment» registra fins a 800 mostres per recorregut i dibuixa una línia semitransparent darrere del mecanisme. Permet seguir el passador o la corredera de la biela-manovella, un punt de la cremallera i l’extrem del seguidor de la lleva. El menú permet aturar o reprendre el registre, canviar els colors i esborrar totes les traces. Les traces són temporals i no formen part del JSON.
+«Traça de moviment» registra fins a 800 mostres per recorregut i dibuixa una línia semitransparent darrere del mecanisme. Permet seguir el passador o la corredera de la biela-manovella, un punt de la cremallera i l’extrem del seguidor de la lleva. El menú permet aturar o reprendre el registre, canviar els colors i esborrar totes les traces. El projecte lliure conserva els punts, el color i l’estat del registre.
 
 Els exemples `Traça · biela-manovella` i `Traça · cremallera i lleva` carreguen els mecanismes amb les traces ja activades. Només cal prémer ▶: el primer compara el recorregut circular del passador amb el lineal de la corredera; el segon compara els desplaçaments lineals de la cremallera i del seguidor de la lleva.
 
@@ -86,6 +86,25 @@ El solver es recalcula en editar; l'animació només integra les velocitats amb 
 
 Desa/Obre utilitza JSON versionat local. La recuperació automàtica conserva una còpia local després de cada edició; restaurar-la requereix prémer Recupera. L'historial manté com a màxim 80 snapshots per a projectes limitats a 200 components. La simulació es pausa abans d'editar. Reinicia restaura les fases inicials.
 
+## Laboratori de gràfiques
+
+Obre el laboratori des de la barra superior. Tria una magnitud i una o dues sèries compatibles. La gràfica representa la posició (mm), la velocitat lineal (mm/s), l’angle (°), la velocitat angular (rad/s) o el règim de gir (rpm) en funció del temps de simulació. Passa el ratolí per la gràfica per llegir els valors de cada mostra.
+
+Per comparar una entrada i una sortida, carrega el reductor 2:1, tria les rpm del motor i de la roda de 40 dents i inicia la simulació. El signe de les dues lectures indica que les rodes giren en sentits oposats.
+
+La finestra de 2, 5, 10 o 30 segons només canvia la vista. El CSV inclou fins a les 6.000 mostres més recents, amb coma decimal i camps separats per punt i coma. Exporta les dades abans de canviar les sèries, modificar el muntatge, reiniciar la simulació o tornar a obrir el laboratori. La gràfica és temporal i queda fora del JSON i del PNG del llenç.
+
+## Edició de muntatges
+
+Amb **Maj** o **Ctrl** premut, clica diverses peces. També pots activar **Selecció múltiple** al menú d’edició i desactivar-la abans d’arrossegar el conjunt. La llista de peces del menú permet triar components superposats.
+
+- **Ctrl+A** selecciona el muntatge. Mou la selecció amb el ratolí o les fletxes.
+- **Ctrl+C**, **Ctrl+V** i **Ctrl+D** permeten copiar, enganxar i duplicar. La còpia conserva les connexions internes i les cotes entre peces copiades.
+- **Ctrl+G** agrupa les peces i **Ctrl+Maj+G** desfà el grup. El bloqueig protegeix la posició i impedeix suprimir la peça.
+- Amb dues peces seleccionades, **Cota entre dos centres** indica la distància en mil·límetres. En un motor desplaçat visualment, es mesura des del centre de l’eix.
+
+En mode lliure, **Desa** conserva al JSON els grups, els bloquejos i les cotes. Si hi ha instruments o traces, també en conserva la configuració, els punts traçats i l’instant de la simulació. El projecte es recupera en pausa. Es poden obrir els JSON anteriors.
+
 ## Quadern de 100 pràctiques
 
 1. Obre el llibre de la barra superior. Pots escriure el nom o un àlies i el grup. Tria un bloc, consulta el model i prem **Comença la pràctica**.
@@ -111,7 +130,7 @@ Desa/Obre utilitza JSON versionat local. La recuperació automàtica conserva un
 
 ## Verificació
 
-Executa `node --test thosmotion/solver.test.cjs thosmotion/education.test.cjs thosmotion/families.test.cjs thosmotion/drives.test.cjs thosmotion/notebook.test.cjs` des de la carpeta del repositori. Les proves cobreixen els mecanismes, la resolució de les 100 pràctiques, les respostes incorrectes, els muntatges incomplets i la recuperació del progrés.
+Executa `node --test thosmotion/solver.test.cjs thosmotion/education.test.cjs thosmotion/families.test.cjs thosmotion/drives.test.cjs thosmotion/notebook.test.cjs thosmotion/workbench.test.cjs` des de la carpeta del repositori. Les proves cobreixen els mecanismes, la resolució de les 100 pràctiques, les respostes incorrectes, els muntatges incomplets i la recuperació del progrés.
 
 Comprovació manual: carrega el reductor, simula, observa 120 i −60 rpm; pausa; separa Z40 (0 rpm); desfés; canvia les dents; desa i torna a obrir. Roda per fer zoom, arrossega el fons per fer pan i prem Ajusta. Navega als components amb Tab i usa fletxes o Supr.
 
@@ -119,4 +138,4 @@ Comprovació manual: carrega el reductor, simula, observa 120 i −60 rpm; pausa
 
 El model és cinemàtic. No hi ha càlcul dinàmic de forces, parell ni inèrcia.
 
-Verificació tècnica: tests del model, solver i ajudes educatives, més comprovació de sintaxi dels fitxers JavaScript. La revisió visual i interactiva al navegador la fa l'usuari. El motor coaxial es representa desplaçat amb una línia discontínua fins al centre compartit per evitar superposicions.
+Verificació tècnica: tests del model, solver i ajudes educatives, més comprovació de sintaxi dels fitxers JavaScript. El motor coaxial es representa desplaçat amb una línia discontínua fins al centre compartit per evitar superposicions.

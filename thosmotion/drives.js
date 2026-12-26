@@ -236,5 +236,6 @@
   }};
  }
  root.ThosMotion.drives={definitions,has,bounds,lead,displacement,ratchetStep,resetRatchets,output,tracePoint,info,annotation,draw};
+ root.ThosMotion.drives.restoreRatchet=(c,angle)=>travel.set(c,angle);
  if(typeof module!=='undefined')module.exports=root.ThosMotion.drives;
 })(globalThis);

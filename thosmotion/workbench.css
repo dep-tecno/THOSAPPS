@@ -1,0 +1,44 @@
+#editTools,#labButton{position:relative;flex-shrink:0}
+#editTools svg,#labButton svg{width:21px;height:21px}
+#editCount{position:absolute;top:-5px;right:-5px;background:#f4bd6b;color:#101922;padding:2px 4px;min-width:16px;border-radius:10px;font-size:11px;font-weight:700}
+.edit-info{padding:7px 10px;color:#90b3c5;font-size:12px}
+#measureMenu{max-height:calc(100dvh - 82px);max-width:95vw;overflow:auto;overscroll-behavior:contain}
+#helpBox{max-height:calc(100% - 35px);overflow:auto}
+.component.edit-selected>.halo{stroke:#3dd5cf;stroke-width:2;vector-effect:non-scaling-stroke}
+#lab{background:#121c26;border-top:1px solid #354657;display:flex;flex-direction:column;flex:0 0 clamp(186px,31vh,330px);min-height:0;padding:8px 15px 5px}
+.lab-controls,.lab-footer{display:flex;align-items:center;gap:8px;font-size:12px}
+.lab-controls label{margin:0;gap:6px;min-width:100px;flex:1;font-weight:700;color:#50e1d3}
+.lab-controls label+label{color:#ffbd63}
+.lab-controls label select{width:100%;min-width:0;font-weight:400;color:#e0eaf3}
+.lab-controls select,.lab-controls button{padding:5px 8px;min-height:30px}
+#labCSV{color:#65dfd6}
+#labClose{font-size:19px;line-height:1}
+#labPlot{display:block;width:100%;min-height:0;height:0;flex:1;cursor:crosshair}
+.lab-footer{justify-content:space-between;font-variant-numeric:tabular-nums;color:#9eb3c4}
+#labRead{white-space:pre-wrap;color:#e4edf5}
+#labButton[aria-pressed=true]{border-color:#6bf7ea;box-shadow:0 0 0 2px #3cd5cf44}
+@media(max-width:1530px){
+ header{gap:9px;padding:8px 10px}
+ header nav{gap:4px}
+ header .icon-button{width:33px;height:33px}
+ .top-tools #example{width:148px}
+}
+@media(max-width:1330px){
+ header{gap:7px;padding:8px}
+ header nav{gap:3px}
+ header .icon-button{width:31px;height:32px}
+ header .brand small{display:none}
+ header .brand{font-size:18px}
+ header .brand-icon{width:28px;height:28px}
+ header select{padding:6px}
+ .top-tools #example{width:114px}
+}
+@media(max-width:900px){
+ #lab{padding:6px 8px;flex-basis:clamp(210px,34vh,300px)}
+ .lab-controls{flex-wrap:wrap;gap:5px}
+ .lab-controls label{order:1;flex:1 0 45%}
+ #labClose{margin-left:auto}
+ #labCount{display:none}
+}
+@media(max-height:570px){body:has(#lab:not([hidden])) main{min-height:185px}}
+@media(max-width:425px){#labMetric{width:122px}.lab-controls select,.lab-controls button{padding:4px}.lab-controls{font-size:11px}}

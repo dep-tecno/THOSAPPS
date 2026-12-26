@@ -39,7 +39,8 @@
    const key=[e.a,e.b].sort().join('|');if(pairs.has(key))fail();pairs.add(key);
    return e.type==='belt'?{id:e.id,type:e.type,a:e.a,b:e.b,crossed:e.crossed}:{id:e.id,type:e.type,a:e.a,b:e.b};
   });
-  return {format:'thosmotion',version:1,metadata:{title:typeof data.metadata?.title==='string'?data.metadata.title.slice(0,160):'Muntatge'},components,connections,settings:{}};
+  const settings=M.validateSettings?.(data.settings,components,fail)||{};
+  return {format:'thosmotion',version:1,metadata:{title:typeof data.metadata?.title==='string'?data.metadata.title.slice(0,160):'Muntatge'},components,connections,settings};
  };
  root.ThosMotion=root.ThosMotion||{};root.ThosMotion.model=M;
  if(typeof module!=='undefined')module.exports=M;
