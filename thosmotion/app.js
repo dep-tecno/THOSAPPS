@@ -6,7 +6,7 @@
  const status=s=>$('status').textContent=s;
  const clone=p=>structuredClone(p);
  const serialize=()=>JSON.stringify(project,null,2);
- function backup(){try{localStorage.setItem(KEY,serialize());$('recover').hidden=false;}catch{status('No es pot desar la recuperació local. Pots descarregar el fitxer amb Desa.');}}
+ function backup(){if(notebook.active()){C.revalidate(project);notebook.changed(project);return;}try{localStorage.setItem(KEY,serialize());$('recover').hidden=false;}catch{status('No es pot desar la recuperació local. Pots descarregar el fitxer amb Desa.');}}
  function setPlayButton(){const button=$('play');button.textContent=running?'Ⅱ':'▶';button.title=running?'Pausa la simulació':'Inicia la simulació';button.setAttribute('aria-label',button.title);}
  function pause(){running=false;setPlayButton();}
  function refresh(resetAngles=true){C.revalidate(project);probes=probes.filter(p=>p.kind==='time'||project.components.some(c=>c.id===p.componentId));traces=traces.filter(t=>project.components.some(c=>c.id===t.componentId));solution=T.solver.solve(project);educationContext=E.context(project,solution);if(resetAngles){D.resetRatchets(project);angles=T.renderer.phases(project);for(const trace of traces)trace.points=[];}clearPreview();renderer.rebuild(project,selected,solution,angles);if(resetAngles)sampleTraces(true);renderTraces();renderEducation();world.setAttribute('transform',`translate(${view.x} ${view.y}) scale(${view.scale})`);$('zoom').textContent=`${Math.round(view.scale*100)}%`;$('welcome').hidden=!!project.components.length;$('undo').disabled=!past.length;$('redo').disabled=!future.length;inspect();renderMeasurementCards();status(educationContext.issues.map(d=>d.message).join(' ')||`${project.connections.length} connexions validades · ${running?'Simulació':'En pausa'}`);}
@@ -87,7 +87,7 @@
  $('duplicate').onclick=()=>{const c=current();if(!c||project.components.length>=M.MAX_COMPONENTS)return;edit(()=>{const copy=clone(c);copy.id=crypto.randomUUID();copy.position.x+=M.bounds(c).halfWidth*2+15;project.components.push(copy);selected=copy.id;});};
  $('disconnect').onclick=()=>edit(()=>project.connections=project.connections.filter(e=>e.a!==selected&&e.b!==selected));$('close').onclick=()=>{pendingLink=null;selected=null;refresh(false);};$('collapsePanel').onclick=()=>{pendingLink=null;clearPreview();panelCollapsed=true;syncPanel();};$('togglePanel').onclick=()=>{pendingLink=null;clearPreview();panelCollapsed=!panelCollapsed;syncPanel();};
  document.querySelectorAll('[data-measure-menu]').forEach(button=>button.onclick=e=>{e.stopPropagation();openMeasurementMenu(button.dataset.measureMenu,button);});$('traceTool').onclick=e=>{e.stopPropagation();openTraceMenu($('traceTool'));};$('measureMenu').onclick=e=>e.stopPropagation();document.addEventListener('click',()=>$('measureMenu').hidden=true);
- $('movementGuides').onclick=()=>{showMovement=!showMovement;$('movementGuides').setAttribute('aria-pressed',String(showMovement));$('movementGuides').title=showMovement?'Amaga les fletxes de moviment':'Mostra les fletxes de moviment';$('movementGuides').setAttribute('aria-label',$('movementGuides').title);refresh(false);};
+ $('movementGuides').onclick=()=>{showMovement=!showMovement;syncMovement();refresh(false);};
  $('play').onclick=()=>{running=!running;setPlayButton();status(educationContext.issues.map(d=>d.message).join(' ')||(running?'Simulació en marxa':'En pausa'));};$('reset').onclick=()=>{pause();simTime=0;refresh();for(const probe of probes){const c=project.components.find(x=>x.id===probe.componentId);probe.zero=probe.kind==='time'?0:c?probePosition(probe.kind,c):0;}for(const trace of traces)trace.points=[];sampleTraces(true);updateTraceNodes();updateMeasurements();};
  function advance(dt){
   simTime+=dt;
@@ -105,7 +105,8 @@
  function linkTypes(type,c){if(type==='chain')return {first:'sprocket',second:'sprocket',name:'pinyó de cadena'};if(type==='worm')return c?.type==='worm'?{first:'worm',second:'wormWheel',name:'corona'}:c?.type==='wormWheel'?{first:'wormWheel',second:'worm',name:'cargol sense fi'}:null;return {first:'pulley',second:'pulley',name:'politja'};}
  function startLink(type,crossed=false){const c=current(),spec=linkTypes(type,c),other=spec&&project.components.some(x=>x!==c&&x.type===spec.second);pendingLink=null;clearPreview();if(!c||!spec||c.type!==spec.first){status('Selecciona primer una peça compatible.');return;}if(!other){status(`Afegeix un segon component compatible abans de crear la connexió.`);return;}pendingLink={first:c.id,type,crossed};status(`Clica ${spec.name==='politja'?'la segona':'el component'} ${spec.name} per crear ${type==='chain'?'la cadena':type==='worm'?"l'engranatge":`una corretja ${crossed?'creuada':'oberta'}`}. Prem Esc per cancel·lar.`);}
  $('connectBeltOpen').onclick=()=>startLink('belt',false);$('connectBeltCrossed').onclick=()=>startLink('belt',true);$('connectChain').onclick=()=>startLink('chain');$('connectWorm').onclick=()=>startLink('worm');
- canvas.onpointerdown=e=>{if(e.button!==0&&e.button!==1)return;const id=e.target.closest('[data-id]')?.dataset.id,c=project.components.find(c=>c.id===id);$('tooltip').hidden=true;if(pendingLink&&e.button===0){const link=pendingLink,first=project.components.find(x=>x.id===link.first),spec=linkTypes(link.type,first),expected=spec?.second,label=link.type==='chain'?'pinyons':link.type==='worm'?'cargol i corona':'politges';pendingLink=null;clearPreview();if(!first){status('Connexió cancel·lada: la primera peça ja no existeix.');return;}if(!c||c.type!==expected){status(`Connexió cancel·lada: selecciona ${spec?.name||'una peça compatible'}.`);return;}if(c===first){status('Connexió cancel·lada: selecciona una segona peça diferent.');return;}if(link.type==='chain'&&Math.abs(first.properties.pitch-c.properties.pitch)>M.EPS){status('Connexió cancel·lada: els dos pinyons han de tenir el mateix pas de cadena.');return;}if(link.type==='worm'&&Math.abs(first.properties.module-c.properties.module)>M.EPS){status('Connexió cancel·lada: el cargol i la corona han de tenir el mateix mòdul.');return;}const minDistance=M.radius(first)+M.radius(c);if(C.distance(first,c)<=minDistance){status(`Connexió cancel·lada: les peces se superposen.`);return;}const existing=project.connections.some(x=>x.type===link.type&&((x.a===first.id&&x.b===c.id)||(x.a===c.id&&x.b===first.id)));if(existing){status(`Connexió cancel·lada: ${label} ja estan connectats.`);return;}const before=clone(project),connection={id:crypto.randomUUID(),type:link.type,a:first.id,b:c.id};if(link.type==='belt')connection.crossed=link.crossed;project.connections.push(connection);selected=c.id;commit(before);status(link.type==='chain'?'Cadena creada.':link.type==='worm'?'Cargol i corona engranats.':`Corretja ${link.crossed?'creuada':'oberta'} creada.`);return;}const handleId=e.target.closest('[data-manual-handle]')?.dataset.manualHandle;if(handleId&&e.button===0){const handle=project.components.find(x=>x.id===handleId);if(handle){pause();selected=handle.id;const p=point(e);canvas.setPointerCapture(e.pointerId);drag={kind:'manual',phases:T.renderer.phases(project),before:clone(project),c:handle,lastAngle:Math.atan2(p.y-handle.position.y,p.x-handle.position.x)};refresh(false);status('Gira la manovella arrossegant la nansa.');return;}}canvas.setPointerCapture(e.pointerId);if(c&&!panMode&&e.button===0){pause();selected=id;drag={kind:'component',before:clone(project),c,start:point(e),origin:{...c.position}};refresh(false);}else{selected=null;drag={kind:'pan',x:e.clientX,y:e.clientY,origin:{...view}};refresh(false);}};
+ function finishLink(c){const link=pendingLink,first=project.components.find(x=>x.id===link.first),spec=linkTypes(link.type,first),expected=spec?.second,label=link.type==='chain'?'pinyons':link.type==='worm'?'cargol i corona':'politges';pendingLink=null;clearPreview();if(!first){status('Connexió cancel·lada: la primera peça ja no existeix.');return;}if(!c||c.type!==expected){status(`Connexió cancel·lada: selecciona ${spec?.name||'una peça compatible'}.`);return;}if(c===first){status('Connexió cancel·lada: selecciona una segona peça diferent.');return;}if(link.type==='chain'&&Math.abs(first.properties.pitch-c.properties.pitch)>M.EPS){status('Connexió cancel·lada: els dos pinyons han de tenir el mateix pas de cadena.');return;}if(link.type==='worm'&&Math.abs(first.properties.module-c.properties.module)>M.EPS){status('Connexió cancel·lada: el cargol i la corona han de tenir el mateix mòdul.');return;}const minDistance=M.radius(first)+M.radius(c);if(C.distance(first,c)<=minDistance){status(`Connexió cancel·lada: les peces se superposen.`);return;}const existing=project.connections.some(x=>x.type===link.type&&((x.a===first.id&&x.b===c.id)||(x.a===c.id&&x.b===first.id)));if(existing){status(`Connexió cancel·lada: ${label} ja estan connectats.`);return;}const before=clone(project),connection={id:crypto.randomUUID(),type:link.type,a:first.id,b:c.id};if(link.type==='belt')connection.crossed=link.crossed;project.connections.push(connection);selected=c.id;commit(before);status(link.type==='chain'?'Cadena creada.':link.type==='worm'?'Cargol i corona engranats.':`Corretja ${link.crossed?'creuada':'oberta'} creada.`);return;}
+ canvas.onpointerdown=e=>{if(e.button!==0&&e.button!==1)return;const id=e.target.closest('[data-id]')?.dataset.id,c=project.components.find(c=>c.id===id);$('tooltip').hidden=true;if(pendingLink&&e.button===0)return finishLink(c);const handleId=e.target.closest('[data-manual-handle]')?.dataset.manualHandle;if(handleId&&e.button===0){const handle=project.components.find(x=>x.id===handleId);if(handle){pause();selected=handle.id;const p=point(e);canvas.setPointerCapture(e.pointerId);drag={kind:'manual',phases:T.renderer.phases(project),before:clone(project),c:handle,lastAngle:Math.atan2(p.y-handle.position.y,p.x-handle.position.x)};refresh(false);status('Gira la manovella arrossegant la nansa.');return;}}canvas.setPointerCapture(e.pointerId);if(c&&!panMode&&e.button===0){pause();selected=id;drag={kind:'component',before:clone(project),c,start:point(e),origin:{...c.position}};refresh(false);}else{selected=null;drag={kind:'pan',x:e.clientX,y:e.clientY,origin:{...view}};refresh(false);}};
  canvas.onpointermove=e=>{if(drag){if(drag.kind==='pan'){view.x=drag.origin.x+e.clientX-drag.x;view.y=drag.origin.y+e.clientY-drag.y;world.setAttribute('transform',`translate(${view.x} ${view.y}) scale(${view.scale})`);}else if(drag.kind==='manual'){const p=point(e),next=Math.atan2(p.y-drag.c.position.y,p.x-drag.c.position.x),screenDelta=Math.atan2(Math.sin(next-drag.lastAngle),Math.cos(next-drag.lastAngle));drag.lastAngle=next;drag.c.rotation-=screenDelta;
    const nextAngles=T.renderer.phases(project);
    for(const c of project.components)if(c.type==='ratchet'){
@@ -117,11 +118,57 @@
  function finish(cancel=false){if(!drag)return;const action=drag;drag=null;clearPreview();if(action.kind==='component'){if(cancel){project=action.before;refresh();}else{C.snap(project,action.c);commit(action.before);}}else if(action.kind==='manual'){if(cancel){project=action.before;refresh();}else commit(action.before);}}
  canvas.onpointerup=()=>finish();canvas.onpointercancel=()=>finish(true);canvas.onpointerleave=()=>{$('tooltip').hidden=true;hover=null;if(!drag)clearPreview();};
  canvas.addEventListener('wheel',e=>{e.preventDefault();const p=point(e),box=canvas.getBoundingClientRect();view.scale=Math.max(.3,Math.min(6,view.scale*Math.exp(-e.deltaY*.001)));view.x=e.clientX-box.left-p.x*view.scale;view.y=e.clientY-box.top-p.y*view.scale;refresh(false);},{passive:false});
- document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const mod=e.ctrlKey||e.metaKey;if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();history(e.shiftKey?future:past,e.shiftKey?past:future);}else if(mod&&e.key.toLowerCase()==='y'){e.preventDefault();history(future,past);}else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();$('delete').click();}else if(e.key==='Escape'){$('measureMenu').hidden=true;clearPreview();finish(true);pendingLink=null;selected=null;refresh(false);}else if(e.key.startsWith('Arrow')&&current()){e.preventDefault();const c=current();edit(()=>{c.position.x+=e.key==='ArrowRight'?2:e.key==='ArrowLeft'?-2:0;c.position.y+=e.key==='ArrowDown'?2:e.key==='ArrowUp'?-2:0;});}});
- $('save').onclick=()=>{const url=URL.createObjectURL(new Blob([serialize()],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='thosmotion.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};$('exportPng').onclick=exportPng;
+ document.addEventListener('keydown',e=>{if(notebook.open()||e.target.closest('#nbDock')||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const mod=e.ctrlKey||e.metaKey;if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();history(e.shiftKey?future:past,e.shiftKey?past:future);}else if(mod&&e.key.toLowerCase()==='y'){e.preventDefault();history(future,past);}else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();$('delete').click();}else if(e.key==='Escape'){$('measureMenu').hidden=true;clearPreview();finish(true);pendingLink=null;selected=null;refresh(false);}else if(e.key.startsWith('Arrow')&&current()){e.preventDefault();const c=current();edit(()=>{c.position.x+=e.key==='ArrowRight'?2:e.key==='ArrowLeft'?-2:0;c.position.y+=e.key==='ArrowDown'?2:e.key==='ArrowUp'?-2:0;});}});
+ $('save').onclick=()=>{if(notebook.active())return notebook.save();const url=URL.createObjectURL(new Blob([serialize()],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='thosmotion.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};$('exportPng').onclick=exportPng;
  function load(data){const valid=M.validate(data);edit(()=>{project=valid;selected=null;probes=[];traces=[];simTime=0;});fit();}
  $('open').onclick=()=>$('file').click();$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;try{if(f.size>2000000)throw Error('El fitxer supera el límit de 2 MB.');load(JSON.parse(await f.text()));}catch(e){status(e.message);}finally{$('file').value='';}};
  $('recover').onclick=()=>{try{const text=localStorage.getItem(KEY);if(text)load(JSON.parse(text));}catch(e){status(e.message);}};
  try{$('recover').hidden=!localStorage.getItem(KEY);}catch{}
+ // The notebook swaps editor sessions without writing to the free project's backup.
+ let freeState=null;
+ function syncMovement(){
+  const button=$('movementGuides');
+  button.setAttribute('aria-pressed',String(showMovement));
+  button.title=showMovement?'Amaga les fletxes de moviment':'Mostra les fletxes de moviment';
+  button.setAttribute('aria-label',button.title);
+ }
+ function toolbarMode(active){
+  const button=$('save');
+  button.title=active?'Desa el quadern':'Desa el projecte';
+  button.setAttribute('aria-label',button.title);
+  $('helpBox').hidden=true;$('measureMenu').hidden=true;$('tooltip').hidden=true;
+  $('notebook').setAttribute('aria-pressed',String(active));pendingLink=null;
+ }
+ const notebook=T.notebook.init({
+  pause,fit,
+  enter(first,p,focus){
+   pause();finish(true);
+   if(first)freeState={project,selected,angles,view,past,future,probes,traces,traceRecording,simTime,panMode,panelCollapsed,showMovement,speed:$('speed').value};
+   toolbarMode(true);
+   project=p;selected=p.components[focus]?.id||null;
+   past=[];future=[];traces=[];probes=[];traceRecording=true;simTime=0;
+   panMode=false;panelCollapsed=false;showMovement=false;view={...view};
+   $('speed').value='1';syncMovement();
+   $('pan').setAttribute('aria-pressed','false');
+   syncPanel();refresh();fit();
+  },
+  leave(){
+   pause();toolbarMode(false);
+   ({project,selected,angles,view,past,future,probes,traces,traceRecording,simTime,panMode,panelCollapsed,showMovement}=freeState);
+   $('speed').value=freeState.speed;
+   syncMovement();
+   $('pan').setAttribute('aria-pressed',String(panMode));
+   refresh(false);panelCollapsed=freeState.panelCollapsed;freeState=null;syncPanel();
+  },
+  reset(p,focus){
+   edit(()=>{project=p;selected=p.components[focus]?.id||null;probes=[];traces=[];simTime=0;});
+   fit();
+  },
+  select(id){
+   pause();
+   if(pendingLink)return finishLink(project.components.find(c=>c.id===id));
+   selected=id;refresh(false);
+  }
+ });
  function frame(now){if(running)advance(Math.min((now-last)/1000,.05)*Number($('speed').value));last=now;requestAnimationFrame(frame);}fit();requestAnimationFrame(frame);new ResizeObserver(()=>{if(!drag)refresh(false);}).observe(canvas);
 })();

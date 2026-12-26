@@ -86,14 +86,37 @@ El solver es recalcula en editar; l'animació només integra les velocitats amb 
 
 Desa/Obre utilitza JSON versionat local. La recuperació automàtica conserva una còpia local després de cada edició; restaurar-la requereix prémer Recupera. L'historial manté com a màxim 80 snapshots per a projectes limitats a 200 components. La simulació es pausa abans d'editar. Reinicia restaura les fases inicials.
 
+## Quadern de 100 pràctiques
+
+1. Obre el llibre de la barra superior. Pots escriure el nom o un àlies i el grup. Tria un bloc, consulta el model i prem **Comença la pràctica**.
+2. Modifica el muntatge inicial. A l’esquerra pots consultar el model, demanar dues pistes i seleccionar peces superposades. Per enllaçar dues peces, selecciona la primera, activa la connexió a les propietats i tria la segona al llenç o al desplegable. La fletxa lateral plega l’enunciat.
+3. Simula el mecanisme i escriu la resposta numèrica amb el signe indicat i sense unitats. S’admeten coma i punt decimal. Arrodoneix a dos decimals si cal. **Comprova** concedeix dues estrelles al muntatge i una a la resposta. Les pistes no resten punts. **Següent** busca la propera pràctica pendent i torna al principi si cal.
+4. **Desa** descarrega un fitxer local `.thosmotion` amb el darrer muntatge, les respostes, els intents, les pistes consultades i el millor intent de cada pràctica. **Obre un quadern** restaura el fitxer i torna a calcular els punts del millor intent. Els instruments i les traces són temporals. El progrés es conserva a la pestanya amb `sessionStorage`. Desa el fitxer abans de tancar-la o canviar de dispositiu.
+5. **Mode lliure** recupera el projecte anterior en pausa. El quadern no substitueix la còpia de recuperació del mode lliure ni el seu historial. En un ordinador compartit, després de desar el fitxer, tria **Tanca el quadern** i confirma per esborrar la còpia temporal. El projecte lliure continua utilitzant fitxers JSON.
+
+| Pràctiques | Contingut |
+|---|---|
+| 01–10 | Motors, eixos, suports i manovella |
+| 11–20 | Engranatges, velocitat i sentit |
+| 21–30 | Trens simples i compostos |
+| 31–40 | Politges i corretges |
+| 41–50 | Pinyons, cadenes i fricció |
+| 51–60 | Cargol sense fi, engranatges interiors, cònics i planetaris |
+| 61–70 | Cremallera, cargol-femella, biela-manovella i lleva |
+| 71–80 | Palanques, politges d’elevació i polispastos |
+| 81–90 | Quatre barres, diferencial, trinquet i creu de Malta |
+| 91–100 | Disseny de transmissions combinades |
+
+`practices.js` defineix el catàleg i comprova les propietats, les connexions revalidades i els objectius de cada muntatge. La comparació admet canvis de posició, d’identificador i d’ordre de les peces. Les pràctiques 19 i 20 accepten parelles de rodes alternatives amb la mateixa relació. `notebook.js` gestiona el progrés, la correcció, les miniatures SVG i els fitxers del quadern. La puntuació local és una ajuda per a l’autoavaluació.
+
 ## Verificació
 
-Executa `node --test thosmotion/solver.test.cjs thosmotion/education.test.cjs thosmotion/families.test.cjs thosmotion/drives.test.cjs` des de la carpeta del repositori. Les proves cobreixen les transmissions, fonts, geometria, connexions, conflictes, importació, ajudes educatives i les noves famílies.
+Executa `node --test thosmotion/solver.test.cjs thosmotion/education.test.cjs thosmotion/families.test.cjs thosmotion/drives.test.cjs thosmotion/notebook.test.cjs` des de la carpeta del repositori. Les proves cobreixen els mecanismes, la resolució de les 100 pràctiques, les respostes incorrectes, els muntatges incomplets i la recuperació del progrés.
 
 Comprovació manual: carrega el reductor, simula, observa 120 i −60 rpm; pausa; separa Z40 (0 rpm); desfés; canvia les dents; desa i torna a obrir. Roda per fer zoom, arrossega el fons per fer pan i prem Ajusta. Navega als components amb Tab i usa fletxes o Supr.
 
 ## Abast pendent
 
-La fita de reptes encara no està implementada. No hi ha càlcul de forces, parell ni inèrcia.
+El model és cinemàtic. No hi ha càlcul dinàmic de forces, parell ni inèrcia.
 
 Verificació tècnica: tests del model, solver i ajudes educatives, més comprovació de sintaxi dels fitxers JavaScript. La revisió visual i interactiva al navegador la fa l'usuari. El motor coaxial es representa desplaçat amb una línia discontínua fins al centre compartit per evitar superposicions.
