@@ -57,6 +57,19 @@ El menú de rotació afegeix tacòmetres per a les sortides A/B del diferencial 
 
 Referències de les relacions ideals: [engranatges interiors, KHK](https://khkgears.net/pdf/internal-tech.pdf) i [cinemàtica de quatre barres, Mechanical Reference](https://www.mechref.org/dyn/four_bar_linkages_applications/). El solver comprova les longituds geomètriques del conjunt concret, a més de les relacions de transmissió.
 
+## Cargol-femella, trinquet, creu de Malta i tren planetari
+
+Els quatre conjunts de `drives.js` admeten un motor, un eix o una manovella al centre de l’entrada. La sortida es pot mesurar i traçar dins del conjunt. No té connector extern. El selector conserva els 24 exemples anteriors i incorpora quatre muntatges amb una targeta de mesura inicial.
+
+| Mecanisme | Què es pot observar |
+|---|---|
+| Cargol-femella | L’avanç per volta és el pas multiplicat pel nombre d’entrades. Amb un pas de 4 mm, una entrada i 60 rpm, la femella avança 4 mm/s. El gir invers canvia el signe. La guia no té topalls. |
+| Trinquet | Una manovella i una guia ranurada fan oscil·lar la palanca. La roda suma només el recorregut d’avanç i queda retinguda durant el retorn. Una volta completa en qualsevol sentit fa avançar una dent. Amb 12 dents el pas és de 30°. El model ideal ignora el joc de les ungles. |
+| Creu de Malta | El passador entra i surt de les ranures amb velocitat angular de sortida nul·la als extrems. Una volta produeix un pas de signe contrari de 360° dividits pel nombre de ranures. Entre passos la creu queda quieta. |
+| Tren planetari | El solar és l’entrada i el portasatèl·lits és la sortida. Amb corona fixa, Zc = Zs + 2 Zp i nSortida = nSolar × Zs / (Zs + Zc). El dibuix ajusta l’escala i utilitza tres satèl·lits equidistants si Zs + Zc és múltiple de tres, o dos en cas contrari. |
+
+El tacòmetre i el mesurador angular generals indiquen l’entrada. Tria «Velocitat de sortida» o «Angle de sortida» per mesurar la roda del trinquet, la creu o el portasatèl·lits. Per a la femella fes servir els instruments lineals. Les traces d’aquests conjunts es dibuixen per sobre de les peces. L’angle de la roda del trinquet accionada manualment es desa a `rotation` del trinquet. L’avanç durant la simulació amb motor és temporal i es descarta en reiniciar.
+
 ## Feedback, instruments i avisos
 
 Durant l’arrossegament, el feedback ressalta les dues peces implicades i indica contacte correcte, ajust possible, interferència o mòdul incompatible. Les toleràncies són les mateixes que al snap. En preparar una corretja, cadena o connexió cargol-corona, passar el ratolí sobre la segona peça mostra si es pot connectar i què cal corregir.
@@ -75,7 +88,7 @@ Desa/Obre utilitza JSON versionat local. La recuperació automàtica conserva un
 
 ## Verificació
 
-Executa `node --test thosmotion/solver.test.cjs thosmotion/education.test.cjs thosmotion/families.test.cjs` des de la carpeta del repositori. Les proves cobreixen les transmissions, fonts, geometria, connexions, conflictes, importació, ajudes educatives i les noves famílies.
+Executa `node --test thosmotion/solver.test.cjs thosmotion/education.test.cjs thosmotion/families.test.cjs thosmotion/drives.test.cjs` des de la carpeta del repositori. Les proves cobreixen les transmissions, fonts, geometria, connexions, conflictes, importació, ajudes educatives i les noves famílies.
 
 Comprovació manual: carrega el reductor, simula, observa 120 i −60 rpm; pausa; separa Z40 (0 rpm); desfés; canvia les dents; desa i torna a obrir. Roda per fer zoom, arrossega el fons per fer pan i prem Ajusta. Navega als components amb Tab i usa fletxes o Supr.
 

@@ -51,7 +51,8 @@
   let v=s.motion==='linear'?s.linearSpeed:0,point={x:0,y:0},axis='x';
   if(c.type==='crankSlider'){v=M.sliderVelocity(c,position,omega);point=M.tracePoint(c,'slider',position);}
   if(c.type==='camFollower'){v=M.camLiftVelocity(c,position,omega);point=M.tracePoint(c,'follower',position);axis='y';}
-  if(root.ThosMotion.families?.linearTypes.includes(c.type)){v=M.familyLinearVelocity(c,position,omega);point=c.type==='fourBar'?M.tracePoint(c,'couplerPoint',position):c.type==='lever'?M.tracePoint(c,'leverTip',position):M.tracePoint(c,'loadPoint',position);axis='y';}
+  if(c.type==='leadScrew'){v=M.familyLinearVelocity(c,position,omega);point=M.tracePoint(c,'nutPoint',position);}
+  else if(root.ThosMotion.families?.linearTypes.includes(c.type)){v=M.familyLinearVelocity(c,position,omega);point=c.type==='fourBar'?M.tracePoint(c,'couplerPoint',position):c.type==='lever'?M.tracePoint(c,'leverTip',position):M.tracePoint(c,'loadPoint',position);axis='y';}
   if(Math.abs(v)>M.EPS)result.push({kind:'linear',axis,direction:Math.sign(v),point});
   return result;
  }

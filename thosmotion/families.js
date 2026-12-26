@@ -1,8 +1,10 @@
 (function(root){
  'use strict';
  const M=root.ThosMotion.model;
+ const D=root.ThosMotion.drives||require('./drives.js');
  const field=(label,key,min,max,step=1)=>({label,key,min,max,step});
  const definitions={
+  ...D.definitions,
   internalGear:{label:'Engranatge interior',ports:['ROTATIONAL_SHAFT','INTERNAL_GEAR_CONTACT'],defaults:{teeth:60,module:2},fields:[field('Dents','teeth',24,160),field('Mòdul (mm)','module',.5,5,.5)]},
   bevelGear:{label:'Engranatge cònic',ports:['ROTATIONAL_SHAFT','BEVEL_GEAR_CONTACT'],defaults:{teeth:20,module:2,axis:0},fields:[field('Dents','teeth',8,120),field('Mòdul (mm)','module',.5,5,.5),field('Eix (0° o 90°)','axis',0,90,90)]},
   fourBar:{label:'Quatre barres',ports:['ROTATIONAL_SHAFT','LINKAGE_PIN'],defaults:{ground:100,crank:25,coupler:90,rocker:60},fields:[field('Bastidor (mm)','ground',20,200),field('Manovella (mm)','crank',5,80),field('Biela (mm)','coupler',10,240),field('Balancí (mm)','rocker',10,200)]},
@@ -19,8 +21,9 @@
   M.advanced[type]={validate(p,fail){for(const f of d.fields)if(typeof p[f.key]!=='number'||!Number.isFinite(p[f.key])||p[f.key]<f.min||p[f.key]>f.max||(f.step===1&&!Number.isInteger(p[f.key]))||(f.key==='axis'&&![0,90].includes(p[f.key])))fail();},properties:p=>Object.fromEntries(d.fields.map(f=>[f.key,p[f.key]]))};
  }
  const oldRadius=M.radius,oldBounds=M.bounds,oldTracePoint=M.tracePoint;
- M.radius=c=>['internalGear','bevelGear'].includes(c.type)?c.properties.teeth*c.properties.module/2:['fixedPulley','movablePulley','hoist'].includes(c.type)?c.properties.radius:c.type==='fourBar'?c.properties.crank:c.type==='differential'?35:oldRadius(c);
+ M.radius=c=>D.has(c.type)?D.definitions[c.type].radius:['internalGear','bevelGear'].includes(c.type)?c.properties.teeth*c.properties.module/2:['fixedPulley','movablePulley','hoist'].includes(c.type)?c.properties.radius:c.type==='fourBar'?c.properties.crank:c.type==='differential'?35:oldRadius(c);
  M.bounds=c=>{
+  if(D.has(c.type))return D.bounds(c);
   const p=c.properties;
   if(c.type==='internalGear')return {halfWidth:M.radius(c)+p.module*3,halfHeight:M.radius(c)+p.module*3,offsetX:0,offsetY:0};
   if(c.type==='bevelGear')return {halfWidth:M.radius(c)+6,halfHeight:M.radius(c)+6,offsetX:0,offsetY:0};
@@ -39,8 +42,9 @@
   return {A,B,mid:{x:(A.x+B.x)/2,y:(A.y+B.y)/2},outputAngle:Math.atan2(-B.y,B.x-p.ground)};
  };
  M.ropeStrands=c=>c.type==='fixedPulley'?1:c.type==='movablePulley'?2:2*c.properties.pairs;
- M.familyLinearPosition=(c,position)=>c.type==='lever'?-c.properties.outputArm*Math.sin(position):c.type==='fourBar'?(M.fourBarState(c,position)?.mid.y||0):['fixedPulley','movablePulley','hoist'].includes(c.type)?-position*c.properties.radius/M.ropeStrands(c):0;
+ M.familyLinearPosition=(c,position)=>c.type==='leadScrew'?D.displacement(c,position):c.type==='lever'?-c.properties.outputArm*Math.sin(position):c.type==='fourBar'?(M.fourBarState(c,position)?.mid.y||0):['fixedPulley','movablePulley','hoist'].includes(c.type)?-position*c.properties.radius/M.ropeStrands(c):0;
  M.familyLinearVelocity=(c,position,omega)=>{
+  if(c.type==='leadScrew')return D.displacement(c,omega);
   if(c.type==='lever')return -c.properties.outputArm*Math.cos(position)*omega;
   if(c.type==='fourBar'){const delta=1e-5;return (M.familyLinearPosition(c,position+delta)-M.familyLinearPosition(c,position-delta))/(2*delta)*omega;}
   return ['fixedPulley','movablePulley','hoist'].includes(c.type)?-omega*c.properties.radius/M.ropeStrands(c):0;
@@ -49,14 +53,16 @@
  M.differentialSpeeds=(c,rpm)=>({a:rpm*c.properties.split||0,b:rpm*(2-c.properties.split)||0});
  M.familyMeasurementValid=(c,kind,position)=>c.type!=='fourBar'||!['fourBarOutputAngle','fourBarOutputSpeed','linearSpeed','displacement'].includes(kind)||M.fourBarState(c,position)!==null;
  M.tracePoint=(c,kind,position)=>{
+  if(D.has(c.type))return D.tracePoint(c,kind,position);
   if(c.type==='fourBar'&&['couplerPoint','rockerPoint'].includes(kind)){const geometry=M.fourBarState(c,position);return geometry?(kind==='couplerPoint'?geometry.mid:geometry.B):null;}
   if(c.type==='lever'&&kind==='leverTip')return {x:c.properties.outputArm*Math.cos(position),y:M.familyLinearPosition(c,position)};
   if(['fixedPulley','movablePulley','hoist'].includes(c.type)&&kind==='loadPoint')return {x:c.type==='fixedPulley'?c.properties.radius:2*c.properties.radius*(c.type==='hoist'?c.properties.pairs:1),y:c.properties.height+M.familyLinearPosition(c,position)+30};
   return oldTracePoint(c,kind,position);
  };
- const linearTypes=['fourBar','lever','fixedPulley','movablePulley','hoist'];
- function annotation(c){const p=c.properties;return ['internalGear','bevelGear'].includes(c.type)?`Z${p.teeth} · m${p.module}`:c.type==='lever'?`${p.inputArm}:${p.outputArm}`:c.type==='fourBar'?'4 barres':c.type==='differential'?`A ×${p.split} · B ×${(2-p.split).toFixed(1)}`:`${M.ropeStrands(c)} trams portants`;}
+ const linearTypes=['leadScrew','fourBar','lever','fixedPulley','movablePulley','hoist'];
+ function annotation(c){if(D.has(c.type))return D.annotation(c);const p=c.properties;return ['internalGear','bevelGear'].includes(c.type)?`Z${p.teeth} · m${p.module}`:c.type==='lever'?`${p.inputArm}:${p.outputArm}`:c.type==='fourBar'?'4 barres':c.type==='differential'?`A ×${p.split} · B ×${(2-p.split).toFixed(1)}`:`${M.ropeStrands(c)} trams portants`;}
  function info(c,s,position){
+  if(D.has(c.type))return D.info(c,s,position);
   const p=c.properties,number=n=>n.toLocaleString('ca',{maximumFractionDigits:2}),n=s.rpm||0,omega=M.rpmToRad(n);let detail='';
   if(c.type==='internalGear')detail=`Z = ${p.teeth} · m = ${p.module}\nContacte interior: mateix sentit de gir.\nModel ideal; sense interferència detallada de dents.`;
   if(c.type==='bevelGear')detail=`Z = ${p.teeth} · m = ${p.module}\nEix ${p.axis}° · projecció didàctica 2D.\nEngrana amb un eix perpendicular.\nEls signes de gir segueixen la referència del model.`;
@@ -71,6 +77,7 @@
  const set=(node,attrs)=>{for(const [k,v]of Object.entries(attrs))node.setAttribute(k,v);};
  function wheel(el,parent,r,color='#91a9ba'){el('circle',{r,fill:'#202d38',stroke:color,'stroke-width':2},parent);el('circle',{r:r-4,fill:'none',stroke:'#657d8e'},parent);el('line',{x1:0,y1:0,x2:r-4,y2:0,stroke:'#20c4c8','stroke-width':2},parent);}
  function draw(c,parent,rotor,selected,el){
+  if(D.has(c.type))return D.draw(c,parent,rotor,selected,el);
   const p=c.properties,r=M.radius(c),color=selected?'#17434a':'#273643';
   if(c.type==='internalGear'){
    el('circle',{r:r+p.module*3,fill:'none',stroke:'#91a9ba','stroke-width':p.module*2},rotor);
@@ -120,8 +127,8 @@
    }
   }};
  }
- const exampleTypes={advancedInternal:'internalGear',advancedBevel:'bevelGear',advancedFourBar:'fourBar',advancedLever:'lever',advancedFixed:'fixedPulley',advancedMovable:'movablePulley',advancedHoist:'hoist',advancedDifferential:'differential'};
- function example(kind){const type=exampleTypes[kind],p=M.empty(),c=M.create(type,0,0),source=M.create(type==='lever'?'manualCrank':'motor',0,0);if(type==='lever')source.properties.radius=50;else source.properties.rpm=['fixedPulley','movablePulley','hoist'].includes(type)?5:30;p.components=[source,c];root.ThosMotion.connections.snap(p,c);
+ const exampleTypes={leadScrew:'leadScrew',ratchet:'ratchet',geneva:'geneva',planetary:'planetary',advancedInternal:'internalGear',advancedBevel:'bevelGear',advancedFourBar:'fourBar',advancedLever:'lever',advancedFixed:'fixedPulley',advancedMovable:'movablePulley',advancedHoist:'hoist',advancedDifferential:'differential'};
+ function example(kind){const type=exampleTypes[kind],p=M.empty(),c=M.create(type,0,0),source=M.create(type==='lever'?'manualCrank':'motor',0,0);if(type==='lever')source.properties.radius=50;else source.properties.rpm=D.definitions[type]?.rpm??(['fixedPulley','movablePulley','hoist'].includes(type)?5:30);p.components=[source,c];root.ThosMotion.connections.snap(p,c);
   if(type==='internalGear'){const gear=M.create('gear',40,0);p.components.push(gear);root.ThosMotion.connections.snap(p,gear);}
   if(type==='bevelGear'){const gear=M.create('bevelGear',60,0);gear.properties.teeth=40;gear.properties.axis=90;p.components.push(gear);root.ThosMotion.connections.snap(p,gear);}
   if(type==='differential')c.properties.split=.5;
