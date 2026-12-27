@@ -11,6 +11,7 @@ export function createBendingMachine(host) {
   controls.minPolarAngle=.16;controls.maxPolarAngle=Math.PI-.16;
   const draw=()=>renderer.render(scene,camera);
   controls.addEventListener('change',draw);
+  renderer.domElement.addEventListener('thos-captura',draw);
   scene.add(new THREE.HemisphereLight(0xe4f8ff,0x8298ae,1.9));
   for(const [x,y,z,power] of [[4,7,5,2],[-3,2,-4,1.6]]) {
     const light=new THREE.DirectionalLight(0xffffff,power);

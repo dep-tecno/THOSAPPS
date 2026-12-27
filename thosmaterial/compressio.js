@@ -506,7 +506,7 @@ function initCompression(models) {
   const delayed=setTimeout(()=>{
     $('cpWaiting').textContent='La vista 3D triga a carregar. Pots continuar amb la gràfica i les lectures.';
   },8000);
-  import('./compressio3d.js?v=lateral-1').then(({createCompressionMachine})=>{
+  import('./compressio3d.js?v=informe-2').then(({createCompressionMachine})=>{
     const press=createCompressionMachine($('scene3d'));
     press.update(model,p,model.reading(p,cycle));
     if(pendingView) press.prepareView(pendingView);

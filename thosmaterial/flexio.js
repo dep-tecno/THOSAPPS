@@ -277,7 +277,7 @@ function initFlexion(models) {
   $('reset').onclick=()=>seek(0);
   configure();syncLayers();
   const waiting=setTimeout(()=>$('cpWaiting').textContent='La vista 3D triga a carregar. Pots continuar amb les lectures.',8000);
-  import('./flexio3d.js?v=lateral-1').then(({createBendingMachine})=>{
+  import('./flexio3d.js?v=informe-2').then(({createBendingMachine})=>{
     machine=createBendingMachine($('scene3d'));
     machine.view(view);updateMachine();$('cpWaiting').hidden=true;
   }).catch(()=>{

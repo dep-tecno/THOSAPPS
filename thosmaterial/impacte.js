@@ -235,7 +235,7 @@ function initImpact() {
   $('ipNext').onclick=()=>seek(impactPoints.find(v=>v.p>p)?.p);
   prepareView(view);prepareTask(['steel']);
   const waiting=setTimeout(()=>$('cpWaiting').textContent='La vista 3D triga a carregar. Pots continuar amb les lectures.',8000);
-  import('./other-tests3d.js?v=lateral-1').then(({createImpactMachine})=>{
+  import('./other-tests3d.js?v=informe-2').then(({createImpactMachine})=>{
     machine=createImpactMachine($('scene3d'));machine.view(view);machine.update(get(),layers);$('cpWaiting').hidden=true;
   }).catch(()=>{
     machine=null;$('scene3d').querySelector('canvas')?.remove();

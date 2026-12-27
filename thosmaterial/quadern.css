@@ -219,3 +219,38 @@ html {scrollbar-gutter:stable}
   #qb-labs,.qb-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
   #material-book .qb-filters select {font-size:12px;padding:6px 2px}
 }
+
+/* Resum de l’alumne i selecció per a l’informe conjunt. */
+#material-book #qb-overview {color:#b4f7ed;background:#0d5159;border-color:#50afa9}
+#material-book #qb-storage.pending {color:#ffcf80}
+#qb-dossier {margin-top:16px}
+#qb-dossier h3 {margin:0 auto 0 0;color:#80e6dc;font-size:18px}
+#material-book #qb-dossier p {color:#ccdee6;font-size:13px;margin:10px 0}
+#qb-dossier .qb-pick {padding:10px;background:#102e40;border-radius:10px;border:1px solid #416373}
+#qb-total {margin-left:auto;font-size:13px;font-weight:600;color:#ffcf80}
+#qb-groups details {margin-top:9px;border:1px solid #416373;border-radius:10px;background:#102d40;overflow:hidden}
+#qb-groups summary {padding:13px 15px;cursor:pointer;background:#183c50;color:#8ce4eb}
+#qb-groups summary strong {display:inline-block;min-width:125px}
+#qb-groups summary span {color:#d0e4eb;font-size:13px}
+#qb-groups summary:focus-visible {outline:2px solid #ffc35c;outline-offset:-3px}
+#material-book #qb-groups label {display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:12px;padding:10px 16px;
+  margin:0;border-top:1px solid #305063;font-size:13px;color:#e8f4fa;cursor:pointer;line-height:1.45}
+#qb-groups label strong {font-variant-numeric:tabular-nums;color:#8ae3ef;font-size:12px}
+#material-book #qb-groups button {margin:10px 14px;padding:6px 10px}
+#material-book #qb-groups input {width:17px;height:17px;margin:0;padding:0;accent-color:#5ce3ca}
+#material-book #qb-groups label:has(:disabled),#qb-groups label:has(:disabled) strong {color:#a7bfca;cursor:default}
+#material-book #qb-groups label:has(:checked) {background:#164952}
+#material-book #qb-groups label:has(:enabled):hover {background:#23576a}
+@media(max-width:620px){
+  #qb-groups summary span {display:block;margin:4px 0 0 16px}
+  #material-book #qb-groups label {grid-template-columns:20px 1fr;gap:3px 8px;padding:9px}
+  #qb-groups label strong {grid-column:2}
+  #qb-total {margin-left:0;margin-right:auto}
+  #material-book #qb-files {margin-left:0}
+}
+
+#qb-storage-alert {margin-top:8px;color:#ffcf80;font-size:14px}
+@media(min-width:700px) and (min-height:540px){
+  #qb-dossier .qb-pick {position:sticky;top:68px;z-index:1}
+  #qb-groups summary,#qb-groups label {scroll-margin-top:145px}
+}

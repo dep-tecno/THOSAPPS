@@ -264,7 +264,7 @@ function initHardness(models) {
   input.onblur=()=>input.value=input.defaultValue;
   chooseMethod();configure();syncLayers();
   const waiting=setTimeout(()=>$('cpWaiting').textContent='La vista 3D triga a carregar. Pots continuar amb les lectures.',8000);
-  import('./duresa3d.js?v=lateral-1').then(({createHardnessMachine})=>{
+  import('./duresa3d.js?v=informe-2').then(({createHardnessMachine})=>{
     machine=createHardnessMachine($('scene3d'));machine.view(view);syncLayers();$('cpWaiting').hidden=true;
   }).catch(()=>{
     machine=null;$('scene3d').querySelector('canvas')?.remove();

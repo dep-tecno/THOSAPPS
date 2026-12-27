@@ -324,9 +324,21 @@
         <div class="qb-summary">
           <div class="qb-row"><strong id="qb-person"></strong><span id="qb-counter"></span></div>
           <progress id="qb-progress" aria-label="Pràctiques superades"></progress>
-          <div class="qb-row"><button id="qb-resume" class="qb-primary">Reprèn l’última pràctica</button><button id="qb-download">Desa el quadern</button><button id="qb-files">Fitxers i sessió ↓</button></div>
-          <small>La còpia temporal es conserva en aquesta pestanya. Desa el fitxer abans de sortir.</small>
+          <div class="qb-row"><button id="qb-resume" class="qb-primary">Reprèn l’última pràctica</button><button id="qb-download">Desa el quadern</button><button id="qb-overview">Resum i informe conjunt</button><button id="qb-files">Fitxers i sessió ↓</button></div>
+          <small id="qb-storage" role="status"></small>
         </div>
+        <section id="qb-dossier" hidden aria-labelledby="qb-dossier-title">
+          <div class="qb-row"><h3 id="qb-dossier-title" tabindex="-1">Resum i informe conjunt</h3>
+            <button id="qb-return">Torna al catàleg</button></div>
+          <p>Obre un assaig i tria les pràctiques iniciades que vols lliurar. Pots combinar assajos. Els punts indiquen el progrés automàtic de cada pràctica.</p>
+          <div class="qb-row qb-pick">
+            <button id="qb-completed">Tria les superades</button><button id="qb-none">Neteja la selecció</button>
+            <span id="qb-total" role="status"></span>
+            <button id="qb-build" class="qb-primary" aria-haspopup="dialog">Genera l’informe</button>
+          </div>
+          <div id="qb-groups"></div>
+        </section>
+        <div id="qb-browser">
         <div id="qb-labs" role="group" aria-label="Laboratoris"></div>
         <div class="qb-filters">
           <label>Cerca<input type="search" id="qb-search" placeholder="Títol o concepte…"></label>
@@ -336,6 +348,7 @@
         </div>
         <div class="qb-row qb-results"><span id="qb-matches" role="status"></span><button id="qb-clear">Neteja els filtres</button></div>
         <div id="qb-list"></div>
+        </div>
       </div>
       <p class="qb-note">El quadern es conserva en aquesta pestanya. Descarrega’l abans de sortir i tanca’l si comparteixes ordinador.</p>
       <div class="qb-row">
@@ -347,7 +360,7 @@
       <p id="qb-error" role="alert"></p>
     </div>`;
   document.body.append(modal);
-  let book=null, selected=current, active=null;
+  let book=null, selected=current, active=null, dirty=false, stored=true, switching=false;
   // El lliscador mostra percentatges sencers. En mode guiat, fer coincidir
   // el valor intern amb la lectura abans que l'assaig calculi les magnituds.
   const loadStep=tensile?null:$('load').step;
@@ -392,17 +405,49 @@
     data.version=2;
     return data;
   }
-  function save() {
-    try {
-      if(book) sessionStorage.setItem(key,JSON.stringify(book));
-      else sessionStorage.removeItem(key);
-      return true;
-    } catch {
-      $('qb-error').textContent='La sessió temporal no està disponible. Descarrega el quadern abans de canviar de laboratori.';
-      return false;
-    }
+  function warnExit(e) {
+    if(!switching && dirty) {e.preventDefault();e.returnValue=true;}
   }
+  function markDirty(value) {
+    dirty=!!value;
+    if(dirty) window.addEventListener('beforeunload',warnExit);
+    else window.removeEventListener('beforeunload',warnExit);
+    $('qb-storage').textContent=!stored?'No s’ha pogut actualitzar la còpia temporal. Descarrega el quadern ara.':
+      dirty?'Hi ha canvis sense descarregar. Desa el quadern abans de sortir.':
+      'Còpia temporal en aquesta pestanya. Conserva el fitxer .thosmaterial per reprendre la feina.';
+    $('qb-storage').classList.toggle('pending',dirty||!stored);
+    if($('qb-storage-alert')) $('qb-storage-alert').hidden=stored;
+  }
+  function save(changed=true) {
+    const pending=!!book && (changed||dirty);
+    try {
+      if(book) sessionStorage.setItem(key,JSON.stringify({...book,pending}));
+      else sessionStorage.removeItem(key);
+      stored=true;
+    } catch {
+      stored=false;
+      if(book) $('qb-error').textContent='Descarrega el quadern abans de canviar de laboratori.';
+    }
+    markDirty(pending);
+    return stored;
+  }
+  function switchLab() {
+    switching=true;
+    setTimeout(()=>{switching=false;},1000);
+  }
+  document.querySelectorAll('.test-nav a').forEach(link=>link.addEventListener('click',e=>{
+    if(!book || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || link.target==='_blank') return;
+    if(stored) switchLab();
+    else if(dirty) {e.preventDefault();launch.click();}
+  }));
+  window.addEventListener('pageshow',e=>{
+    switching=false;
+    if(e.persisted && stored) {book=null;restore();display();}
+  });
   function display() {
+    $('qb-dossier').hidden=true;$('qb-browser').hidden=false;
+    $('qb-groups').replaceChildren();$('qb-overview').hidden=false;
+    for(const id of ['qb-build','qb-completed','qb-none']) $(id).onclick=null;
     $('qb-create').hidden=!!book;
     for(const id of ['qb-index','qb-exit','qb-save']) $(id).hidden=!book;
     launch.textContent='Quadern';
@@ -427,6 +472,61 @@
     }
     listCards();
   }
+  function progressOf(exp) {
+    const p=book.parts[exp.id];
+    return passed(exp)?'done':p?.rows.length || p?.prediction?.trim() || p?.calc?.trim()?'doing':'new';
+  }
+  function resultData(exp) {
+    const part=book.parts[exp.id],card=workbookCards[exp.id];
+    return {exp,part,card,calculated:part.checked && answered(card,part.calc)};
+  }
+  function points(exp) {
+    return informeQuadern.score(resultData(exp));
+  }
+  function reportData(exp) {
+    const data=resultData(exp);
+    return {...data,book,lesson:materialLessons[exp.id],lab:names[exp.lab],level:levels[data.card.level],
+      table:readings(exp,data.part),done:passed(exp)};
+  }
+  $('qb-return').onclick=()=>{display();$('qb-overview').focus();};
+  $('qb-overview').onclick=()=>{
+    $('qb-browser').hidden=true;$('qb-overview').hidden=true;$('qb-dossier').hidden=false;
+    const groups=$('qb-groups'),options=[];
+    groups.replaceChildren();
+    function refresh() {
+      const n=options.filter(o=>o.box.checked).length;
+      $('qb-total').textContent=n+(n===1?' seleccionada':' seleccionades');
+      $('qb-build').disabled=!n;$('qb-none').disabled=!n;
+      $('qb-completed').disabled=!options.some(o=>o.done);
+    }
+    for(const [kind,name] of Object.entries(names)) {
+      const group=document.createElement('details'),head=document.createElement('summary');
+      const list=experiments.filter(exp=>exp.lab===kind);
+      const done=list.filter(passed).length,active=list.filter(e=>progressOf(e)==='doing').length;
+      head.innerHTML='<strong>'+name+'</strong><span>'+done+' superades · '+active+' en curs · '+(list.length-done-active)+' per començar</span>';
+      group.append(head);
+      const selection=document.createElement('button');
+      selection.textContent='Tria les iniciades de l’assaig';
+      selection.disabled=!(done+active);
+      selection.onclick=()=>{for(const o of options) if(o.exp.lab===kind) o.box.checked=true;refresh();};
+      group.append(selection);
+      for(const exp of list) {
+        const status=progressOf(exp),row=document.createElement('label'),box=document.createElement('input');
+        box.type='checkbox';box.disabled=status==='new';
+        const title=document.createElement('span'),score=document.createElement('strong');
+        title.textContent=String(exp.position).padStart(2,'0')+' · '+exp.title;
+        score.textContent=box.disabled?'Per començar':(status==='done'?'Superada':'En curs')+' · '+points(exp);
+        row.append(box,title,score);group.append(row);
+        if(!box.disabled) {options.push({exp,box,done:status==='done'});box.onchange=refresh;}
+      }
+      group.open=kind===current && !!(done+active);
+      groups.append(group);
+    }
+    $('qb-completed').onclick=()=>{for(const o of options) o.box.checked=o.done;refresh();};
+    $('qb-none').onclick=()=>{for(const o of options) o.box.checked=false;refresh();};
+    $('qb-build').onclick=()=>informeQuadern.open(options.filter(o=>o.box.checked).map(o=>reportData(o.exp)));
+    refresh();$('qb-dossier-title').focus();
+  };
   function badges(exp) {
     const c=workbookCards[exp.id];
     return `<span class="qb-meta"><span class="qb-level-${c.level}">${levels[c.level]}</span> · ${c.topic} · ≈ ${c.minutes} min${workbookDesign[exp.id]?' · Disseny':''}</span>`;
@@ -456,7 +556,7 @@
     for(const exp of experiments) {
       const i=exp.position;
       const p=book.parts[exp.id],c=workbookCards[exp.id],lesson=materialLessons[exp.id];
-      const progress=passed(exp)?'done':p?.rows.length||p?.prediction||p?.calc?'doing':'new';
+      const progress=progressOf(exp);
       if(selected!=='all' && exp.lab!==selected || level && +level!==c.level || topic && topic!==c.topic) continue;
       if(status && (['star','review'].includes(status)?!p?.[status]:progress!==status)) continue;
       const words=normal([names[exp.lab],exp.title,lesson.ask,lesson.context,c.goal,c.topic,c.prompt,lesson.formula,lesson.change,lesson.fixed,workbookDesign[exp.id]?'disseny':''].join(' '));
@@ -466,7 +566,7 @@
       const b=document.createElement('button');
       b.className='qb-card';
       const label=progress==='done'?'✓ Superada':progress==='doing'?'Continua →':'Comença →';
-      b.innerHTML=`<span class="qb-row">${badges(exp)}<strong>${label}</strong></span>
+      b.innerHTML=`<span class="qb-row">${badges(exp)}<strong>${label}${progress!=='new'?' · '+points(exp):''}</strong></span>
         <b>${selected==='all'?names[exp.lab]+' · ':''}${String(i).padStart(2,'0')} · ${exp.title}</b>
         <small>${c.goal}</small>`;
       b.onclick=()=>start(exp);
@@ -488,11 +588,11 @@
   function start(exp) {
     book.last=exp.id;
     state(exp);
-    const saved=save();
+    const saved=save(false);
     if(exp.lab!==current) {
-      if(!saved) return;
+      if(!saved) {if(!modal.open) launch.click();return;}
       const link=exp.lab==='traccio'?'index.html':'other-tests.html?test='+exp.lab;
-      location.href=link+'#quadern';
+      switchLab();location.href=link+'#quadern';
       return;
     }
     active=exp;
@@ -576,8 +676,22 @@
     if(exp.shaft==='geometry') fields.push(['tsArea','Àrea'],['tsJ','J']);
     return [...fields,['metric4','Fase']];
   }
-  function config(task) {
-    if(hardness || impact) return lab.config(task);
+  function config(task,kind=current) {
+    if(kind===current && (hardness || impact)) return lab.config(task);
+    // Les versions antigues desaven les lectures sense una descripció del muntatge.
+    if(kind==='duresa') {
+      const [id,,,point,method='probe',D,load]=task;
+      const scale=method==='probe'?'Qualitatiu':hardnessModel({},id,method,D,load).scale;
+      return [hardnessSamples[id].name,scale,typeof point==='number'?point+' %':'Punt '+point].join(' · ');
+    }
+    if(kind==='impacte') {
+      const model=impactModel(task[0],task[4]),c=model.cfg;
+      const point='Punt '+(task[3]===100?'Fi':task[3]);
+      if(model.control) return model.name+' · '+point;
+      return [model.name,model.empty?'':c.temp+' °C',model.empty?'':'b = '+percent(c.width)+' mm, a = '+percent(c.notch)+' mm',
+        c.mass+' kg, '+percent(c.length)+' m, '+c.alpha+'°','Pèrdues '+c.loss+' %',point].filter(Boolean).join(' · ');
+    }
+    const twisting=kind==='torsio',bending=kind==='flexio',tensile=kind==='traccio';
     const [mat,length,size,target,phase,width=twisting?0:size,x]=task;
     if(twisting) {
       const action=phase==='unloaded'?'Descàrrega des de ':phase==='reloaded'?'Recàrrega fins a ':'Punt ';
@@ -592,7 +706,7 @@
     const operation=phase==='unloaded'?'descàrrega des de ':phase==='reloaded'?'recàrrega fins a ':'punt ';
     const progressLabel=phase==='unloaded'?'descàrrega des del ':phase==='reloaded'?'recàrrega fins al ':'progrés ';
     const position=typeof target==='string'?operation+target:
-      (tensile?'ε = ':lab?progressLabel:'')+percent(target)+' %';
+      (tensile?'ε = ':progressLabel)+percent(target)+' %';
     return [labels[mat],length && 'L = '+length+' mm',size && 'Ø '+size+' mm',
       position].filter(Boolean).join(' · ');
   }
@@ -614,8 +728,8 @@
     const table=document.createElement('table');
     table.className='qb-table';
     table.createCaption().textContent='Mesures registrades';
-    const dataColumns=twisting?shaftFields(exp).map(([,label])=>label):bending?beamFields(exp).map(([,label])=>label):exp.compressionData?['Força F','Tensió σ','Escurçament ΔL','Deformació ε','Fase']:columns[exp.lab];
-    const headers=[impact?'Muntatge':'Proveta',...(exp.impactData?impactColumns[exp.impactData]:exp.hardData==='optical'?['F màx.','d₁','d₂','Mitjana','Resultat']:
+    const dataColumns=exp.lab==='torsio'?shaftFields(exp).map(([,label])=>label):exp.lab==='flexio'?beamFields(exp).map(([,label])=>label):exp.compressionData?['Força F','Tensió σ','Escurçament ΔL','Deformació ε','Fase']:columns[exp.lab];
+    const headers=[exp.lab==='impacte'?'Muntatge':'Proveta',...(exp.impactData?impactColumns[exp.impactData]:exp.hardData==='optical'?['F màx.','d₁','d₂','Mitjana','Resultat']:
       exp.hardData==='cycle'?['Força F','Penetració h','Mesura final','Resultat','Fase']:dataColumns)];
     if(exp.includeRupture) headers.push('ε a E');
     const head=table.createTHead().insertRow();
@@ -629,7 +743,7 @@
     part.rows.forEach((value,k)=>{
       const row=body.insertRow(), label=document.createElement('th');
       label.scope='row';
-      label.textContent=(k+1)+'. '+config(exp.cases[k]);
+      label.textContent=(k+1)+'. '+(part.records?.[k]?.setup||config(exp.cases[k],exp.lab));
       row.append(label);
       const values=value.split(' · ');
       headers.slice(1).forEach((name,j)=>{
@@ -655,6 +769,32 @@
         <div><b>Exemple en tres passos</b><ol>${g.example.map(t=>'<li>'+t+'</li>').join('')}</ol>
         <p><b>Error habitual</b> · ${g.trap}</p></div>
       </div></details>`;
+  }
+  function hint(c,n) {
+    if(!Number.isFinite(n)) return 'Escriu només el nombre, sense la unitat ni el separador de milers. Fes servir una sola coma o un sol punt decimal.';
+    const near=x=>Math.abs(x-c.value)<=Math.max(c.tolerance||0,Math.abs(c.value)*.0005,1e-10);
+    if(c.value && n && Math.sign(n)!==Math.sign(c.value)) return 'Revisa el signe. En una diferència, comprova quin valor restes de quin.';
+    const units={
+      kN:[1000,'1 kN = 1.000 N'],N:[1000,'1 kN = 1.000 N'],mm:[1000,'1 m = 1.000 mm i 1 mm = 1.000 µm'],
+      'µm':[1000,'1 mm = 1.000 µm'],GPa:[1000,'1 GPa = 1.000 MPa'],MPa:[1000,'1 GPa = 1.000 MPa'],
+      'N·m':[1000,'1 N·m = 1.000 N·mm'],'cm²':[100,'1 cm² = 100 mm²'],'mm²':[100,'1 cm² = 100 mm²'],
+      'J/cm²':[100,'1 cm² = 100 mm². La superfície és al denominador'],
+      'J':[1000,'1 kJ = 1.000 J'],'%':[100,'Per passar d’una fracció a un percentatge, multiplica per 100'],
+      '°':[180/Math.PI,'Per passar de radians a graus, multiplica per 180/π'],
+      rad:[180/Math.PI,'Per passar de graus a radians, multiplica per π/180'],
+      kgf:[9.80665,'1 kgf equival aproximadament a 9,81 N']
+    };
+    if(c.value && n) {
+      const pair=units[c.unit];
+      if(pair && (near(n/pair[0])||near(n*pair[0]))) return 'Comprova la conversió a '+c.unit+'. '+pair[1]+'.';
+      if(['vegades','d/D'].includes(c.unit) && near(1/n)) return 'Sembla que has invertit el quocient. Comprova quina magnitud va al denominador.';
+      if([10,100,1000,10000,100000,1000000].some(f=>near(n/f)||near(n*f)))
+        return 'Revisa la posició de la coma i les unitats. Converteix les dades abans de substituir-les.';
+      if(c.tolerance && Math.abs(n-c.value)<=c.tolerance*5)
+        return 'Ets a prop. Conserva més decimals als passos intermedis i arrodoneix només el resultat final.';
+    }
+    return (n<c.value?'El resultat és massa baix. ':'El resultat és massa alt. ')+
+      'Identifica les dades de la fórmula i comprova que el resultat estigui expressat en '+c.unit+'.';
   }
   function calculation(exp,part,design=false) {
     const c=design?workbookDesign[exp.id]:workbookCards[exp.id];
@@ -694,12 +834,11 @@
       if(input.readOnly) return;
       const n=parseNumber(input.value);
       message.className='qb-retry';
-      if(!Number.isFinite(n)) {message.textContent='Escriu només un nombre. Pots fer servir coma o punt decimal.';return;}
+      if(!Number.isFinite(n)) {message.textContent=hint(c,n);return;}
       part[field]=input.value;part[tries]=(part[tries]||0)+1;
       part[checked]=answered(c,input.value);
       if(!part[checked]) {
-        message.textContent=(n<c.value?'El resultat és massa baix. ':'El resultat és massa alt. ')+
-          (c.value<0 && n>=0?'Revisa el signe de la diferència. ':n===c.value*1000||n===c.value/1000?'Revisa el factor 1.000 de les unitats. ':'Revisa la fórmula i les unitats. ')+
+        message.textContent=hint(c,n)+' '+
           (part[tries]>=2?'Pots consultar els passos a sota.':'Torna-ho a provar.');
       }
       save();update();
@@ -775,7 +914,8 @@
       <div class="qb-procedure">
         <button id="qb-setup">${impact?(sameSample?'1 · Revisa el muntatge':'1 · Prepara el muntatge'):cycleAction?'1 · Prepara la '+(phase==='unloaded'?'descàrrega':'recàrrega'):sameSample?'1 · Revisa la proveta':'1 · Prepara la proveta'}</button>
         <p class="qb-look"><b>2 · Observa.</b> ${instruction} ${lesson.look[i]}</p>
-        <button id="qb-record" class="qb-primary">3 · Registra la mesura</button>
+        <div><button id="qb-record" class="qb-primary">3 · Registra la mesura</button>
+          <small>Tria abans la vista 3D per a l’informe.</small></div>
       </div>
       <details><summary>Recorda els conceptes i la fórmula</summary><p>${lesson.idea}</p><div class="qb-formula">${lesson.formula}</div></details>${help(exp)}`;
     if(i) {
@@ -854,10 +994,13 @@
         return;
       }
       part.records??=Array(i).fill(null);
-      part.records.push(informeQuadern.record(current,config(task),lab?.snapshot()));
+      const record=informeQuadern.record(current,config(task),lab?.snapshot());
+      record.photo=informeQuadern.capture3D();
+      part.records.push(record);
       part.rows.push(exp.includeRupture?value+' · '+materials[task[0]].elong+' %':value);
       book.last=exp.id;
       save();showGuide();
+      if(!record.photo) $('qb-feedback').textContent='Lectura registrada sense imatge. Comprova que la vista 3D estigui disponible.';
     };
   }
   function explain(exp,part,lesson) {
@@ -876,7 +1019,7 @@
         </div>
         <div class="qb-predict">
           <p id="qb-original"></p>
-          <label for="qb-working"><b>Procediment i càlculs</b> · Opcional per a l’informe</label>
+          <label for="qb-working"><b>Procediment i càlculs</b> · Per a la revisió docent</label>
           <textarea id="qb-working" maxlength="1000" rows="3" placeholder="Explica els passos, la substitució i les unitats…"></textarea>
           <label for="qb-notes"><b>La teva conclusió</b> · ${lesson.reflect}</label>
           <textarea id="qb-notes" maxlength="1500" rows="3" placeholder="Les dades mostren que… Ho sé perquè…"></textarea>
@@ -1001,6 +1144,7 @@
         <button id="qb-report" aria-haspopup="dialog">Informe</button>
         <button id="qb-catalog">Pràctiques</button><button id="qb-free">Mode lliure</button>
       </div>
+      <div id="qb-storage-alert" role="alert" ${stored?'hidden':''}>La còpia temporal ha fallat. Obre el quadern i descarrega el fitxer abans de sortir.</div>
       <div id="qb-task"></div>
       <p id="qb-feedback" role="status"></p>`;
     for(const b of panel.querySelectorAll('[data-step]')) {
@@ -1010,9 +1154,7 @@
     $('qb-guide-flags').append(flagButton(exp,'star'),flagButton(exp,'review'));
     $('qb-report').onclick=()=>{
       if($('play').textContent.includes('Pausa')) $('play').click();
-      const card=workbookCards[exp.id];
-      informeQuadern.open({book,exp,part,lesson,card,lab:names[current],level:levels[card.level],
-        table:readings(exp,part),done:passed(exp),calculated:part.checked && answered(card,part.calc)});
+      informeQuadern.open(reportData(exp));
     };
     $('qb-catalog').onclick=()=>launch.click();
     $('qb-free').onclick=()=>{active=null;showGuide();};
@@ -1044,9 +1186,11 @@
     a.download='Quadern-'+book.owner.replace(/[^\p{L}\p{N}_ -]/gu,'_')+'.thosmaterial';
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    dirty=false;save(false);
+    if(stored) $('qb-storage').textContent='Descàrrega sol·licitada. Comprova que tens el fitxer .thosmaterial abans de sortir.';
   };
   $('qb-exit').onclick=()=>{
-    if(!confirm('Has desat el quadern? Es tancarà la còpia temporal d’aquesta pestanya.'))return;
+    if(!confirm(dirty?'Tens canvis sense descarregar. Vols tancar el quadern i perdre’ls?':'Vols tancar el quadern i esborrar la còpia temporal?'))return;
     active=null;book=null;
     $('qb-error').textContent='';
     save();showGuide();display();
@@ -1060,16 +1204,18 @@
       if(file.size>3*1024*1024) throw Error();
       const next=validate(JSON.parse(await file.text()));
       if(book&&!confirm('Vols substituir el quadern actiu? Desa primer els canvis.'))return;
-      book=next;active=null;clearFilters();
+      book=next;delete book.pending;dirty=false;active=null;clearFilters();
       selected=byId(book.last)?.lab||current;
       $('qb-error').textContent='';
-      save();showGuide();display();
+      save(false);showGuide();display();
     } catch { $('qb-error').textContent='No s’ha pogut obrir el quadern. Tria un fitxer .thosmaterial vàlid.'; }
   };
   function restore() {
     try {
       const raw=sessionStorage.getItem(key);
       book=raw?validate(JSON.parse(raw)):null;
+      markDirty(book && book.pending!==false);
+      if(book) delete book.pending;
       active=null;
       if(location.hash==='#quadern') {
         const exp=byId(book?.last);
@@ -1083,5 +1229,5 @@
     } catch { $('qb-error').textContent='No s’ha pogut recuperar la sessió. Obre el fitxer del quadern.'; }
   }
   restore();
-  window.addEventListener('pageshow',e=>{if(e.persisted){restore();display();}});
+
 })();

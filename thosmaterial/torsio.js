@@ -305,7 +305,7 @@ function initTorsion(models) {
   $('reset').onclick=()=>seek(0);
   configure();syncLayers();
   const waiting=setTimeout(()=>$('cpWaiting').textContent='La vista 3D triga a carregar. Pots continuar amb les lectures.',8000);
-  import('./torsio3d.js?v=lateral-1').then(({createTorsionMachine})=>{
+  import('./torsio3d.js?v=informe-2').then(({createTorsionMachine})=>{
     machine=createTorsionMachine($('scene3d'));
     machine.view(view);updateMachine();$('cpWaiting').hidden=true;
   }).catch(()=>{

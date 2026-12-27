@@ -149,6 +149,7 @@ async function initSpecimen3D() {
     renderer.render(scene,camera);
   }
   orbit.addEventListener('change',paint);
+  renderer.domElement.addEventListener('thos-captura',paint);
   // Dues fletxes axials de signe oposat. La longitud representa F/Fmàx.
   const arrows=[-1,1].map(side=>{
     const g=group(guides);

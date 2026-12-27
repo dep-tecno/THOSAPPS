@@ -393,6 +393,7 @@ export function createCompressionMachine(host) {
   }
   host.appendChild(renderer.domElement);
   orbit.addEventListener('change',paint);
+  renderer.domElement.addEventListener('thos-captura',paint);
   const observer=new ResizeObserver(resize);
   observer.observe(host);
   selectView(view);
