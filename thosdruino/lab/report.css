@@ -1,0 +1,23 @@
+#book #report {background:#143f50;border:1px solid #53dcc4;color:#a6f5e1}
+#book #report:disabled {opacity:.55}
+#report-dialog {width:min(760px,95vw);max-height:92dvh;background:#101e31;color:#f0f6ff;border:1px solid #415a74;border-radius:16px;padding:20px;font:14px/1.45 'Segoe UI',sans-serif}
+#report-dialog::backdrop {background:#040b17ac}
+#report-dialog[open] {display:flex;flex-direction:column;gap:12px;margin:auto}
+#report-dialog :is(header,footer,.report-tools){display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#report-dialog :is(p,h2){margin:0}
+#report-dialog h2 {font-size:21px;margin-right:auto}
+#report-dialog p {color:#b4c7dd}
+#report-dialog :is(button,select,textarea){background:#21344d;border:1px solid #405673;border-radius:7px;color:inherit;padding:8px 11px;font:inherit}
+#report-dialog :is(button,summary,select){cursor:pointer}
+#report-dialog button:disabled{opacity:.5;cursor:default}
+#report-dialog :is(#report-download,#report-close){background:#78efd0;color:#092b31;font-weight:700}
+#report-dialog :is(#report-owner,#report-status){color:#8cf1d4;margin-right:auto}
+#report-list{min-height:110px;overflow:auto;overscroll-behavior:contain}
+#report-list article{display:flex;align-items:flex-start;gap:12px;background:#17283f;margin-bottom:4px;padding:10px;border-radius:7px}
+#report-list input{width:17px;height:17px;accent-color:#58dabc;margin:2px}
+#report-list details{flex:1;min-width:0}
+#report-list summary{font-weight:600}
+#report-list label{display:block;color:#9be6d6;margin-top:8px}
+#report-list textarea{display:block;width:100%;margin-top:5px;resize:vertical;color:white;box-sizing:border-box}
+#report-dialog :focus-visible{outline:2px solid #8cf1d4}
+#report-dialog button:hover:enabled{filter:brightness(1.18)}

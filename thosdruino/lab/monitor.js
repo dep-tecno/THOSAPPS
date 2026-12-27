@@ -182,6 +182,7 @@ export function serialMonitor({supported,fit,storage,controls,worker}){
       show(true);
     },
     practiceReady:()=>!usb() && rate.value==='9600',
+    excerpt:()=>usb()?'':buffer.trim().split(/\r?\n/).slice(-20).join('\n').slice(-1200),
     reset(){
       lessonHeight=0;
       panel.classList.remove('read-only');

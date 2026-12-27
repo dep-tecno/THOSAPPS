@@ -148,6 +148,7 @@ svg line[stroke="url(#silver)"]{stroke:#8999a8}
 </style>
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 <link rel="stylesheet" href="lab/lab.css">
+<link rel="stylesheet" href="lab/report.css">
 <link rel="stylesheet" href="lab/monitor.css">
 <link rel="stylesheet" href="lab/guided.css?v=avr-81">
 </head>
@@ -2779,8 +2780,7 @@ function drawWire(g,pts,color,wid){
 }
 
 // --- Render ---
-function renderBoards(){
-  const g=document.getElementById('boards');
+function renderBoards(g=document.getElementById('boards')){
   g.innerHTML='';
   state.boards.forEach(b=>{
     const d=BOARDS[b.type];
@@ -2799,8 +2799,7 @@ function renderBoards(){
   });
 }
 
-function renderComponents(){
-  const g=document.getElementById('components');
+function renderComponents(g=document.getElementById('components')){
   g.innerHTML='';
   state.components.forEach(c=>{
     const d=componentDef(c);
@@ -2825,8 +2824,7 @@ function renderComponents(){
   });
 }
 
-function renderWires(){
-  const g=document.getElementById('wires');
+function renderWires(g=document.getElementById('wires')){
   g.innerHTML='';
   state.wires.forEach(w=>{
     const p1=getPinPos(w.from),p2=getPinPos(w.to);
@@ -3378,8 +3376,8 @@ textInput.addEventListener('keydown',e=>{
 textInput.addEventListener('blur',()=>{textOverlay.style.display='none';textPending=null;});
 
 // ── Render texts ──
-function renderTexts(){
-  const g=document.getElementById('texts');g.innerHTML='';
+function renderTexts(g=document.getElementById('texts')){
+  g.innerHTML='';
   state.texts.forEach(t=>{
     const el=s('text',{x:t.x,y:t.y,fill:t.color,'font-size':t.size,'font-family':'Segoe UI,system-ui,sans-serif','cursor':'pointer','data-tid':t.id},t.text);
     el.addEventListener('contextmenu',ev=>{
@@ -3794,11 +3792,22 @@ window.addEventListener('pagehide',()=>{document.documentElement.scrollTop=0;doc
       <div id="parts-panel" hidden><h3 id="parts-heading">El semàfor · Tria una activitat</h3><p id="challenge-note"></p><div id="catalog"></div></div>
     </div>
     <small>Crea o obre un quadern per registrar les parts superades. El quadern actiu es conserva en aquesta pestanya. Abans de sortir, descarrega’l. Si comparteixes ordinador, tanca el quadern.</small>
-    <div class="row"><button id="save-book">Desa el quadern</button><button id="load-book">Obre un quadern desat</button>
+    <div class="row"><button id="save-book">Desa el quadern</button><button id="report" hidden>Informe</button><button id="load-book">Obre un quadern desat</button>
       <button id="exit-book">Tanca el quadern</button></div>
     <input type="file" id="book-file" hidden accept=".thosdruino">
     <p id="book-error" role="alert"></p>
   </section>
+</dialog>
+<dialog id="report-dialog" aria-labelledby="report-title">
+  <header><h2 id="report-title">Informe de pràctiques</h2><button id="report-close" aria-label="Tanca l’informe">×</button></header>
+  <p id="report-owner"></p>
+  <div class="report-tools">
+    <select id="report-family" aria-label="Família de pràctiques"></select>
+    <button id="report-all">Marca totes</button><button id="report-none">Desmarca totes</button>
+  </div>
+  <p>Selecciona les activitats superades. Desplega’n el títol per afegir-hi el procediment i les conclusions. Desa el quadern per conservar els textos.</p>
+  <div id="report-list"></div>
+  <footer><span id="report-status" role="status"></span><button id="report-preview">Previsualitza</button><button id="report-download">Descarrega el PDF</button></footer>
 </dialog>
 <dialog id="lab" aria-labelledby="lab-title">
   <header class="guided-only"><div><small id="lesson-index" class="guided-only">LABS I · <span>PRÀCTICA </span>01</small><h2 id="lab-title">El semàfor</h2></div>
@@ -4368,7 +4377,7 @@ inspectUno=()=>{
   return board?freeCircuit(board).diagnostics:null;
 };
 </script>
-<script type="module" src="lab/lab.js?v=avr-81"></script>
+<script type="module" src="lab/lab.js?v=avr-82"></script>
 
 </body>
 </html>

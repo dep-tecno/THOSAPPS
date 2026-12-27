@@ -2,6 +2,14 @@
 
 Obriu [l’entrada](../thosdruino.html) o [l’aplicació directa](index.html) en Chrome d’escriptori, per HTTPS o amb un servidor estàtic a localhost. Els mòduls i els Workers necessiten aquest origen. Per provar-ho des de l’arrel del repositori podeu usar `python -m http.server 8742 --bind 127.0.0.1` i obrir http://127.0.0.1:8742/thosdruino.html. No hi ha cap servei de compilació.
 
+## Informe de pràctiques
+
+Obriu **Quadern → Informe** després de superar una activitat. El filtre permet seleccionar un LABS sencer i les caselles permeten triar activitats concretes. Desplegueu els títols per afegir el procediment, els càlculs, la resposta i les conclusions. Deseu el quadern per conservar aquests textos. **Previsualitza** obre una pestanya i **Descarrega el PDF** genera el llibre localment amb pdf-lib 1.17.1 (MIT, `lab/pdf-lib.LICENSE`).
+
+La data de portada correspon a l’exportació. Quan se supera una activitat es conserva la data, el codi de les plaques, el muntatge i, si escau, la predicció, els períodes i les últimes 20 línies del monitor sèrie simulat (fins a 1.200 caràcters). Amb tres lectures numèriques o més, una per línia, s’hi afegeix una gràfica. En quaderns anteriors es mostra la versió desada i s’ometen les dades que falten. El resultat és «Superada», sense qualificació numèrica. El PDF és una còpia del quadern de l’alumne i no certifica l’autoria.
+
+Prova local des de THOSAPPS amb Chrome i AVR_TGZ configurat: `node thosdruino/tests/report.cjs`. Definiu REPORT_OUTPUT amb un prefix de fitxer fora del repositori per inspeccionar els PDF de prova.
+
 ## Estat del projecte
 
 El quadern té **59 targetes actives i 439 activitats**. LABS I–V utilitzen **Arduino Uno R3** i LABS VI i VII treballen amb **ESP32** en simulació. El mode lliure permet simular i carregar per USB a **Uno R3, Nano clàssic ATmega328P i Mega 2560**. Les altres plaques del catàleg es poden utilitzar per dibuixar.

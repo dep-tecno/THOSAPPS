@@ -1,7 +1,7 @@
 import {firstSerial,serialLessons} from './serial-lessons.js?v=uno-20261216-35';
 import {firstButton,switches} from './buttons.js?v=uno-20261216-35';
 import {firstSound} from './music.js?v=uno-20261216-35';
-import {catalog} from './catalog.js?v=avr-81';
+import {catalog,reportCards} from './catalog.js?v=avr-82';
 import {sensorAt,firstCombination,firstDigit,firstCoding,firstShift,firstClock,firstConversion,firstMemory,firstMux,firstComparator,firstGpio,firstDimmer,firstDesktop,firstLogger,firstPair,firstBle,firstWifi,firstSleep,firstClassroom,firstGrow,firstInbox,firstMqtt,firstVehicle,firstRemote,firstGates,firstExplorer,firstRoute,firstEscort,firstDelivery,firstLineBot,firstSonarBot,firstStation,firstMuseum,firstHome,firstHouse,firstLift,firstReflex,firstSorter,firstIrrigation,firstBox,firstArm,firstScan,firstDoor,firstAwning,firstParking,firstMotor,firstServo,firstEnvironment,firstInfrared,firstBalance,firstMic,firstGarden,firstDistance,firstWeather,firstAnalog,firstMotion,guidedCount,challengeAt,firstChallenge,familyOf,unlocked} from './challenges.js?v=avr-81';
 const $=id=>document.getElementById(id);
 const sessionKey='THOSDRUINO-QUADERN';
@@ -55,19 +55,26 @@ function restore(circuit) {
   renderAll();
   snapshot();
 }
-export function notebook({loadPart,open,stop,restorePanels,pairDraft}) {
+export function notebook({loadPart,open,stop,restorePanels,pairDraft,reportGoal,excerpt}) {
   const modal=$('book'), stage=$('stage');
   const showFamilies=catalog();
   let book=null, free, switching=false;
   const capture=()=>({...JSON.parse(stateSnap()),view:{...state.view}});
-  function save() {
+  function persist(){
+    try {sessionStorage.setItem(sessionKey,JSON.stringify(book))}
+    catch {$('storage').textContent='No s’ha pogut desar la sessió. Descarrega el quadern.'}
+  }
+  function save(completed=false) {
     if(!book || switching) return;
     const previous=book.parts[book.current];
     book.parts[book.current]={code:$('sketch').value,circuit:previous?.circuit??capture()};
+    const entry=book.parts[book.current];
+    if(previous?.notes)entry.notes=previous.notes;
+    if(previous?.result)entry.result=previous.result;
     if(sensorAt(book.current)?.pair)Object.assign(book.parts[book.current],pairDraft());
     if(sensorAt(book.current)?.gpioLab){
       book.gpioModel=state.boards[0].type;
-      book.parts[book.current].circuit=capture();
+      if(!entry.result)entry.circuit=capture();
     }
     if(sensorAt(book.current)?.period){
       const choices=Array.from($('truth').querySelectorAll('.clock-experiment button'));
@@ -82,13 +89,17 @@ export function notebook({loadPart,open,stop,restorePanels,pairDraft}) {
         selected:choices.findIndex(b=>b.getAttribute('aria-pressed')==='true'),
         readings:choices.map(b=>b.dataset.ms?Number(b.dataset.ms):null)
       };
-      book.parts[book.current].circuit=capture();
+      if(!entry.result)entry.circuit=capture();
     }
     if(sensorAt(book.current)?.gates){
       book.parts[book.current].prediction=Array.from($('truth').querySelectorAll('select'),s=>s.value).join('');
     }
-    try {sessionStorage.setItem(sessionKey,JSON.stringify(book))}
-    catch {$('storage').textContent='No s’ha pogut desar la sessió. Descarrega el quadern.'}
+    if(completed===true){
+      entry.circuit=capture();
+      const {code,codeB,codeC,prediction,clockExperiment}=entry;
+      entry.result={code,codeB,codeC,prediction,clockExperiment,date:new Date().toLocaleDateString('ca-ES'),serial:excerpt()};
+    }
+    persist();
   }
   function nextIndex(){
     if(!book || !book.passed.includes(book.current))return -1;
@@ -98,6 +109,9 @@ export function notebook({loadPart,open,stop,restorePanels,pairDraft}) {
   function display() {
     $('create').hidden=!!book;
     for(const id of ['active','exit-book','save-book']) $(id).hidden=!book;
+    $('report').hidden=!book;
+    $('report').disabled=!book?.passed.length;
+    $('report').title=book?.passed.length?'Genera el PDF de les activitats superades':'Supera una activitat per generar l’informe';
 
     $('catalog').replaceChildren();
     $('challenge').hidden=!book || !!challengeAt(book.current) || !book.passed.includes(book.current);
@@ -204,6 +218,17 @@ export function notebook({loadPart,open,stop,restorePanels,pairDraft}) {
     restore(free.circuit);
     display();
   };
+  $('report').onclick=async()=>{
+    save();
+    try {
+      const {showReport}=await import('./report.js');
+      const rows=reportCards.flatMap(card=>book.passed.filter(i=>familyOf(i)===card.group).sort((a,b)=>a-b).map(i=>({
+        ...card,i,name:stage.options[i].text,goal:reportGoal(i),requirements:challengeAt(i)?.instructions,
+        entry:book.parts[i],challenge:!!challengeAt(i)
+      })));
+      showReport(book,rows,persist);
+    }catch(error){console.error(error);$('book-error').textContent='No s’ha pogut obrir l’informe.'}
+  };
   $('save-book').onclick=()=>{
     save();
     const a=document.createElement('a');
@@ -232,9 +257,9 @@ export function notebook({loadPart,open,stop,restorePanels,pairDraft}) {
   $('truth').addEventListener('change',save);
   window.addEventListener('pagehide',save);
   return {change,next(){const i=nextIndex();return i>=0 && change(i)},save,active:()=>!!book,pass(){
-    if(!book || book.passed.includes(book.current))return;
-    book.passed.push(book.current);
-    save();
+    if(!book)return;
+    if(!book.passed.includes(book.current))book.passed.push(book.current);
+    save(true);
     display();
   }};
 }

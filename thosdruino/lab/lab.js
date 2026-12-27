@@ -39,10 +39,10 @@ import {bindInputs} from './press.js?v=uno-20261216-35';
 import {music,firstSound,soundCode,checkMusic} from './music.js?v=uno-20261216-35';
 import {play,enableSound,describe} from './audio.js?v=uno-20261216-4';
 import {feedback} from './feedback.js?v=uno-20261216-9';
-import {serialMonitor} from './monitor.js?v=avr-73';
+import {serialMonitor} from './monitor.js?v=avr-82';
 import {codeDivider} from './divider.js';
 import {navigation} from './navigation.js';
-import {notebook} from './book.js?v=avr-81';
+import {notebook} from './book.js?v=avr-82';
 import {freeControls} from './free-controls.js?v=avr-65';
 import {targetFor} from './targets.js?v=avr-53';
 import {uno,isGpioBoard,selectedBoard,lamps,freeCircuit} from './circuit.js?v=avr-81';
@@ -680,7 +680,10 @@ stage.onchange=()=>{
 stage.selectedIndex=Number(storage(()=>localStorage.getItem('thosdruino.01.stage')))||0;
 if(stage.selectedIndex<0) stage.selectedIndex=0;
 loadPart();
-const book=notebook({loadPart,open,stop,restorePanels:divider.restore,pairDraft});
+function reportGoal(i){
+  return (challengeAt(i)??sensorAt(i)??serialLessons[i-firstSerial]??switches[i-firstButton]??music[i-firstSound])?.goal??parts[i]?.[1];
+}
+const book=notebook({loadPart,open,stop,restorePanels:divider.restore,pairDraft,reportGoal,excerpt:monitor.excerpt});
 window.addEventListener('circuitchange',()=>{
   if(book.active())book.save();
   else storage(saveCircuit);
