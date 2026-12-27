@@ -1,0 +1,11 @@
+#book-guide .qb-top #qb-report {background:#0d585d;color:#c4fff2;border:1px solid #58cbbc}
+#qb-preview {box-sizing:border-box;padding:0;width:min(980px,96vw);max-width:96vw;height:93dvh;max-height:93dvh;
+  background:#102f40;color:#eff8ff;border:1px solid #507187;border-radius:14px;box-shadow:0 20px 70px #00131e99}
+#qb-preview[open] {display:flex;flex-direction:column}
+#qb-preview::backdrop {background:#00131ed9}
+#qb-preview header {display:flex;gap:8px;align-items:center;padding:12px 15px;flex-wrap:wrap}
+#qb-preview header strong {flex:1;min-width:120px}
+#qb-preview button {border-radius:8px;border:1px solid #5b7786;background:#214555;color:white;padding:9px 13px;font:600 13px system-ui;cursor:pointer}
+#qb-preview #qb-print {background:#027680;border-color:#72e0dd}
+#qb-preview iframe {width:100%;border:0;flex:1;background:#e6eff1}
+@media(max-width:600px){#qb-preview header strong{flex-basis:100%}#qb-preview button{padding:9px 6px}}

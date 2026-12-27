@@ -741,7 +741,7 @@ const materialLessons = {
     why:'La paret sencera ha assolit la tensió de plastificació del model. En un material real, l’enduriment o la ruptura podrien modificar aquesta resposta.',
     work:'El material ocupa els radis de 6 a 10 mm. A B i a Fi el parell és d’uns 279,66 N·m mentre l’angle passa de 9,806° a 19,611°.',
     reflect:'Justifica per què en aquest tram és més útil controlar l’angle que el parell.',
-    challenge:'Per què l’eix massís de la pràctica anterior encara tenia un nucli elàstic a B?',
+    challenge:'Per què l’eix massís de la pràctica «La primera capa que cedeix» encara té un nucli elàstic a B?',
     solution:'A B el radi calculat del nucli és de 5 mm. En el tub aquesta regió és buida, mentre que en l’eix massís hi ha acer fins al centre.'
   },
   'torsio-retorn': {
