@@ -49,6 +49,7 @@ const logoBook = (() => {
                 ![null,'independent','supported'].includes(firstWin) || (firstWin && !p.stars) ||
                 (firstWin === 'supported' && !aids.length)) throw Error('Les dades de les ajudes no són vàlides.');
             book.pages[id] = {code:p.code, stars:p.stars, attempts:p.attempts, failures, aids, firstWin};
+            logoReport.read(p,book.pages[id]);
         }
         if (typeof data.last !== 'string' || !book.pages[data.last] ||
             (data.lastWin !== null && (typeof data.lastWin !== 'string' || !book.pages[data.lastWin]?.stars)))
@@ -229,6 +230,7 @@ function setupNotebook({codeArea, log, updateHighlighting, resize, reset, origin
     }
     function editCode(code) {
         run = null;
+        $('reportButton').disabled=false;
         reset();
         codeArea.readOnly = false;
         codeArea.value = code;
@@ -456,6 +458,10 @@ function setupNotebook({codeArea, log, updateHighlighting, resize, reset, origin
     $('resume').onclick = $('dismissBook').onclick = () => dialog.close();
     $('dismissDetail').onclick = () => $('detail').close();
     $('model').onclick = () => detail(current);
+    $('reportButton').onclick = () => logoReport.show(book,current,page(),save);
+    $('reportDialog').addEventListener('close',()=>{
+        if (!$('reportDialog').open && !document.body.classList.contains('printing-report')) $('reportSheet').replaceChildren();
+    });
     for (const {id,threshold} of logoBook.levels) {
         $(id).onclick = () => {
             if ($(id).getAttribute('aria-expanded') === 'true') return showAid(null);
@@ -530,11 +536,15 @@ function setupNotebook({codeArea, log, updateHighlighting, resize, reset, origin
             } catch { log('No s’ha pogut recuperar la còpia temporal.', 'error'); }
         },
         edit() {
+            if (page().code!==codeArea.value) delete page().evidence;
             page().code = codeArea.value;
             save();
         },
         start(list) {
             run = logoBook.attempt(list);
+            $('reportButton').disabled=true;
+            delete page().evidence;
+            page().code=codeArea.value;
             page().attempts++;
             codeArea.readOnly = true;
             progress();
@@ -542,12 +552,14 @@ function setupNotebook({codeArea, log, updateHighlighting, resize, reset, origin
         },
         track(action,stack,state) { run.track(action,stack,state); },
         stop() {
+            $('reportButton').disabled=false;
             codeArea.readOnly = false;
             run = null;
         },
         finish(marks,state) {
             if (!run) return;
             const result = logoBook.grade(current,run,marks,state);
+            logoReport.collect(page(),marks,state,run.count,result);
             this.stop();
             const unlocked = logoBook.record(book,current.id,result.stars);
             progress();

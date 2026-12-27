@@ -6,6 +6,7 @@ Fitxers de l'aplicació THOSLOGO.
 - Editor i intèrpret de LOGO a [index.html](index.html).
 - Models de les pràctiques a [practices.js](practices.js) i [expansion.js](expansion.js), corrector i quadern a [notebook.js](notebook.js) i estils a [notebook.css](notebook.css).
 - Plantilles i solucions comentades a [solutions.js](solutions.js).
+- Informes individuals a [report.js](report.js) i [report.css](report.css).
 - Imatge de la targeta: [thoslogo.png](thoslogo.png).
 
 La portada conserva l'enllaç públic i utilitza la imatge d'aquesta carpeta. L'entrada pública carrega index.html dins d'un iframe.
@@ -18,6 +19,13 @@ La portada conserva l'enllaç públic i utilitza la imatge d'aquesta carpeta. L'
 4. Prem **EXECUTAR**. Cada execució amb instruccions comença amb el llenç en blanc i la tortuga a l’origen. Compta com a intent encara que l’aturis. Només s’avaluen els programes que acaben. El corrector compara els segments i els textos amb el model, comprova els requisits de la pràctica i admet diferents recorreguts. Treballa sense GOMA.
 5. Una estrella indica que has resolt el repte. En guanyes tres si compleixes el límit d’ordres i dues si el superes en una o dues ordres. Cada ordre es compta una vegada al codi, també REPETEIX i SI. **Següent** busca una pràctica pendent de la mateixa família abans de passar a la següent. Cada família completa dona una insígnia. En completar el quadern pots imprimir el diploma de les 200 pràctiques, amb un màxim de 600 estrelles.
 6. **Quadern → Desa** descarrega l’últim codi de cada pràctica, els intents, la millor puntuació i la pràctica actual. Desa’l abans de tancar la pestanya. A l’aula, fes **Quadern → Tanca el quadern** per eliminar la còpia temporal i recuperar el programa lliure.
+
+### Informe de l’alumne
+
+1. Obre una pràctica i prem **Informe**, al costat del títol de l’editor. Pots escriure el procediment, els càlculs, la resposta i les conclusions abans o després de fer la pràctica.
+2. Executa el programa fins al final per incloure-hi el dibuix real, el codi, la data d’execució, les coordenades i l’angle finals, el nombre d’ordres i la longitud traçada. Aquesta longitud compta els trams dibuixats més d’una vegada i exclou els salts amb el llapis aixecat. Si fas NETEJA, només es conserven els traços posteriors.
+3. La gràfica recull fins als deu darrers intents completats des que utilitzes aquesta versió. La puntuació de l’intent i la millor puntuació es mostren per separat. Els programes aturats no generen resultats. Si canvies el codi, torna’l a executar per actualitzar l’informe.
+4. Prem **Imprimeix / Desa en PDF** i tria la destinació d’impressió. Amb **Quadern → Desa** també conserves al fitxer editable les respostes, la gràfica i les dades del darrer programa completat si encara coincideix amb el codi.
 
 ### Les 200 pràctiques
 

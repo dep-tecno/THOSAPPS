@@ -140,6 +140,7 @@
         @media (prefers-reduced-motion: reduce) { #speedBtn.speed-pulse { animation: none; } }
     </style>
     <link rel="stylesheet" href="notebook.css">
+    <link rel="stylesheet" href="report.css">
 <link rel="icon" href="../favicon.svg?v=20261117" type="image/svg+xml" sizes="any" />
 </head>
 <body class="h-screen flex flex-col overflow-hidden">
@@ -212,6 +213,13 @@
             <span id="createError" role="alert"></span>
         </form>
     </dialog>
+    <dialog id="reportDialog" aria-labelledby="reportTitle">
+        <div class="rp-tools">
+            <button type="button" id="closeReport">← Editor</button>
+            <button type="button" id="printReport">Imprimeix / Desa en PDF</button>
+        </div>
+        <article id="reportSheet"></article>
+    </dialog>
     <main class="flex-1 flex flex-col md:flex-row h-full overflow-hidden">
         
         <!-- EDITOR PANEL -->
@@ -226,6 +234,7 @@
             </div>
             <div id="practice" hidden>
                 <button id="model" title="Veure l’enunciat, la imatge i la pista"></button>
+                <button id="reportButton" aria-haspopup="dialog">Informe</button>
                 <button id="nextPractice" hidden>Següent →</button>
             </div>
 
@@ -378,6 +387,7 @@ REPETEIX 36 [
     <script src="expansion.js"></script>
     <script src="practices.js"></script>
     <script src="solutions.js"></script>
+    <script src="report.js"></script>
     <script src="notebook.js"></script>
     <script>
         const canvas = document.getElementById('mainCanvas');
@@ -575,6 +585,7 @@ REPETEIX 36 [
         let width, height, cx, cy;
         function resize() {
             const parent = canvas.parentElement;
+            if (!parent.clientWidth || !parent.clientHeight) return;
             canvas.width = parent.clientWidth;
             canvas.height = parent.clientHeight;
             width = canvas.width;

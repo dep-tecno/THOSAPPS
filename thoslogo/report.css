@@ -1,0 +1,51 @@
+#practice #reportButton { flex:none; margin-left:auto; color:#a5f3fc; background:#103344; border:1px solid #1d5e75; border-radius:5px; padding:0 6px; font-size:12px; }
+#practice #reportButton:disabled { opacity:.45; }
+#practice #nextPractice { margin-left:0; }
+#reportDialog { width:min(94vw,850px); max-height:94dvh; margin:auto; padding:0; background:#fff; color:#102540; border:0; border-radius:14px; }
+#reportDialog::backdrop { background:#020617cc; backdrop-filter:blur(4px); }
+.rp-tools { position:sticky; top:0; z-index:1; display:flex; justify-content:space-between; padding:10px 16px; background:#101e34; color:white; font:600 14px 'Segoe UI',sans-serif; }
+.rp-tools button { padding:7px 10px; border-radius:6px; cursor:pointer; }
+#printReport { background:#67e8f9; color:#102540; }
+#printReport:disabled { opacity:.5; cursor:default; }
+#reportSheet { padding:28px 36px; font:15px/1.45 'Segoe UI',sans-serif; color:#102540; background:white; overflow-wrap:anywhere; }
+.rp-top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; color:#086670; border-top:4px solid #0a928e; padding-top:9px; font-weight:700; font-size:.8em; letter-spacing:.09em; }
+.rp-top b { font-size:1.15em; letter-spacing:.12em; }
+#reportSheet h2 { font-size:2em; font-weight:750; line-height:1.12; margin:12px 0 2px; letter-spacing:-.03em; }
+.rp-family { color:#4e6176; }
+.rp-who { display:grid; grid-template-columns:2fr 1fr 1fr; gap:15px; background:#edf6f6; border-radius:7px; padding:10px 14px; margin-top:12px; }
+#reportSheet small { display:block; font-size:.76em; font-weight:600; color:#506579; }
+#reportSheet h3, .rp-answer label { display:block; font-weight:700; color:#076870; font-size:1.05em; margin:14px 0 6px; break-after:avoid; }
+.rp-data { display:grid; gap:18px; grid-template-columns:1fr 1fr; }
+.rp-data:empty { display:none; }
+.rp-graph canvas { display:block; width:100%; height:auto; border:0; border-radius:7px; box-shadow:none; }
+.rp-readings { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:9px; font-variant-numeric:tabular-nums; }
+.rp-readings strong { font-size:1.12em; }
+.rp-caption { font-size:.83em; color:#476176; margin-top:10px; }
+.rp-chart { display:flex; align-items:flex-end; background:repeating-linear-gradient(0deg,#fff 0 15px,#dde7ed 15px 16px); min-height:62px; gap:3px; }
+.rp-bar { flex:1; max-width:42px; text-align:center; font-size:.82em; }
+.rp-bar i { display:block; background:#078c87; border-radius:3px; width:65%; margin:auto; }
+.rp-grade { display:flex; flex-wrap:wrap; justify-content:space-between; gap:3px; border-left:4px solid #098982; background:#e9f6f5; margin-top:12px; padding:9px 13px; }
+.rp-grade p { flex-basis:100%; margin-top:0; }
+.rp-grade span { font-size:.94em; }
+.rp-code { background:#f2f5f9; border-radius:6px; padding:12px; font: .9em/1.5 Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+.rp-answer textarea { width:100%; font:inherit; border:1px solid #b2c5ce; border-radius:6px; padding:8px; resize:vertical; }
+.rp-answer textarea:focus { outline:2px solid #0b8389; }
+.rp-missing { margin-top:12px; background:#fef3c7; padding:12px; border-radius:6px; }
+.rp-paper { display:none; }
+@media screen and (max-width:620px) {
+    #reportSheet { padding:15px; }
+    .rp-who,.rp-data { grid-template-columns:1fr 1fr; gap:8px; }
+    .rp-who div:first-child,.rp-data > div { grid-column:1/-1; }
+    .rp-tools { font-size:12px; padding:7px; }
+}
+@media print {
+    @page { size:A4; margin:14mm 15mm; }
+    body.printing-report > :not(#reportSheet), body:has(#reportDialog[open]) > :not(#reportDialog), .rp-tools, .rp-answer textarea { display:none !important; }
+    body.printing-report, body:has(#reportDialog[open]), #reportDialog[open] { display:block !important; position:static; width:100%; margin:0; max-height:none; height:auto !important; overflow:visible !important; background:white; }
+    #reportDialog::backdrop { background:none; }
+    #reportSheet { font-size:10.5pt; padding:0; line-height:1.4; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+    #reportSheet h3, .rp-answer label { margin:12px 0 4px; }
+    .rp-data,.rp-who,.rp-grade,.rp-answer { break-inside:avoid; }
+    .rp-code { font-size:9pt; padding:7px 10px; line-height:1.25; }
+    .rp-paper { display:block; white-space:pre-wrap; }
+}
