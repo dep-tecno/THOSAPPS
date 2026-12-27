@@ -18,6 +18,12 @@ THOSROBOT permet a l’alumnat de 1r d’ESO programar amb blocs, simular el rec
 
 **Catàleg complet.** Cada tauler té una sola lona prevista per a totes les seves missions. Queden pendents les proves amb l’Edison sobre la superfície real. La calibració automàtica queda ajornada.
 
+## Informe de pràctica
+
+Prem **Informe** al costat de **Veure pista** o en superar la missió. Fes-ho abans de reiniciar o modificar els blocs. L’informe mostra el programa actual, la vista de la pista, el temps, la distància, les deteccions dels sensors i el resultat d’aquest intent. La distància és la que recorre el centre del robot. Les gràfiques són mostrejos de la simulació.
+
+Afegeix la foto del muntatge i les mesures del robot físic, si en tens. Escriu el procediment, els càlculs, la resposta i les conclusions. Tria **Descarrega HTML** o **Imprimeix / PDF**. El quadern conserva la data i els textos per missió quan el deses. Exporta el document abans de tancar l’informe per conservar també la foto i les dades d’execució. Sense quadern, els textos duren fins que recarreguis o tanquis la pàgina.
+
 ## Primera pràctica a l’aula
 
 1. Obre **Missió → Castell medieval → 1 · El primer portal**. El robot surt orientat cap a la dreta.

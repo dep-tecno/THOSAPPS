@@ -29,6 +29,14 @@
       }
       const board = model.maps.find(m => m.id === restored.mapId);
       book.pages[id] = { attempts, stars, done, record, project: project.snapshot(restored.program, mission, board) };
+      if (entry.report) {
+        const notes = {};
+        for (const key of ['date','setup','steps','math','answer','conclusion']) {
+          const value = entry.report[key];
+          if (typeof value === 'string') notes[key] = value.slice(0, key === 'date' ? 10 : 3000);
+        }
+        book.pages[id].report = notes;
+      }
     }
     book.last = data.last;
     if (data.lastWin != null) {

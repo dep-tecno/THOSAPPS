@@ -427,7 +427,7 @@ function updateControls() {
   if (!playing) syncInputs();
   stopButton.disabled = !playing;
   runButton.disabled = stepButton.disabled = playing || !execution.length;
-  byId('guide-open').disabled = playing;
+  byId('guide-open').disabled = byId('report-open').disabled = playing;
   byId('clear-program').disabled = playing;
   byId('load-project').disabled = playing;
   missionPicker.disabled = playing;
@@ -467,6 +467,7 @@ function countBlocks(items) {
 function finishChallenge() {
   const used = countBlocks(program);
   const score = pose.hitWall ? 1 : used <= mission.budget ? 3 : 2;
+  reset.metrics.score = score;
   const previous = bestScore(mission.id);
   const best = Math.max(score,previous);
   if (book) {
@@ -507,6 +508,7 @@ function reset() {
   cursor = 0;
   elapsed = 0;
   pose = model.initialPose(map, mission,!!trafficProgram);
+  reset.metrics = { cm:0, interval:0.05, points:[[0,0,model.detectsLine(pose,map),model.detectsObstacle(pose,map)]] };
   trail = [{ x: pose.x, y: pose.y }];
   halt();
   highlight();
@@ -659,7 +661,16 @@ function tick(time) {
   if(map.pitch && result.pose.match.scoredAt!==pose.match.scoredAt){
     window.stadiumView.celebrate(result.pose.match,audio);
   }
+  const metrics = reset.metrics;
+  metrics.cm += Math.hypot(result.pose.x-pose.x, result.pose.y-pose.y) / model.pixelsPerCm;
   pose = result.pose;
+  if (pose.seconds - metrics.points.at(-1)[0] >= metrics.interval) {
+    metrics.points.push([pose.seconds, metrics.cm, model.detectsLine(pose,map), model.detectsObstacle(pose,map)]);
+    if (metrics.points.length > 600) {
+      metrics.points = metrics.points.filter((_,i) => i%2 === 0);
+      metrics.interval *= 2;
+    }
+  }
   const last = trail[trail.length - 1];
   if (Math.hypot(last.x - pose.x, last.y - pose.y) >= 1.5) {
     trail.push({ x: pose.x, y: pose.y });
@@ -720,6 +731,7 @@ function tick(time) {
             notebooks.page(book, selectedScene).done = true;
             persistProject();
           }
+          reset.metrics.done = true;
           status('Missió assolida.');
         }
       }
@@ -1581,6 +1593,7 @@ byId('expand-track').addEventListener('click', () => {
   else { expandedFrom = track.dataset.mode; setTrackMode('expanded'); }
 });
 document.addEventListener('keydown', (event) => {
+  if (byId('report').open) return;
   if (event.key === 'Escape' && activeFamily) {
     closePalette(true);
     return;

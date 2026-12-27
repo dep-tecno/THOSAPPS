@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>THOSROBOT · Tecno-Apps</title>
-  <link rel="stylesheet" href="app.css?v=guides-1">
+  <link rel="stylesheet" href="app.css?v=report1">
   <script src="model.js?v=guides-1" defer></script>
   <script src="assets/three.min.js" defer></script>
   <script src="edison-3d.js?v=20261213-3" defer></script>
@@ -19,7 +19,7 @@
   <script src="castle.js?v=20261213-9" defer></script>
   <script src="castle-3d.js?v=20261213-9" defer></script>
   <script src="project.js?v=20261213-13" defer></script>
-  <script src="notebook.js?v=20261214-2" defer></script>
+  <script src="notebook.js?v=report1" defer></script>
   <script src="playground-art.js?v=20261214-3" defer></script>
   <script src="stadium.js?v=20261214-3" defer></script>
   <script src="stadium-3d.js?v=20261214-3" defer></script>
@@ -35,7 +35,9 @@
   <script src="edison.js?v=20261213-6" defer></script>
   <script src="rewards.js?v=20261214-2" defer></script>
   <script src="diploma.js?v=20261214-1" defer></script>
-  <script src="app.js?v=guides-1" defer></script>
+  <script src="document.js?v=1" defer></script>
+  <script src="app.js?v=report1" defer></script>
+  <script src="report.js?v=1" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -112,6 +114,7 @@
         </div>
       </header>
       <div id="mission-brief" hidden>
+        <button id="report-open" type="button" aria-haspopup="dialog" aria-controls="report">Informe</button>
         <button id="guide-open" type="button" aria-haspopup="dialog" aria-controls="mission-help">Veure pista</button>
         <ol id="mission-steps" aria-label="Passos de la missió"></ol>
         <span id="objective"></span>
@@ -227,6 +230,7 @@
     </div>
     <button id="result-diploma" hidden>Descarrega el diploma en PDF</button>
     <div class="result-actions">
+      <button id="result-report">Informe</button>
       <button id="result-retry">Torna-ho a provar</button>
       <button id="result-book">Quadern</button>
       <button id="result-next" class="book-primary">Següent missió →</button>
@@ -288,6 +292,30 @@
       <button id="close-edison" type="button">Tanca</button>
       <button id="send-led" type="button">Prova del LED</button>
       <button id="send-program" type="button">Envia el programa</button>
+    </div>
+  </dialog>
+  <dialog id="report" aria-labelledby="report-title">
+    <header><h2 id="report-title">Informe de pràctica</h2>
+      <button id="report-download">Descarrega HTML</button>
+      <button id="report-print">Imprimeix / PDF</button>
+      <button id="report-close">Tanca</button>
+    </header>
+    <div class="report-layout">
+      <form id="report-fields" autocomplete="off">
+        <p id="report-note"></p>
+        <label>Nom i cognoms<input name="student" maxlength="50"></label>
+        <label>Grup<input name="group" maxlength="30"></label>
+        <label>Data<input name="date" type="date"></label>
+        <label>Foto del muntatge real (opcional)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        <button type="button" id="remove-photo" hidden>Treu la foto</button>
+        <p role="status" id="photo-status"></p>
+        <label>Muntatge i mesures reals<textarea name="setup" placeholder="On has situat el robot? Què has mesurat a la lona?"></textarea></label>
+        <label>Procediment<textarea name="steps" placeholder="Com has resolt el repte? Què has canviat?"></textarea></label>
+        <label>Càlculs<textarea name="math" placeholder="Escriu les operacions amb les unitats."></textarea></label>
+        <label>Resposta<textarea name="answer" placeholder="Has complert l’objectiu? Amb quines proves?"></textarea></label>
+        <label>Conclusions<textarea name="conclusion" placeholder="Què has après? Què milloraries?"></textarea></label>
+      </form>
+      <iframe id="report-preview" title="Previsualització de l’informe" sandbox="allow-same-origin allow-modals"></iframe>
     </div>
   </dialog>
 </body>
